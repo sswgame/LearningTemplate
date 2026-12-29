@@ -165,13 +165,10 @@ namespace sw
             recorder.drawSceneMeshes( context, pso, false );
             context.endRenderPass();
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_geometryExecutor{ "Geometry", &PassExecutorBody<GeometryPassExecutor>::executeGeometryPass };
-        const ViewPassExecutorRegistration s_forwardOpaqueExecutor{ "ForwardOpaque", &PassExecutorBody<GeometryPassExecutor>::executeForwardOpaquePass };
-        const ViewPassExecutorRegistration s_gbufferExecutor{ "GBuffer", &PassExecutorBody<GeometryPassExecutor>::executeGBufferPass };
-        const ViewPassExecutorRegistration s_highlightExecutor{ "Highlight", &PassExecutorBody<GeometryPassExecutor>::executeHighlightPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_geometryExecutor{ "Geometry", &PassExecutorBody<GeometryPassExecutor>::executeGeometryPass };
+        static inline const ViewPassExecutorRegistration s_forwardOpaqueExecutor{ "ForwardOpaque", &PassExecutorBody<GeometryPassExecutor>::executeForwardOpaquePass };
+        static inline const ViewPassExecutorRegistration s_gbufferExecutor{ "GBuffer", &PassExecutorBody<GeometryPassExecutor>::executeGBufferPass };
+        static inline const ViewPassExecutorRegistration s_highlightExecutor{ "Highlight", &PassExecutorBody<GeometryPassExecutor>::executeHighlightPass };
+    };
 } // namespace sw

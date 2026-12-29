@@ -99,12 +99,9 @@ namespace sw
             recorder.drawFullscreen( context, pso, 0 );
             context.endRenderPass();
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_skyExecutor{ "Sky", &PassExecutorBody<SkyPassExecutor>::executeSkyPass };
-        const ViewPassExecutorRegistration s_volumetricCloudsExecutor{ "VolumetricClouds", &PassExecutorBody<SkyPassExecutor>::executeVolumetricCloudsPass };
-        const ViewPassExecutorRegistration s_cloudFarBakeExecutor{ "CloudFarBake", &PassExecutorBody<SkyPassExecutor>::executeCloudFarBakePass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_skyExecutor{ "Sky", &PassExecutorBody<SkyPassExecutor>::executeSkyPass };
+        static inline const ViewPassExecutorRegistration s_volumetricCloudsExecutor{ "VolumetricClouds", &PassExecutorBody<SkyPassExecutor>::executeVolumetricCloudsPass };
+        static inline const ViewPassExecutorRegistration s_cloudFarBakeExecutor{ "CloudFarBake", &PassExecutorBody<SkyPassExecutor>::executeCloudFarBakePass };
+    };
 } // namespace sw

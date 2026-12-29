@@ -74,6 +74,25 @@
 
 namespace sw
 {
+    /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
+    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/effects/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
+    SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
+                             "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
+    /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
+    SW_TEST_GLOBAL_VARIABLE( ThermalStatus, gv_thermalStatusForce, ThermalStatus::Unknown,
+                             "Pretend the device is in this thermal state for the auto render scale (None, Light, Moderate, Severe, Critical, Emergency, Shutdown; Unknown = ask the platform)" );
+    /**
+     * @brief `-gv_crashTest=N`: 기동 때(렌더러 뒤) 일부러 크래시를 냅니다(리포트 경로 검증용). N 은 `CrashInjectionType` 입니다.
+     * @details 크래시 리포트 경로를 실제로 확인하는 유일한 방법이다(리포트는 크래시가 나야만 만들어진다).
+     */
+    SW_TEST_GLOBAL_VARIABLE( int32, gv_crashTest, 0, "일부러 크래시를 내 리포트 경로를 검증합니다 (1=널 쓰기 2=스택 오버플로 3=작업 스레드 스택 오버플로 4=abort 5=순수 가상 호출)" );
+    /**
+     * @brief `-gv_deviceLostPolicy=<정책>`: 장치 분실 정책을 설정 파일(`EngineConfig::_deviceLostPolicy`) 대신 고릅니다. `None` 이면 설정 값을 쓴다.
+     * @details 설정 파일을 고치지 않고 Recreate 길을 끝까지 본다(`device_recreate.scenario.xml` 의 `<Launch variable="gv_deviceLostPolicy" value="Recreate"/>`). 리플렉션 enum 이라 정책이 아닌 값은 명령줄에서 거절된다.
+     */
+    SW_TEST_GLOBAL_VARIABLE( RHIDeviceLostPolicy, gv_deviceLostPolicy, RHIDeviceLostPolicy::None, "장치 분실 정책 덮기 (None=EngineConfig 값, Quit, Recreate — 시나리오가 Recreate 길을 끝까지 볼 때)" );
+
     namespace
     {
         /**
@@ -201,29 +220,7 @@ namespace sw
             DevOverlayScreensSubsystem* _pOverlay;
             DevOverlayOwnedScreen       _screen; ///< 개발 화면입니다(닫혀 있으면 무효).
         };
-    } // namespace
 
-    /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
-    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/game/automation/effects/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
-    SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
-                             "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
-    /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
-    SW_TEST_GLOBAL_VARIABLE( ThermalStatus, gv_thermalStatusForce, ThermalStatus::Unknown,
-                             "Pretend the device is in this thermal state for the auto render scale (None, Light, Moderate, Severe, Critical, Emergency, Shutdown; Unknown = ask the platform)" );
-    /**
-     * @brief `-gv_crashTest=N`: 기동 때(렌더러 뒤) 일부러 크래시를 냅니다(리포트 경로 검증용). N 은 `CrashInjectionType` 입니다.
-     * @details 크래시 리포트 경로를 실제로 확인하는 유일한 방법이다(리포트는 크래시가 나야만 만들어진다).
-     */
-    SW_TEST_GLOBAL_VARIABLE( int32, gv_crashTest, 0, "일부러 크래시를 내 리포트 경로를 검증합니다 (1=널 쓰기 2=스택 오버플로 3=작업 스레드 스택 오버플로 4=abort 5=순수 가상 호출)" );
-    /**
-     * @brief `-gv_deviceLostPolicy=<정책>`: 장치 분실 정책을 설정 파일(`EngineConfig::_deviceLostPolicy`) 대신 고릅니다. `None` 이면 설정 값을 쓴다.
-     * @details 설정 파일을 고치지 않고 Recreate 길을 끝까지 본다(`device_recreate.scenario.xml` 의 `<Launch variable="gv_deviceLostPolicy" value="Recreate"/>`). 리플렉션 enum 이라 정책이 아닌 값은 명령줄에서 거절된다.
-     */
-    SW_TEST_GLOBAL_VARIABLE( RHIDeviceLostPolicy, gv_deviceLostPolicy, RHIDeviceLostPolicy::None, "장치 분실 정책 덮기 (None=EngineConfig 값, Quit, Recreate — 시나리오가 Recreate 길을 끝까지 볼 때)" );
-
-    namespace
-    {
         /** @brief 감시 값 `App.AssertDialogInstalled` 입니다. 단언 대화상자가 설치돼 있으면 1 입니다. */
         [[nodiscard]] bool tryGetAssertDialogInstalled( const GameObjectManager* /*pManager*/, float64& outValue )
         {
@@ -239,13 +236,7 @@ namespace sw
         /** @brief 건 대화상자의 등록입니다. 프로세스 끝까지 쥔다(대화형 실행 한 번에 한 번 건다). 상수 초기화된다. */
         internal::AssertDialogSubscription s_assertDialogRegistration{};
 #endif
-    } // namespace
 
-    SW_AUTOMATION_WATCH( appAssertDialogInstalled, "App.AssertDialogInstalled", "1 when the interactive assert dialog is installed (editor runs a person watches; never in automated runs)",
-                         &tryGetAssertDialogInstalled, Simulation );
-
-    namespace
-    {
         /**
          * @class StartupFaultSwitchSubsystem
          * @brief 렌더러 실패 길을 보는 기동 스위치 둘을 엔진 렌더러 뒤에 겁니다: `-gv_deviceLostPolicy` 는 장치 분실 정책을 덮고, `-gv_crashTest=N` 은 일부러 죽는다(`CrashInjectionType`).
@@ -520,4 +511,7 @@ namespace sw
         DevToolsClientSubsystem                      s_devToolsClient;
         const IDevToolsClientSubsystem::AutoRegister s_devToolsClientAutoRegister{ &s_devToolsClient };
     } // namespace
+
+    SW_AUTOMATION_WATCH( appAssertDialogInstalled, "App.AssertDialogInstalled", "1 when the interactive assert dialog is installed (editor runs a person watches; never in automated runs)",
+                         &tryGetAssertDialogInstalled, Simulation );
 } // namespace sw

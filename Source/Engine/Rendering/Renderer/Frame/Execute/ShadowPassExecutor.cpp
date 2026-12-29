@@ -74,10 +74,7 @@ namespace sw
             }
             context._drawRoot._matrix = shadow._lightViewProj;
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_shadowExecutor{ "Shadow", &PassExecutorBody<ShadowPassExecutor>::executeShadowPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_shadowExecutor{ "Shadow", &PassExecutorBody<ShadowPassExecutor>::executeShadowPass };
+    };
 } // namespace sw

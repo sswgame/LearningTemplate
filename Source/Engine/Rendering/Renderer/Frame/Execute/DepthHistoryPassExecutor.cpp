@@ -83,11 +83,8 @@ namespace sw
                     view._bOcclusionTilesThisFrame = SW_TRUE;
             }
         }
-    };
 
-    namespace
-    {
-        const FramePassExecutorRegistration s_depthHistoryExecutor{ "DepthHistory", &PassExecutorBody<DepthHistoryPassExecutor>::recordDepthHistories };
-        const FramePassExecutorRegistration s_hzbBuildExecutor{ "HZBBuild", &PassExecutorBody<DepthHistoryPassExecutor>::recordFrameHZBs };
-    } // namespace
+        static inline const FramePassExecutorRegistration s_depthHistoryExecutor{ "DepthHistory", &PassExecutorBody<DepthHistoryPassExecutor>::recordDepthHistories };
+        static inline const FramePassExecutorRegistration s_hzbBuildExecutor{ "HZBBuild", &PassExecutorBody<DepthHistoryPassExecutor>::recordFrameHZBs };
+    };
 } // namespace sw

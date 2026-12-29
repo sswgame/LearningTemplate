@@ -40,10 +40,7 @@ namespace sw
                                                                     recorder._state._gpuScene.getInstanceBuffer()._srv, recorder._instancePlaceholder._srv,
                                                                     recorder._state.getMainView()._settings._viewMode == RenderViewMode::MarkerSlots );
         }
-    };
 
-    namespace
-    {
-        const FramePassExecutorRegistration s_canvasMarkerExecutor{ "CanvasMarker", &PassExecutorBody<CanvasMarkerPassExecutor>::dispatchCanvasMarkers };
-    } // namespace
+        static inline const FramePassExecutorRegistration s_canvasMarkerExecutor{ "CanvasMarker", &PassExecutorBody<CanvasMarkerPassExecutor>::dispatchCanvasMarkers };
+    };
 } // namespace sw

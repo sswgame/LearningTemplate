@@ -110,10 +110,7 @@ namespace sw
             context.endRenderPass(); // 렌더 패스 병합 표시(`_bSuspendRenderPass`)를 다른 패스와 같이 따른다
             return true;
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_lightingExecutor{ "Lighting", &PassExecutorBody<LightingPassExecutor>::executeLightingPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_lightingExecutor{ "Lighting", &PassExecutorBody<LightingPassExecutor>::executeLightingPass };
+    };
 } // namespace sw

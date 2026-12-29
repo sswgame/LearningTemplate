@@ -32,10 +32,7 @@ namespace sw
             // 자원은 모두 이 패스의 선언이다. 돌지 않는 뷰 · 프레임에는 자원을 등록하지 않고(`FramePassRecorder::registerViewGraphResources`) 계획에서도 뺀다(`FrameViewResources::applyRecordPassSelection`).
             recorder._framePassRecorder.recordLateOcclusion( *input._context._pGraphPass, *recorder._pActiveView );
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_lateOcclusionExecutor{ "LateOcclusion", &PassExecutorBody<LateOcclusionPassExecutor>::executeLateOcclusionPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_lateOcclusionExecutor{ "LateOcclusion", &PassExecutorBody<LateOcclusionPassExecutor>::executeLateOcclusionPass };
+    };
 } // namespace sw

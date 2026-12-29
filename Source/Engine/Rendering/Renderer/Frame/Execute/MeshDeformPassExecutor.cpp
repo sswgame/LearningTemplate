@@ -160,12 +160,9 @@ namespace sw
             cmd.dispatchThreads( skinParams._skinVertexCount, 1, 1 );
             pool.markSkinDispatched();
         }
-    };
 
-    namespace
-    {
-        const FramePassExecutorRegistration s_instanceAnimationExecutor{ "InstanceAnimation", &PassExecutorBody<MeshDeformPassExecutor>::dispatchInstanceAnimation };
-        const FramePassExecutorRegistration s_meshMorphExecutor{ "MeshMorph", &PassExecutorBody<MeshDeformPassExecutor>::dispatchMeshMorph };
-        const FramePassExecutorRegistration s_meshSkinExecutor{ "MeshSkin", &PassExecutorBody<MeshDeformPassExecutor>::dispatchMeshSkin };
-    } // namespace
+        static inline const FramePassExecutorRegistration s_instanceAnimationExecutor{ "InstanceAnimation", &PassExecutorBody<MeshDeformPassExecutor>::dispatchInstanceAnimation };
+        static inline const FramePassExecutorRegistration s_meshMorphExecutor{ "MeshMorph", &PassExecutorBody<MeshDeformPassExecutor>::dispatchMeshMorph };
+        static inline const FramePassExecutorRegistration s_meshSkinExecutor{ "MeshSkin", &PassExecutorBody<MeshDeformPassExecutor>::dispatchMeshSkin };
+    };
 } // namespace sw

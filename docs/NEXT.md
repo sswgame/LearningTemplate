@@ -11,7 +11,6 @@
 ## 00. 진행 중인 물결
 
 - 병합할 때 갈래 커밋 본문 · 보고의 남긴 것은 고치거나 이 문서의 줄로 옮긴다.
-- 익명 네임스페이스가 둘 이상 남은 33 파일을 하나로 모은다(구조를 손으로 바꿔야 한다. `reports/w-anon.md` 남긴 것 1, `#if` 갈래만 다른 6 파일은 빌드마다 하나라 대상이 아니다): `*PassExecutor.cpp` 23(익명 블록의 열쇠 형식 → `sw` 의 `PassExecutorBody` 특수화 → 익명 블록의 등록 순서) · 사이의 선언에 기대는 7(`DevToolsClientSubsystem` · `RenderDiagnosticsVariables` · `RenderFrameVariables` · `AssetPaths` · `AssetComposition` · `AssetRemap` · `TestSharedAssetCache`) · 바깥 이름공간이 `sw` · `sw::editor` 로 갈린 2(`SequenceNetSimulationGame` · `NetSimulationSampleGame`) · Linux 만 짓는 `ATSPIAccessibilityBridge`.
 - WGSL 표본을 굽는 단계를 둔다(`reports/w-left10.md` 남긴 것 7).
 - 쿠킹본(씬 · 프리팹) 바이트 골든 해시 테스트를 둔다(커밋 남긴 일 59): 고정 XML 입력을 `writeBinary` · `writeCookedBinary` 로 쓴 해시를 한 번 실행해 얻어 적는다. 같은 줄의 50 은 확인만 남았다: RenderDoc 을 붙인 무인 시나리오에서 `renderdoc.capture` 가 `.rdc` 를 만드는지 본다(`reports/w-left13.md`).
 
@@ -21,12 +20,11 @@
 
 ## 2. 개명 · 구조 정리
 
-- 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`). 기준은 게임 업계(상용 게임 엔진 · 스튜디오 코딩 표준)이고, 규칙을 바꿀 것은 사용자에게 먼저 묻는다. Kind → Type · 함수와 변수 이름 개명 뒤 남은 몫:
+- 파일 · 형식 · 함수 · 변수 이름과 폴더 배치의 일관성을 전체에서 맞추고 린트로 올린다(조사는 세션 보고 `reports/consistency-*.md`). 기준은 `NamingCpp.md` 에 적힌 사용자 컨벤션이고 업계 기준은 그 문서가 정하지 않은 것에만 쓴다(사용자 결정 2026-12-29). 규칙은 사용자 승인 없이 바꾸지 않는다. Kind → Type · 함수와 변수 이름 개명 뒤 남은 몫:
   - 옛 낱말 `kind` 를 막는 범위(`NamingWords.json` 의 `_scopedWords`)를 `Scripts` · `cmake` · `Tools` 와 문자열로 넓힐지 정한다(지금은 `Source` · `Test` 식별자만 본다). 그대로 두는 것: 일반 영어 "other kind" 5 곳(`AnimationSet.cpp` · `AnimationGraphAsset.cpp` · `XMLSerializer.cpp` · `RHIDrawDiagnostics.cpp` · `IRHIDevice.cpp`)과 외부 철자(VS Code API · clangd AST · LSP · `.vscode/tasks.json` · libclang) — `reports/w-kind.md` 남긴 것 2 ~ 4.
   - NEXT 가 적지 않았던 나머지 `…Type` 열거를 Type(무엇인지) · Mode(어떻게 도는지)로 다시 판정한다(기준은 NamingCpp, `reports/w-verbs.md` 남긴 것 2).
   - 금지 동사 가운데 업계 용어 자리가 있어 린트가 막지 못하는 것(`setup` · `startup` · `build` · `construct` · `generate` · `tick` · `push`)을 린트로 볼지 정한다. `startup` 은 생성자 초기화 목록의 `_startupExtension( … )` 을 함수로 읽는 오탐부터 고친다(`reports/w-verbs.md` 남긴 것 1).
-  - 앞 낱말이 명사인데 `…List` · `…Array` 로 끝나는 이름 376 개(그 가운데 `…ScratchList` 165, 목록 `w-integ/namesleft_list_nouns.txt`)를 복수 명사로 바꾼다. NamingCpp 는 명사로 끝나지 않거나(`_pendingList`) 복수가 같은 범위의 다른 이름과 겹칠 때만 이 꼬리를 허용하므로, 하나씩 겹치는지 보고 겹치면 둔다(`reports/w-namesleft.md` 남긴 것 1).
-- `NamingCpp.md` 의 상수 규칙 근거 "구글 `kName`" 을 게임 업계 기준으로 다시 정한다.
+  - 컨테이너 · 변수 이름을 사용자의 원래 컨벤션(컨테이너는 접두어 list · arr · map · unique 와 단수)으로 되돌린다(w-container, 사용자 지시 2026-12-29). 복수 명사로 바꾼 것은 승인받지 않은 변경이었다. 그 갈래를 합치기 전에 들어온 복수 꼴 컨테이너 이름은 합친 뒤 같은 쌍 표로 옮긴다.
 - code-simplifier 의 남은 몫. 연관된 것끼리 나눈 열셋 묶음은 끝나 합쳤다. 새 헤더 · 파일 분리는 하지 않는다. 묶음마다 덮은 범위와 두기로 한 까닭은 `git log -S'덮은 묶음' -- docs/NEXT.md` 와 묶음의 병합 커밋에서 찾는다.
   - 데이터 · XML 읽기(`reports/w-simplread.md`): (1) 읽기 실패를 따로 남기는 14 곳과 형식별 손 루트 판정 18 형식(목록은 보고 「남긴 것」 1 · 2)을 하나씩 보고 `readTextAssetOrLog` · `loadAssetDocument` 로 옮길 수 있는 것을 옮긴다. (2) `AnimationSet::parseChained` 가 손으로 합치고 파싱하는 곳을 문서 입구로 옮긴다(재귀와 판 올리기가 있다). (3) SRPG 의 모르는 기본 지형은 오류를 남기고도 막힌 칸으로 계속 간다 — 설정 함수가 실패를 돌려주게 한다. (4) 상속 로더 셋(`RigAsset` · `RetargetProfile` · `AnimationGraphAsset`)이 합친 글을 `parseData` 로 한 번 더 합치는 비용을 잰다.
   - 렌더 데이터 · 셰이더에 남은 같은 묶음(`reports/w-simplpass.md` 남긴 것 1 ~ 4): (1) `forward_pipeline.xml` 과 `deferred_pipeline.xml` 에 같은 패스가 아직 있다(109 · 74 · 51 · 50 줄: 블룸 피라미드, 피사계 심도 ~ 모션 블러, 사본 · 왜곡, 볼륨 안개 근처). 공통 뼈대를 `scene_view.pipelinebase.xml` 에 두고 고유 패스를 `_before` 로 끼우면 고치는 곳이 1 이 된다. 먼저 장면 색 첨부 이름 `LitColor` · `SceneColor` 를 하나로 해야 하고, `LitColor` 는 C++ 6 파일과 셰이더가 안다. 골든을 돌릴 수 있는 갈래에서 한다. (2) 반투명 누적 · 합성 패스 29 줄이 `forward_order_independent` 와 `deferred_order_independent` 에 있다(부모가 하나뿐이고 renderfeature 는 뷰 패스를 싣지 않는다 — 실을 수 있게 하면 모인다). (3) `lighting.hlsli` 와 `shading_model.hlsli` 의 `SurfaceBRDF` 선언 · 초기화 27 줄. (4) 빛 커서 고리(`hair_shading.hlsli` · `toon.hlsl`) · 에뮬 바인딩 `switch`(`binding_texture.hlsli`) · 머티리얼 칸 구조체 · DBuffer 첨부 3 줄의 반복. (3) · (4)는 셰이더마다 몸통이나 칸 순서가 달라 모을 수 있는지부터 본다.
@@ -186,6 +184,7 @@
 - 남은 이름 정리와 투사체 태그를 본다(`reports/w-namesleft.md`): 생성 코드를 다시 만든다(`ProjectileDef` · `CreatureTownViewComponent` · 이름을 바꾼 테스트 컴포넌트). `ProjectileDef` 의 태그가 두 멤버에서 `TagContainer _tags` 하나가 됐다 — `TestProjectile` · `TestBattleRoyaleGameMode` · `TestMechArenaGameMode` · `TestMechArenaSimulation` 의 `tags="…"` 읽기와 받음 조건. 초원 마을 씬이 새 키 `_objectViewDefs` · `_creatureViewDefs` 로 물체 · 생물을 세운다. 테스트 형식 이름이 넓게 바뀌어 단위 테스트 전체를 다시 짓는다.
 - 허브의 복제 타입 표를 본다(`reports/w-reptype.md`): 새 테스트 `NetMessageChannelTest.TypeTableRegistersEveryStateRow` · `HubNetObjectStateTest.EveryTableStateHasReplicatedSchema` · `HubNetObjectStateTest.HubSnapshotAcceptsOnlyItsNetObjectTypes`, 그리고 `StructRowsTest` · `HubPawnStateTest` · `HubPickupStateTest` · `HubNetSessionTest` · 스냅샷 · MMO 복제 · 사격장 네트워크 테스트. 말(6 번)의 상태가 핸드셰이크에 올라 스키마 해시가 바뀌었다 — 앞 빌드의 서버 · 클라이언트와는 접속되지 않는다(둘 다 새로 짓는다).
 - 넷 메시지 표를 본다(`reports/w-netmsg.md`): `NetMessageRouterTest` · `NetSessionMessage` 본문 테스트 · 원격 호출 · 스냅샷 · 락스텝 · MMO · 턴 릴레이 · 주거 · 좌석 · 파티 · 허브 경기 네트워크 테스트와 네트워크 시뮬레이션 단계. 처리기가 받는 종류가 표의 방향에서 나온다. 와이어 판은 그대로다.
+- 익명 네임스페이스를 파일마다 하나로 모은 것을 본다(`reports/w-anonone.md`): `PassTypeExecutorTest`(배포 표의 모든 종류가 원형을 찾는다)와 Shipping 링크. 실행 원형 23 곳의 등록이 `PassExecutorBody` 특수화의 `static inline` 멤버가 됐다. 파일 안 정적 초기화 순서가 바뀐 셋(`DevToolsClientSubsystem` 의 감시 값 `App.AssertDialogInstalled`, `SequenceNetSimulationGame` · `NetSimulationSampleGame` 의 등록)도 본다.
 - 감시 값 · 입력 · 에셋 캐시 정리를 본다(`reports/w-simplwatch.md`): `AssetStreamingQueueSubsystem.h` 가 include 를 `unordered_set.h` 에서 `unordered_map.h` 로 바꿨다 — 전체 빌드가 통과해야 기대던 파일이 없는 것이다. 허브 온라인 감시 값(`Hub.*`) 21 곳을 읽는 시나리오(로비에서 뺀 까닭 `Hub.LobbyRemovedReason` 은 등록 매크로가 바뀌었다), 좌우 Shift · Ctrl · Alt 와 가상 조이스틱의 입력 테스트, 연령 등급 화면의 숫자판(취소 · 틀린 PIN).
 - 폰 없이 입력을 읽는 6 곳(주문서 · 윈치 갈고리 · 직업 · 표식 · 동행 신호 · 허브 가방)이 UI 가 입력을 먹었을 때 · 모달 화면이 열렸을 때 · 리플레이를 트는 동안 나가지 않는 것을 `ControlSystem::wasLiveActionTriggered` 의 단위 테스트로 단언한다(`reports/w-simplui.md`). 나가야 할 때 나가는 쪽은 시나리오가 통과했다(`66713151bc2`).
 - 가라앉은 사원의 늑대 몸을 화면으로 본다(`reports/w-temple.md`): 방향(+Z 를 앞으로 보았다) · 크기 · 걷기 섞임. `sunken_shrine_slice` 에는 사진 단계가 없다.

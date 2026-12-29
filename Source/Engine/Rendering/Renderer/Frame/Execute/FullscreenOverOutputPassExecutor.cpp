@@ -32,10 +32,7 @@ namespace sw
             // PSO 가 없으면(셋업이 알렸다) 원본을 복사해 넘기지 않고 그리지도 않는다.
             recorder.executeFullscreenOverOutput( input, recorder._psoManager.getPassPSO( input._passDesc ) );
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_fullscreenOverOutputExecutor{ "FullscreenOverOutput", &PassExecutorBody<FullscreenOverOutputPassExecutor>::executeFullscreenOverOutputPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_fullscreenOverOutputExecutor{ "FullscreenOverOutput", &PassExecutorBody<FullscreenOverOutputPassExecutor>::executeFullscreenOverOutputPass };
+    };
 } // namespace sw

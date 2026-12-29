@@ -59,6 +59,22 @@ namespace sw
         Count,
     };
 
+    /** @brief 지역이 정하는 중력의 위 방향입니다. */
+    ENUM()
+    enum class ZoneGravityUp : uint8
+    {
+        Scene = 0,  ///< 장면 중력 그대로(월드 위)
+        FromCenter, ///< 지역 중심에서 바깥 — 행성 · 둥근 지형. 캐릭터 · 강체가 중심 쪽으로 떨어지고 표면을 걷는다
+    };
+
+    /** @brief 표면 도장 모듈(`SurfaceStamp`)이 찍는 자리입니다(칸 `at`). */
+    ENUM()
+    enum class ZoneStampAnchor : uint8
+    {
+        Target = 0, ///< 대상의 발
+        Center,     ///< 당김 중심
+    };
+
     namespace
     {
         /** @brief 방향 종류 하나의 대상 자리 방향과, 이펙트 힘장에 싣는 방향 값입니다. */
@@ -86,26 +102,7 @@ namespace sw
             {   ZoneFieldDirection::Swirl,          { &ZoneFieldDirectionOps::getSwirl, SW_VFX_FIELD_DIRECTION_SWIRL, true, false }},
             {    ZoneFieldDirection::Flow,        { &ZoneFieldDirectionOps::getFlow, SW_VFX_FIELD_DIRECTION_UNIFORM, false, false }},
         } );
-    } // namespace
 
-    /** @brief 지역이 정하는 중력의 위 방향입니다. */
-    ENUM()
-    enum class ZoneGravityUp : uint8
-    {
-        Scene = 0,  ///< 장면 중력 그대로(월드 위)
-        FromCenter, ///< 지역 중심에서 바깥 — 행성 · 둥근 지형. 캐릭터 · 강체가 중심 쪽으로 떨어지고 표면을 걷는다
-    };
-
-    /** @brief 표면 도장 모듈(`SurfaceStamp`)이 찍는 자리입니다(칸 `at`). */
-    ENUM()
-    enum class ZoneStampAnchor : uint8
-    {
-        Target = 0, ///< 대상의 발
-        Center,     ///< 당김 중심
-    };
-
-    namespace
-    {
         struct ZoneBehaviorsInternal
         {
             /** @brief 수치 칸 @p slot 의 식이 문맥(대상 속성 · 위치 값 · 플래그)을 읽으면 true 입니다 — 수만 든 식은 읽을 때 값이 정해진다. */

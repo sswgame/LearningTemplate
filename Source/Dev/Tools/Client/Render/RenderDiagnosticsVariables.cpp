@@ -29,6 +29,12 @@ namespace sw
         /// 정책의 uint8 칸(안개 단면 · 메시지 예산)에 담을 수 있는 범위입니다. froxel 조각 수로 자르는 일은 렌더러가 한다.
         constexpr int32 kUint8FieldMin = 0;
         constexpr int32 kUint8FieldMax = static_cast<int32>( std::numeric_limits<uint8>::max() );
+
+        struct RenderDiagnosticsVariablesInternal
+        {
+            /** @brief 아래 변수들을 정책에 옮깁니다. 정의는 변수 뒤에 있습니다. */
+            static void fill( RenderDiagnosticsPolicy& inoutPolicy );
+        };
     } // namespace
 
     /**
@@ -76,27 +82,21 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_psoVariantDelayFrames, static_cast<int32>( RenderDiagnosticsPolicy{}._psoVariantDelayFrames ), "기본 변형이 아닌 머티리얼 변형 PSO 생성을 늦추는 프레임 수 (0=늦추지 않음, 대신 그리기 시나리오용)",
                                    0, MathUtil::kMaxInt32 );
 
-    namespace
+    // uint8 칸에 담기는 범위는 두 변수의 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`).
+    void RenderDiagnosticsVariablesInternal::fill( RenderDiagnosticsPolicy& inoutPolicy )
     {
-        struct RenderDiagnosticsVariablesInternal
-        {
-            // uint8 칸에 담기는 범위는 두 변수의 정의가 지킨다(`SW_TEST_GLOBAL_VARIABLE_RANGE`).
-            static void fill( RenderDiagnosticsPolicy& inoutPolicy )
-            {
-                inoutPolicy._bGPUMessages           = gv_gpuMessages ? SW_TRUE : SW_FALSE;
-                inoutPolicy._gpuMessageLogBudget    = static_cast<uint8>( static_cast<int32>( gv_gpuMessageLogBudget ) );
-                inoutPolicy._bNanCheck              = gv_nanCheck ? SW_TRUE : SW_FALSE;
-                inoutPolicy._bShaderDebugCodegen    = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
-                inoutPolicy._bindlessIndexCheck     = gv_validateBindlessIndex;
-                inoutPolicy._lightGridProducer      = gv_lightCulling;
-                inoutPolicy._fogDebugView           = gv_fogDebugView;
-                inoutPolicy._fogDebugSlice          = static_cast<uint8>( static_cast<int32>( gv_fogDebugSlice ) );
-                inoutPolicy._forcedSurfaceTransform = gv_forceScreenRotation;
-                inoutPolicy._bForcedHDROutput       = gv_forceHDROutput ? SW_TRUE : SW_FALSE;
-                inoutPolicy._psoVariantDelayFrames  = static_cast<uint32>( static_cast<int32>( gv_psoVariantDelayFrames ) );
-            }
-        };
-    } // namespace
+        inoutPolicy._bGPUMessages           = gv_gpuMessages ? SW_TRUE : SW_FALSE;
+        inoutPolicy._gpuMessageLogBudget    = static_cast<uint8>( static_cast<int32>( gv_gpuMessageLogBudget ) );
+        inoutPolicy._bNanCheck              = gv_nanCheck ? SW_TRUE : SW_FALSE;
+        inoutPolicy._bShaderDebugCodegen    = gv_shaderDebugCodegen ? SW_TRUE : SW_FALSE;
+        inoutPolicy._bindlessIndexCheck     = gv_validateBindlessIndex;
+        inoutPolicy._lightGridProducer      = gv_lightCulling;
+        inoutPolicy._fogDebugView           = gv_fogDebugView;
+        inoutPolicy._fogDebugSlice          = static_cast<uint8>( static_cast<int32>( gv_fogDebugSlice ) );
+        inoutPolicy._forcedSurfaceTransform = gv_forceScreenRotation;
+        inoutPolicy._bForcedHDROutput       = gv_forceHDROutput ? SW_TRUE : SW_FALSE;
+        inoutPolicy._psoVariantDelayFrames  = static_cast<uint32>( static_cast<int32>( gv_psoVariantDelayFrames ) );
+    }
 
     SW_RENDER_DIAGNOSTICS_PROVIDER( DevToolsVariables, &RenderDiagnosticsVariablesInternal::fill );
 } // namespace sw

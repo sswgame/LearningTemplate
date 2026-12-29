@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    namespace
+    struct AssetComposition::State
     {
         /** @brief 에셋 하나의 기록입니다. */
         struct AssetCompositionRecord
@@ -55,10 +55,7 @@ namespace sw
                 } );
             }
         };
-    } // namespace
 
-    struct AssetComposition::State
-    {
         mutex                                         _mutex{};
         vector<string>                                _layerRoots{};
         unordered_map<string, AssetCompositionRecord> _recordMap{};     ///< 에셋 id 로 합성한 에셋 모두
@@ -247,8 +244,8 @@ namespace sw
         const string      key{ assetID };
         const uint64      hash = Hash::compute( composedText, TextCase::Exact ); // 기대지 않은 합성도 든다 - 상대가 층을 얹어 읽은 표와 맞댄다(파싱에 견주면 값싸다)
         ScopedLock<mutex> lock{ state._mutex };
-        const auto [itRecord, bInserted] = state._recordMap.try_emplace( key );
-        AssetCompositionRecord& record   = itRecord->second;
+        const auto [itRecord, bInserted]      = state._recordMap.try_emplace( key );
+        State::AssetCompositionRecord& record = itRecord->second;
         if ( bInserted || record._hash != hash )
             record._revision = ++state._revision;
         record._loadTags = loadTags;

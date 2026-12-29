@@ -3,11 +3,11 @@
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetIO.h"
 
@@ -20,28 +20,25 @@ using namespace sw;
 
 // SharedAssetCacheTest — 모듈이 자기 종류를 인스턴스화해 모듈 수명으로 올리는 공유 캐시(`SW_MODULE_SHARED_ASSET_CACHE` 의 몸통)를 테스트 이미지가 같은 길로 세워 본다.
 
-namespace
+/** @brief 글 한 줄을 그대로 드는 테스트 에셋입니다. */
+struct SharedAssetCacheTestAsset
 {
-    /** @brief 글 한 줄을 그대로 드는 테스트 에셋입니다. */
-    struct SharedAssetCacheTestAsset
-    {
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "SharedAssetCacheTestAsset", {} );
+    static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "SharedAssetCacheTestAsset", {} );
 
-        string _text;
+    string _text;
 
-        [[nodiscard]] static bool load( const AssetID& assetID, SharedAssetCacheTestAsset& outAsset ) { return AssetIO::readTextAsset( assetID, outAsset._text ); }
-    };
+    [[nodiscard]] static bool load( const AssetID& assetID, SharedAssetCacheTestAsset& outAsset ) { return AssetIO::readTextAsset( assetID, outAsset._text ); }
+};
 
-    /** @brief 다른 모듈이 올린 종류 자리입니다 — 한 모듈을 내려도 다른 모듈 캐시가 그대로인지 본다. */
-    struct SharedAssetCacheOtherTestAsset
-    {
-        static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "SharedAssetCacheOtherTestAsset", {} );
+/** @brief 다른 모듈이 올린 종류 자리입니다 — 한 모듈을 내려도 다른 모듈 캐시가 그대로인지 본다. */
+struct SharedAssetCacheOtherTestAsset
+{
+    static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeCacheOnly( "SharedAssetCacheOtherTestAsset", {} );
 
-        string _text;
+    string _text;
 
-        [[nodiscard]] static bool load( const AssetID& assetID, SharedAssetCacheOtherTestAsset& outAsset ) { return AssetIO::readTextAsset( assetID, outAsset._text ); }
-    };
-} // namespace
+    [[nodiscard]] static bool load( const AssetID& assetID, SharedAssetCacheOtherTestAsset& outAsset ) { return AssetIO::readTextAsset( assetID, outAsset._text ); }
+};
 
 SW_TEST_FILE_END()
 

@@ -4,11 +4,11 @@
 #include "Core/Concurrency/thread.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/Network/ServerConfig.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 #include "Engine/Network/Session/NetSessionSubsystem.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 #include "Framework/TestCaseRegistration.h"
@@ -35,6 +35,13 @@ namespace
             return isDone();
         } );
     }
+
+    /** @brief 아무 토큰도 모르는 인증기입니다. 묶였는지만 본다. */
+    class UnknownTokenAuthenticator final : public INetConnectAuthenticator
+    {
+    public:
+        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override { return false; }
+    };
 } // namespace
 
 /** @brief [NetSessionTicketLinkTest] 접속 티켓을 켠 서버 설정으로 연 세션만 링크가 티켓을 요구한다고 알리고, 닫으면 남지 않는다 */
@@ -81,7 +88,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LinkTellsAListenHostFromADedicatedServer
     NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     const ServerConfig config = test::LoopbackServerConfig::make();
-    NetSessionParams params;
+    NetSessionParams   params;
     SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_EXPECT_TRUE( session.makeNetLink()._bLocalPlayer == SW_FALSE );
@@ -106,7 +113,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, EncryptedSessionClosesBeforeModulesUnloa
     NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
-    ServerConfig config = test::LoopbackServerConfig::make();
+    ServerConfig config        = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
@@ -125,7 +132,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, RetiringProviderClosesTheSession )
     {
         test::FakeNetSecurityProvider provider;
         session.getConnectSecurity().setProvider( &provider );
-        ServerConfig config = test::LoopbackServerConfig::make();
+        ServerConfig config        = test::LoopbackServerConfig::make();
         config._bGameConnectTicket = true;
         NetSessionParams params;
         SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
@@ -149,7 +156,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedSessionLinkStaysEmpty )
 {
     NetSessionSubsystem session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config = test::LoopbackServerConfig::make();
+    ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
@@ -172,7 +179,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     server.setRunWireContent( NetSessionWireContent{} );
     NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config = test::LoopbackServerConfig::make();
+    ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
@@ -208,14 +215,14 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
     server.setRunWireContent( NetSessionWireContent{} );
     NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config = test::LoopbackServerConfig::make();
+    ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
     SW_REQUIRE_TRUE( server.startListening() );
     uint32             openingCount = 0;
     const Subscription opening      = client.onClientOpening().add( SW_DELEGATE_LAMBDA( Delegate<void()>, [&openingCount, &client]()
-         {
+    {
         ++openingCount;
         SW_EXPECT_FALSE( client.isActive() ); // 아직 열지 않았다
     } ) );
@@ -242,9 +249,9 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ServerWorldOutlivesTheSession )
 /** @brief [NetSessionTicketLinkTest] 결함: 세션이 닫힌 클라이언트 월드가 권한 쪽(`hasAuthority` 참)이 되어 서버 판정을 스스로 냈다. 서버의 월드는 링크가 비어도 권한이 없다 */
 SW_TEST_CASE( NetSessionTicketLinkTest, ClosedClientWorldHasNoAuthority )
 {
-    GameObjectManager      world;
-    test::FakeNetPeers     peers{ NetPeerRole::Client };
-    NetMessageRouter       router;
+    GameObjectManager         world;
+    test::FakeNetPeers        peers{ NetPeerRole::Client };
+    NetMessageRouter          router;
     SceneNetContextSubsystem& netLink = world.getSubsystem<SceneNetContextSubsystem>();
     SW_EXPECT_TRUE( netLink.hasAuthority() ); // 혼자 하는 월드
     peers._clientIndex = 0;
@@ -261,16 +268,6 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClosedClientWorldHasNoAuthority )
     netLink.unlink();
 }
 
-namespace
-{
-    /** @brief 아무 토큰도 모르는 인증기입니다. 묶였는지만 본다. */
-    class UnknownTokenAuthenticator final : public INetConnectAuthenticator
-    {
-    public:
-        bool tryGetSessionSecret( const uint8*, int32, NetSessionSecret&, uint64& ) override { return false; }
-    };
-} // namespace
-
 /**
  * @brief [NetSessionTicketLinkTest] 결함: 전용 서버가 키트(인증기)보다 먼저 게임 포트를 열어, 그 사이에 온 접속을 묶이지 않은 자리가 모두 거절했다.
  *        서버 설정 세션은 소켓만 묶고, 티켓 포트는 인증기가 묶인 뒤에만 받기 시작한다. 그동안 거절한 접속은 없다.
@@ -283,7 +280,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
     NetSessionSubsystem           session{ engine::getSubsystem<AssetComposition>() };
     session.setRunWireContent( NetSessionWireContent{} );
     session.getConnectSecurity().setProvider( &provider );
-    ServerConfig config = test::LoopbackServerConfig::make();
+    ServerConfig config        = test::LoopbackServerConfig::make();
     config._bGameConnectTicket = true;
     NetSessionParams params;
     SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
@@ -311,7 +308,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, ClientWaitsUntilTheServerStartsListening
     server.setRunWireContent( NetSessionWireContent{} );
     NetSessionSubsystem client{ engine::getSubsystem<AssetComposition>() };
     client.setRunWireContent( NetSessionWireContent{} );
-    ServerConfig config = test::LoopbackServerConfig::make();
+    ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams serverParams;
     SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );

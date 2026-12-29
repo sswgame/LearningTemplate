@@ -35,10 +35,7 @@ namespace sw
             if ( pSourceInput != nullptr )
                 (void)recorder.copyAttachment( input._context, pSourceInput->_attachment, input._declaredColors[0]._attachment ); // 이번 프레임에 없는 첨부면 복사할 것이 없다
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_copyExecutor{ "Copy", &PassExecutorBody<CopyPassExecutor>::executeCopyPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_copyExecutor{ "Copy", &PassExecutorBody<CopyPassExecutor>::executeCopyPass };
+    };
 } // namespace sw

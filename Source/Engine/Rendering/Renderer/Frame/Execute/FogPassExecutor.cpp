@@ -70,11 +70,8 @@ namespace sw
                 context._resourceRegistry.registerBuffer( EngineStructuredBuffer::LocalFogVolumes, recorder._state._localFogVolumeBuffer );
             recorder.executeFullscreenInto( context, recorder._psoManager.getPassPSO( input._passDesc ), target );
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_fogExecutor{ "Fog", &PassExecutorBody<FogPassExecutor>::executeFogPass };
-        const ViewPassExecutorRegistration s_volumetricFogExecutor{ "VolumetricFog", &PassExecutorBody<FogPassExecutor>::executeVolumetricFogPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_fogExecutor{ "Fog", &PassExecutorBody<FogPassExecutor>::executeFogPass };
+        static inline const ViewPassExecutorRegistration s_volumetricFogExecutor{ "VolumetricFog", &PassExecutorBody<FogPassExecutor>::executeVolumetricFogPass };
+    };
 } // namespace sw

@@ -76,10 +76,7 @@ namespace sw
             }
             recorder.executeFullscreenInto( context, pso, target._attachment, namedSRVs );
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_namedFullscreenExecutor{ "NamedFullscreen", &PassExecutorBody<NamedFullscreenPassExecutor>::executeFullscreenPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_namedFullscreenExecutor{ "NamedFullscreen", &PassExecutorBody<NamedFullscreenPassExecutor>::executeFullscreenPass };
+    };
 } // namespace sw

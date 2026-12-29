@@ -32,10 +32,7 @@ namespace sw
             const RenderGraphPassContext& graphContext = pass._graph;
             recorder.dispatchCullAndSort( graphContext, recorder._state._gpuScene.getInstanceOrderCount() ); // 차례마다 스레드 하나(인스턴스 버퍼는 칸 순 — 차례 → 칸 목록으로 찾는다)
         }
-    };
 
-    namespace
-    {
-        const FramePassExecutorRegistration s_gpuCullExecutor{ "GPUCull", &PassExecutorBody<GPUCullPassExecutor>::dispatchGPUCull };
-    } // namespace
+        static inline const FramePassExecutorRegistration s_gpuCullExecutor{ "GPUCull", &PassExecutorBody<GPUCullPassExecutor>::dispatchGPUCull };
+    };
 } // namespace sw

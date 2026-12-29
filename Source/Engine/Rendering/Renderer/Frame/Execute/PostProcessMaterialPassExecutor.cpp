@@ -84,10 +84,7 @@ namespace sw
             }
             context.endRenderPass();
         }
-    };
 
-    namespace
-    {
-        const ViewPassExecutorRegistration s_postProcessMaterialExecutor{ "PostProcessMaterial", &PassExecutorBody<PostProcessMaterialPassExecutor>::executePostProcessMaterialPass };
-    } // namespace
+        static inline const ViewPassExecutorRegistration s_postProcessMaterialExecutor{ "PostProcessMaterial", &PassExecutorBody<PostProcessMaterialPassExecutor>::executePostProcessMaterialPass };
+    };
 } // namespace sw
