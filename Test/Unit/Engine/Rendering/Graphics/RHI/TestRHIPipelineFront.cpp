@@ -29,21 +29,7 @@ SW_TEST_FILE_BEGIN( TestRHIPipelineFront )
 using namespace sw;
 
 /**
- * @brief [RHIPipelineFrontTest] 장치가 앞단을 묶기 전의 PSO 생성은 오류이고 핸들 0 이다(셰이더 캐시를 부르기 전에 끊는다)
- * @details 변이: 묶임 검사를 빼면 셰이더 형식이 값 초기화(0)인 채로 컴파일을 부른다.
- */
-SW_TEST_CASE( RHIPipelineFrontTest, UnboundFrontRejectsBeforeCompiling )
-{
-    SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
-    test::FakeRHIDevice  device;
-    RHIPipelineStateDesc desc;
-    desc._vertexShaderPath = "engine/shaders/surface/forward_lit.hlsl";
-    RHIPipelineState pso;
-    SW_EXPECT_FALSE( pso.createGraphics( device, desc ) ); // 컴퓨트 앞단의 같은 거절은 `SplitFrontAndCreateBuildsThePipeline` 이 본다
-}
-
-/**
- * @brief [RHIPipelineFrontTest] 앞단(컴파일 · 리플렉션)과 생성을 나눠 불러도 PSO 가 선다 — 렌더 스레드가 앞단을 작업자에 나누고 생성만 차례로 하는 길(`PreparedGraphicsPSO`)
+ * @brief [RHIPipelineFrontTest] 장치가 앞단을 묶기 전의 앞단은 오류이고, 묶은 뒤에는 앞단(컴파일 · 리플렉션)과 생성을 차례로 불러 PSO 가 선다
  * @details 변이: `compilePipelineStages` 가 서술을 싣지 않으면 첫 단언이, 생성이 받은 스테이지 대신 다시 컴파일하거나 묶임 검사를 앞단에서 빼면 묶기 전 단언이 진다.
  */
 SW_TEST_CASE( RHIPipelineFrontTest, SplitFrontAndCreateBuildsThePipeline )

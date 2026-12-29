@@ -43,6 +43,7 @@ namespace sw
     struct ComputePipeline;
     struct RenderGraphExecutionContext;
     struct RenderGraphPassDesc;
+    struct RHICompiledGraphicsStages;
     enum class ShaderScalarType : uint8;
 
     /**
@@ -130,6 +131,26 @@ namespace sw
 
         private:
             atomic<uint8> _bRequested{ SW_FALSE };
+        };
+
+        /**
+         * @brief RHI 계약 검사의 요청 하나입니다 — `RequestFlag` 와 같되 게임 스레드가 컴파일한 검사 셰이더를 싣는다(렌더 스레드는 PSO 만 만든다).
+         * @details 꺼내기 전에 다시 요청하면 새것으로 바뀐다. 렌더 스레드가 프레임마다 묻는 자리라 잠금 대신 포인터를 맞바꾼다.
+         */
+        class SW_API RHIContractCheckRequest
+        {
+        public:
+            RHIContractCheckRequest() = default;
+            ~RHIContractCheckRequest();
+            RHIContractCheckRequest( const RHIContractCheckRequest& )            = delete;
+            RHIContractCheckRequest& operator=( const RHIContractCheckRequest& ) = delete;
+
+            void request( unique_ptr<RHICompiledGraphicsStages> stages );
+            /** @brief 요청이 있으면 실린 스테이지를 꺼냅니다. 없으면 nullptr 입니다(렌더 스레드). */
+            [[nodiscard]] unique_ptr<RHICompiledGraphicsStages> take();
+
+        private:
+            atomic<RHICompiledGraphicsStages*> _pStages{ nullptr }; ///< 소유한다(`take` · 소멸자가 놓는다)
         };
 
         // ------------------------------------------------------------------------------
@@ -231,7 +252,7 @@ namespace sw
         // 5) RHI 계약 검사
         // ------------------------------------------------------------------------------
         /** @brief 다음 프레임에 RHI 공통 입구의 계약을 확인해 달라는 요청입니다(`RHIContractCheck` — 결과는 로그). */
-        RequestFlag& getRHIContractCheckRequest() { return _rhiContractCheckRequest; }
+        RHIContractCheckRequest& getRHIContractCheckRequest() { return _rhiContractCheckRequest; }
 
         // ------------------------------------------------------------------------------
         // 6) 패스 출력 NaN 감시
@@ -303,8 +324,9 @@ namespace sw
         atomic<uint8>  _bNanCheckActive{ SW_FALSE };
         RequestFlag    _graphCaptureRequest;
         RequestFlag    _meshVertexCheckRequest;
-        RequestFlag    _rhiContractCheckRequest;
         RequestFlag    _bufferListRequest;
+
+        RHIContractCheckRequest _rhiContractCheckRequest;
 
         SW_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem, Optional, HostOnly );
     };
