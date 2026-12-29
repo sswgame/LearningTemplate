@@ -444,11 +444,12 @@ namespace sw
 
         auto rayIntersects = [&]( const AABB& box ) -> bool
         {
-            float32 tNear = 0.0f;
-            float32 tFar  = maxDist;
-            return Ray::clipSlab( origin._x, unitDirection._x, box._min._x, box._max._x, tNear, tFar ) &&
-                   Ray::clipSlab( origin._y, unitDirection._y, box._min._y, box._max._y, tNear, tFar ) &&
-                   Ray::clipSlab( origin._z, unitDirection._z, box._min._z, box._max._z, tNear, tFar );
+            float32 tNear           = 0.0f;
+            float32 tFar            = maxDist;
+            bool    bEnteredMaxFace = false;
+            return Ray::clipSlab( origin._x, unitDirection._x, box._min._x, box._max._x, tNear, tFar, bEnteredMaxFace ) &&
+                   Ray::clipSlab( origin._y, unitDirection._y, box._min._y, box._max._y, tNear, tFar, bEnteredMaxFace ) &&
+                   Ray::clipSlab( origin._z, unitDirection._z, box._min._z, box._max._z, tNear, tFar, bEnteredMaxFace );
         };
         BVHTree3DInternal::collectOverlapping( _listNode, _rootIndex, rayIntersects, outListHandle );
     }

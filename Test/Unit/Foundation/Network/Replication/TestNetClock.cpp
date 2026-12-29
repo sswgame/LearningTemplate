@@ -62,17 +62,17 @@ SW_TEST_CASE( NetClockTest, AuthorityCountsElapsedTimeOnOneSequence )
     NetClock clock;
     clock.reset( NetPeerRole::Server );
     SW_EXPECT_TRUE( clock.hasServerTick() );
-    SW_EXPECT_EQUAL( 0u, clock.getWholeTick() );
+    SW_EXPECT_EQUAL( 0u, clock.getWholeTick( 1u ) );
     for ( int32 frame = 0; frame < 30; ++frame )
     {
         clock.advance( GameSeconds{ 1.0f / 30.0f } );
     }
-    SW_EXPECT_EQUAL( 60u, clock.getWholeTick() );
+    SW_EXPECT_EQUAL( 60u, clock.getWholeTick( 1u ) );
     SW_EXPECT_EQUAL( 30u, clock.getWholeTick( NetClock::computeStride( Duration::fromSeconds( 1.0 / 30.0 ) ).value_or( 1u ) ) );
     clock.observe( 5000 ); // 서버의 시각은 메시지가 정하지 않는다
-    SW_EXPECT_EQUAL( 60u, clock.getWholeTick() );
+    SW_EXPECT_EQUAL( 60u, clock.getWholeTick( 1u ) );
     clock.advance( GameSeconds{ 10.0f } );
-    SW_EXPECT_EQUAL( 60u + NetClock::kMaxTicksPerAdvance, clock.getWholeTick() );
+    SW_EXPECT_EQUAL( 60u + NetClock::kMaxTicksPerAdvance, clock.getWholeTick( 1u ) );
 }
 
 /** @brief [NetClockTest] 서버 틱의 정수 배수가 아닌 간격은 이 수열 위에서 돌 수 없다 */

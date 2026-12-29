@@ -54,10 +54,8 @@ namespace sw
          *          서버의 지금을 어림하는 쪽(`SceneNetContextSubsystem::computeSecondsSince`)은 이 값에 왕복의 절반을 더한다.
          */
         float64 getReceivedTick() const;
-        /** @brief 이미 지난 서버 틱입니다. */
-        uint32 getWholeTick() const;
-        /** @brief 간격이 @p stride 틱인 기능의 지난 틱 번호입니다. */
-        uint32 getWholeTick( uint32 stride ) const { return getWholeTick() / stride; }
+        /** @brief 간격이 @p stride 틱(`computeStride`)인 기능의 지난 틱 번호입니다. 1 이면 이미 지난 서버 틱 그대로입니다. */
+        uint32 getWholeTick( uint32 stride ) const;
         /** @brief 시각을 아는지입니다 — 서버는 늘, 클라이언트는 틱을 하나라도 받았으면 참입니다. */
         bool hasServerTick() const { return _role == NetPeerRole::Server || _bObserved == SW_TRUE; }
 

@@ -103,11 +103,12 @@ namespace sw
 
     bool Ray::intersectAABB( const Ray& ray, const float3& boxMin, const float3& boxMax, float32 maxDistance, float32& outDistance )
     {
-        float32    nearDistance = 0.0f;
-        float32    farDistance  = maxDistance;
-        const bool bHit         = clipSlab( ray._origin._x, ray._direction._x, boxMin._x, boxMax._x, nearDistance, farDistance ) &&
-                                  clipSlab( ray._origin._y, ray._direction._y, boxMin._y, boxMax._y, nearDistance, farDistance ) &&
-                                  clipSlab( ray._origin._z, ray._direction._z, boxMin._z, boxMax._z, nearDistance, farDistance );
+        float32    nearDistance    = 0.0f;
+        float32    farDistance     = maxDistance;
+        bool       bEnteredMaxFace = false; // 들어온 면은 상자 스윕만 쓴다
+        const bool bHit            = clipSlab( ray._origin._x, ray._direction._x, boxMin._x, boxMax._x, nearDistance, farDistance, bEnteredMaxFace ) &&
+                                     clipSlab( ray._origin._y, ray._direction._y, boxMin._y, boxMax._y, nearDistance, farDistance, bEnteredMaxFace ) &&
+                                     clipSlab( ray._origin._z, ray._direction._z, boxMin._z, boxMax._z, nearDistance, farDistance, bEnteredMaxFace );
         if ( bHit )
             outDistance = nearDistance;
         return bHit;
@@ -129,12 +130,6 @@ namespace sw
         inoutNear = MathUtil::max( inoutNear, entering );
         inoutFar  = MathUtil::min( inoutFar, leaving );
         return inoutNear <= inoutFar;
-    }
-
-    bool Ray::clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar )
-    {
-        bool bEnteredMaxFace = false;
-        return clipSlab( origin, direction, slabMin, slabMax, inoutNear, inoutFar, bEnteredMaxFace );
     }
 
     bool Ray::intersectTriangle( const Ray& ray, const float3& a, const float3& b, const float3& c, float32 maxDistance, RayTriangleHit& outHit )

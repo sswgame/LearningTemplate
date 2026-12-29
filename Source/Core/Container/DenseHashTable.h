@@ -32,7 +32,7 @@
 
 namespace sw
 {
-    struct ContainerUtil; // std 해시 컨테이너에 없는 연산(`shrink_to_fit` · 이종 키 조회 `findTransparent`)을 여는 곳 — 멤버로 공개하지 않는다
+    struct ContainerUtil; // std 해시 컨테이너에 없는 연산(이종 키 조회 `findTransparent`)을 여는 곳 — 멤버로 공개하지 않는다
 
     namespace internal
     {
@@ -142,23 +142,6 @@ namespace sw
                 if ( count <= _listBucket.size() )
                     return;
                 rebuild( listNode, MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( count ) ) );
-            }
-
-            /** @brief 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱(최소 `kMinBucketCount`)으로 줄입니다. 원소가 없으면 버퍼를 놓습니다. */
-            void shrink( vector<Node>& listNode )
-            {
-                if ( listNode.empty() )
-                {
-                    _listBucket.clear();
-                    _listBucket.shrink_to_fit();
-                    return;
-                }
-                const size_t bucketCount = MathUtil::max( kMinBucketCount, MathUtil::roundUpToPowerOfTwo( listNode.size() ) );
-                if ( bucketCount < _listBucket.size() )
-                {
-                    rebuild( listNode, bucketCount );
-                    _listBucket.shrink_to_fit();
-                }
             }
 
         private:
@@ -409,7 +392,7 @@ namespace sw
             // ------------------------------------------------------------------------------
             // 3) 변경 — 비우기 · 지우기 · 용량. erase 뒤 이터레이터가 무효화될 수 있다
             // ------------------------------------------------------------------------------
-            /** @brief 모든 원소를 제거합니다. 용량은 남깁니다(놓으려면 이어서 `shrink_to_fit()`). */
+            /** @brief 모든 원소를 제거합니다. 용량은 남깁니다(다시 채울 때 할당하지 않도록). */
             void clear() noexcept
             {
                 SW_SCOPED_RACE_WRITE();
@@ -457,18 +440,6 @@ namespace sw
 
         protected:
             friend struct ::sw::ContainerUtil;
-
-            /**
-             * @brief 남는 용량을 놓습니다. 비었으면 버킷 테이블과 밀집 배열의 버퍼를 모두 놓아 처음 상태로 돌아갑니다.
-             * @details `clear()` 는 용량을 남긴다(다시 채울 때 할당하지 않도록). 버퍼까지 놓는 비우기는 `clear()` 뒤 `ContainerUtil::shrinkToFit` 이다.
-             *          원소가 있으면 버킷 수를 원소 수 이상인 가장 작은 2의 거듭제곱으로 줄인다. std 해시 컨테이너에 없는 연산이라 공개하지 않는다.
-             */
-            void shrink_to_fit()
-            {
-                SW_SCOPED_RACE_WRITE();
-                _listDenseData.shrink_to_fit();
-                _index.shrink( _listDenseData );
-            }
 
             /** @brief 빈 자리를 나타내는 센티넬 값(모든 비트 1)입니다. */
             static constexpr uint32 kEmptySlot = constant::invalid_index::kUint32;

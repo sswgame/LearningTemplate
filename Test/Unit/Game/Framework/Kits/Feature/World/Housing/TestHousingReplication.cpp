@@ -165,7 +165,7 @@ namespace
         {
             for ( const FakeNetPeers::Sent& sent : listSent )
             {
-                (void)_server.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
+                (void)_server.handleMessage( 0, sent._bytes, NetChannelType::ReliableOrdered );
             }
         }
 
@@ -180,7 +180,7 @@ namespace
                 const vector<FakeNetPeers::Sent> listSent = _listClient[index]->_peers.takeSent();
                 for ( const FakeNetPeers::Sent& sent : listSent )
                 {
-                    (void)_server.handleMessage( static_cast<int32>( index ), sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
+                    (void)_server.handleMessage( static_cast<int32>( index ), sent._bytes, NetChannelType::ReliableOrdered );
                 }
             }
             _server.update( vector<HousingNetPlotRef>{ _pServerPlot->makeNetPlot() } );
@@ -188,7 +188,7 @@ namespace
             for ( const FakeNetPeers::Sent& sent : listOut )
             {
                 Client& client = *_listClient[static_cast<size_t>( sent._connectionID )];
-                SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+                SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
             }
             for ( unique_ptr<Client>& pClient : _listClient )
             {
@@ -407,7 +407,7 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         BitWriter&       message = writer.begin( NetHousingMessage::Table::getTypeOf<NetHousingEditMessage>() );
         message.writeBits( 0, 8 ); // 월드 세대
         writeEdit( message, static_cast<uint32>( HousingEditOp::Place ), 1.0e9f );
-        SW_EXPECT_TRUE( fixture._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+        SW_EXPECT_TRUE( fixture._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
         SW_EXPECT_EQUAL( uint64{ 0 }, getStats( fixture._server )._editCount );
     }
 }
@@ -670,7 +670,7 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     badReply.writeVarUint( 7u );
     badReply.writeBits( 0xFFu, 8 );
     badReply.writeVarUint( 0u );
-    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 
     HousingPlotSnapshotBody chunk;
     chunk._plotHash  = 7;
@@ -679,12 +679,12 @@ SW_TEST_CASE( HousingReplicationTest, BodyMessagesRejectUnknownValuesAndTruncati
     chunk._offset    = 2;
     chunk._chunk     = vector<uint8>{ 1, 2, 3 }; // 2 + 3 > 4 — 전체 밖이다
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( chunk ) ) );
-    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 
     chunk._offset = 0;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetHousingMessage::Table, NetHousingPlotSnapshotMessage>( chunk ) ) );
     const vector<uint8> listTruncated( NetMessageWriterTestAccess::getBytes( writer ).begin(), NetMessageWriterTestAccess::getBytes( writer ).end() - 1 );
-    SW_EXPECT_TRUE( client.handleMessage( 0, listTruncated.data(), static_cast<int32>( listTruncated.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( client.handleMessage( 0, listTruncated, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
 }
 
 /**
@@ -739,12 +739,12 @@ SW_TEST_CASE( HousingReplicationTest, DeltasOfAnAbsentPlotAreDroppedAndResyncedL
     {
         for ( const FakeNetPeers::Sent& sent : client._peers.takeSent() )
         {
-            (void)fixture._server.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered );
+            (void)fixture._server.handleMessage( 0, sent._bytes, NetChannelType::ReliableOrdered );
         }
         fixture._server.update( vector<HousingNetPlotRef>{ fixture._pServerPlot->makeNetPlot() } );
         for ( const FakeNetPeers::Sent& sent : fixture._serverPeers.takeSent() )
         {
-            SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes.data(), static_cast<int32>( sent._bytes.size() ), NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
+            SW_EXPECT_TRUE( client._replication.handleMessage( 0, sent._bytes, NetChannelType::ReliableOrdered ) == NetHandleResult::Handled );
         }
         client._listReply.clear();
         client._replication.update( bPlotLoaded ? vector<HousingNetPlotRef>{ client._pPlot->makeNetPlot() } : vector<HousingNetPlotRef>{}, client._listReply );

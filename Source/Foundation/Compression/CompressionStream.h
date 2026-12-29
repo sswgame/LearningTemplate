@@ -83,17 +83,7 @@ namespace sw
                                                     const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
 
         /**
-         * @brief 압축 스트림을 풀어 크기가 정해진 출력 버퍼에 복원합니다. 헤더의 원본 크기만큼 풀리지 않으면 false 입니다.
-         */
-        [[nodiscard]] static bool decompressBuffer( const void*                              pSource,
-                                                    size_t                                   sourceSize,
-                                                    void*                                    pDestination,
-                                                    size_t                                   destinationCapacity,
-                                                    size_t&                                  outUncompressedSize,
-                                                    const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
-
-        /**
-         * @brief 압축 스트림의 헤더를 검증하고 메타데이터를 읽습니다. 두 해제 길이 이것 하나로 머리를 본다.
+         * @brief 압축 스트림의 헤더를 검증하고 메타데이터를 읽습니다.
          * @details `compressBuffer` 가 쓰지 않는 머리(모르는 판 · 코덱 · 플래그, 페이로드보다 큰 압축 크기, 상한을 넘거나 0 인 원본 크기)는 false 입니다.
          */
         [[nodiscard]] static bool verifyHeader( const void*        pData,

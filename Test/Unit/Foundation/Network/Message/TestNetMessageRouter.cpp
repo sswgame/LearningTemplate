@@ -791,7 +791,7 @@ SW_TEST_CASE( NetMessageRouterTest, ServerTypeWithoutLimitIsRefused )
     SW_EXPECT_TRUE( downSubscription.isActive() );
     const uint8 arrDown[] = { NetMessageRouterTestInternal::kGameType2, 0x01 };
     SW_EXPECT_TRUE( NetHandleResult::Malformed == router.dispatch( NetPeerRole::Client, NetMessageContext{}, arrDown, static_cast<int32>( sizeof( arrDown ) ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == down.handleMessage( -1, arrDown, static_cast<int32>( sizeof( arrDown ) ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == down.handleMessage( -1, arrDown ) );
     SW_EXPECT_EQUAL( 0, down.getHandledCount() );
 }
 
@@ -1233,11 +1233,11 @@ SW_TEST_CASE( NetMessageRouterTest, WorldClockReachesOnlyItsOwnScene )
         fixture._serverRouter.advanceWorldClock( fixture._pair.getServer(), GameSeconds{ NetClock::kTickStep } );
     }
     fixture.pollAll();
-    SW_EXPECT_EQUAL( 30u, fixture._serverRouter.getWorldClock().getWholeTick() );
+    SW_EXPECT_EQUAL( 30u, fixture._serverRouter.getWorldClock().getWholeTick( 1u ) );
     SW_EXPECT_NEAR( 30.0, fixture._clientRouter.getWorldClock().getServerTick(), kTolerance );
 
     fixture._serverRouter.openWorld( fixture._pair.getServer(), WorldTestUtil::kSecondScene );
-    SW_EXPECT_EQUAL( 0u, fixture._serverRouter.getWorldClock().getWholeTick() );
+    SW_EXPECT_EQUAL( 0u, fixture._serverRouter.getWorldClock().getWholeTick( 1u ) );
     for ( int32 frame = 0; frame < 12; ++frame )
     {
         fixture._serverRouter.advanceWorldClock( fixture._pair.getServer(), GameSeconds{ NetClock::kTickStep } );

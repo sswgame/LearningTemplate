@@ -120,50 +120,30 @@ namespace sw
             if ( pStr == nullptr )
                 return *this;
 
-            const uint32 strLength = StringUtil::strlen( pStr );
-            return append( pStr, strLength );
+            return append( string_view{ pStr, StringUtil::strlen( pStr ) } );
         }
 
-        /** @brief 길이가 정해진 C 문자열을 뒤에 이어 붙입니다(strlen 비용을 아낍니다). */
-        SW_INLINE StringBuilder& append( const utf8* pStr, const uint32 strLength )
+        /**
+         * @brief 글자(`utf8`) 하나, 또는 수(정수 · 실수 · bool · 범위 없는 열거)를 버퍼에 할당 없이 포맷해 이어 붙입니다.
+         * @details 32 비트보다 좁은 수는 `int32` 로 올려 찍는다. 글자와 수가 한 템플릿인 것은 글자 판을 따로 두면 수로 바뀌는 형식이 글자로 조용히 좁혀지기 때문이다.
+         */
+        template <typename TValue SW_REQUIRES( std::is_arithmetic_v<TValue> || (std::is_enum_v<TValue> && std::is_convertible_v<TValue, int32>))>
+        SW_INLINE StringBuilder& append( const TValue value )
         {
-            return pStr == nullptr ? *this : append( string_view( pStr, strLength ) );
-        }
-
-        /** @brief 문자 하나를 뒤에 붙입니다. */
-        SW_INLINE StringBuilder& append( const utf8 c )
-        {
-            ensureCapacity( 1 );
-            _pBuffer[_length++] = c;
-            _pBuffer[_length]   = '\0';
+            if constexpr ( std::is_same_v<TValue, utf8> )
+            {
+                ensureCapacity( 1 );
+                _pBuffer[_length++] = value;
+                _pBuffer[_length]   = '\0';
+            }
+            else
+            {
+                using NumberType = decltype( +value );
+                ensureCapacity( getMaxNumberLength<NumberType>() );
+                _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, static_cast<NumberType>( value ) );
+            }
             return *this;
         }
-
-        /**
-         * @brief 32비트 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
-         */
-        SW_INLINE StringBuilder& append( const int32 value ) { return appendFormattedNumber( constant::buffer::kMax16, value ); }
-
-        /**
-         * @brief 32비트 부호 없는 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
-         */
-        SW_INLINE StringBuilder& append( const uint32 value ) { return appendFormattedNumber( constant::buffer::kMax16, value ); }
-
-        /**
-         * @brief 64비트 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
-         */
-        SW_INLINE StringBuilder& append( const int64 value ) { return appendFormattedNumber( constant::buffer::kMax32, value ); }
-
-        /**
-         * @brief 64비트 부호 없는 정수를 버퍼에 할당 없이 포맷해 이어 붙입니다.
-         */
-        SW_INLINE StringBuilder& append( const uint64 value ) { return appendFormattedNumber( constant::buffer::kMax32, value ); }
-
-        /** @brief 32비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
-        SW_INLINE StringBuilder& append( const float32 value ) { return appendFormattedNumber( constant::buffer::kMax32, value ); }
-
-        /** @brief 64비트 실수를 버퍼에 할당 없이 포맷해 이어 붙입니다. */
-        SW_INLINE StringBuilder& append( const float64 value ) { return appendFormattedNumber( constant::buffer::kMax64, value ); }
 
         /** @brief 포맷 문자열과 가변 인자를 포맷해 이어 붙입니다. */
         template <typename... Args>
@@ -249,13 +229,16 @@ namespace sw
         }
 
     private:
-        /** @brief 수 `append` 오버로드의 몸통입니다. @p maxSize 는 그 형식의 글이 다 드는 칸 수입니다. */
-        template <typename TValue>
-        SW_INLINE StringBuilder& appendFormattedNumber( size_t maxSize, TValue value )
+        /** @brief 수 형식의 글이 다 드는 칸 수입니다. */
+        template <typename TNumber>
+        [[nodiscard]] static constexpr size_t getMaxNumberLength()
         {
-            ensureCapacity( maxSize );
-            _length += StringUtil::formatNumber( _pBuffer + _length, _capacity - _length, value );
-            return *this;
+            if constexpr ( std::is_same_v<TNumber, float64> )
+                return constant::buffer::kMax64;
+            else if constexpr ( std::is_same_v<TNumber, float32> || sizeof( TNumber ) > sizeof( int32 ) )
+                return constant::buffer::kMax32;
+            else
+                return constant::buffer::kMax16;
         }
 
         /**

@@ -294,8 +294,8 @@ namespace
         void pollUntilDelivered()
         {
             _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType channel )
-            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
-            { (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
+            { (void)_server.handleMessage( connectionID, buffer, channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
+            { (void)_client.handleMessage( 0, buffer, channel ); }, 8 );
         }
 
         /** @brief 클라이언트를 거치지 않고 손으로 짠 호출을 서버에 넘깁니다(조작한 클라이언트의 흉내). */
@@ -324,7 +324,7 @@ namespace
             NetMessageWriter messageWriter;
             if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, channel ) == false )
                 return NetHandleResult::NotMine; // 실을 수 없는 본문이다 — 서버에 닿지 않았다
-            return _server.handleMessage( _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), channel );
+            return _server.handleMessage( _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ), channel );
         }
     };
 } // namespace
@@ -760,16 +760,15 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
         return messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, NetChannelType::ReliableOrdered );
     };
     SW_REQUIRE_TRUE( writeCall( 0 ) );
-    const uint8* pData = NetMessageWriterTestAccess::getBytes( messageWriter ).data();
-    const int32  size  = messageWriter.getByteCount();
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
+    const vector_reference<const uint8> bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, bytes, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_LOG( "RemoteCall.ClientCallDropped" );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, pData, size, NetChannelType::Unreliable ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, bytes, NetChannelType::Unreliable ) );
     SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._clientAvatar ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, bytes, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_EQUAL( 42, fixture._clientAvatar._shownHealth );
     SW_REQUIRE_TRUE( writeCall( 7 ) ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ), NetChannelType::ReliableOrdered ) );
 }
 
 /**
@@ -784,7 +783,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
     SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const uint8 arrTruncated[] = { NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, arrTruncated, 1 ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, { arrTruncated, 1 } ) );
     vector<RemoteCallRejectedBody> listNotification;
     client.pollRejections( listNotification );
     SW_EXPECT_TRUE( listNotification.empty() );

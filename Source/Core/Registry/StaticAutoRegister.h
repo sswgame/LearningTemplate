@@ -129,11 +129,6 @@ namespace sw
         {
             return name;
         }
-
-        static string_view toName( const string& name )
-        {
-            return string_view{ name };
-        }
     };
 
     /**

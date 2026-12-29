@@ -59,8 +59,6 @@ namespace sw
          *          시작 좌표가 슬랩 안인지만 본다. @p outbEnteredMaxFace 는 음의 방향으로 가서 최대면으로 들어오면 true 다(스윕이 진입 면 법선을 고른다).
          */
         [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar, bool& outbEnteredMaxFace );
-        /** @brief 들어온 면이 필요 없는 판입니다. */
-        [[nodiscard]] static bool clipSlab( float32 origin, float32 direction, float32 slabMin, float32 slabMax, float32& inoutNear, float32& inoutFar );
         /**
          * @brief 광선이 캡슐과 만나는 가장 가까운 앞쪽 거리를 구합니다. 캡슐은 선분 @p segmentStart 에서 @p segmentEnd 까지의 둘레 반지름 @p radius 이며, 사람 크기 히트박스에 씁니다.
          * @details 옆면(원기둥)과 양 끝 반구를 함께 본다. 시작점이 캡슐 안이면 0 이다. 선분 길이가 0 이면 구와 같다.

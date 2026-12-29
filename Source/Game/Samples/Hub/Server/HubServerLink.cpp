@@ -350,7 +350,7 @@ namespace sw
         const HubAvatar* const pAvatar      = _world.findAvatar( avatarID );
         const float32          cooldown     = pAvatar != nullptr ? pAvatar->_attackCooldown.getRemaining() : 0.0f;
         const uint32           cooldownTick = cooldown > 0.0f ? MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( cooldown / NetClock::kTickStep ) ) + 1 : 0;
-        return _pRouter->getWorldClock().getWholeTick() + cooldownTick;
+        return _pRouter->getWorldClock().getWholeTick( 1u ) + cooldownTick;
     }
 
     void HubServerLink::reportAction( HubPlayerController& agent, HubActionResult result )

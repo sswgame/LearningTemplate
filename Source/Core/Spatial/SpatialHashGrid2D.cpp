@@ -55,10 +55,11 @@ namespace sw
         bool doesRayHitBounds( float32 originX, float32 originY, float32 dirX, float32 dirY, float32 maxDist,
                                const AABB2D& bounds )
         {
-            float32 tEnter = 0.0f;
-            float32 tExit  = maxDist;
-            return Ray::clipSlab( originX, dirX, bounds._min._x, bounds._max._x, tEnter, tExit ) &&
-                   Ray::clipSlab( originY, dirY, bounds._min._y, bounds._max._y, tEnter, tExit );
+            float32 tEnter          = 0.0f;
+            float32 tExit           = maxDist;
+            bool    bEnteredMaxFace = false;
+            return Ray::clipSlab( originX, dirX, bounds._min._x, bounds._max._x, tEnter, tExit, bEnteredMaxFace ) &&
+                   Ray::clipSlab( originY, dirY, bounds._min._y, bounds._max._y, tEnter, tExit, bEnteredMaxFace );
         }
     } // namespace
 

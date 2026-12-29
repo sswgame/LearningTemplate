@@ -46,7 +46,8 @@ SW_TEST_CASE( DualQuaternionTest, TwistKeepsVolume )
 {
     const float4x4       twisted = float4x4::makeRotationX( 3.14159265f );
     const DualQuaternion rest{};
-    const DualQuaternion twist = DualQuaternion::fromMatrix( twisted );
+    float3               scale{};
+    const DualQuaternion twist = DualQuaternion::fromMatrix( twisted, scale );
     const float3         point{ 0.0f, 1.0f, 0.0f };
 
     const float3 linear = ( float3::transform( point, float4x4::Identity ) + float3::transform( point, twisted ) ) * 0.5f;

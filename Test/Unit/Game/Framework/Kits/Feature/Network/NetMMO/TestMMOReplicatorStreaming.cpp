@@ -294,7 +294,7 @@ namespace
                 {
                     while ( _cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
                     {
-                        SW_EXPECT_TRUE( NetHandleResult::Malformed != _arrView[index].handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ) );
+                        SW_EXPECT_TRUE( NetHandleResult::Malformed != _arrView[index].handleMessage( connectionID, buffer, channel ) );
                     }
                     if ( _arrClientStreams[index] )
                     {

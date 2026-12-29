@@ -261,22 +261,6 @@ namespace sw
             return popCount;
         }
 
-        /** @brief 대기 중인 항목을 최대 maxCount 개까지 꺼내 버퍼에 담고, 꺼낸 개수를 반환합니다. */
-        uint32 takeAll( T* pOutBuffer, uint32 maxCount )
-        {
-            if ( pOutBuffer == nullptr || maxCount == 0 )
-                return 0;
-
-            uint32 popCount = 0;
-            while ( popCount < maxCount )
-            {
-                if ( dequeue( pOutBuffer[popCount] ) == false )
-                    break;
-                ++popCount;
-            }
-            return popCount;
-        }
-
         /** @brief 남은 요소를 모두 꺼내 버립니다. */
         void clear()
         {

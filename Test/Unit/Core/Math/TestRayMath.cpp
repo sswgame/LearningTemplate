@@ -81,9 +81,9 @@ SW_TEST_CASE( RayMathTest, SlabClipReportsTheEnteredFace )
     SW_REQUIRE_TRUE( sw::Ray::clipSlab( 0.0f, 1.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
     SW_EXPECT_FALSE( bEnteredMaxFace );
 
-    SW_EXPECT_TRUE( sw::Ray::clipSlab( 5.0f, 0.0f, 4.0f, 6.0f, nearDistance, farDistance ) );
+    SW_EXPECT_TRUE( sw::Ray::clipSlab( 5.0f, 0.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
     SW_EXPECT_NEAR( 6.0, farDistance, kTolerance );
-    SW_EXPECT_FALSE( sw::Ray::clipSlab( 7.0f, 0.0f, 4.0f, 6.0f, nearDistance, farDistance ) );
+    SW_EXPECT_FALSE( sw::Ray::clipSlab( 7.0f, 0.0f, 4.0f, 6.0f, nearDistance, farDistance, bEnteredMaxFace ) );
 }
 
 /**

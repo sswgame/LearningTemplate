@@ -444,7 +444,7 @@ namespace sw
         NetMessageWriter messageWriter;
         BitWriter&       body = messageWriter.begin( NetMessageRange::kRouterClockType );
         body.writeBits( _worldGeneration, 8 );
-        body.writeVarUint( _worldClock.getWholeTick() );
+        body.writeVarUint( _worldClock.getWholeTick( 1u ) );
         (void)messageWriter.sendRaw( peers, NetSendTarget::all(), NetChannelType::Unreliable ); // 잃어도 다음 것이 더 새 시각이다
     }
 

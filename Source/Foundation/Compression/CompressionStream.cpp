@@ -19,7 +19,7 @@ namespace sw
              * @details 헤더의 `_uncompressedSize` 는 그대로 할당 크기가 됩니다. `kMaxUncompressedSize` 만으로는 81 바이트짜리 입력이
              *          620 MB 를 요구해도 통과했고, 그만큼 할당 · 0 채우기 · 비우기를 한 뒤에야 페이로드가 비었다는 것을 알았습니다
              *          (야간 퍼저 `Compression` 대상 10 초 타임아웃). 압축 크기에서 나올 수 있는 최대치는 코덱이 알므로
-             *          (`ICompressionCodec::decompressBound`) 할당 전에 그것과 비교합니다. 두 해제 경로가 모두 여기를 지납니다.
+             *          (`ICompressionCodec::decompressBound`) 할당 전에 그것과 비교합니다.
              */
             static shared_ptr<ICompressionCodec> findCodecForHeader( const CompressionHeader& header, const CompressionCodecRegistrySubsystem* pRegistry )
             {
@@ -41,7 +41,7 @@ namespace sw
             }
 
             /**
-             * @brief 검증한 @p header 의 페이로드를 @p codec 으로 @p pDestination 에 풀고 크기 · 체크섬을 봅니다. 두 해제 경로가 헤더 검증 · 코덱 찾기를 한 번씩만 하고 부른다.
+             * @brief 검증한 @p header 의 페이로드를 @p codec 으로 @p pDestination 에 풀고 크기 · 체크섬을 봅니다.
              * @param destinationCapacity 원본 크기 이상이어야 합니다(부르는 쪽이 맞췄다).
              */
             static bool decompressPayload( const CompressionHeader& header, ICompressionCodec& codec, const void* pSource, void* pDestination, size_t destinationCapacity,
@@ -110,13 +110,12 @@ namespace sw
         if ( outHeader._compressedSize > dataSize - sizeof( CompressionHeader ) )
             return false;
 
-        // 해제 후 크기도 여기서 확인한다. 이 값은 그대로 할당 크기가 되므로(vector 오버로드의 resize), 망가진 헤더가 2^60 을
+        // 해제 후 크기도 여기서 확인한다. 이 값은 그대로 할당 크기가 되므로(`decompressBuffer` 의 resize), 망가진 헤더가 2^60 을
         // 적어 두면 코덱이 한 바이트도 읽기 전에 메모리가 바닥난다.
         if ( outHeader._uncompressedSize > kMaxUncompressedSize )
             return false;
 
-        // 쓰는 쪽(`compressBuffer`)은 빈 원본에 머리를 쓰지 않는다(출력이 빈다). 원본 크기 0 인 머리는 이 코드가 쓴 것이 아니다.
-        // 받아 주던 때는 벡터로 푸는 길이 체크섬 · 코덱을 보지 않고 성공했고 고정 버퍼로 푸는 길은 코덱까지 갔다 — 두 길의 답이 달랐다.
+        // 쓰는 쪽(`compressBuffer`)은 빈 원본에 머리를 쓰지 않는다(출력이 빈다). 원본 크기 0 인 머리는 이 코드가 쓴 것이 아니다(받아 주면 체크섬 · 코덱을 보지 않고 성공한다).
         if ( outHeader._uncompressedSize == 0 )
             return false;
 
@@ -206,32 +205,5 @@ namespace sw
         }
 
         return true;
-    }
-
-    bool CompressionStream::decompressBuffer( const void*                              pSource,
-                                              size_t                                   sourceSize,
-                                              void*                                    pDestination,
-                                              size_t                                   destinationCapacity,
-                                              size_t&                                  outUncompressedSize,
-                                              const CompressionCodecRegistrySubsystem* pRegistry )
-    {
-        outUncompressedSize = 0;
-        if ( pSource == nullptr || sourceSize == 0 )
-            return true;
-
-        if ( pDestination == nullptr )
-            return false;
-
-        CompressionHeader header{};
-        if ( verifyHeader( pSource, sourceSize, header ) == false )
-            return false;
-
-        if ( destinationCapacity < static_cast<size_t>( header._uncompressedSize ) )
-            return false;
-
-        const shared_ptr<ICompressionCodec> pCodec = CompressionStreamInternal::findCodecForHeader( header, pRegistry );
-        if ( pCodec == nullptr )
-            return false;
-        return CompressionStreamInternal::decompressPayload( header, *pCodec, pSource, pDestination, destinationCapacity, outUncompressedSize );
     }
 } // namespace sw

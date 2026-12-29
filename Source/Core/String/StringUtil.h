@@ -234,8 +234,6 @@ namespace sw
         static string toLower( const utf8* pInput );
         /** @brief 글 조각(@p text) 전체를 소문자로 변환합니다(ASCII 만). `toLower( string( text ).c_str() )` 로 임시 문자열을 만들지 않고 이것을 씁니다. */
         static string toLower( string_view text );
-        /** @brief UTF-16 문자열 전체를 소문자로 변환합니다. */
-        static wstring toLower( const utf16* pInput );
         /**
          * @brief PascalCase 식별자를 밑줄로 낱말을 가른 이름으로 바꿉니다(ASCII). `NotSignedIn` → `not_signed_in`, `HTTPMethod` → `http_method`, `UI` → `ui`.
          * @details 열거자 이름에서 지표 라벨 · 셰이더 define 을 만들 때 씁니다. @p bUpper 이면 `NOT_SIGNED_IN` 입니다.
@@ -244,8 +242,6 @@ namespace sw
 
         /** @brief 문자열 안의 특정 문자를 다른 문자로 바꿉니다. */
         static void replaceChar( string& inoutString, utf8 fromChar, utf8 toChar );
-        /** @brief 문자열 안의 특정 문자를 다른 문자로 바꿉니다(UTF-16). */
-        static void replaceChar( wstring& inoutString, utf16 fromChar, utf16 toChar );
         /** @brief 부분 문자열 from 을 to 로 바꾼 새 문자열을 반환합니다. */
         static string replace( string_view input, string_view from, string_view to );
 
@@ -255,13 +251,9 @@ namespace sw
         static bool equals( wstring_view lhs, wstring_view rhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 C 문자열이 같은지 확인합니다(nullptr 안전, 대소문자 무시 옵션). */
         static bool equals( const utf8* pLhs, const utf8* pRhs, TextCase textCase = TextCase::Exact ) noexcept;
-        /** @brief 두 C 문자열이 같은지 확인합니다(nullptr 안전, 대소문자 무시 옵션). */
-        static bool equals( const utf16* pLhs, const utf16* pRhs, TextCase textCase = TextCase::Exact ) noexcept;
 
         /** @brief 두 문자열을 사전순으로 비교합니다(작으면 음수, 같으면 0, 크면 양수). */
         static int32 compare( string_view lhs, string_view rhs, TextCase textCase = TextCase::Exact ) noexcept;
-        /** @brief 두 문자열을 사전순으로 비교합니다(작으면 음수, 같으면 0, 크면 양수). */
-        static int32 compare( wstring_view lhs, wstring_view rhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 C 문자열을 사전순으로 비교합니다(nullptr 안전, 작으면 음수, 같으면 0, 크면 양수). */
         static int32 compare( const utf8* pLhs, const utf8* pRhs, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 두 C 문자열을 사전순으로 비교합니다(nullptr 안전, 작으면 음수, 같으면 0, 크면 양수). */
@@ -271,8 +263,6 @@ namespace sw
         static bool startsWith( string_view str, string_view prefix, TextCase textCase = TextCase::Exact ) noexcept;
         /** @brief 문자열이 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 그것을 건너뛴 string_view 를 반환합니다. */
         static string_view skipUTF8Bom( string_view text );
-        /** @brief 버퍼가 UTF-8 BOM(0xEF, 0xBB, 0xBF)으로 시작하면 포인터와 크기를 3바이트 건너뛰도록 고칩니다. */
-        static void skipUTF8Bom( const uint8*& pData, size_t& size );
         /**
          * @brief 키 · 토픽 · 코드 · 이름에 쓰는 토큰 글인지 봅니다 — 길이 1..@p maxSize, 글자는 모두 `[0-9a-z]` 이거나 @p extraCharacters 에 든 것(`"_."` 처럼).
          * @details 허용 목록 검사다(그 밖의 바이트인 대문자 · 공백 · 널 · 비 ASCII 는 모두 거절). 대문자를 받지 않는 것은 같은 값이 두 키가 되지 않게 하려는 것이다.
@@ -440,17 +430,6 @@ namespace sw
         static uint32 strlen( const utf8* pStr );
         /** @brief 문자열 길이(문자 수)를 반환합니다. */
         static uint32 strlen( const utf16* pStr );
-
-        /**
-         * @brief 원본을 목적지에 복사합니다. 항상 NUL 로 끝나고, 들어가지 않으면 자릅니다.
-         * @param length 목적지 버퍼의 크기(문자 수)입니다. 종료 문자 몫을 포함합니다.
-         * @details 플랫폼 함수에 맡기지 않습니다 — Windows 의 `strncpy_s( dst, length, src, length )` 는 원본이 종료 문자까지
-         *          들어가지 않으면 목적지를 빈 문자열로 만들고 잘못된 매개변수 핸들러를 부르고, `::strncpy` 는 `length` 글자를
-         *          복사하고 종료 문자를 붙이지 않습니다. 잘라 낼 때도 반드시 끝을 맺는 하나의 규칙으로 맞춥니다.
-         */
-        static void strncpy( utf8* pOutDestination, const utf8* pSource, uint32 length );
-        /** @brief 위와 같습니다. 항상 NUL 로 끝나고, 들어가지 않으면 자릅니다. */
-        static void strncpy( utf16* pOutDestination, const utf16* pSource, uint32 length );
 
         /** @brief 부분 문자열이 처음 나오는 위치를 반환합니다. */
         static const utf8* strstr( const utf8* pStr, const utf8* pSubstr );
