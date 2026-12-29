@@ -26,7 +26,7 @@ namespace sw
         constexpr uint32 kMaxHeldLockCount = 64;
         /** @brief 이 스레드가 쥔 `mutex` · `spin_lock` 입니다. 앞 `t_heldLockDepth` 칸만 쓴다. 쥔 수가 몇 개뿐이라 선형으로 찾는다. */
         thread_local HeldLock t_arrHeldLock[kMaxHeldLockCount];
-        /** @brief 이 스레드가 쥔 `mutex` · `spin_lock` 수입니다(`mutex::getHeldLockDepth`). */
+        /** @brief 이 스레드가 쥔 `mutex` · `spin_lock` 수입니다(`LockDiagnostics::getHeldLockDepth`). */
         thread_local uint32 t_heldLockDepth{ 0 };
         /** @brief 잎 잠금 규칙에서 뺀 범위의 깊이입니다(`ScopedLeafLockExemption`). 0 보다 크면 `getHeldLockDepth` 는 0 입니다. */
         thread_local uint32 t_leafLockExemptionDepth{ 0 };
@@ -86,32 +86,32 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    mutex::LockObserverSubscription mutex::registerLockObserver( const LockHook* pObserver )
+    LockDiagnostics::LockObserverSubscription LockDiagnostics::registerLockObserver( const LockHook* pObserver )
     {
         return s_lockObserverSlot.bind( pObserver );
     }
 
-    mutex::LockObserverSuspension mutex::suspendLockObserver()
+    LockDiagnostics::LockObserverSuspension LockDiagnostics::suspendLockObserver()
     {
         return LockObserverSuspension{ s_lockObserverSlot };
     }
 
-    const LockHook* mutex::getLockHook()
+    const LockHook* LockDiagnostics::getLockHook()
     {
         return s_lockObserverSlot.get();
     }
 
-    void mutex::enableLockTracking()
+    void LockDiagnostics::enableLockTracking()
     {
         spin_lock::_s_bLockTracking.store( true, std::memory_order_relaxed );
     }
 #else
-    void mutex::enableLockTracking()
+    void LockDiagnostics::enableLockTracking()
     {
     }
 #endif
 
-    uint32 mutex::getHeldLockDepth()
+    uint32 LockDiagnostics::getHeldLockDepth()
     {
 #if defined( SW_DO_CHECKS )
         if ( ScopedMutexHookReentry::isInHook() )
@@ -123,14 +123,14 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    const LockMode* mutex::findHeldMode( const void* pLock )
+    const LockMode* LockDiagnostics::findHeldMode( const void* pLock )
     {
         const HeldLock* const pHeld = findHeldLock( pLock );
         return pHeld != nullptr ? &pHeld->_access : nullptr;
     }
 
     // 멈추는 보고는 잠금을 쥔 채 남긴다. 잎 잠금 규칙(로거의 쥔 잠금 단언)이 그 줄을 막지 않게 뺀다.
-    void mutex::recordHeld( const void* pLock, LockMode access )
+    void LockDiagnostics::recordHeld( const void* pLock, LockMode access )
     {
         if ( t_heldLockDepth >= kMaxHeldLockCount )
         {
@@ -142,7 +142,7 @@ namespace sw
         ScopedRealtimeSection::recordLock(); // 실시간 구간(오디오 장치 콜백)의 잠금을 센다 — 획득마다 여기를 지난다
     }
 
-    void mutex::recordReleased( const void* pLock, LockMode access )
+    void LockDiagnostics::recordReleased( const void* pLock, LockMode access )
     {
         HeldLock* const pHeld = findHeldLock( pLock );
         if ( pHeld == nullptr || pHeld->_access != access )

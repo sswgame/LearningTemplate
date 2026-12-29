@@ -83,11 +83,8 @@ namespace sw
                 if ( isFinished() )
                     return _bReady.load( std::memory_order_acquire );
 
-                // `AsyncReadHandle::waitFor` 와 같은 상한(uint32 밀리초) — 시계에 더할 때 넘치지 않게 자른다
-                constexpr Duration kMaxWait = Duration::fromMilliseconds( std::numeric_limits<uint32>::max() );
-                const Duration     clamped  = timeout < kMaxWait ? timeout : kMaxWait;
                 unique_lock<mutex> lock{ _mutex };
-                (void)_cv.wait_for( lock, clamped, [this]() SW_REQUIRES_LOCK( _mutex )
+                (void)_cv.wait_for( lock, timeout.toWaitChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
                 {
                     return isFinished();
                 } );

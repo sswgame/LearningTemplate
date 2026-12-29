@@ -374,7 +374,7 @@ namespace sw
                 // 잠든다고 알린 뒤에 큐를 본다(아래 술어). 생산자는 넣은 뒤 이 값을 보므로 둘 중 하나는 상대를 본다.
                 _bWorkerSleeping.store( true, std::memory_order_seq_cst );
                 std::atomic_thread_fence( std::memory_order_seq_cst );
-                _cv.wait_for( lock, Duration::fromMilliseconds( 5 ), [this]
+                _cv.wait_for( lock, Duration::fromMilliseconds( 5 ).toWaitChrono(), [this]
                 {
                     return _bIsRunning.load( std::memory_order_relaxed ) == false || _pQueue->empty() == false;
                 } );
@@ -572,12 +572,12 @@ namespace sw
         // 형식(-Wthread-safety)은 호출 그래프를 건너는 위반을 못 보므로 검사 구성에서 쥔 잠금 수를 센다. 줄은 그대로 남긴다.
         // 고치는 법: 로그를 잠금 밖으로 옮기거나, 잠금 안의 호출이 남기는 줄이면 가드 앞에 `ScopedDeferredLog` 을 둔다.
 #if defined( SW_DO_CHECKS )
-        const bool bLoggedUnderLock = mutex::getHeldLockDepth() != 0 && t_reentryDepth.heldLockReport == 0;
+        const bool bLoggedUnderLock = LockDiagnostics::getHeldLockDepth() != 0 && t_reentryDepth.heldLockReport == 0;
         if ( bLoggedUnderLock )
         {
             ++t_reentryDepth.heldLockReport;
             SW_LOW_LEVEL_ASSERT( bLoggedUnderLock == false, "Logged while holding a sw::mutex or sw::spin_lock (%u held) - locks are leaf locks, log after releasing: %s",
-                                 mutex::getHeldLockDepth(), event._pMessage != nullptr ? event._pMessage : "" );
+                                 LockDiagnostics::getHeldLockDepth(), event._pMessage != nullptr ? event._pMessage : "" );
             --t_reentryDepth.heldLockReport;
         }
 #endif

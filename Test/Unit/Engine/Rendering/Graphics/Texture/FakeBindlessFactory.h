@@ -95,7 +95,7 @@ namespace sw
             RHITextureSRVIndex reserveBindlessTextureIndexNative() override
             {
                 ++_reserveCount;
-                _reserveHeldLockDepth = MathUtil::max( _reserveHeldLockDepth, mutex::getHeldLockDepth() );
+                _reserveHeldLockDepth = MathUtil::max( _reserveHeldLockDepth, LockDiagnostics::getHeldLockDepth() );
                 if ( _onReserve.isBound() )
                     _onReserve();
                 const RHITextureSRVIndex index{ _nextIndex++ };

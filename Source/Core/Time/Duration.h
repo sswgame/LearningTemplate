@@ -12,6 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
+#include <chrono>
 #include <type_traits>
 
 namespace sw
@@ -117,6 +118,8 @@ namespace sw
             const int64 milliseconds = ( _nanoseconds - 1 ) / constant::time::kNanosecondsPerMillisecond + 1;
             return static_cast<int32>( milliseconds < kMaxWaitMilliseconds ? milliseconds : kMaxWaitMilliseconds );
         }
+        /** @brief `condition_variable::wait_for` 에 넘길 std 길이입니다(`toWaitMilliseconds` 와 같이 올림하고 자른다 — 0 이하는 0). */
+        [[nodiscard]] constexpr std::chrono::milliseconds toWaitChrono() const noexcept { return std::chrono::milliseconds{ toWaitMilliseconds() }; }
         /** @brief 초(실수)입니다. 경과 · 지연을 초로 내는 곳(히스토그램 · 프로파일)이 씁니다. */
         [[nodiscard]] constexpr float64 toSeconds() const noexcept { return static_cast<float64>( _nanoseconds ) / static_cast<float64>( constant::time::kNanosecondsPerSecond ); }
         /** @brief 초를 float32 로 낸 값입니다. 매 프레임 float 계산과 견주는 자리용이고 긴 길이는 `toSeconds` 를 쓴다. */

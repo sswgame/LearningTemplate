@@ -55,7 +55,7 @@ namespace sw
         }
 #endif
         if ( _bDeadlockDetection )
-            mutex::enableLockTracking();
+            LockDiagnostics::enableLockTracking();
         return SubsystemInitResult::Succeeded;
     }
 

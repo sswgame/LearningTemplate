@@ -193,7 +193,7 @@ namespace sw
         {
             unique_lock<mutex> lock{ _mutex };
             ++_waiterCount;
-            (void)_jobDone.wait_for( lock, deadline.getRemaining(), [this]() SW_REQUIRES_LOCK( _mutex )
+            (void)_jobDone.wait_for( lock, deadline.getRemaining().toWaitChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
             { return _listCompleted.empty() == false || _pendingCount == 0; } );
             --_waiterCount;
         }

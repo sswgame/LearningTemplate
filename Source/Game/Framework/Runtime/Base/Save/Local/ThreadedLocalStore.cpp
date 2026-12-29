@@ -50,7 +50,7 @@ namespace sw
     void ThreadedLocalStore::waitForCompletion( Duration timeout )
     {
         unique_lock<mutex> lock{ _mutex };
-        (void)_completionReady.wait_for( lock, timeout, [this]() SW_REQUIRES_LOCK( _mutex )
+        (void)_completionReady.wait_for( lock, timeout.toWaitChrono(), [this]() SW_REQUIRES_LOCK( _mutex )
         { return _listCompletion.empty() == false || _pendingCount == 0; } );
     }
 

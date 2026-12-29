@@ -31,8 +31,8 @@ namespace sw
      *          공유 모드는 쓰기 우선이다: 기다리는 독점이 있으면 새 공유는 그 뒤에 선다(읽기가 이어져도 쓰기가 굶지 않는다).
      *          그래서 공유로 쥔 채 다시 공유로 잡으면 멈출 수 있고, 검사 구성은 그 재잠금을 늘 멈춘다.
      *          잠금 계약 분석(`SW_GUARDED_BY( _spinLock )`)이 보는 잠금이다 — 가드는 `scoped_lock<spin_lock>` · `shared_lock<spin_lock>`(`scoped_lock.h`).
-     *          검사 구성은 두 방식 모두 `mutex` 의 쥔 잠금 목록에 넣는다 — 쥔 채 로그 · 쥐지 않은 스레드의 풀기 · 같은 스레드의 재잠금이 그 목록 하나로 걸린다.
-     *          교착 검출기도 두 방식 모두 본다(`mutex::enableLockTracking`). 배포 구성에는 목록이 없다.
+     *          검사 구성은 두 방식 모두 쥔 잠금 목록(`LockDiagnostics`)에 넣는다 — 쥔 채 로그 · 쥐지 않은 스레드의 풀기 · 같은 스레드의 재잠금이 그 목록 하나로 걸린다.
+     *          교착 검출기도 두 방식 모두 본다(`LockDiagnostics::enableLockTracking`). 배포 구성에는 목록이 없다.
      *          상수 초기화된다(정적 객체 소멸자 안에서도 쓸 수 있다).
      */
     class SW_CAPABILITY( "spin_lock" ) spin_lock
@@ -151,7 +151,7 @@ namespace sw
 #endif
 
     private:
-        friend class mutex; ///< `mutex::enableLockTracking` 이 `_s_bLockTracking` 을 켠다
+        friend class LockDiagnostics; ///< `enableLockTracking` 이 `_s_bLockTracking` 을 켠다
 
         // 다툼 경로 둘은 spin_lock.cpp 에 둔다. 다툼 없는 잠금 · 풀기는 인라인 그대로이고, 이 헤더를 읽는 TU 는 `Futex.h` 를 읽지 않는다(언리얼 `FMutex::LockSlow` · `WakeWaitingThread` 와 같은 자리).
         /** @brief 다툼이 있을 때의 경로입니다. 풀리기를 짧게 기다렸다가, 그래도 막혀 있으면 잠든 깃발을 세우고 잠듭니다. */

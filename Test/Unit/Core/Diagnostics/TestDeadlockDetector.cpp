@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    // 케이스 밖 수명 — 걸린 관찰자는 다른 스레드가 포인터를 읽은 뒤 부를 수 있어(`mutex::notify*`), 케이스가 끝나도 프로세스 끝까지 산다.
+    // 케이스 밖 수명 — 걸린 관찰자는 다른 스레드가 포인터를 읽은 뒤 부를 수 있어(`LockDiagnostics::notify*`), 케이스가 끝나도 프로세스 끝까지 산다.
     DeadlockDetector s_deadlockDetectorUnderTest;
 
     /**
@@ -54,11 +54,11 @@ namespace
  */
 SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
 {
-    const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
-    const LockHook* const           pBefore        = mutex::getLockHook();
+    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
+    const LockHook* const           pBefore        = LockDiagnostics::getLockHook();
     SW_EXPECT_NULL( pBefore );
     s_deadlockDetectorUnderTest.initialize();
-    SW_EXPECT_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
+    SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
 
     int32 arrLock[3]{};
     for ( int32& lock : arrLock )
@@ -72,7 +72,7 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
     }
 
     s_deadlockDetectorUnderTest.shutdown();
-    SW_EXPECT_TRUE( mutex::getLockHook() == pBefore );
+    SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == pBefore );
 }
 
 /**
@@ -80,21 +80,21 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
  */
 SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
 {
-    const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
+    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
     {
         test::ScopedAssertCapture capture;
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
         DeadlockDetector second;
         second.initialize();
-        SW_EXPECT_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
+        SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
         if ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         second.shutdown(); // 빈 토큰이라 앞 관찰자를 떼지 않는다
-        SW_EXPECT_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
+        SW_EXPECT_TRUE( LockDiagnostics::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
     }
     s_deadlockDetectorUnderTest.shutdown();
-    SW_EXPECT_NULL( mutex::getLockHook() );
+    SW_EXPECT_NULL( LockDiagnostics::getLockHook() );
 }
 
 /**
@@ -102,7 +102,7 @@ SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
  */
 SW_TEST_CASE( DeadlockDetectorTest, ExclusiveWaitOnASharedOwnerIsACycle )
 {
-    const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
+    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
     SW_EXPECT_LOG( "Deadlock.Detected" ); // 찾은 사이클의 보고가 이 테스트가 보려는 대상이다
     SW_EXPECT_EQUAL( 1u, recordWaitOnSharedOwner( LockMode::Exclusive ) );
@@ -114,7 +114,7 @@ SW_TEST_CASE( DeadlockDetectorTest, ExclusiveWaitOnASharedOwnerIsACycle )
  */
 SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
 {
-    const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
+    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
     int32           probeLock = 0;
     thread::id workerID{};
@@ -138,7 +138,7 @@ SW_TEST_CASE( DeadlockDetectorTest, ThreadWithoutHeldLocksLeavesNoState )
  */
 SW_TEST_CASE( DeadlockDetectorTest, SharedWaitOnASharedOwnerIsNotACycle )
 {
-    const mutex::LockObserverSuspension hostSuspension = mutex::suspendLockObserver();
+    const LockDiagnostics::LockObserverSuspension hostSuspension = LockDiagnostics::suspendLockObserver();
     s_deadlockDetectorUnderTest.initialize();
     SW_EXPECT_EQUAL( 0u, recordWaitOnSharedOwner( LockMode::Shared ) );
     s_deadlockDetectorUnderTest.shutdown();

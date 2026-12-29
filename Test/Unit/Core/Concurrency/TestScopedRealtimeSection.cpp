@@ -13,15 +13,15 @@ using namespace sw;
 
 /**
  * @brief [RealtimeSectionTest] 구간 안의 힙 할당 · 해제와 잠금 획득을 그 칸에 센다 — 구간 밖은 칸이 그대로다
- * @details 변이: `Memory` 의 `recordAllocation` 을 빼면 할당 단언이, `mutex::recordHeld` 의 `recordLock` 을 빼면 잠금 단언이 진다.
+ * @details 변이: `Memory` 의 `recordAllocation` 을 빼면 할당 단언이, `LockDiagnostics::recordHeld` 의 `recordLock` 을 빼면 잠금 단언이 진다.
  */
 SW_TEST_CASE( RealtimeSectionTest, CountsHeapAndLocksOnlyInsideTheSection )
 {
     RealtimeViolationCounters counters;
-    mutex                     lockForTest;
+    spin_lock                 lockForTest;
     {
         unique_ptr<int32> pOutside = make_unique<int32>( 1 );
-        scoped_lock<mutex> outsideLock{ lockForTest };
+        scoped_lock<spin_lock> outsideLock{ lockForTest };
     }
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( counters._allocationCount.get() ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( counters._lockCount.get() ) );
@@ -31,7 +31,7 @@ SW_TEST_CASE( RealtimeSectionTest, CountsHeapAndLocksOnlyInsideTheSection )
         {
             unique_ptr<int32> pInside = make_unique<int32>( 2 );
         }
-        scoped_lock<mutex> insideLock{ lockForTest };
+        scoped_lock<spin_lock> insideLock{ lockForTest };
     }
     SW_EXPECT_TRUE( counters._allocationCount.get() >= 1u );
     SW_EXPECT_TRUE( counters._freeCount.get() >= 1u );

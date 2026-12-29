@@ -3,7 +3,7 @@
 #include "Core/Concurrency/spin_lock.h"
 
 #include "Core/Concurrency/Futex.h"
-#include "Core/Concurrency/mutex.h"  // 쥔 잠금 목록 · 잠금 관찰자 · `ScopedLeafLockExemption`
+#include "Core/Concurrency/mutex.h"  // `LockDiagnostics` · `ScopedLeafLockExemption`
 #include "Core/Concurrency/thread.h" // `ThreadUtil::pauseCPU`
 
 namespace sw
@@ -13,12 +13,12 @@ namespace sw
 
     bool spin_lock::isHeldByThisThread() const
     {
-        return mutex::findHeldMode( this ) != nullptr;
+        return LockDiagnostics::findHeldMode( this ) != nullptr;
     }
 
     void spin_lock::stopIfHeldByThisThread( LockMode requested ) const
     {
-        const LockMode* const pHeldMode = mutex::findHeldMode( this );
+        const LockMode* const pHeldMode = LockDiagnostics::findHeldMode( this );
         if ( pHeldMode == nullptr )
             return;
         const ScopedLeafLockExemption exemption;
@@ -30,15 +30,15 @@ namespace sw
     void spin_lock::recordAcquired( LockMode mode )
     {
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            mutex::notifyLockObserver( &LockHook::_pRecordAcquired, this, mode );
-        mutex::recordHeld( this, mode );
+            LockDiagnostics::notifyLockObserver( &LockHook::_pRecordAcquired, this, mode );
+        LockDiagnostics::recordHeld( this, mode );
     }
 
     void spin_lock::recordReleased( LockMode mode )
     {
-        mutex::recordReleased( this, mode );
+        LockDiagnostics::recordReleased( this, mode );
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            mutex::notifyLockObserver( &LockHook::_pRecordReleased, this, mode );
+            LockDiagnostics::notifyLockObserver( &LockHook::_pRecordReleased, this, mode );
     }
 #endif
 
@@ -47,7 +47,7 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         stopIfHeldByThisThread( mode ); // 독점 재잠금은 늘 이 경로로 온다(잠겨 있으니 빠른 경로의 교환이 진다)
         if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            mutex::notifyLockObserver( &LockHook::_pRecordAttempt, this, mode ); // 기다리는 것은 이 경로뿐이다 — 바로 얻은 잠금은 획득만 알린다
+            LockDiagnostics::notifyLockObserver( &LockHook::_pRecordAttempt, this, mode ); // 기다리는 것은 이 경로뿐이다 — 바로 얻은 잠금은 획득만 알린다
 #endif
         const bool   bShared    = mode == LockMode::Shared;
         const uint32 blockMask  = bShared ? kSharedBlockMask : ~kStateFree;
