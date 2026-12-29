@@ -65,16 +65,4 @@ namespace sw
         text.appendFormat( "rest %# ms (total %# ms)", ( end - _lastMark ).toMilliseconds(), ( end - _start ).toMilliseconds() );
         return text.toString();
     }
-
-    ScopedPhaseTiming::ScopedPhaseTiming( PhaseTimings& table, const utf8* pPhaseName )
-        : _table{ table }
-        , _pPhaseName{ pPhaseName }
-        , _start{ MonotonicClock::now() }
-    {
-    }
-
-    ScopedPhaseTiming::~ScopedPhaseTiming()
-    {
-        _table.add( _pPhaseName, MonotonicClock::now() - _start );
-    }
 } // namespace sw

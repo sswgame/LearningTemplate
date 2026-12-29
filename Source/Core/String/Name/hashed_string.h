@@ -288,7 +288,7 @@ namespace sw
         return lhs.getIndex() != rhs.getIndex();
     }
 
-    // 순서 연산자(<, <=, >, >=)는 두지 않는다. FName 처럼 용도에 맞게 고른다. 사람이 보는 순서는 `HashedStringLexicalLess`, 찾기용은 `HashedStringFastLess` 를 쓴다.
+    // 순서 연산자(<, <=, >, >=)는 두지 않는다. FName 처럼 용도에 맞게 고른다. 사람이 보는 순서는 `HashedStringLexicalLess`, 찾기용은 `fastLess` 를 쓴다.
 
     // ------------------------------------------------------------------------------
     // 2) intern 테이블. Engine.dll(Core OBJECT)만 소유하고, 모든 모듈은 이 export 만 쓴다.
@@ -392,12 +392,6 @@ namespace sw
     struct HashedStringLexicalLess
     {
         bool operator()( const hashed_string& lhs, const hashed_string& rhs ) const noexcept { return lhs.lexicalLess( rhs ); }
-    };
-
-    /** @brief 비교 인덱스 순 비교 함수 객체입니다(FName 의 `FNameFastLess`). 순서에 의미가 없고 실행마다 다릅니다. */
-    struct HashedStringFastLess
-    {
-        bool operator()( const hashed_string& lhs, const hashed_string& rhs ) const noexcept { return lhs.fastLess( rhs ); }
     };
 } // namespace sw
 
