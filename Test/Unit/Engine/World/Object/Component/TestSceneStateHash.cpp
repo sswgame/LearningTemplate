@@ -548,6 +548,23 @@ SW_TEST_CASE( StateHashTest, ObjectHandleFoldsTheTargetNameNotItsID )
 }
 
 /**
+ * @brief [StateHashTest] 오브젝트 핸들 칸이 접히는 바이트는 적어 둔 기대값 그대로다 — 핸들을 싣는 길을 바꿔도 이미 기록한 리플레이의 해시가 맞는다
+ * @details 빈 핸들은 `0`, 매니저에 없는 대상은 `2`, 있는 대상은 `1` 뒤에 이름(길이 u32 와 소문자 글자)이다. 칸이 해시에서 빠지면 셋이 모두 씨앗 값이 된다.
+ */
+SW_TEST_CASE( StateHashTest, ObjectHandleFoldIsPinned )
+{
+    GameObjectManager             manager;
+    GameObject*                   pTarget = manager.createGameObject( hashed_string( "Pickup" ) );
+    StateHashHandleTestComponent* pHashed = static_cast<StateHashHandleTestComponent*>( manager.addComponentByName( manager.createGameObject( hashed_string( "Player" ) ), hashed_string( "sw::StateHashHandleTestComponent" ) ) );
+    SW_REQUIRE_TRUE( pTarget != nullptr && pHashed != nullptr );
+    SW_EXPECT_EQUAL( uint64{ 0xAF63BD4C8601B7DFull }, foldComponentState( *pHashed ) ); // {0}
+    pHashed->_targetObject = GameObjectHandle::make( pTarget->getObjectID() + 1000, 0 );
+    SW_EXPECT_EQUAL( uint64{ 0xAF63BF4C8601BB45ull }, foldComponentState( *pHashed ) ); // {2}
+    pHashed->_targetObject = pTarget->getHandle();
+    SW_EXPECT_EQUAL( uint64{ 0xCABE4D9BBC81166Eull }, foldComponentState( *pHashed ) ); // {1, 6, 0, 0, 0, 'p', 'i', 'c', 'k', 'u', 'p'}
+}
+
+/**
  * @brief [StateHashTest] 표의 State 역할 줄마다 값을 바꾸는 길이 있다 — 상태 칸에 쓸 수 있는 내장 형식이 늘면 테스트의 값 바꾸기도 표에서 따라온다
  */
 SW_TEST_CASE( StateHashTest, EveryStateRowCanBeChanged )

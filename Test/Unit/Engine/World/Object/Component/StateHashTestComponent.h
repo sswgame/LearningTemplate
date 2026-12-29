@@ -73,4 +73,19 @@ namespace sw
         {
         }
     };
+
+    /** @brief 상태 칸이 오브젝트 핸들 하나뿐인 컴포넌트입니다 — 컴포넌트 해시가 곧 핸들이 접힌 바이트라 기대값을 적어 둘 수 있다. */
+    REFLECT( HideInMenu )
+    struct StateHashHandleTestComponent : public Component
+    {
+        REFLECT_BODY();
+
+        PROPERTY( RuntimeState )
+        GameObjectHandle _targetObject;
+
+        explicit StateHashHandleTestComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+    };
 } // namespace sw
