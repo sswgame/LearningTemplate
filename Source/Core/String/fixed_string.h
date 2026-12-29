@@ -36,7 +36,7 @@ namespace sw
      *   표시 · 로그 · 보고 글은 `assignTruncated` · `appendTruncated`(잘라 표지를 붙인다), 넘치면 실패로 다룰 글은
      *   `try_assign` · `try_append`(바꾸지 않고 false), 키 · 이름 · 경로처럼 길이를 잃으면 안 되는 글은 `sw::string` · `StringBuilder` 다.
      *   잘라서 경고만 하면 잘린 앞부분이 다른 키 · 경로가 되어 조용히 틀린 값을 찾는다(언리얼 `TStringBuilder` 는 힙으로 늘어 넘침이 없다).
-     * - 서식 글은 멤버가 아니라 자유 함수 `formatstring` 하나로 씁니다. 용량은 형식에서 얻습니다:
+     * - 서식 글은 멤버가 아니라 자유 함수 `formatstring`(`FormatString.h`) 하나로 씁니다. 용량은 형식에서 얻습니다:
      *   넘치면 잘라 표지를 붙이고 결과(`FormatResult`)로 알립니다. 잘리면 안 되는 글은 `isTruncated()` 를 보거나 `StringBuilder` 로 씁니다.
      * - 생성자는 `explicit` 입니다: `fixed_string<8> x = 긴글;` 처럼 눈에 안 띄는 잘림 복사를 막습니다.
      * - 할당 없음과 캐시 지역성:
@@ -411,23 +411,6 @@ namespace sw
 
     template <uint32 N>
     using fixed_wstring = basic_fixed_string<utf16, N>;
-
-    // ------------------------------------------------------------------------------
-    // 7) 고정 문자열에 쓰는 서식 함수 — 용량은 형식에서 얻는다
-    // ------------------------------------------------------------------------------
-    /**
-     * @brief 서식 글을 @p outValue 에 대입하고 결과를 돌려줍니다. `FormatString.h` 의 `formatstring` 과 같은 함수이고 대상만 고정 문자열입니다.
-     * @details 넘치면 글자 경계에서 잘라 끝에 잘림 표지를 붙인다. 표시 · 로그 · 보고 글은 결과를 버려도 되고, 잘린 글이 틀린 값이 되는 자리(키 · 경로 · 와이어 글)는
-     *          `isTruncated()` 를 보거나 `StringBuilder` 로 쓴다(언리얼 `TStringBuilder` 처럼 힙으로 늘어난다).
-     *          길이 상한을 형식으로 아는 인자(정수 · 열거 · 글자 배열)만 넘겼는데 넘치면 용량을 작게 잡은 코드라 멈춘다(`FormatString::writeFixed`).
-     *          서식 멤버로 감싸지 않고 자유 함수로 둔다(사용자 결정 2026-12-05 · 12-22 · 12-29).
-     */
-    template <uint32 N, typename... Args>
-    FormatResult formatstring( basic_fixed_string<utf8, N>& outValue, string_view format, const Args&... args ) noexcept
-    {
-        const FormatString::Argument arrArgument[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
-        return FormatString::writeFixed( outValue.data(), N + 1, format, arrArgument, sizeof...( args ) );
-    }
 
 #pragma region IMPLEMENTATION
 

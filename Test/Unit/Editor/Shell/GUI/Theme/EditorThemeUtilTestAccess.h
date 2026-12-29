@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
-#include "Editor/Shell/Widget/EditorWidgets.h"
 
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -19,8 +18,6 @@ namespace sw::editor
     {
         static constexpr const utf8* kSaveToConfig = "saveToConfig";
 
-        static ScopedEditorStyle pushAccentButton( float32 alpha = 1.0f ) { return EditorThemeUtil::pushAccentButton( alpha ); }
-        static ScopedEditorStyle pushAccentHeader( float32 alpha = 1.0f ) { return EditorThemeUtil::pushAccentHeader( alpha ); }
-        static void              saveToConfig() { test::ReflectedMethod<void()>::callStatic<EditorThemeUtil>( kSaveToConfig ); }
+        static void saveToConfig() { test::ReflectedMethod<void()>::callStatic<EditorThemeUtil>( kSaveToConfig ); }
     };
 } // namespace sw::editor

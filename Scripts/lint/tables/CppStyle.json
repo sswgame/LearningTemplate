@@ -17,7 +17,6 @@
         "Source/Core/Memory/Memory.h|make_shared": "std 별칭 구성과 바꿔 끼우는 이름이라 std 와 꼴이 같다",
         "Source/Core/Memory/Memory.h|static_pointer_cast": "std 별칭 구성과 바꿔 끼우는 이름이라 std 와 꼴이 같다",
         "Source/Core/String/FormatString.h|formatstring": "서식 함수는 이름 하나만 자유 함수로 남긴다(사용자 결정 2026-12-29, CppStyle.md)",
-        "Source/Core/String/fixed_string.h|formatstring": "서식 함수는 이름 하나만 자유 함수로 남긴다(사용자 결정 2026-12-29, CppStyle.md)",
         "Source/Engine/Base/Module/IDevToolsModule.h|createDevToolsModule": "모듈 DLL 의 진입점이다. 이 헤더의 인터페이스를 만드는 쪽은 DevTools 모듈이다",
         "Source/Engine/Rendering/Graphics/Shader/ShaderInterop.h|clamp": "셰이더와 같이 읽는 글이 부르는 HLSL 내장 함수의 이름이다",
         "Source/Engine/Rendering/Graphics/Shader/ShaderInterop.h|cos": "셰이더와 같이 읽는 글이 부르는 HLSL 내장 함수의 이름이다",

@@ -181,23 +181,15 @@ namespace sw
             _listClockEvent.clear();
     }
 
-    GameStateComponent* GameStateComponent::openOnOwnerWithResult( const Component& component, const GameStateDesc& settings, GameStateInitResult& outResult )
+    GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings )
     {
-        outResult                  = GameStateInitResult::Refused;
         GameStateComponent* pState = findOnOwner( component );
         if ( pState == nullptr )
         {
             SW_LOG_ERROR_ID( "GameState.MissingOnOwner", "no GameStateComponent in front of the game mode on this object - the game cannot start" );
             return nullptr;
         }
-        outResult = pState->initialize( settings );
-        return outResult != GameStateInitResult::Refused ? pState : nullptr; // 거절한 까닭은 `initialize` 가 남겼다
-    }
-
-    GameStateComponent* GameStateComponent::openOnOwner( const Component& component, const GameStateDesc& settings )
-    {
-        GameStateInitResult result = GameStateInitResult::Refused;
-        return openOnOwnerWithResult( component, settings, result );
+        return pState->initialize( settings ) != GameStateInitResult::Refused ? pState : nullptr; // 거절한 까닭은 `initialize` 가 남겼다
     }
 
     GameStateComponent* GameStateComponent::findOnOwner( const Component& component )

@@ -19,12 +19,6 @@ namespace sw
         static constexpr const utf8* kListTextField = "_listText";
         static constexpr const utf8* kListIssueField = "_listIssue";
 
-        static void gatherReflectedXML( TextGatherer& self, string_view xmlText, string_view originName )
-        {
-            XMLDocument document;
-            SW_EXPECT_TRUE( document.parse( xmlText, originName ) );
-            self.gatherReflectedXML( document.getRoot(), originName );
-        }
         static const vector<GatheredText>&    getTexts( const TextGatherer& self ) { return test::ReflectedFieldRead::readReference<vector<GatheredText>>( self, kListTextField ); }
         static const vector<TextGatherIssue>& getIssues( const TextGatherer& self ) { return test::ReflectedFieldRead::readReference<vector<TextGatherIssue>>( self, kListIssueField ); }
     };

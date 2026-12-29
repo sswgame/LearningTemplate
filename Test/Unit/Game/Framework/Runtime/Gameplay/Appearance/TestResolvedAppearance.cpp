@@ -29,8 +29,10 @@ namespace
     /** @struct ResolvedAppearanceTestAccess @brief `ResolvedAppearance` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct ResolvedAppearanceTestAccess
     {
+        static constexpr const utf8* kComputeHash     = "computeHash";
         static constexpr const utf8* kComputeMeshHash = "computeMeshHash";
 
+        static uint64 computeHash( const ResolvedAppearance& resolved ) { return test::ReflectedMethod<uint64( const ResolvedAppearance&, uint64 )>::callStatic<ResolvedAppearance>( kComputeHash, resolved, computeMeshHash( resolved ) ); }
         static uint64 computeMeshHash( const ResolvedAppearance& resolved ) { return test::ReflectedMethod<uint64( const ResolvedAppearance& )>::callStatic<ResolvedAppearance>( kComputeMeshHash, resolved ); }
     };
 
@@ -569,7 +571,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, MeshHashIgnoresWhatTheBakeDoesNotUse )
     resolve();
     const uint64 hash     = _resolved._hash;
     const uint64 meshHash = _resolved._meshHash;
-    SW_EXPECT_EQUAL( ResolvedAppearance::computeHash( _resolved ), hash );
+    SW_EXPECT_EQUAL( ResolvedAppearanceTestAccess::computeHash( _resolved ), hash );
     resolve();
     SW_EXPECT_EQUAL( _resolved._hash, hash );
 
@@ -579,7 +581,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, MeshHashIgnoresWhatTheBakeDoesNotUse )
     SW_EXPECT_NOT_EQUAL( _resolved._hash, hash );
 
     _resolved._listTrace.clear(); // 설명은 해시에 들지 않는다
-    SW_EXPECT_EQUAL( ResolvedAppearance::computeHash( _resolved ), _resolved._hash );
+    SW_EXPECT_EQUAL( ResolvedAppearanceTestAccess::computeHash( _resolved ), _resolved._hash );
 
     _spec.findSlot( hashed_string( "Torso" ) )->_damage = 0.5f; // 메시 변형이 바뀐다
     resolve();
@@ -613,16 +615,16 @@ SW_TEST_CASE( AppearanceResolverHashTest, HashSeesEveryOutputField )
 
     ResolvedAppearance scalar           = base;
     scalar._listMaterialValue[0]._shape = ResolvedMaterialShape::Scalar;
-    SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( scalar ), ResolvedAppearance::computeHash( base ) );
+    SW_EXPECT_NOT_EQUAL( ResolvedAppearanceTestAccess::computeHash( scalar ), ResolvedAppearanceTestAccess::computeHash( base ) );
     SW_EXPECT_EQUAL( ResolvedAppearanceTestAccess::computeMeshHash( scalar ), ResolvedAppearanceTestAccess::computeMeshHash( base ) ); // 머티리얼 값은 메시를 다시 굽지 않는다(메시 해시 밖)
 
     ResolvedAppearance otherAsset          = base;
     otherAsset._listDetachedPart[0]._asset = hashed_string( "b.prefab" );
-    SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( otherAsset ), ResolvedAppearance::computeHash( base ) );
+    SW_EXPECT_NOT_EQUAL( ResolvedAppearanceTestAccess::computeHash( otherAsset ), ResolvedAppearanceTestAccess::computeHash( base ) );
 
     ResolvedAppearance otherPlace                      = base;
     otherPlace._listDetachedPart[0]._placement._offset = float3{ 1.0f, 0.0f, 0.0f };
-    SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( otherPlace ), ResolvedAppearance::computeHash( base ) );
+    SW_EXPECT_NOT_EQUAL( ResolvedAppearanceTestAccess::computeHash( otherPlace ), ResolvedAppearanceTestAccess::computeHash( base ) );
 
     ResolvedPart spritePart;
     spritePart._type          = AppearancePartType::Sprite;

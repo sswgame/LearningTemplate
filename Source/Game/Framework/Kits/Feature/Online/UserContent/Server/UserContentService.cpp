@@ -112,7 +112,8 @@ namespace sw
         detachCallWindow( [this]( uint64 callID )
         { (void)failCall( callID, OnlineError::kUnavailable ); } );
         _store.flushUntilIdle( [this]
-        { return isIdle(); } );
+        { return isIdle(); }, []
+        { return 0; } );
         _calls.abandonAll();
         setReady( false ); // 저장소를 놓은 뒤 온 요청이 빈 저장소로 가지 않게 한다
         _store.linkStore( nullptr );

@@ -33,8 +33,6 @@
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
 #include "Unit/Editor/Shell/GUI/Popup/QuickSearchPopupTestAccess.h"
-#include "Unit/Editor/Shell/GUI/Theme/EditorThemeUtilTestAccess.h"
-#include "Unit/Editor/Shell/Widget/EditorStyleVarTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -53,13 +51,8 @@ namespace sw::editor
                        EditorSelfTestUtil::isNear( left._a, right._a, MathUtil::kLooseEpsilon );
             }
 
-            static bool isSameRGB( const ImVec4& left, const Color& right )
-            {
-                return EditorSelfTestUtil::isNear( left.x, right._r, MathUtil::kLooseEpsilon ) && EditorSelfTestUtil::isNear( left.y, right._g, MathUtil::kLooseEpsilon ) && EditorSelfTestUtil::isNear( left.z, right._b, MathUtil::kLooseEpsilon );
-            }
-
             // ------------------------------------------------------------------------------
-            // theme.palette: 아직 쓰는 곳이 없는 팔레트 아홉 개를 확인한다. 창, 패널, 테두리 색, 액센트와 흐린 글자 색, 액센트 버튼과 헤더 색이다
+            // theme.palette: 아직 쓰는 곳이 없는 팔레트 아홉 개를 확인한다. 창, 패널, 테두리 색, 액센트와 흐린 글자 색이다
             // ------------------------------------------------------------------------------
             static test::TestStep runPaletteFollowsTheTheme( test::TestStepContext& context )
             {
@@ -90,30 +83,16 @@ namespace sw::editor
                 const int32         colorDepth   = imguiContext.ColorStack.Size;
 
                 {
-                    const ScopedEditorStyle accentButton = sw::editor::EditorThemeUtilTestAccess::pushAccentButton();
-                    (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Button ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentButton does not use the accent colour" );
-                }
-                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentButton scope does not balance" );
-
-                {
-                    const ScopedEditorStyle accentHeader = sw::editor::EditorThemeUtilTestAccess::pushAccentHeader();
-                    (void)context.expect( isSameRGB( ImGui::GetStyleColorVec4( ImGuiCol_Header ), SW_THEME_COLOR( "Base", "Accent" ) ), "pushAccentHeader does not use the accent colour" );
-                }
-                (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "pushAccentHeader scope does not balance" );
-
-                {
                     // 조건부로 넣은 값 · 범위 없이 넣은 값도 넣은 개수만큼 되돌린다
                     ScopedEditorStyle mixed;
                     mixed.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Base", "Accent" ) } );
                     mixed.push( EditorStyleVar{ ImGuiStyleVar_ItemSpacing, EditorPx{ 1.0f }, EditorPx{ 1.0f } } );
-                    // px 값은 DPI 배율을 곱해 넣고, 비율 값은 그대로 넣는다
-                    constexpr float32 kHalfAlpha = 0.5f;
+                    // px 값은 DPI 배율을 곱해 넣는다
                     (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().ItemSpacing.x, EditorPx{ 1.0f }.toScreen(), MathUtil::kLooseEpsilon ), "EditorStyleVar does not apply the DPI scale to a px value" );
                     const ScopedEditorStyle::Pushed pushed = ScopedEditorStyle::pushDetached( {
                                                                                                 { ImGuiCol_Border, SW_THEME_COLOR( "Base", "Accent" ) }
                     },
-                                                                                              { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } }, sw::editor::EditorStyleVarTestAccess::ratio( ImGuiStyleVar_Alpha, kHalfAlpha ) } );
-                    (void)context.expect( EditorSelfTestUtil::isNear( ImGui::GetStyle().Alpha, kHalfAlpha, MathUtil::kLooseEpsilon ), "EditorStyleVar::ratio scales a unitless value" );
+                                                                                              { { ImGuiStyleVar_FrameRounding, EditorPx{ 2.0f } } } );
                     ScopedEditorStyle::popDetached( pushed );
                 }
                 (void)context.expect( imguiContext.ColorStack.Size == colorDepth, "ScopedEditorStyle push / pushDetached do not balance" );

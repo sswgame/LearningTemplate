@@ -122,8 +122,8 @@ namespace sw
     {
         Component::onBeginPlay();
         if ( _abilitySetID.empty() == false )
-            (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다
-        (void)_restore.open( *this );                    // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
+            (void)giveAbilitySet( _abilitySetID.key(), AbilitySetAttributeSetEntry{} ); // 실패는 안에서 알린다
+        (void)_restore.open( *this );                                                   // 세트가 어트리뷰트 · 시작 이펙트를 만든 뒤에 덮는다. 없으면 새 판이다
         advanceTime( _pendingCatchUp );
         _pendingCatchUp = GameSeconds{};
         IHealthSource::notifyHealthChanged( _healthSourcePort, &getOwner(), true );
@@ -154,7 +154,7 @@ namespace sw
         _listEffectLog.clear();
         _blockedHealthDecreaseCount = 0;
         if ( hasBegunPlay() && _abilitySetID.empty() == false )
-            (void)giveAbilitySet( _abilitySetID.key() ); // 실패는 안에서 알린다 — `onBeginPlay` 와 같다
+            (void)giveAbilitySet( _abilitySetID.key(), AbilitySetAttributeSetEntry{} ); // 실패는 안에서 알린다 — `onBeginPlay` 와 같다
         return SpawnStateReset::Reset;
     }
 
@@ -259,11 +259,6 @@ namespace sw
         return GameInstanceSubsystem::findSubsystem<AbilityClassRegistry>();
     }
 
-    bool AbilitySystemComponent::giveAbilitySet( const hashed_string& setID )
-    {
-        return giveAbilitySet( setID, AbilitySetAttributeSetEntry{} ); // 클래스 이름이 빈 행은 "행 없음" 이다
-    }
-
     bool AbilitySystemComponent::giveAbilitySet( const hashed_string& setID, const AbilitySetAttributeSetEntry& rowValues )
     {
         const AbilityCatalog* pCatalog = findCatalog();
@@ -340,7 +335,7 @@ namespace sw
         }
         for ( unique_ptr<AttributeSet>& pAttributeSet : listCreated )
         {
-            (void)attachAttributeSet( std::move( pAttributeSet ) ); // 빠진 값은 위에서 보았다 — 붙지 않을 까닭이 없다
+            (void)addAttributeSet( std::move( pAttributeSet ) ); // 빠진 값은 위에서 보았다 — 붙지 않을 까닭이 없다
         }
 
         for ( const TagID& tag : pSet->_looseTags.getTags() )
@@ -810,12 +805,6 @@ namespace sw
         return pSpec != nullptr ? pSpec->_pAbility.get() : nullptr;
     }
 
-    bool AbilitySystemComponent::isAbilityActive( AbilitySpecHandle handle ) const
-    {
-        const Ability* pAbility = findAbility( handle );
-        return pAbility != nullptr && pAbility->isActive();
-    }
-
     void AbilitySystemComponent::cancelAbilitiesWithTags( const TagContainer& tags, const Ability* pIgnore )
     {
         if ( tags.getTagCount() == 0 )
@@ -1105,7 +1094,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 2) 어트리뷰트
     // ------------------------------------------------------------------------------
-    AttributeSet* AbilitySystemComponent::attachAttributeSet( unique_ptr<AttributeSet> pAttributeSet )
+    AttributeSet* AbilitySystemComponent::addAttributeSet( unique_ptr<AttributeSet> pAttributeSet )
     {
         if ( pAttributeSet != nullptr && pAttributeSet->getUndefinedAttributes().empty() == false )
         {

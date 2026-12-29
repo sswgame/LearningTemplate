@@ -98,11 +98,6 @@ namespace sw
         return false;
     }
 
-    expected<void> GamePack::makeRequiredDataPath( string_view typeLabel, string& outPath ) const
-    {
-        return makeOwnedDataPath( {}, typeLabel, outPath );
-    }
-
     expected<void> GamePack::makeOwnedDataPath( string_view owner, string_view typeLabel, string& outPath ) const
     {
         const auto itShared = _data._mapRequiredDataPack.find( typeLabel );

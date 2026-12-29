@@ -6,6 +6,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 
@@ -55,6 +56,13 @@ namespace
                     return &text;
             }
             return nullptr;
+        }
+
+        static void gatherXML( sw::TextGatherer& gatherer, sw::string_view xmlText, sw::string_view originName )
+        {
+            sw::XMLDocument document;
+            SW_REQUIRE_TRUE( document.parse( xmlText, originName ) );
+            gatherer.gatherReflectedXML( document.getRoot(), originName );
         }
 
         static bool hasIssueContaining( const sw::vector<sw::TextGatherIssue>& listIssue, sw::string_view fragment, sw::LogLevel severity )
@@ -183,7 +191,7 @@ SW_TEST_CASE( TextGathererTest, EnumeratorDisplayNamesAreGatheredUnderEnumKeys )
 SW_TEST_CASE( TextGathererTest, TextThatIsNotLocalizedIsNotGathered )
 {
     sw::TextGatherer gatherer;
-    sw::TextGathererTestAccess::gatherReflectedXML( gatherer, R"(<UIDocument><BoxPanel><TextWidget _text="Debug Title" _bLocalized="false"/><TextWidget _text="Start Game"/><TextWidget _text="Quit Game" _bLocalized="true"/></BoxPanel></UIDocument>)",
+    TextGathererTestInternal::gatherXML( gatherer, R"(<UIDocument><BoxPanel><TextWidget _text="Debug Title" _bLocalized="false"/><TextWidget _text="Start Game"/><TextWidget _text="Quit Game" _bLocalized="true"/></BoxPanel></UIDocument>)",
                                                     "engine/ui/test.ui.xml" );
     SW_EXPECT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Debug Title" ) );
     SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Start Game" ) );
@@ -353,7 +361,7 @@ SW_TEST_CASE( TextGathererTest, GatherErrorsKeepStaleRows )
 SW_TEST_CASE( TextGathererTest, ActionListArgumentsAreGatheredByTheirSchema )
 {
     sw::TextGatherer gatherer;
-    sw::TextGathererTestAccess::gatherReflectedXML( gatherer, R"xml(<TriggerComponent _onEnter="test.gatherhint(text=&quot;Open the gate, then run; quickly&quot;, style=big plain words); test.gatherhint(Press E to talk)"/>)xml",
+    TextGathererTestInternal::gatherXML( gatherer, R"xml(<TriggerComponent _onEnter="test.gatherhint(text=&quot;Open the gate, then run; quickly&quot;, style=big plain words); test.gatherhint(Press E to talk)"/>)xml",
                                                     "hub/test.scene.xml" );
     const sw::GatheredText* pQuoted = TextGathererTestInternal::tryGetText( gatherer, "Open the gate, then run; quickly" );
     SW_REQUIRE_NOT_NULL( pQuoted );

@@ -333,7 +333,7 @@ namespace sw
         if ( moduleRecord._library.isValid() )
         {
             unloadModule( moduleRecord );
-            ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
+            ModuleShadowCopy::removeArtifacts( span<const AbsolutePath>( &moduleRecord._tempModulePath, 1 ) );
         }
         const auto recordIt = ContainerUtil::find( _mapModule, moduleName );
         if ( recordIt != _mapModule.end() )
@@ -883,7 +883,7 @@ namespace sw
         prepared._library.unload(); // 타입을 올리기 전이라 걷을 등록이 없다
 
         prepared._previousHeads = engine::ModuleAutoRegisterHeads{};
-        ModuleShadowCopy::removeArtifacts( prepared._tempPath );
+        ModuleShadowCopy::removeArtifacts( span<const AbsolutePath>( &prepared._tempPath, 1 ) );
         prepared._tempPath   = {};
         prepared._sourceStat = FileStat{};
     }

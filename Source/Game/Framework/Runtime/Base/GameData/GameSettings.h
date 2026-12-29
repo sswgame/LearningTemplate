@@ -191,11 +191,10 @@ namespace sw
 
         /**
          * @brief 필수 데이터 종류 @p typeLabel 의 에셋 id 를 @p outPath 에 만듭니다. 팩은 gamesettings 의 `<RequiredData type pack>` 이 적은 팩(공용 `common` 등), 없으면 이 게임이 싣는 팩 목록입니다.
+         *        팩 목록에서는 소유 @p owner(미니게임) 전용 줄을 먼저 봅니다(`GamePackDataUtil::tryMakeOwnedTypePath`). 빈 @p owner 는 팩 공용 줄만 봅니다.
          * @details 게임 인스턴스의 필수 데이터(`GameInstance::loadRequiredData`)와 게임 기능의 카탈로그(`ScopedGameFeature::registerCatalog`)가 같은 규칙을 쓴다. 다른 팩은 이 게임의 팩 목록(`ContentPackList`)에 있어야 한다.
          * @return 종류가 등록되지 않았거나, 매니페스트가 그 종류를 적지 않았거나, 다른 팩이 팩 목록에 없으면 그 이유입니다.
          */
-        [[nodiscard]] expected<void> makeRequiredDataPath( string_view typeLabel, string& outPath ) const;
-        /** @brief `makeRequiredDataPath` 와 같되, 이 게임의 팩 목록에서는 소유 @p owner(미니게임) 전용 줄을 먼저 봅니다(`GamePackDataUtil::tryMakeOwnedTypePath`). */
         [[nodiscard]] expected<void> makeOwnedDataPath( string_view owner, string_view typeLabel, string& outPath ) const;
 
         /** @brief 이 팩의 gamesettings(`makeSettingsPath`)를 읽습니다. 매니페스트에 없으면 오류를 남기고 false 입니다. */

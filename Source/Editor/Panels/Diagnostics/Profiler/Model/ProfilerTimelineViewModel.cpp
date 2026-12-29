@@ -46,7 +46,7 @@ namespace sw::editor
         , _listDraw{}
         , _listLoadedFrameDraw{}
         , _traceStatus{}
-        , _arrTraceSearch{}
+        , _traceSearch{}
         , _drawShift{ 0 }
         , _traceSearchMatched{ 0 }
     {
@@ -172,7 +172,7 @@ namespace sw::editor
         const vector<ProfilerTimelineThread>& listThread = getDrawThreads();
         ProfilerTimelineLayout::layoutRects( listThread, _viewBegin, _viewEnd, trackWidth, _listRect, _listLaneCount );
         // 검색어가 없으면 모두 맞는다 — 사각형이 수천 개라 이름을 찾지 않는다
-        const EditorListFilter filter{ _arrTraceSearch };
+        const EditorListFilter filter{ _traceSearch.view() };
         if ( filter.isActive() == false )
         {
             _traceSearchMatched = static_cast<uint32>( _listRect.size() ); // `layoutRects` 의 `_bMatched` 기본값이 SW_TRUE 다

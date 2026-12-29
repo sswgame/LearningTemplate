@@ -1,6 +1,6 @@
 /**
  * @file FormatString.h
- * @brief 서식 글을 버퍼에 쓰는 함수 `formatstring` 입니다. 서식 함수는 이 이름 하나이고, 고정 문자열 대상의 오버로드는 `fixed_string.h` 에 있습니다.
+ * @brief 서식 글을 버퍼에 쓰는 함수 `formatstring` 입니다. 서식 함수는 이 이름 하나이고 대상은 버퍼와 고정 문자열 둘입니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -480,5 +480,19 @@ namespace sw
         // 인자가 없어도 배열은 있어야 하므로 빈 칸 하나를 뒤에 둔다
         const FormatString::Argument arrArgument[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
         return FormatString::write( pBuffer, capacity, format, arrArgument, sizeof...( args ) );
+    }
+
+    /**
+     * @brief 서식 글을 고정 문자열 @p outValue 에 대입하고 결과를 돌려줍니다. 용량은 형식에서 얻습니다. 부르는 쪽이 `fixed_string.h` 를 include 합니다.
+     * @details 넘치면 글자 경계에서 잘라 끝에 잘림 표지를 붙인다. 표시 · 로그 · 보고 글은 결과를 버려도 되고, 잘린 글이 틀린 값이 되는 자리(키 · 경로 · 와이어 글)는
+     *          `isTruncated()` 를 보거나 `StringBuilder` 로 쓴다(언리얼 `TStringBuilder` 처럼 힙으로 늘어난다).
+     *          길이 상한을 형식으로 아는 인자(정수 · 열거 · 글자 배열)만 넘겼는데 넘치면 용량을 작게 잡은 코드라 멈춘다(`FormatString::writeFixed`).
+     *          서식 멤버로 감싸지 않고 자유 함수로 둔다(사용자 결정 2026-12-05 · 12-22 · 12-29).
+     */
+    template <uint32 N, typename... Args>
+    FormatResult formatstring( basic_fixed_string<utf8, N>& outValue, string_view format, const Args&... args ) noexcept
+    {
+        const FormatString::Argument arrArgument[] = { FormatString::makeArgument( args )..., FormatString::Argument{} };
+        return FormatString::writeFixed( outValue.data(), N + 1, format, arrArgument, sizeof...( args ) );
     }
 } // namespace sw

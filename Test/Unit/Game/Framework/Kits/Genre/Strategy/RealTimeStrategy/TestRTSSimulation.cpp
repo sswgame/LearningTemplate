@@ -182,8 +182,8 @@ namespace
             digest.add( unit._cargoAmount );
             digest.add( static_cast<uint32>( unit._listOrder.size() ) );
             digest.add( static_cast<uint32>( unit._listProduction.size() ) );
-            digest.add( world.isVisibleTo( 0, unit._id ) );
-            digest.add( world.isVisibleTo( 1, unit._id ) );
+            digest.add( world.isVisibleTo( 0, unit ) );
+            digest.add( world.isVisibleTo( 1, unit ) );
         } );
         sw::vector<sw::RTSUnitID> listNear;
         sw::RTSSimulationTestAccess::queryUnits( world, sw::float3{ kMapSize * 0.5f, 0.0f, kMapSize * 0.5f }, 10.0f, listNear );

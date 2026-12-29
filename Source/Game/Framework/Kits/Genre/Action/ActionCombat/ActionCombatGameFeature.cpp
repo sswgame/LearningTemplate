@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"
 #include "Game/Framework/Runtime/Base/GameFeature/ScopedGameFeature.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 
 namespace sw
@@ -27,7 +28,7 @@ namespace sw
         {
             const MonsterCombatantDef* const pCombatant = findCombatantDef();
             if ( pCombatant != nullptr )
-                (void)abilities.giveAbilitySet( pCombatant->_abilitySet.key() );
+                (void)abilities.giveAbilitySet( pCombatant->_abilitySet.key(), AbilitySetAttributeSetEntry{} );
         }
 
         /**

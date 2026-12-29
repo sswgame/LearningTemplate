@@ -280,9 +280,9 @@ SW_TEST_CASE( AbilityLevelTest, RunningLearnedAbilityResumesAfterLoad )
 
     SW_REQUIRE_TRUE( GrowthFixture::read( GrowthFixture::write( *pSource ), *pTarget ) );
     const AbilitySpecHandle targetHandle = pTarget->findAbilitySpecHandle( hashed_string( "GA_Wait" ) );
-    SW_EXPECT_TRUE( pTarget->isAbilityActive( targetHandle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::isAbilityActive( *pTarget, targetHandle ) );
     AbilitySystemComponentTestAccess::advanceTime( *pTarget, GameSeconds{ 0.4f } );
-    SW_EXPECT_FALSE( pTarget->isAbilityActive( targetHandle ) );
+    SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::isAbilityActive( *pTarget, targetHandle ) );
 }
 
 SW_TEST_CASE( CharacterGrowthTest, LevelAndStatPointsChangeAttributes )

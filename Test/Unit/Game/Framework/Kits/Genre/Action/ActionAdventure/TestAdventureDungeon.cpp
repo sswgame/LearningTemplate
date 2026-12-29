@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAdventureDungeon )
 using namespace sw;
@@ -117,7 +118,7 @@ namespace
         {
             const sw::Gimmick*        pCircuit = state.findCircuit( kForest );
             const sw::optional<int32> node     = pCircuit != nullptr ? pCircuit->findNode( nodeID ) : sw::optional<int32>{};
-            return node.has_value() && pCircuit->getOutput( *node, sw::hashed_string( pPort ) );
+            return node.has_value() && sw::test::GimmickTestUtil::isOutputOn( *pCircuit, *node, sw::hashed_string( pPort ) );
         }
 
         /** @brief 횃불 Counter @p nodeID 의 켜진 수(int[0])입니다. */

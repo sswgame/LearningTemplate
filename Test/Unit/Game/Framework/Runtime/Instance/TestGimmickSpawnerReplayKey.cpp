@@ -27,6 +27,7 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
@@ -64,7 +65,7 @@ namespace
                 return false;
             trigger.setSignal( 1.0f );
             gimmick.stepOnce();
-            const bool bSpawned = gimmick.getCircuit().getOutput( *spawner, hashed_string( "OnSpawn" ) );
+            const bool bSpawned = test::GimmickTestUtil::isOutputOn( gimmick.getCircuit(), *spawner, hashed_string( "OnSpawn" ) );
             trigger.setSignal( 0.0f );
             gimmick.stepOnce();
             return bSpawned;

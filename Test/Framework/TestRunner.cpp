@@ -898,11 +898,6 @@ namespace sw::test
         return bPassed;
     }
 
-    bool TestRunner::matchesFilter( string_view filter, string_view name )
-    {
-        return matchesFilter( filter, name, {} );
-    }
-
     string TestRunner::findFilterError( string_view filter )
     {
         string error;

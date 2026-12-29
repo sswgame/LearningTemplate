@@ -551,8 +551,8 @@ namespace sw
 
     bool GameInstance::tryMakeRequiredDataPath( string_view typeLabel, string& outPath ) const
     {
-        // 공용 팩에서 읽는 종류는 gamesettings 의 <RequiredData pack> 이 팩을 정한다 — 자리 규칙은 어느 팩이든 등록 줄 하나다(`GamePack::makeRequiredDataPath`).
-        const expected<void> path = _gamePack.makeRequiredDataPath( typeLabel, outPath );
+        // 공용 팩에서 읽는 종류는 gamesettings 의 <RequiredData pack> 이 팩을 정한다 — 자리 규칙은 어느 팩이든 등록 줄 하나다(`GamePack::makeOwnedDataPath`, 빈 소유는 팩 공용 줄).
+        const expected<void> path = _gamePack.makeOwnedDataPath( {}, typeLabel, outPath );
         if ( path.has_value() )
             return true;
         SW_LOG_ERROR_ID( "GameInstance.RequiredGameDataNo", "Required game data '%#' has no path in pack '%#': %# - the game does not start", typeLabel, _gamePack._packRoot.c_str(),

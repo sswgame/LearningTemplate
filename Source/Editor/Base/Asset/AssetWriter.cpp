@@ -223,11 +223,6 @@ namespace sw::editor
         return false;
     }
 
-    bool AssetWriter::validateSave( const DiskPath& path )
-    {
-        return validateSave( span<const DiskPath>( &path, 1 ) );
-    }
-
     bool AssetWriter::validateSave( span<const DiskPath> listPath )
     {
         for ( const DiskPath& path : listPath )
@@ -246,7 +241,7 @@ namespace sw::editor
 
     AssetWriteResult AssetWriter::beginWrite( const DiskPath& path, AbsolutePath& outWritable )
     {
-        if ( validateSave( path ) == false )
+        if ( validateSave( span<const DiskPath>( &path, 1 ) ) == false )
             return AssetWriteResult::Refused;
         outWritable = EditorAssetWriteKey::toWritablePath( path );
         return FileUtil::ensureParentFolderExists( outWritable ).has_value() ? AssetWriteResult::Written : AssetWriteResult::Failed;

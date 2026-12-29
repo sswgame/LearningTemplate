@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Panels/Config/InputMap/Model/InputMapViewModel.h"
 #include "Editor/Shell/GUI/EditorChrome.h"
@@ -121,22 +122,22 @@ namespace sw::editor
         string getDefaultDocumentPath() const override;
 
     private:
-        InputMapViewModel            _document;    ///< 편집하는 InputMap · 리플레이와 명령
-        InputMapDeviceState          _deviceState; ///< 장치 모니터가 그리는 값(프레임마다 모델이 다시 채우는 재사용 버퍼)
-        string                       _newActionName;
-        string                       _newLayerName;
-        utf8                         _arrActionFilter[constant::buffer::kMax64]; ///< 액션 목록의 검색어
-        vector<hashed_string>        _listVisibleAction;                         ///< 필터를 지난 액션. 프레임마다 다시 채우는 재사용 버퍼
-        vector<InputMapConflictView> _listActionConflictView;                    ///< 고른 액션의 충돌 줄. 프레임마다 다시 채우는 재사용 버퍼
-        EditorTimelineState          _replayTimeline;                            ///< 리플레이 프레임 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
-        string                       _testComboPattern;
-        float32                      _testVibrationLeft;
-        float32                      _testVibrationRight;
-        float2                       _virtualStick;
-        InputActionValueType         _newActionValueType;
-        int32                        _newLayerPriority;
-        int32                        _keyToInject;
-        uint8                        _bSelectFirstTab : 1; ///< 새 인스턴스의 첫 그리기 — ImGui 가 탭 막대 id 로 기억한 앞 인스턴스의 탭이 아니라 Mappings 로 연다
-        [[maybe_unused]] uint8       _reserved        : 7;
+        InputMapViewModel                      _document;    ///< 편집하는 InputMap · 리플레이와 명령
+        InputMapDeviceState                    _deviceState; ///< 장치 모니터가 그리는 값(프레임마다 모델이 다시 채우는 재사용 버퍼)
+        string                                 _newActionName;
+        string                                 _newLayerName;
+        fixed_string<constant::buffer::kMax64> _actionFilter;           ///< 액션 목록의 검색어
+        vector<hashed_string>                  _listVisibleAction;      ///< 필터를 지난 액션. 프레임마다 다시 채우는 재사용 버퍼
+        vector<InputMapConflictView>           _listActionConflictView; ///< 고른 액션의 충돌 줄. 프레임마다 다시 채우는 재사용 버퍼
+        EditorTimelineState                    _replayTimeline;         ///< 리플레이 프레임 막대(`EditorTimeline` 눈금자)의 입력 칸 상태
+        string                                 _testComboPattern;
+        float32                                _testVibrationLeft;
+        float32                                _testVibrationRight;
+        float2                                 _virtualStick;
+        InputActionValueType                   _newActionValueType;
+        int32                                  _newLayerPriority;
+        int32                                  _keyToInject;
+        uint8                                  _bSelectFirstTab : 1; ///< 새 인스턴스의 첫 그리기 — ImGui 가 탭 막대 id 로 기억한 앞 인스턴스의 탭이 아니라 Mappings 로 연다
+        [[maybe_unused]] uint8                 _reserved        : 7;
     };
 } // namespace sw::editor

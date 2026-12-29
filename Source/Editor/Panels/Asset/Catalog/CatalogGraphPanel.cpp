@@ -158,7 +158,7 @@ namespace sw::editor
         // 편집 명령은 행을 다시 지어 주소를 바꾼다 — 구역마다 노드를 번호로 다시 찾는다.
         if ( _selectedEntry < getEntryCount() )
             drawGraph();
-        const ScopedEditorChild detail = EditorWidgets::beginChild( "##catalogGraph.detail" );
+        const ScopedEditorChild detail = EditorWidgets::beginChild( "##catalogGraph.detail", EditorSize::inherit() );
         if ( hasSelectedNode() == false )
         {
             EditorWidgets::drawEmptyHint( getSelectHint() );

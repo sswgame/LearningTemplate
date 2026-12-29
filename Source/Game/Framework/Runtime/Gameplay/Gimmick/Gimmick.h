@@ -127,12 +127,6 @@ namespace sw
          *          번호는 종류의 출력 표 순서라 이 회로를 다시 만들기(`populate` · `clear`) 전까지만 쓸 수 있다.
          */
         [[nodiscard]] optional<int32> resolveOutput( int32 node, const hashed_string& name ) const;
-        /** @brief 이름으로 출력을 읽습니다. 알 수 없는 포트이면 false 입니다. 이름을 매번 찾으므로 테스트 · 도구용이고, 틱 경로는 `resolveOutput` 번호로 읽는다. */
-        bool getOutput( int32 node, const hashed_string& port ) const
-        {
-            const optional<int32> portIndex = resolveOutput( node, port );
-            return portIndex.has_value() && getOutput( node, *portIndex );
-        }
         /**
          * @brief 지금 스텝에 출력 `listPortByNode[node]`(포트 번호)가 켜진 노드를 노드 순서로 @p inoutListNode 뒤에 붙입니다(음수 칸 · 목록 밖 노드는 건너뛴다).
          * @details 스텝마다 부르면 목록이 (스텝, 노드) 순서가 된다 — 회로 컴포넌트가 한 틱의 펄스 작동기(스폰 · 소리 · 피해 틱)를 틱 뒤에 그 순서로 한 번에 돌리는 자리.

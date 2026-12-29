@@ -142,14 +142,15 @@ SW_TEST_CASE( AssetWriterTest, LoadedHashBaselineKeepsTheRefusal )
 SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
 {
     const test::ScopedScratchDomain domain;
-    const AbsolutePath              path = domain.makeDiskPath( "doc.xml" );
+    const AbsolutePath              path      = domain.makeDiskPath( "doc.xml" );
+    const DiskPath                  arrPath[] = { path };
     AssetWriter                     writer{ AssetWriteBaseline::Captured };
-    SW_EXPECT_TRUE( writer.validateSave( path ) ); // 아직 없는 새 자리
+    SW_EXPECT_TRUE( writer.validateSave( arrPath ) ); // 아직 없는 새 자리
 
     string text;
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "opened" ).has_value() );
     SW_REQUIRE_TRUE( writer.readText( path, text ) );
-    SW_EXPECT_TRUE( writer.validateSave( path ) );
+    SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
     SW_EXPECT_FALSE( writer.isChangedOnDisk( path ) );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "changed outside" ).has_value() );
@@ -165,7 +166,7 @@ SW_TEST_CASE( AssetWriterTest, OutsideChangeIsRefusedOncePerContent )
     SW_EXPECT_TRUE( writer.writeText( path, "mine again" ) == AssetWriteResult::Written ); // 쓴 내용이 새 기준이다
 
     SW_REQUIRE_TRUE( FileUtil::removeFile( path ).has_value() );
-    SW_EXPECT_TRUE( writer.validateSave( path ) ); // 지워진 파일은 다시 만든다
+    SW_EXPECT_TRUE( writer.validateSave( arrPath ) ); // 지워진 파일은 다시 만든다
 }
 
 /**
@@ -217,14 +218,15 @@ SW_TEST_CASE( AssetWriterTest, WrittenBytesBecomeTheDiskBaseline )
 SW_TEST_CASE( AssetWriterTest, MissingFolderIsMadeAndAFailedSaveKeepsTheBaseline )
 {
     const test::ScopedScratchDomain domain;
-    const AbsolutePath              path = domain.makeDiskPath( "deep/new/asset.xml" );
+    const AbsolutePath              path      = domain.makeDiskPath( "deep/new/asset.xml" );
+    const DiskPath                  arrPath[] = { path };
     AssetWriter                     writer{ AssetWriteBaseline::Captured };
     SW_EXPECT_TRUE( writer.saveAsset( path, FakeAsset{} ) == AssetWriteResult::Written );
     SW_EXPECT_EQUAL( readText( path ), string( "asset" ) );
 
     SW_EXPECT_TRUE( writer.saveAsset( path, FakeAsset{ false } ) == AssetWriteResult::Failed );
     SW_EXPECT_EQUAL( readText( path ), string( "asset" ) );
-    SW_EXPECT_TRUE( writer.validateSave( path ) );
+    SW_EXPECT_TRUE( writer.validateSave( arrPath ) );
     SW_EXPECT_TRUE( writer.writeText( path, "next" ) == AssetWriteResult::Written );
 }
 

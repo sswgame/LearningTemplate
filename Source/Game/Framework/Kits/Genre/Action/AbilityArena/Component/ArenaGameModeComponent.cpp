@@ -571,7 +571,7 @@ namespace sw
         // 적의 체력 · 공격력 · 이동 속도는 세트가 적지 않는다 — 몬스터 표의 행이 정한다(수치의 정본이 하나다). 플레이어는 몬스터가 아니라 세트가 다 정한다.
         const hashed_string& setID    = _arrAbilitySet[request._type].key();
         const bool           bGranted = bEnemy ? giveEnemySet( *pAbilitySystem, setID, _monsters.get(), request._type == ArenaUnitType::Caster ? _casterMonster : _gruntMonster )
-                                               : pAbilitySystem->giveAbilitySet( setID );
+                                               : pAbilitySystem->giveAbilitySet( setID, AbilitySetAttributeSetEntry{} );
         if ( bGranted == false )
         {
             SW_LOG_WARNING_ID( "ArenaGameMode.AbilitySetMissingAbilities", "[Arena] ability set '%#' is missing - is *.abilities.xml loaded?", setID.c_str() );

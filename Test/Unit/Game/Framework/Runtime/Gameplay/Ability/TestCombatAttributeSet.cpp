@@ -529,7 +529,7 @@ SW_TEST_CASE( CombatAttributeSetTest, ValuesComeFromTheData )
     SW_EXPECT_LOG( "AbilitySystemComponent.AttributeValueMissing" );
     GameObjectManager       manager;
     AbilitySystemComponent* pAbilities = manager.createGameObject( hashed_string( "Fighter" ) )->addComponent<AbilitySystemComponent>();
-    SW_EXPECT_TRUE( pAbilities->addAttributeSet<CombatAttributeSet>() == nullptr );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::addAttributeSet( *pAbilities, make_unique<CombatAttributeSet>() ) == nullptr );
     unique_ptr<AttributeSet> pIncomplete = make_unique<CombatAttributeSet>();
     for ( const hashed_string& name : vector<hashed_string>( pIncomplete->getUndefinedAttributes() ) )
     {

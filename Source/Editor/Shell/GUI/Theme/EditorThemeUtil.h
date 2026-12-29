@@ -198,12 +198,6 @@ namespace sw::editor
         static void drawCenteredGlyph( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition, const utf8* pGlyph, const Color& color, float32 sizeRatio );
 
     private:
-        friend struct EditorThemeUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /** @brief 단추 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
-        [[nodiscard]] static ScopedEditorStyle pushAccentButton( float32 alpha = 1.0f );
-        /** @brief 머리 색 셋(바탕 · 호버 · 누름)을 강조색으로 바꾼 범위입니다. */
-        [[nodiscard]] static ScopedEditorStyle pushAccentHeader( float32 alpha = 1.0f );
         /** @brief 현재 테마 설정을 EditorAppearanceConfig(JSON)에 저장합니다. */
         FUNCTION( TestCallable )
         static void saveToConfig();

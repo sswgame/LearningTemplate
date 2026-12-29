@@ -218,7 +218,8 @@ namespace sw
         if ( _pStore == nullptr )
             return;
         _pStore->flushUntilIdle( [this]
-        { return getPendingCount() == 0; } );
+        { return getPendingCount() == 0; }, []
+        { return 0; } );
     }
 
     uint64 MatchStateStore::findMatchID( AccountID accountID ) const
