@@ -25,12 +25,12 @@ namespace sw
     void ParallelCausalityComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)ParallelCausalitySystem::getOrCreate( manager );
+        manager.acquireFrameSystem<ParallelCausalitySystem>();
     }
 
     void ParallelCausalityComponent::onUnregister( GameObjectManager& manager )
     {
-        ParallelCausalitySystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<ParallelCausalitySystem>();
         Component::onUnregister( manager );
     }
 

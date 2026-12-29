@@ -11,6 +11,7 @@
 #include "Engine/Rendering/Visual/MeshLODSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -54,12 +55,12 @@ namespace sw
     void CameraManagerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)CameraSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<CameraSystem>();
     }
 
     void CameraManagerComponent::onUnregister( GameObjectManager& manager )
     {
-        CameraSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<CameraSystem>();
         Component::onUnregister( manager );
     }
 

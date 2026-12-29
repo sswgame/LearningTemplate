@@ -99,7 +99,7 @@
 | 게임 시간 쿨다운 · 지속 · 반복 간격 · 진행률 | `Countdown`(= `CountdownT<GameClockTag>`), 진행률 `getProgress( 전체 길이 )` | Core/Time/Countdown.h | `x -= dt` 손 루프, 전체 길이를 상태에 다시 적기, `getRemaining() / total` |
 | 조건이 맞는 동안 간격마다 한 번(자동 발사 · 회복) | `Countdown::updateRepeat`(늦은 만큼 다음 간격에 잇는다). 간격을 끝난 뒤 뽑거나 성공 때만 다시 걸면 `update` · `restart` | Core/Time/Countdown.h | `update` → `isFinished` → `start`(늦음을 버려 빈도가 프레임률에 매인다) |
 | 고정 스텝 시뮬레이션 돌기 | `for ( const StepSeconds stepTime : _timer.consume( frameTime ) )`(`FixedStepTimer::StepRange`), 수만 쓰면 `getCount()` | Core/Time/FixedStepTimer.h | 스텝 수를 받는 번호 `for` |
-| 여럿이 함께 쓰는 프레임 시스템의 사용자 수 세기 | `GameObjectManager::acquireFrameSystem<T>()` · `releaseFrameSystem<T>()`(쓰는 쪽이 정해진 컴포넌트 형식이면 `removeFrameSystemIfUnused`) | Engine/World/Object/GameObject/GameObjectManager.h | 시스템마다 따로 둔 사용자 수 칸과 붙이기 · 떼기 |
+| 프레임 시스템의 수명(사용자 수 세기) | `GameObjectManager::acquireFrameSystem<T>()` · `releaseFrameSystem<T>()` | Engine/World/Object/GameObject/GameObjectManager.h | 시스템마다 따로 둔 사용자 수 칸과 붙이기 · 떼기 |
 | 판 경과 · "N 걸음 전" · 마지막으로 받은 걸음 | `StepCount<TTag>`(`getElapsed` · `getElapsedSince`), "아직 없음" 은 `optional<StepCount<TTag>>` | Core/Time/FixedStepTimer.h | `float32 _time += dt`, `-1e9` 마법값, `rebase` |
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간 |
 | 프레임 훅이 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/Frame/EngineFrameHooks.h | 맨 `float32`, 훅에서 `GameTimeScaleSubsystem` 다시 읽기 |

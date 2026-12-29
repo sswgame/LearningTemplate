@@ -1295,11 +1295,6 @@ namespace sw
         return _pState->_frameSystems.find( key );
     }
 
-    bool GameObjectManager::addFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem )
-    {
-        return _pState->_frameSystems.add( key, std::move( pSystem ) );
-    }
-
     ISceneFrameSystem& GameObjectManager::attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem>&& pSystem )
     {
         if ( _pState->_frameSystems.add( key, std::move( pSystem ) ) == false )

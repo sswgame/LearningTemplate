@@ -350,14 +350,6 @@ namespace sw
         const SceneTimeClocks& getTimeClocks() const;
 
         /**
-         * @brief 프레임 시스템을 붙입니다(소유). 같은 이름이 있거나 nullptr 이면 거절하고 false 입니다. 붙인 순서가 `FrameSystems` 단계의 실행 순서입니다.
-         * @details 게임 스레드, 틱 밖에서 부릅니다. 단계가 도는 중에 붙인 것은 다음 프레임부터 돕니다.
-         *          접근 선언(`ISceneFrameSystem::getFrameAccess`)이 순서와 모순이어도 거절하고 오류를 남깁니다 — 이미 붙은 시스템이 이번 프레임의 값을 보아야 하는
-         *          종류(`SceneFrameAccess::_reads`)를 새 시스템이 쓰면, 쓰는 쪽이 읽는 쪽 뒤에 서므로 붙이지 않습니다. 거절하면 @p pSystem 은 지워집니다.
-         */
-        [[nodiscard]] bool addFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
-
-        /**
          * @brief `TSystem::kFrameSystemKey` 로 붙은 시스템입니다. 없으면 nullptr 입니다. 키 하나에는 한 형식만 붙으므로(`getOrCreateFrameSystem`) 찾은 것을 그 형식으로 봅니다.
          * @details 언리얼 `UWorld::GetSubsystem<T>()` · 유니티 `World.GetOrCreateSystem<T>()` 자리다. 키 이름은 형식마다 한 번 만든다(프레임마다 도는 틱 뒤 일 · 조종자 틱이 부른다).
          */
@@ -366,7 +358,7 @@ namespace sw
         {
             return static_cast<TSystem*>( findFrameSystemByKey( getFrameSystemKey<TSystem>() ) );
         }
-        /** @brief @p TSystem 시스템을 반환합니다. 없으면 기본 생성해 붙입니다(게임 스레드, 틱 밖). */
+        /** @brief @p TSystem 시스템을 반환합니다. 없으면 기본 생성해 붙입니다(게임 스레드, 틱 밖). 사용자로 세지 않으므로 수명을 쥐는 쪽은 `acquireFrameSystem` 을 쓴다. */
         template <typename TSystem>
         TSystem& getOrCreateFrameSystem()
         {
@@ -382,16 +374,9 @@ namespace sw
             removeFrameSystemByKey( getFrameSystemKey<TSystem>() );
         }
         /**
-         * @brief @p TComponents 가 하나도 등록되어 있지 않으면 @p TSystem 을 뗍니다. 붙어 있지 않으면 할 일이 없다(몸체는 `GameObjectManager.inl`).
-         * @details 컴포넌트가 쓰는 프레임 시스템은 첫 컴포넌트의 `onRegister` 가 붙이고(`getOrCreateFrameSystem`) 마지막의 `onUnregister` 가 이것으로 뗀다.
-         *          모듈을 내리면 컴포넌트가 먼저 지워지므로 매니저에 그 모듈의 시스템 형식이 남지 않는다(`ISceneFrameSystem` 의 약속).
-         */
-        template <typename TSystem, typename... TComponents>
-        void removeFrameSystemIfUnused();
-        /**
          * @brief `getOrCreateFrameSystem` 에 사용자 하나를 올립니다(게임 스레드, 틱 밖). 사용자는 끝에서 `releaseFrameSystem` 으로 짝을 맞춥니다(몸체는 `GameObjectManager.inl`).
-         * @details 쓰는 쪽이 정해진 컴포넌트 형식이면 `removeFrameSystemIfUnused` 를 쓴다. 여러 형식이 함께 쓰는 시스템(새 사용자가 형식 목록을 고치지 않게)과
-         *          조건에 따라서만 쓰는 사용자는 이것으로 센다.
+         * @details 컴포넌트는 `onRegister` 에서 올리고 `onUnregister` 에서 내린다. 형식 목록이 아니라 수로 세므로 새 사용자를 더해도 시스템 쪽을 고치지 않는다.
+         *          모듈을 내리면 컴포넌트가 먼저 지워지므로 매니저에 그 모듈의 시스템 형식이 남지 않는다(`ISceneFrameSystem` 의 약속).
          */
         template <typename TSystem>
         TSystem& acquireFrameSystem();
@@ -468,7 +453,7 @@ namespace sw
         void deferPostTick( PostTickDelegate func ) { _structuralChangeBuffer.deferPostTick( std::move( func ) ); }
         /**
          * @brief 틱 뒤 큐에 @p TSystem 의 일 @p pass( 시스템, 매니저 ) 를 넣습니다. 큐가 돌 때 시스템을 다시 찾고, 떨어졌으면 부르지 않습니다.
-         * @details 시스템을 붙잡지 않는 까닭: 큐가 돌기 전에 마지막 컴포넌트가 떠나 시스템이 떨어졌을 수 있다(`releaseIfUnused`).
+         * @details 시스템을 붙잡지 않는 까닭: 큐가 돌기 전에 마지막 컴포넌트가 떠나 시스템이 떨어졌을 수 있다(`releaseFrameSystem`).
          */
         template <typename TSystem, typename TPass>
         void deferFrameSystemPass( TPass pass )
@@ -535,8 +520,8 @@ namespace sw
         FUNCTION( TestCallable )
         ISceneFrameSystem* findFrameSystemByKey( const hashed_string& key ) const;
         /**
-         * @brief `addFrameSystem` 과 같이 붙이고 붙은 시스템을 돌려줍니다. 거절되면 모든 구성에서 멈춥니다(`FatalFormat::reportFatalError`).
-         * @details 거절된 시스템은 지워지므로 붙기 전에 잡아 둔 포인터를 돌려주면 해제된 객체를 가리킨다. 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
+         * @brief 프레임 시스템을 붙이고(소유) 붙은 시스템을 돌려줍니다. 붙인 순서가 `FrameSystems` 단계의 실행 순서이고, 단계가 도는 중에 붙인 것은 다음 프레임부터 돕니다.
+         * @details 거절되면(`SceneFrameSystemList::add` — 같은 이름, 붙인 순서와 모순인 접근 선언) 모든 구성에서 멈춘다(`FatalFormat::reportFatalError`). 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
          */
         FUNCTION( TestCallable )
         ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem>&& pSystem );

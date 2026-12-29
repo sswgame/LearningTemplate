@@ -157,12 +157,12 @@ namespace sw
     void CaptureFieldComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)CaptureFieldSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<CaptureFieldSystem>();
     }
 
     void CaptureFieldComponent::onUnregister( GameObjectManager& manager )
     {
-        CaptureFieldSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<CaptureFieldSystem>();
         Component::onUnregister( manager );
     }
 

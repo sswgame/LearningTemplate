@@ -500,12 +500,12 @@ namespace sw
     void GimmickComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)GimmickPlateSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<GimmickPlateSystem>();
     }
 
     void GimmickComponent::onUnregister( GameObjectManager& manager )
     {
-        GimmickPlateSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<GimmickPlateSystem>();
         Component::onUnregister( manager );
     }
 

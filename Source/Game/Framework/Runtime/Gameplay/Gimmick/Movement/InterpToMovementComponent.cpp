@@ -6,6 +6,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
@@ -47,12 +48,12 @@ namespace sw
     void InterpToMovementComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        ControlSystem::holdTick( manager );
+        manager.acquireFrameSystem<ControlSystem>();
     }
 
     void InterpToMovementComponent::onUnregister( GameObjectManager& manager )
     {
-        ControlSystem::releaseTick( manager );
+        manager.releaseFrameSystem<ControlSystem>();
         Component::onUnregister( manager );
     }
 

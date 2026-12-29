@@ -2,7 +2,7 @@
  * @file SceneFrameAccess.h
  * @brief 프레임 시스템(`ISceneFrameSystem`)이 씬 데이터의 어떤 종류를 읽고 쓰는지 말하는 선언의 형식입니다. 종류는 `SceneDataType` 의 열거자입니다.
  * @details 프레임 시스템은 붙인 순서가 의미입니다(겹치는 접근은 그 순서로 돈다). 그 순서가 뜻을 갖는 곳(쓰는 시스템이 먼저, 읽는 시스템이 나중)을 코드로 말하는 것이 이 선언이고,
- *          `GameObjectManager::addFrameSystem` 이 읽는 시스템 뒤에 쓰는 시스템을 붙이는 등록을 거절합니다. 같은 선언이 나중에 시스템을 병렬로 돌릴 때
+ *          `SceneFrameSystemList::add` 가 읽는 시스템 뒤에 쓰는 시스템을 붙이는 등록을 거절합니다. 같은 선언이 나중에 시스템을 병렬로 돌릴 때
  *          "서로 겹치는 접근이 없는 것끼리만 같이 돈다" 의 입력입니다(`SceneFrameSystemList::ParallelPlan` 이 파도로 묶고 `GameObjectManager::runFrameStep` 의 FrameSystems 칸 가 병렬 시스템(`ISceneParallelFrameSystem`)을 워커로 보낸다 — 워커에서 돌지는 선언이 아니라 서명이 정한다).
  */
 #pragma once

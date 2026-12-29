@@ -130,13 +130,13 @@ namespace sw
     void HideSeekComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)HideSeekSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<HideSeekSystem>();
     }
 
     void HideSeekComponent::onUnregister( GameObjectManager& manager )
     {
         Component::onUnregister( manager );
-        HideSeekSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<HideSeekSystem>();
     }
 
     bool HideSeekComponent::isSeeker( uint64 objectID ) const

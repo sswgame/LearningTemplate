@@ -28,13 +28,6 @@ namespace sw
                 manager.forEachInactiveRegistered<T>( inoutListScratch, [&manager]( T& zone )
                 { zone.releaseOccupants( manager ); } );
             }
-
-            /** @brief 목록의 형식이 하나도 등록되어 있지 않으면 시스템을 뗍니다(`GameObjectManager::removeFrameSystemIfUnused` 에 목록을 펼쳐 넘긴다). */
-            template <typename... TComponents>
-            static void removeIfUnused( GameObjectManager& manager, ZoneSystem::ComponentList<TComponents...> /*list*/ )
-            {
-                manager.removeFrameSystemIfUnused<ZoneSystem, TComponents...>();
-            }
         };
     } // namespace
 
@@ -46,16 +39,6 @@ namespace sw
     ZoneSystem* ZoneSystem::find( const GameObjectManager& manager )
     {
         return manager.findFrameSystem<ZoneSystem>();
-    }
-
-    ZoneSystem& ZoneSystem::getOrCreate( GameObjectManager& manager )
-    {
-        return manager.getOrCreateFrameSystem<ZoneSystem>();
-    }
-
-    void ZoneSystem::releaseIfUnused( GameObjectManager& manager )
-    {
-        ZoneSystemInternal::removeIfUnused( manager, ZoneComponents{} );
     }
 
     void ZoneSystem::runMain( GameObjectManager& manager, GameSeconds deltaTime )

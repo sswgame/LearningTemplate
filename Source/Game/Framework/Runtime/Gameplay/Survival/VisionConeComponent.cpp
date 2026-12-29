@@ -62,12 +62,12 @@ namespace sw
     void VisionConeComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)VisionConeSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<VisionConeSystem>();
     }
 
     void VisionConeComponent::onUnregister( GameObjectManager& manager )
     {
-        VisionConeSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<VisionConeSystem>();
         Component::onUnregister( manager );
     }
 

@@ -16,6 +16,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
@@ -54,7 +55,7 @@ namespace sw
     {
         Component::onRegister( manager );
         ZoneOccupantIndex::addLayerReader( manager ); // 표면 지역의 근처 역할이 물리 층을 질의한다(`ZoneTracker::resolveRoleTargets`)
-        (void)ZoneSystem::getOrCreate<ZoneContactComponent>( manager );
+        manager.acquireFrameSystem<ZoneSystem>();
         _staySubscription      = manager.getSubsystem<ScenePhysicsSubsystem>().registerContactStayListener( *this, ScenePhysicsSubsystem::ContactStayListener{ &ZoneContactComponent::receiveCollisionStay, nullptr } );
         _collisionSubscription = GameObjectEvents::listen<&ZoneContactComponent::recordCollision>( *this, &GameObjectEvents::_collisionBegin );
     }
@@ -64,7 +65,7 @@ namespace sw
         _staySubscription.reset();
         _collisionSubscription.reset();
         ZoneOccupantIndex::removeLayerReader( manager );
-        ZoneSystem::releaseIfUnused<ZoneContactComponent>( manager );
+        manager.releaseFrameSystem<ZoneSystem>();
         Component::onUnregister( manager );
     }
 

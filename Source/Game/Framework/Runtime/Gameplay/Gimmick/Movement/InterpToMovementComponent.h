@@ -43,7 +43,7 @@ namespace sw
         /** @brief 자리를 낼 서브틱입니다. */
         static constexpr uint32 kApplySubTickID = 1;
 
-        /** @brief 씬의 조종 틱을 쥡니다(`ControlSystem::holdTick`) — 폰 없는 씬에서도 바닥이 돈다. */
+        /** @brief 씬의 조종 틱을 쥡니다(`ControlSystem` 의 사용자로 센다) — 폰 없는 씬에서도 바닥이 돈다. */
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 조종 틱을 놓습니다. */
         void onUnregister( GameObjectManager& manager ) override;

@@ -35,13 +35,13 @@ namespace sw
     void BombSiteComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        (void)BombSiteSystem::getOrCreate( manager );
+        manager.acquireFrameSystem<BombSiteSystem>();
     }
 
     void BombSiteComponent::onUnregister( GameObjectManager& manager )
     {
         Component::onUnregister( manager );
-        BombSiteSystem::releaseIfUnused( manager );
+        manager.releaseFrameSystem<BombSiteSystem>();
     }
 
     void BombSiteComponent::advancePending( GameObjectManager& /*manager*/ )
