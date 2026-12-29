@@ -165,8 +165,6 @@ namespace sw
                 }
                 inoutListOutput.insert( inoutListOutput.end(), listSocketed.begin(), listSocketed.end() );
             }
-
-            static constexpr uint32 kJobMinBytes = 12; ///< 작업 하나 — 이름(4) + 남은 시간(4) + 개수(4)
         };
     } // namespace
 
@@ -409,46 +407,22 @@ namespace sw
                 _uniqueLearnedRecipe.insert( recipeID );
             }
         }
-        uint32 jobCount = static_cast<uint32>( _listJob.size() );
-        io.serializeCount( RecipeCatalogInternal::kJobMinBytes, jobCount );
-        if ( io.isOk() == false )
-            return;
-        if ( io.isReading() )
-            _listJob.clear();
-        for ( uint32 index = 0; index < jobCount; ++index )
+        vector<CraftJob> listJob( _listJob.begin(), _listJob.end() );
+        io.list( listJob, []( StateIO& jobIO, CraftJob& job )
         {
-            CraftJob job = io.isWriting() ? _listJob[index] : CraftJob{};
-            io.value( job._recipeID );
-            io.value( job._remaining );
-            io.value( job._count );
+            jobIO.value( job._recipeID );
+            jobIO.value( job._remaining );
+            jobIO.value( job._count );
             const bool bJobValid = job._recipeID.empty() == false && 0.0f <= job._remaining && 0 < job._count;
-            if ( io.validate( bJobValid ) == false )
+            if ( jobIO.validate( bJobValid ) == false )
                 return;
             // 꺼낸 재료는 남은 횟수만큼 있다(`update` 가 하나 끝날 때마다 앞의 것을 지운다). 횟수마다 조각 수, 조각마다 슬롯 하나
-            uint32 unitCount = static_cast<uint32>( job._listUnitInput.size() );
-            io.serializeCount( sizeof( uint32 ), unitCount );
-            if ( io.validate( unitCount == static_cast<uint32>( job._count ) ) == false )
-                return;
-            if ( io.isReading() )
-                job._listUnitInput.assign( unitCount, vector<InventorySlot>{} );
-            for ( vector<InventorySlot>& listPiece : job._listUnitInput )
-            {
-                uint32 pieceCount = static_cast<uint32>( listPiece.size() );
-                io.serializeCount( Inventory::kSlotStateMinBytes, pieceCount );
-                if ( io.isOk() == false )
-                    return;
-                if ( io.isReading() )
-                    listPiece.assign( pieceCount, InventorySlot{} );
-                for ( InventorySlot& piece : listPiece )
-                {
-                    Inventory::serializeSlot( io, piece );
-                    if ( io.isOk() == false )
-                        return;
-                }
-            }
-            if ( io.isReading() )
-                _listJob.push_back( job );
-        }
+            jobIO.list( job._listUnitInput, []( StateIO& unitIO, vector<InventorySlot>& listPiece )
+            { Inventory::serializeSlots( unitIO, listPiece ); } );
+            jobIO.validate( job._listUnitInput.size() == static_cast<size_t>( job._count ) );
+        } );
+        if ( io.isReading() )
+            _listJob.assign( listJob.begin(), listJob.end() );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<RecipeCatalog>::load`). */

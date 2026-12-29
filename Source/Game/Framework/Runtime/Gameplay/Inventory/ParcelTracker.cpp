@@ -13,15 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct ParcelTrackerInternal
-        {
-            /** 소포 하나 — 이름 둘(8) + 요금(8) + 정수 넷(16) + 깃발(1) + 조각 수(4) 이상 */
-            static constexpr uint32 kParcelMinBytes = 37;
-        };
-    } // namespace
-
     ParcelTracker::ParcelTracker( const DeliveryRules& rates )
         : _listParcel{}
         , _rates{ rates }
@@ -117,36 +108,19 @@ namespace sw
     {
         io.header( kStateFormat );
         io.value( _nextID );
-        uint32 parcelCount = static_cast<uint32>( _listParcel.size() );
-        io.serializeCount( ParcelTrackerInternal::kParcelMinBytes, parcelCount );
-        if ( io.isOk() == false )
-            return;
-        if ( io.isReading() )
-            _listParcel.assign( parcelCount, DeliveryParcel{} );
-        for ( DeliveryParcel& parcel : _listParcel )
+        io.list( _listParcel, [this]( StateIO& parcelIO, DeliveryParcel& parcel )
         {
-            io.value( parcel._origin );
-            io.value( parcel._destination );
-            io.value( parcel._feeDue );
-            io.value( parcel._id );
-            io.value( parcel._travelDays );
-            io.value( parcel._daysLeft );
-            io.value( parcel._daysWaiting );
-            io.flag( parcel._bReturned );
-            uint32 pieceCount = static_cast<uint32>( parcel._listPiece.size() );
-            io.serializeCount( Inventory::kSlotStateMinBytes, pieceCount );
-            const bool bParcelValid = 0 <= parcel._feeDue && 0 < parcel._id && parcel._id < _nextID && 0 <= parcel._daysLeft && 0 <= parcel._daysWaiting && 0 < pieceCount;
-            if ( io.validate( bParcelValid ) == false )
-                return;
-            if ( io.isReading() )
-                parcel._listPiece.assign( pieceCount, InventorySlot{} );
-            for ( InventorySlot& piece : parcel._listPiece )
-            {
-                Inventory::serializeSlot( io, piece );
-            }
-            if ( io.isOk() == false )
-                return;
-        }
+            parcelIO.value( parcel._origin );
+            parcelIO.value( parcel._destination );
+            parcelIO.value( parcel._feeDue );
+            parcelIO.value( parcel._id );
+            parcelIO.value( parcel._travelDays );
+            parcelIO.value( parcel._daysLeft );
+            parcelIO.value( parcel._daysWaiting );
+            parcelIO.flag( parcel._bReturned );
+            Inventory::serializeSlots( parcelIO, parcel._listPiece );
+            parcelIO.validate( 0 <= parcel._feeDue && 0 < parcel._id && parcel._id < _nextID && 0 <= parcel._daysLeft && 0 <= parcel._daysWaiting && parcel._listPiece.empty() == false );
+        } );
     }
 
     DeliveryContract::DeliveryContract()

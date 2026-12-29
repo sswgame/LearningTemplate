@@ -13,16 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct AuctionHouseInternal
-        {
-            static constexpr uint32 kListingMinBytes = Inventory::kSlotStateMinBytes + 48; ///< 조각 + 이름 둘(8) + 값 넷(32) + 번호 · 날(8)
-            static constexpr uint32 kMailMinBytes    = Inventory::kSlotStateMinBytes + 12; ///< 조각 + 이름(4) + 돈(8)
-            static constexpr uint32 kSaleMinBytes    = 12;                                 ///< 이름(4) + 단가(8)
-        };
-    } // namespace
-
     AuctionHouse::AuctionHouse( const ItemCatalog& catalog, const AuctionRules& rules )
         : _listListing{}
         , _listMail{}
@@ -233,58 +223,37 @@ namespace sw
     {
         io.header( kStateFormat );
         io.value( _nextID );
-        uint32 listingCount = static_cast<uint32>( _listListing.size() );
-        io.serializeCount( AuctionHouseInternal::kListingMinBytes, listingCount );
-        if ( io.validate( 0 < _nextID ) == false || io.isOk() == false )
-            return;
-        if ( io.isReading() )
-            _listListing.assign( listingCount, AuctionListing{} );
-        for ( AuctionListing& listing : _listListing )
+        io.validate( 0 < _nextID );
+        io.list( _listListing, [this]( StateIO& listingIO, AuctionListing& listing )
         {
-            Inventory::serializeSlot( io, listing._piece );
-            io.value( listing._seller );
-            io.value( listing._bidder );
-            io.value( listing._startPrice );
-            io.value( listing._buyoutPrice );
-            io.value( listing._bid );
-            io.value( listing._deposit );
-            io.value( listing._id );
-            io.value( listing._daysLeft );
+            Inventory::serializeSlot( listingIO, listing._piece );
+            listingIO.value( listing._seller );
+            listingIO.value( listing._bidder );
+            listingIO.value( listing._startPrice );
+            listingIO.value( listing._buyoutPrice );
+            listingIO.value( listing._bid );
+            listingIO.value( listing._deposit );
+            listingIO.value( listing._id );
+            listingIO.value( listing._daysLeft );
             const bool bPricesValid = 0 < listing._startPrice && listing._startPrice <= kMaxPrice && 0 <= listing._buyoutPrice && listing._buyoutPrice <= kMaxPrice;
             const bool bMoneyValid  = 0 <= listing._bid && listing._bid <= kMaxPrice && 0 <= listing._deposit && listing._deposit <= kMaxPrice;
             const bool bIDValid     = 0 < listing._id && listing._id < _nextID && 0 < listing._daysLeft;
             const bool bAmountValid = bPricesValid && bMoneyValid;
             const bool bEntryValid  = bIDValid && listing._piece.isEmpty() == false;
-            const bool bValid       = bAmountValid && bEntryValid;
-            if ( io.validate( bValid ) == false || io.isOk() == false )
-                return;
-        }
-        uint32 mailCount = static_cast<uint32>( _listMail.size() );
-        io.serializeCount( AuctionHouseInternal::kMailMinBytes, mailCount );
-        if ( io.isOk() == false )
-            return;
-        if ( io.isReading() )
-            _listMail.assign( mailCount, AuctionMail{} );
-        for ( AuctionMail& mail : _listMail )
+            listingIO.validate( bAmountValid && bEntryValid );
+        } );
+        io.list( _listMail, []( StateIO& mailIO, AuctionMail& mail )
         {
-            Inventory::serializeSlot( io, mail._piece );
-            io.value( mail._owner );
-            io.value( mail._money );
-            if ( io.validate( 0 <= mail._money ) == false || io.isOk() == false )
-                return;
-        }
-        uint32 saleCount = static_cast<uint32>( _listSale.size() );
-        io.serializeCount( AuctionHouseInternal::kSaleMinBytes, saleCount );
-        if ( io.isOk() == false )
-            return;
-        if ( io.isReading() )
-            _listSale.assign( saleCount, AuctionSale{} );
-        for ( AuctionSale& sale : _listSale )
+            Inventory::serializeSlot( mailIO, mail._piece );
+            mailIO.value( mail._owner );
+            mailIO.value( mail._money );
+            mailIO.validate( 0 <= mail._money );
+        } );
+        io.list( _listSale, []( StateIO& saleIO, AuctionSale& sale )
         {
-            io.value( sale._itemID );
-            io.value( sale._unitPrice );
-            if ( io.validate( 0 <= sale._unitPrice ) == false || io.isOk() == false )
-                return;
-        }
+            saleIO.value( sale._itemID );
+            saleIO.value( sale._unitPrice );
+            saleIO.validate( 0 <= sale._unitPrice );
+        } );
     }
 } // namespace sw

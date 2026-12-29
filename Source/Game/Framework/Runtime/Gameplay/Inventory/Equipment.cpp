@@ -22,9 +22,6 @@ namespace sw
 
             /** @brief 정리는 슬롯 수의 두 배 안에 끝난다. 넘으면 데이터에 순환이 있다는 뜻이다. 로드 단계에서 막지만 방어용으로 둔다. */
             static size_t computeSettleLimit( size_t slotCount ) { return slotCount * 2 + 2; }
-
-            /** @brief `serializeWorn` 의 낀 칸 하나의 최소 바이트입니다(칸 이름의 길이 칸 + 인스턴스). 개수를 읽을 때 남은 바이트로 거르는 데 쓴다. */
-            static constexpr uint32 kWornMinBytes = static_cast<uint32>( sizeof( uint32 ) ) + Inventory::kSlotStateMinBytes;
         };
     } // namespace
 
@@ -335,15 +332,11 @@ namespace sw
                     outListWorn.push_back( slot );
             }
         }
-        uint32 count = static_cast<uint32>( outListWorn.size() );
-        io.serializeCount( EquipmentInternal::kWornMinBytes, count ); // 읽다 깨지면 개수는 0 그대로다
-        if ( io.isReading() )
-            outListWorn.resize( count );
-        for ( EquipmentSlot& slot : outListWorn )
+        io.list( outListWorn, []( StateIO& slotIO, EquipmentSlot& slot )
         {
-            io.value( slot._name );
-            Inventory::serializeSlot( io, slot._item );
-        }
+            slotIO.value( slot._name );
+            Inventory::serializeSlot( slotIO, slot._item );
+        } );
     }
 
     bool Equipment::setEquippedInstance( const hashed_string& slot, const InventorySlot& item )
