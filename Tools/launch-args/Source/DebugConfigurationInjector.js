@@ -42,8 +42,8 @@ class DebugConfigurationInjector {
         if (config === undefined || config === null || typeof config !== 'object')
             return config;
         const bWantsInjection = LaunchArgumentUtil.kLaunchInjectKey in config;
-        const launchPayload = bWantsInjection ? await this._controller.makeLaunchPayload() : { argumentList: [], environments: [] };
-        const result = LaunchArgumentUtil.applyLaunchArguments(config, launchPayload.argumentList, launchPayload.environments);
+        const launchPayload = bWantsInjection ? await this._controller.makeLaunchPayload() : { listArgument: [], listEnvironment: [] };
+        const result = LaunchArgumentUtil.applyLaunchArguments(config, launchPayload.listArgument, launchPayload.listEnvironment);
         if (result.problem !== '') {
             this._logger.warn(`${config.name}: ${result.problem}`);
             void vscode.window.showWarningMessage(`Launch Args: ${config.name} — ${result.problem}`);

@@ -177,25 +177,25 @@ class FileDigestCacheTest(unittest.TestCase):
             (root / "b.h").write_bytes(b"int c;\n")
             os.utime(root / "b.h", ns=(2, 2))
             second = FileDigestCache(cache_path)
-            reads: list[Path] = []
+            list_read: list[Path] = []
             original = Path.read_bytes
 
             def record_read(path: Path) -> bytes:
-                reads.append(path)
+                list_read.append(path)
                 return original(path)
 
             with mock.patch.object(Path, "read_bytes", record_read):
                 changed = second.tree_digest(root, ["a.h", "b.h"])
             self.assertNotEqual(changed, digest)
             self.assertEqual(changed, FileDigestCache(root / "none2.json").tree_digest(root, ["a.h", "b.h"]))
-            self.assertEqual(sorted(path.name for path in reads), ["a.h", "b.h"])   # 둘 다 mtime 이 바뀌었다
+            self.assertEqual(sorted(path.name for path in list_read), ["a.h", "b.h"])   # 둘 다 mtime 이 바뀌었다
 
             second.save()
             third = FileDigestCache(cache_path)
             with mock.patch.object(Path, "read_bytes", record_read):
-                reads.clear()
+                list_read.clear()
                 third.tree_digest(root, ["b.h"])
-            self.assertEqual(reads, [])   # 안 바뀐 파일은 읽지 않는다
+            self.assertEqual(list_read, [])   # 안 바뀐 파일은 읽지 않는다
             third.save()
             self.assertEqual(set(json.loads(cache_path.read_text(encoding="utf-8"))["files"]), {"b.h"})   # 지운 a.h 의 줄은 남지 않는다
 
@@ -211,16 +211,16 @@ class FileDigestCacheTest(unittest.TestCase):
             self.assertEqual(FileDigestCache(cache_path, drop_comments).file_digest(root / "a.h", "a.h"), FileDigestCache(root / "none.json", drop_comments).file_digest(root / "a.h", "a.h"))
             self.assertNotEqual(FileDigestCache(cache_path, drop_comments).file_digest(root / "a.h", "a.h"), plain_digest)
             # 변환이 부르는 다른 모듈(cpp_text)의 파일도 판에 든다 — 그 모듈만 고쳐도 옛 지문을 버린다.
-            reads: list[str] = []
+            list_read: list[str] = []
             original = Path.read_bytes
 
             def record_read(path: Path) -> bytes:
-                reads.append(path.name)
+                list_read.append(path.name)
                 return original(path)
 
             with mock.patch.object(Path, "read_bytes", record_read):
                 file_store.hash_digest_code(drop_comments)
-            self.assertLessEqual({"build_steps.py", "cpp_text.py", "file_store.py"}, set(reads))
+            self.assertLessEqual({"build_steps.py", "cpp_text.py", "file_store.py"}, set(list_read))
             with self.assertRaises(AttributeError):
                 FileDigestCache(cache_path, bytes.lower)   # 코드가 없는 변환은 받지 않는다
 

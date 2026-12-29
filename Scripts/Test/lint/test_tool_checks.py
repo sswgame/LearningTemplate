@@ -58,8 +58,8 @@ class SelectEntriesTest(unittest.TestCase):
             (source / "Core/Middle.h").write_text('#include "Core/Lone.h"\n', encoding="utf-8")
             (source / "Core/User.cpp").write_text('#include "Core/Middle.h"\n', encoding="utf-8")
             (source / "Core/Orphan.h").write_text("#pragma once\n", encoding="utf-8")
-            entry_list = [{"directory": temporary, "file": (source / name).resolve().as_posix(), "command": "cl"} for name in ("Core/Pair.cpp", "Core/User.cpp")]
-            selected, skipped = select_entries(entry_list, [source / "Core/Pair.h", source / "Core/Lone.h", source / "Core/Orphan.h"], source)
+            list_entry = [{"directory": temporary, "file": (source / name).resolve().as_posix(), "command": "cl"} for name in ("Core/Pair.cpp", "Core/User.cpp")]
+            selected, skipped = select_entries(list_entry, [source / "Core/Pair.h", source / "Core/Lone.h", source / "Core/Orphan.h"], source)
             self.assertEqual(sorted(Path(entry["file"]).name for entry in selected), ["Pair.cpp", "User.cpp"])   # 짝 · 헤더를 거친 포함
             self.assertEqual([path.name for path in skipped], ["Orphan.h"])   # 포함하는 TU 가 없다
 
@@ -244,12 +244,12 @@ class SelectVariantsTest(unittest.TestCase):
             lonely = write(root / "unused.hlsli")
             write(project / make_source_disk_path("game/pack/shaders/a.hlsl"), '#include "binding.hlsli"\n')
             write(project / make_source_disk_path("game/pack/shaders/b.hlsl"), "float4 VSMain() : SV_Position { return 0; }\n")
-            variant_list = [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL), ShaderVariant("game/pack/shaders/b.hlsl", "VSMain", "vs", (), ALL),
+            list_variant = [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL), ShaderVariant("game/pack/shaders/b.hlsl", "VSMain", "vs", (), ALL),
                             ShaderVariant("game/pack/shaders/generated.hlsl", "VSMain", "vs", (), ALL)]   # 디스크에 없는 생성 소스
-            selected, unreached = select_variants(variant_list, [deep, lonely], project, [root])
+            selected, unreached = select_variants(list_variant, [deep, lonely], project, [root])
             self.assertEqual([variant.source for variant in selected], ["game/pack/shaders/a.hlsl"])
             self.assertEqual(unreached, [lonely.resolve()])
-            selected, _ = select_variants(variant_list, [header], project, [root])
+            selected, _ = select_variants(list_variant, [header], project, [root])
             self.assertEqual(len(selected), 1)
 
 
@@ -258,8 +258,8 @@ class CoverVariantsTest(unittest.TestCase):
         def make(*defines: str) -> ShaderVariant:
             return ShaderVariant("s.hlsl", "PSMain", "ps", defines, ALL)
 
-        variant_list = [make("A=1"), make("A=1", "B=1"), make("B=1"), make("A=0"), ShaderVariant("s.hlsl", "PSAlt", "ps", ("A=1",), ALL)]
-        self.assertEqual(cover_variants(variant_list), [make("A=1"), make("A=1", "B=1"), make("A=0"), variant_list[-1]])
+        list_variant = [make("A=1"), make("A=1", "B=1"), make("B=1"), make("A=0"), ShaderVariant("s.hlsl", "PSAlt", "ps", ("A=1",), ALL)]
+        self.assertEqual(cover_variants(list_variant), [make("A=1"), make("A=1", "B=1"), make("A=0"), list_variant[-1]])
 
 
 class HeaderProbeTest(unittest.TestCase):
@@ -319,10 +319,10 @@ class ResultCacheTest(unittest.TestCase):
             source = write(shaders / "a.hlsl", '#include "inc.hlsli"\nfloat4 VSMain() : SV_Position { return f(); }\n')
             variant = ShaderVariant("engine/shaders/a.hlsl", "VSMain", "vs", (), ("vk",))
 
-            def run(*variant_list: ShaderVariant) -> tuple[int, str]:
+            def run(*list_variant: ShaderVariant) -> tuple[int, str]:
                 with tempfile.TemporaryDirectory() as work, mock.patch("lint.tool_checks.SHADER_SYNTAX_CACHE_DIR", Path(temporary) / "cache"), \
                      mock.patch("lint.tool_checks.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
-                    result = ShaderSyntaxCommand()._compile(plan, list(variant_list), ["vk"], project, [shaders], MAIN_ROOT,
+                    result = ShaderSyntaxCommand()._compile(plan, list(list_variant), ["vk"], project, [shaders], MAIN_ROOT,
                                                             mock.Mock(preset="Ninja-Release", jobs=2), Path(work), CheckReport())
                 return result, output.getvalue()
 
@@ -384,12 +384,12 @@ class ReportTest(unittest.TestCase):
             context = ScriptContext(project)
             context.__dict__["main_root"] = MAIN_ROOT   # cached_property 를 채운다(임시 폴더는 git 저장소가 아니다)
 
-            def run(*argument_list: object) -> int:
+            def run(*list_argument: object) -> int:
                 command = ShaderSyntaxCommand()
                 command.parser = argparse.ArgumentParser()
                 command.add_arguments(command.parser)
                 with mock.patch("lint.tool_checks.SHADER_SYNTAX_CACHE_DIR", project / "cache"), mock.patch("lint.tool_checks.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO):
-                    return command.run(context, command.parser.parse_args([str(argument) for argument in argument_list]))
+                    return command.run(context, command.parser.parse_args([str(argument) for argument in list_argument]))
 
             self.assertEqual(run("--files", header, lonely, "--plan", plan_file, "--report", report_file), ExitCode.FAILURE)
             report = json.loads(report_file.read_text(encoding="utf-8"))
@@ -449,10 +449,10 @@ class VcpkgManifestFormatTest(unittest.TestCase):
         self.assertEqual(UNSORTED, manifest.read_text(encoding="utf-8"))
 
     def test_fix_rewrites_and_check_then_passes(self) -> None:
-        manifest_list = [self.make_manifest("a", UNSORTED), self.make_manifest("b", SORTED)]
-        self.assertEqual(0, run_vcpkg_manifest_format(manifest_list, check_only=False, vcpkg_command=self.command))
-        self.assertEqual([SORTED, SORTED], [path.read_text(encoding="utf-8") for path in manifest_list])
-        self.assertEqual(0, run_vcpkg_manifest_format(manifest_list, check_only=True, vcpkg_command=self.command))
+        list_manifest = [self.make_manifest("a", UNSORTED), self.make_manifest("b", SORTED)]
+        self.assertEqual(0, run_vcpkg_manifest_format(list_manifest, check_only=False, vcpkg_command=self.command))
+        self.assertEqual([SORTED, SORTED], [path.read_text(encoding="utf-8") for path in list_manifest])
+        self.assertEqual(0, run_vcpkg_manifest_format(list_manifest, check_only=True, vcpkg_command=self.command))
 
     def test_failing_or_missing_command_is_error(self) -> None:
         broken = self.make_manifest("a", "{")

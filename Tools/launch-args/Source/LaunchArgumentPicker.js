@@ -21,14 +21,14 @@ const kDeleteActionLabel = '지우기';
 /** @brief 카탈로그에서 항목을 찾습니다. 없으면 null 입니다. */
 function findEntryInternal(pickContext, entryType, name) {
     if (entryType === EntryType.GlobalVariable)
-        return LaunchArgumentUtil.findGlobalVariable(pickContext.catalog, name, pickContext.options.cacheValueMap);
-    const argument = pickContext.catalog.argumentList.find((item) => item.name === name && item.group === kGeneralGroup);
+        return LaunchArgumentUtil.findGlobalVariable(pickContext.catalog, name, pickContext.options.mapCacheValue);
+    const argument = pickContext.catalog.listArgument.find((item) => item.name === name && item.group === kGeneralGroup);
     return argument === undefined ? null : argument;
 }
 
 /** @brief 항목의 명령줄 글(`-gv_x` · `-scenario`)입니다. */
 function makeEntryFlagTextInternal(pickContext, entryType, entry) {
-    const key = entryType === EntryType.GlobalVariable ? entry.name : entry.spellings[0];
+    const key = entryType === EntryType.GlobalVariable ? entry.name : entry.listSpelling[0];
     return LaunchArgumentUtil.makeFlagText(key, pickContext.options.commandLine);
 }
 
@@ -109,12 +109,12 @@ class LaunchArgumentPicker {
     async loadPreset(name, bShared) {
         let target = typeof name === 'string' ? { name, bShared: bShared === true } : undefined;
         if (target === undefined) {
-            const presetList = this._controller.getPresetList();
-            if (presetList.length === 0) {
+            const listPreset = this._controller.getPresetList();
+            if (listPreset.length === 0) {
                 this._prompt.showInformation('Launch Args: 프리셋이 없습니다. "Save Current Arguments as Preset…" 으로 지금 고른 것을 두거나 프로필에 presets 를 적습니다.');
                 return;
             }
-            target = await this._prompt.pickOne(PickModel.makePresetPickList(presetList), { title: 'Launch Args — 프리셋 불러오기', placeholder: '지금 고른 것을 이 프리셋으로 바꿉니다' });
+            target = await this._prompt.pickOne(PickModel.makePresetPickList(listPreset), { title: 'Launch Args — 프리셋 불러오기', placeholder: '지금 고른 것을 이 프리셋으로 바꿉니다' });
             if (target === undefined)
                 return;
         }
@@ -137,12 +137,12 @@ class LaunchArgumentPicker {
     async deletePreset(name) {
         let presetName = typeof name === 'string' ? name : undefined;
         if (presetName === undefined) {
-            const presetList = this._controller.getPresetList().filter((preset) => preset.bShared === false);
-            if (presetList.length === 0) {
+            const listPreset = this._controller.getPresetList().filter((preset) => preset.bShared === false);
+            if (listPreset.length === 0) {
                 this._prompt.showInformation('Launch Args: 지울 내 프리셋이 없습니다.');
                 return;
             }
-            const picked = await this._prompt.pickOne(PickModel.makePresetPickList(presetList), { title: 'Launch Args — 프리셋 지우기', placeholder: '' });
+            const picked = await this._prompt.pickOne(PickModel.makePresetPickList(listPreset), { title: 'Launch Args — 프리셋 지우기', placeholder: '' });
             if (picked === undefined)
                 return;
             presetName = picked.name;
@@ -153,29 +153,29 @@ class LaunchArgumentPicker {
 
     /** @brief 값 출처가 있는 항목 가운데 하나를 묻습니다. 하나뿐이면 묻지 않습니다. @return `{ entryType, name }`, 없거나 취소하면 undefined 입니다. */
     async _askValueSourceTarget(pickContext) {
-        const targets = [];
-        for (const valueSource of pickContext.profile.valueSources) {
-            const namedList = valueSource.argumentList.map((name) => ({ entryType: EntryType.Argument, name }))
-                .concat(valueSource.globalVariables.map((name) => ({ entryType: EntryType.GlobalVariable, name })));
-            for (const named of namedList) {
+        const listTarget = [];
+        for (const valueSource of pickContext.profile.listValueSource) {
+            const listNamed = valueSource.listArgument.map((name) => ({ entryType: EntryType.Argument, name }))
+                .concat(valueSource.listGlobalVariable.map((name) => ({ entryType: EntryType.GlobalVariable, name })));
+            for (const named of listNamed) {
                 const entry = findEntryInternal(pickContext, named.entryType, named.name);
                 if (entry !== null)
-                    targets.push({ ...named, label: makeEntryFlagTextInternal(pickContext, named.entryType, entry), description: valueSource.label, detail: entry.description });
+                    listTarget.push({ ...named, label: makeEntryFlagTextInternal(pickContext, named.entryType, entry), description: valueSource.label, detail: entry.description });
             }
         }
-        if (targets.length === 0) {
+        if (listTarget.length === 0) {
             this._prompt.showInformation('Launch Args: 프로필(launchArgs.catalog)에 값을 파일에서 고르는 항목(value_sources)이 없습니다.');
             return undefined;
         }
-        if (targets.length === 1)
-            return targets[0];
-        return this._prompt.pickOne(targets, { title: 'Launch Args — 값을 고를 항목', placeholder: '값을 파일에서 고를 인자 · 전역 변수' });
+        if (listTarget.length === 1)
+            return listTarget[0];
+        return this._prompt.pickOne(listTarget, { title: 'Launch Args — 값을 고를 항목', placeholder: '값을 파일에서 고를 인자 · 전역 변수' });
     }
 
     /** @brief 항목 하나의 값을 묻고 선택에 넣습니다. */
     async _pickValueOf(pickContext, entryType, entry) {
         const valueSource = ValueSource.findValueSource(pickContext.profile, entryType, entry.name);
-        const selectionMap = entryType === EntryType.GlobalVariable ? pickContext.selection.globalVariableMap : pickContext.selection.argumentMap;
+        const selectionMap = entryType === EntryType.GlobalVariable ? pickContext.selection.mapGlobalVariable : pickContext.selection.mapArgument;
         const state = selectionMap.get(entry.name);
         const flagText = makeEntryFlagTextInternal(pickContext, entryType, entry);
         const candidates = valueSource === null ? Promise.resolve([]) : ValueSource.collectValueCandidates(pickContext.workspaceRoot, valueSource);
@@ -183,18 +183,18 @@ class LaunchArgumentPicker {
 
         let pick;
         if (valueSource !== null && valueSource.separator !== '') {
-            const currentValues = state === undefined ? [] : ValueSource.splitValueText(valueSource, state.value);
-            const pickedList = await this._prompt.pickMany(candidates.then((candidateList) => PickModel.makeMultiValuePickList(candidateList, currentValues)), {
+            const listCurrentValue = state === undefined ? [] : ValueSource.splitValueText(valueSource, state.value);
+            const listPicked = await this._prompt.pickMany(candidates.then((listCandidate) => PickModel.makeMultiValuePickList(listCandidate, listCurrentValue)), {
                 title: `${flagText} 값 고르기`,
                 placeholder: `${sourceText}여럿을 고르면 "${valueSource.separator}" 로 이어 넘깁니다. 하나도 고르지 않으면 명령줄에서 뺍니다`,
             });
-            if (pickedList === undefined)
+            if (listPicked === undefined)
                 return;
-            pick = pickedList.length === 0 ? { action: PickModel.PickAction.Disable, value: '' }
-                : { action: PickModel.PickAction.Set, value: ValueSource.joinValueList(valueSource, pickedList.map((item) => item.value)) };
+            pick = listPicked.length === 0 ? { action: PickModel.PickAction.Disable, value: '' }
+                : { action: PickModel.PickAction.Set, value: ValueSource.joinValueList(valueSource, listPicked.map((item) => item.value)) };
         } else {
-            const recentValues = RecentValue.findRecentValues(pickContext.recentValueMap, entryType, entry.name);
-            const picked = await this._prompt.pickOne(candidates.then((candidateList) => PickModel.makeValuePickList(entry, state, recentValues, candidateList)), {
+            const listRecentValue = RecentValue.findRecentValues(pickContext.mapRecentValue, entryType, entry.name);
+            const picked = await this._prompt.pickOne(candidates.then((listCandidate) => PickModel.makeValuePickList(entry, state, listRecentValue, listCandidate)), {
                 title: `${flagText} 값 고르기`,
                 placeholder: `${sourceText}${PickModel.canTypeValue(entry) ? '고르거나, 목록에 없는 값을 적고 Enter' : '고르기'}`,
                 validateTypedValue: PickModel.canTypeValue(entry) ? (text) => PickModel.validateTypedValue(entry, text) : undefined,

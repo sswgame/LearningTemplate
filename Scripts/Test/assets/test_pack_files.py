@@ -57,20 +57,20 @@ class PackFilesTest(unittest.TestCase):
                 make_manifest_path(root, "Sample", pack).parent.mkdir(parents=True, exist_ok=True)
                 make_manifest_path(root, "Sample", pack).write_text(text, encoding="utf-8")
             # 배포 패키지는 자동화 전용 팩(dev/game)과 따로 파는 DLC 팩(arena)을 뺀다.
-            bases = ["engine/engine.pack", "common/common.pack", "game/game.pack"]
-            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=False), bases)
-            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*bases, "dev/dev_game.pack"])
+            list_base = ["engine/engine.pack", "common/common.pack", "game/game.pack"]
+            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=False), list_base)
+            self.assertEqual(list_pack_name_of_game(root, "Sample", include_automation=True), [*list_base, "dev/dev_game.pack"])
             # 패키지는 고른 팩 · 그 형제 팩(도메인 폴더와 chunks/)과 빌드 기록을 싣는다. 빌드 기록이 없으면 나중의 패치가 설치된 빌드를 몰라 멈춘다.
             pack_dir = root / "Packs"
-            siblings = ["game/game.1.pack", "chunks/game.map_a.0.pack"]
-            for name in (*bases, *siblings, "dlc/dlc_arena.pack", "chunks/dlc_arena.map_a.0.pack"):
+            list_sibling = ["game/game.1.pack", "chunks/game.map_a.0.pack"]
+            for name in (*list_base, *list_sibling, "dlc/dlc_arena.pack", "chunks/dlc_arena.map_a.0.pack"):
                 (pack_dir / name).parent.mkdir(parents=True, exist_ok=True)
                 (pack_dir / name).write_bytes(b"x")
             with self.assertRaises(PackageError):
                 select_staged_packs(root, pack_dir, "Sample", include_automation=False)
             (pack_dir / BUILD_RECORD_FILE_NAME).write_bytes(b"x")
             self.assertEqual([path.relative_to(pack_dir).as_posix() for path in select_staged_packs(root, pack_dir, "Sample", include_automation=False)],
-                             [*bases, *siblings, BUILD_RECORD_FILE_NAME])
+                             [*list_base, *list_sibling, BUILD_RECORD_FILE_NAME])
 
     def test_shared_cases_match_the_cpp_list(self) -> None:
         document = json.loads((get_project_root() / CASES_PATH).read_text(encoding="utf-8"))
@@ -86,18 +86,18 @@ class PackFilesTest(unittest.TestCase):
                     with self.assertRaises(ConfigError):
                         read_pack_list_manifests(project_root, GAME_NAME, case["_game"])
                     continue
-                pack_list = read_pack_list_manifests(project_root, GAME_NAME, case["_game"])
-                self.assertEqual([pack for pack, _ in pack_list], case["_packs"])
-                self.assertEqual([pack for pack, manifest in pack_list if manifest.automation_only], case["_automationOnlyList"])
+                list_pack = read_pack_list_manifests(project_root, GAME_NAME, case["_game"])
+                self.assertEqual([pack for pack, _ in list_pack], case["_packs"])
+                self.assertEqual([pack for pack, manifest in list_pack if manifest.automation_only], case["_automationOnlyList"])
 
 
 # ------------------------------------------------------------------------------
 # 팩 경로 목록 읽기(`pack_files.py`)와 배포 확인의 리다이렉트 표 검사(`shipping_check.find_missing_redirect_tables`) 회귀 검사.
 # ------------------------------------------------------------------------------
-def _write_pack(path: Path, path_list: list[str], flags: int = FLAG_HAS_STRING_POOL) -> None:
+def _write_pack(path: Path, list_path: list[str], flags: int = FLAG_HAS_STRING_POOL) -> None:
     """페이로드 8 바이트 뒤에 경로 목록과 헤더만 있는 팩."""
-    pool = b"".join(name.encode("utf-8") + b"\0" for name in path_list)
-    header = HEADER.pack(MAGIC, 3, 0, 0, 0, 2048, flags, len(path_list), 0, 0, 8, len(pool), 8, 0, 0, 0, 65536, 2000, b"")
+    pool = b"".join(name.encode("utf-8") + b"\0" for name in list_path)
+    header = HEADER.pack(MAGIC, 3, 0, 0, 0, 2048, flags, len(list_path), 0, 0, 8, len(pool), 8, 0, 0, 0, 65536, 2000, b"")
     path.write_bytes(b"\0" * 8 + pool + header)
 
 
@@ -131,10 +131,10 @@ class PackIndexTest(unittest.TestCase):
         _write_pack(self.root / "engine/engine.pack", ["engine", "redirects.xml"])
         _write_pack(self.root / "common/common.pack", ["common"])
         _write_pack(self.root / "game/game.pack", ["game"])
-        name_list = ["engine/engine.pack", "common/common.pack", "game/game.pack"]
-        self.assertEqual(find_missing_redirect_tables(self.root, self.root, name_list), (2, ["game/redirects.xml (game/game.pack)"]))
+        list_name = ["engine/engine.pack", "common/common.pack", "game/game.pack"]
+        self.assertEqual(find_missing_redirect_tables(self.root, self.root, list_name), (2, ["game/redirects.xml (game/game.pack)"]))
         _write_pack(self.root / "chunks/game.map_a.0.pack", ["game", "redirects.xml"])   # 나눈 팩(chunks/)에 있어도 된다
-        self.assertEqual(find_missing_redirect_tables(self.root, self.root, name_list), (2, []))
+        self.assertEqual(find_missing_redirect_tables(self.root, self.root, list_name), (2, []))
 
 
 # ------------------------------------------------------------------------------
@@ -151,10 +151,10 @@ class RewriteLocalizationTest(unittest.TestCase):
         self.assertEqual(compute_source_hash("Ability Catalog"), 0xC1624BAE5AA53BAE)
         compared = 0
         for table_path in CONTENT.rglob("*.translation.xml"):
-            source_map = {key: row for strings_path in table_path.parent.glob("*.strings.xml") for key, row in read_sources(strings_path)[1].items()}
+            map_source = {key: row for strings_path in table_path.parent.glob("*.strings.xml") for key, row in read_sources(strings_path)[1].items()}
             for key, row in read_translations(table_path)[1].items():
-                if key in source_map and row.source_hash:
-                    self.assertEqual(row.source_hash, compute_source_hash(source_map[key].source), f"{table_path}: {key}")
+                if key in map_source and row.source_hash:
+                    self.assertEqual(row.source_hash, compute_source_hash(map_source[key].source), f"{table_path}: {key}")
                     compared += 1
         self.assertGreater(compared, 1000)
 
@@ -233,7 +233,7 @@ class RewriteLocalizationTest(unittest.TestCase):
 
     def test_edited_copy_returns_to_committed_bytes(self) -> None:
         """키 순서를 뒤집고, sourceHash 하나와 그 메모리 줄을 지우고, 원문 없는 번역을 더한 사본이 손대지 않은 원본을 다시 쓴 네 파일과 같아진다."""
-        expected_map = {path.relative_to(HUB): text for path, text in make_project_files(HUB / "hub.locproject.xml").items()}
+        map_expected = {path.relative_to(HUB): text for path, text in make_project_files(HUB / "hub.locproject.xml").items()}
         with tempfile.TemporaryDirectory() as folder_text:
             folder = Path(folder_text)
             for name in HUB_FILES:
@@ -242,9 +242,9 @@ class RewriteLocalizationTest(unittest.TestCase):
             strings_path, translation_path, memory_path = folder / "hub.strings.xml", folder / "ko.translation.xml", folder / "tm/ko.tm.xml"
 
             strings = strings_path.read_text(encoding="utf-8")
-            entry_list = re.findall(r"\t\t<entry .*?(?:/>|</entry>)\n", strings, re.S)
-            self.assertGreater(len(entry_list), 2)
-            strings_path.write_text(strings.replace("".join(entry_list), "".join(reversed(entry_list))), encoding="utf-8", newline="")
+            list_entry = re.findall(r"\t\t<entry .*?(?:/>|</entry>)\n", strings, re.S)
+            self.assertGreater(len(list_entry), 2)
+            strings_path.write_text(strings.replace("".join(list_entry), "".join(reversed(list_entry))), encoding="utf-8", newline="")
 
             translation = translation_path.read_text(encoding="utf-8")
             match = re.search(r'<entry key="([^"]+)" text="([^"]+)" sourceHash="[0-9a-f]{16}" />', translation)
@@ -259,10 +259,10 @@ class RewriteLocalizationTest(unittest.TestCase):
             self.assertIsNotNone(memory_line)
             memory_path.write_text(memory.replace(memory_line.group(0), ""), encoding="utf-8", newline="")
 
-            actual_map = {path.relative_to(folder): text for path, text in make_project_files(folder / "hub.locproject.xml").items()}
-            self.assertEqual(sorted(actual_map), sorted(expected_map))
-            for path, text in actual_map.items():
-                self.assertEqual(text, expected_map[path], path.name)
+            map_actual = {path.relative_to(folder): text for path, text in make_project_files(folder / "hub.locproject.xml").items()}
+            self.assertEqual(sorted(map_actual), sorted(map_expected))
+            for path, text in map_actual.items():
+                self.assertEqual(text, map_expected[path], path.name)
 
 
 if __name__ == "__main__":

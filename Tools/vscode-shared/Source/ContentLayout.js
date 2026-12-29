@@ -30,12 +30,12 @@ class ContentLayout {
             throw new Error(`${kLayoutTablePath}: '_contentFolder' 가 없다`);
         /** @brief 콘텐츠 뿌리 폴더 이름(`Content`)입니다. */
         this.contentFolder = layoutTable._contentFolder;
-        this._domainList = requireList(layoutTable, '_domains', kLayoutTablePath);
-        this._importedList = requireList(identityTable, '_importedFolders', kIdentityTablePath);
+        this._listDomain = requireList(layoutTable, '_domains', kLayoutTablePath);
+        this._listImported = requireList(identityTable, '_importedFolders', kIdentityTablePath);
         /** @brief 종류 → `_typeFolders` 줄입니다. */
-        this._typeMap = new Map(requireList(layoutTable, '_typeFolders', kLayoutTablePath).map((row) => [row._type, row]));
+        this._mapType = new Map(requireList(layoutTable, '_typeFolders', kLayoutTablePath).map((row) => [row._type, row]));
         for (const type of Object.values(ContentType)) {
-            if (!this._typeMap.has(type))
+            if (!this._mapType.has(type))
                 throw new Error(`${kLayoutTablePath}: _typeFolders 에 '${type}' 줄이 없다`);
         }
     }
@@ -46,37 +46,37 @@ class ContentLayout {
      *         `layerFolder` 는 종류 폴더의 부모입니다.
      */
     findAsset(assetPath) {
-        const segments = assetPath.split('/');
-        const domainRow = this._domainList.find((row) => row._domain === segments[1]);
-        if (segments[0] !== this.contentFolder || domainRow === undefined)
+        const listSegment = assetPath.split('/');
+        const domainRow = this._listDomain.find((row) => row._domain === listSegment[1]);
+        if (listSegment[0] !== this.contentFolder || domainRow === undefined)
             return null;
         let position = domainRow._bPerGame ? 3 : 2;
         let layer = domainRow._domain;
-        if (domainRow._bPerGame && segments[position] === domainRow._dlcFolder) {
-            layer = `${domainRow._dlcFolder}/${segments[position + 1]}`;
+        if (domainRow._bPerGame && listSegment[position] === domainRow._dlcFolder) {
+            layer = `${domainRow._dlcFolder}/${listSegment[position + 1]}`;
             position += 2;
         }
-        const layerFolder = segments.slice(0, position).join('/');
-        const typeRow = Array.from(this._typeMap.values()).find((row) => row._folder === segments[position]);
+        const layerFolder = listSegment.slice(0, position).join('/');
+        const typeRow = Array.from(this._mapType.values()).find((row) => row._folder === listSegment[position]);
         if (typeRow === undefined)
             return null;
         position += 1;
-        const developmentMark = this._typeMap.get(ContentType.Development)._domain;
-        const marks = typeRow._domain === '' ? [] : [typeRow._domain];
-        if (typeRow._type === ContentType.Source && segments[position] === developmentMark) {
-            marks.push(developmentMark);
+        const developmentMark = this._mapType.get(ContentType.Development)._domain;
+        const listMark = typeRow._domain === '' ? [] : [typeRow._domain];
+        if (typeRow._type === ContentType.Source && listSegment[position] === developmentMark) {
+            listMark.push(developmentMark);
             position += 1;
         }
-        if (position >= segments.length)
+        if (position >= listSegment.length)
             return null;
         return {
             path: assetPath,
-            domain: [...marks, layer].join('/'),
-            relative: segments.slice(position).join('/'),
+            domain: [...listMark, layer].join('/'),
+            relative: listSegment.slice(position).join('/'),
             layer,
             layerFolder,
             type: typeRow._type,
-            bDevelopment: marks.includes(developmentMark),
+            bDevelopment: listMark.includes(developmentMark),
         };
     }
 
@@ -84,14 +84,14 @@ class ContentLayout {
     findOutput(source, outputName) {
         const lowerRelative = source.relative.toLowerCase();
         const lowerName = outputName.toLowerCase();
-        for (const imported of this._importedList) {
+        for (const imported of this._listImported) {
             const bPackedSource = imported._bPackedSource === true;
             const extension = imported._sourceExtensions.find((suffix) => lowerRelative.endsWith(suffix));
             if (bPackedSource === (source.type === ContentType.Source) || extension === undefined || !imported._outputSuffixes.some((suffix) => lowerName.endsWith(suffix)))
                 continue;
             if (bPackedSource && !`/${lowerRelative}`.includes(`/${imported._folder}/`))
                 continue;
-            const typeRow = this._typeMap.get(source.bDevelopment ? ContentType.Development : ContentType.Authored);
+            const typeRow = this._mapType.get(source.bDevelopment ? ContentType.Development : ContentType.Authored);
             const relative = placeOutputInternal(imported, lowerRelative.slice(0, -extension.length) + lowerName);
             return this.findAsset(`${source.layerFolder}/${typeRow._folder}/${relative}`);
         }

@@ -64,23 +64,23 @@ def read_lines(path: Path) -> list[str]:
     return path.read_bytes().decode("utf-8", "replace").splitlines() if path.is_file() else []
 
 
-def collect_results(path_list: Iterable[Path]) -> list[str]:
+def collect_results(list_path: Iterable[Path]) -> list[str]:
     """
     판정 요약 — 실행기가 판정 값 하나에서 찍은 끝 줄만 모은다: 단위 실행의 TEST_RESULT=, 시나리오 부모의 SCENARIO_RESULT=, 진 단계를 (단계 · 종류 · 까닭)으로 접어
     백엔드를 붙인 per-backend failure: 줄. 통과 · 건너뜀 끝 줄은 뺀다. 로그 문구를 해석하지 않는다.
     """
-    line_set = {found for path in path_list for line in read_lines(path) for found in (*find_result_lines(line), *PER_BACKEND_FAILURE.findall(line))}
-    return sorted(line for line in line_set if not is_passed_result(line))[:MAX_RESULT_LINES]
+    set_line = {found for path in list_path for line in read_lines(path) for found in (*find_result_lines(line), *PER_BACKEND_FAILURE.findall(line))}
+    return sorted(line for line in set_line if not is_passed_result(line))[:MAX_RESULT_LINES]
 
 
-def count_out_of_memory(path_list: Iterable[Path]) -> int:
+def count_out_of_memory(list_path: Iterable[Path]) -> int:
     """메모리가 바닥나 진 자식의 줄 수(`OUT_OF_MEMORY_PATTERN`)."""
-    return sum(bool(OUT_OF_MEMORY_PATTERN.search(line)) for path in path_list for line in read_lines(path))
+    return sum(bool(OUT_OF_MEMORY_PATTERN.search(line)) for path in list_path for line in read_lines(path))
 
 
-def read_ctest_seconds(line_list: Iterable[str]) -> dict[str, float]:
+def read_ctest_seconds(list_line: Iterable[str]) -> dict[str, float]:
     """ctest 로그의 통과한 항목 → 걸린 초. 진 항목의 초(기동 크래시는 몇 초, 멈춤은 시한)는 다음 실행의 어림이 되지 못해 뺀다."""
-    return {match.group(3): float(match.group(5)) for line in line_list if (match := CTEST_DONE_LINE.match(line)) and match.group(4) is None}
+    return {match.group(3): float(match.group(5)) for line in list_line if (match := CTEST_DONE_LINE.match(line)) and match.group(4) is None}
 
 
 def is_failed_ctest_type(category: str | None, has_skipped_stages: bool) -> bool:
@@ -93,20 +93,20 @@ def is_failed_ctest_type(category: str | None, has_skipped_stages: bool) -> bool
     return category is not None and not (has_skipped_stages and category.strip() == "Skipped")
 
 
-def list_failed_ctest(line_list: Iterable[str]) -> list[str]:
+def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
     """ctest 끝 요약(`The following tests FAILED:` 아래 `<번호> - <이름> (<까닭>)` 줄)의 이름. 시한 · Not Run 도 든다. 요약이 여럿이면 마지막 것."""
-    name_list: list[str] = []
+    list_name: list[str] = []
     inside = False
-    for line in line_list:
+    for line in list_line:
         if line.strip() == CTEST_FAILED_HEADER:
-            name_list, inside = [], True
+            list_name, inside = [], True
             continue
         match = CTEST_FAILED_LINE.match(line) if inside else None
         if match:
-            name_list.append(match.group(1))
+            list_name.append(match.group(1))
         else:
             inside = False
-    return name_list
+    return list_name
 
 
 def list_failed_cases(report: Path) -> list[str]:
@@ -118,15 +118,15 @@ def list_failed_cases(report: Path) -> list[str]:
     return [str(item[ReportKey.name]) for item in item_list if item.get(ReportKey.result) == "Failed" and item.get(ReportKey.name)]
 
 
-def list_pending_ctest(line_list: Sequence[str], planned_list: Sequence[str] | None) -> list[str]:
+def list_pending_ctest(list_line: Sequence[str], list_planned: Sequence[str] | None) -> list[str]:
     """
-    진 ctest 실행의 로그에서 다음 실행이 다시 돌 항목. 끝 요약이 있으면 그 진 이름이다(`list_failed_ctest`). 요약 없이 끊겼으면(단계 시한) 돈 범위 @p planned_list 가운데
+    진 ctest 실행의 로그에서 다음 실행이 다시 돌 항목. 끝 요약이 있으면 그 진 이름이다(`list_failed_ctest`). 요약 없이 끊겼으면(단계 시한) 돈 범위 @p list_planned 가운데
     통과한 줄이 없는 것 — 진 것 · 돌던 것 · 시작하지 못한 것이다. 범위를 모르는 전체 실행(None)이 끊기면 빈 것이라, 부른 쪽이 칸을 지워 다음 실행이 범위 전체를 돈다.
     """
-    if planned_list is None or any(line.strip() == CTEST_FAILED_HEADER for line in line_list):
-        return list_failed_ctest(line_list)
-    passed_map = read_ctest_seconds(line_list)
-    return [name for name in planned_list if name not in passed_map]
+    if list_planned is None or any(line.strip() == CTEST_FAILED_HEADER for line in list_line):
+        return list_failed_ctest(list_line)
+    map_passed = read_ctest_seconds(list_line)
+    return [name for name in list_planned if name not in map_passed]
 
 
 @dataclass(frozen=True)
@@ -179,14 +179,14 @@ class StageContext:
         self.writes_failure_summary = True
         # 물러나라는 요청(`interrupt`)과 지금 도는 자식들의 끊는 표 — 요청이 오면 모두 끊고 그 뒤로는 띄우지 않는다.
         self._run_lock = threading.Lock()
-        self._running_set: set[CancellationToken] = set()
+        self._set_running: set[CancellationToken] = set()
         self.is_interrupted = False
 
     def interrupt(self) -> None:
         """도는 자식 트리를 모두 끝내고 새 자식을 띄우지 않게 한다 — 떼어 낸 단계가 다음 묶음 검증에 자리를 내줄 때 부른다(`BackgroundStage.stop_time_limit`). 시한 실패로 적지 않는다."""
         with self._run_lock:
             self.is_interrupted = True
-            list_running = list(self._running_set)
+            list_running = list(self._set_running)
         for cancellation in list_running:
             cancellation.cancel()
 
@@ -252,15 +252,15 @@ class StageContext:
     def record_failure(self, item: str, category: str, reason: str, *, log: str = "", backend: str = "", dump: str = "", rerun: str = "") -> None:
         self.record_failures([VerifyFailure(self.stage_scope[0], item, category, reason, backend, log, dump, rerun=rerun)])
 
-    def record_failures(self, failure_list: Sequence[VerifyFailure]) -> None:
+    def record_failures(self, list_failure: Sequence[VerifyFailure]) -> None:
         """실패 요약(build/Verify/failures.*)에 곧바로 덧붙이고 한 줄씩 찍는다. 다시 돌릴 명령이 빈 줄은 단계 재실행 명령을 적는다. --dry-run 은 적지 않고, 떼어 낸 단계는 찍기만 한다."""
-        if self.options.dry_run or not failure_list:
+        if self.options.dry_run or not list_failure:
             return
-        failure_list = [failure if failure.rerun else replace(failure,rerun=self.stage_scope[2]) for failure in failure_list]
+        list_failure = [failure if failure.rerun else replace(failure,rerun=self.stage_scope[2]) for failure in list_failure]
         if self.writes_failure_summary:
-            append_failures(self.root, failure_list)
-            self._local.recorded = self.recorded_count + len(failure_list)
-        for failure in failure_list:
+            append_failures(self.root, list_failure)
+            self._local.recorded = self.recorded_count + len(list_failure)
+        for failure in list_failure:
             self.write_line(f"실패: {failure.item}{f' [{failure.backend}]' if failure.backend else ''} {failure.category} - {make_one_line(failure.reason)}"
                             f"{f' · 다시: {failure.rerun}' if failure.rerun else ''}")
 
@@ -284,7 +284,7 @@ class StageContext:
         with self._run_lock:
             if self.is_interrupted:
                 return ExitCode.FAILURE
-            self._running_set.add(cancellation)
+            self._set_running.add(cancellation)
         timer = threading.Timer(max(0.0, limit.deadline - time.monotonic()), cancellation.cancel)
         timer.daemon = True
         timer.start()
@@ -293,7 +293,7 @@ class StageContext:
         finally:
             timer.cancel()
             with self._run_lock:
-                self._running_set.discard(cancellation)
+                self._set_running.discard(cancellation)
         if not cancellation.is_cancelled:
             return code
         if self.is_interrupted:
@@ -370,14 +370,14 @@ class StageContext:
                 self._has_build_tokens = True
         return {"MAKEFLAGS": f"--jobserver-auth={name}"}
 
-    def build_chains(self, *chains: Sequence[str]) -> None:
+    def build_chains(self, *list_chain: Sequence[str]) -> None:
         """
         프리셋 사슬들을 겹쳐 짓고 프리셋마다 바뀐 소스를 묶음 밖에서도 본다(`compile_separate_sources`). 사슬 안은 차례대로다(뒤 프리셋이 앞 프리셋의 산출물을 쓴다).
         하나가 져도 나머지는 끝까지 짓고, 진 까닭을 모아 `StageFailedError` 로 낸다. 묶음 밖 컴파일이 져도 그 프리셋의 산출물은 있으므로 사슬을 잇는다.
         """
-        def build_chain(preset_list: Sequence[str]) -> str:
+        def build_chain(list_preset: Sequence[str]) -> str:
             reason_list: list[str] = []
-            for preset in preset_list:
+            for preset in list_preset:
                 try:
                     self.build(preset)
                 except StageFailedError as failed:
@@ -389,7 +389,7 @@ class StageContext:
                     reason_list.append(str(failed))
             return " · ".join(reason_list)
 
-        if reasons := [reason for reason in self.run_together(build_chain, chains, len(chains)) if reason]:
+        if reasons := [reason for reason in self.run_together(build_chain, list_chain, len(list_chain)) if reason]:
             raise StageFailedError(" · ".join(reasons))
 
     def run_together(self, work: Callable[[_Item], _Result], item_list: Sequence[_Item], job_count: int) -> list[_Result]:
@@ -405,9 +405,9 @@ class StageContext:
             return work(item), self.recorded_count
 
         with ThreadPoolExecutor(max_workers=1 if self.options.dry_run else job_count) as executor:
-            results = list(executor.map(run_one, item_list))
-        self._local.recorded = recorded + sum(count for _, count in results)
-        return [result for result, _ in results]
+            list_result = list(executor.map(run_one, item_list))
+        self._local.recorded = recorded + sum(count for _, count in list_result)
+        return [result for result, _ in list_result]
 
     def build(self, preset: str) -> None:
         """구성 → 빌드. 겹쳐 도는 빌드와 코어를 나눈다(`_share_build_tokens`). 바뀐 소스를 유니티 묶음 밖에서 보는 일은 `compile_separate_sources` 다."""
@@ -473,7 +473,7 @@ class StageContext:
         exclude_regex = "|".join(regex for regex in (self.quarantine_exclude, make_ctest_name_regex(exclude)) if regex)
         exclude_option = ["-E", exclude_regex] if exclude_regex else []
         before = self.recorded_count
-        seen_set: set[Path] = set()
+        set_seen: set[Path] = set()
         started_at = time.monotonic()
 
         def read_line(line: str) -> None:
@@ -492,7 +492,7 @@ class StageContext:
             report = self.root / folder / "Testing/Reports" / f"{test}.json"   # 크래시면 앞 실행의 것이 남아 있다 — 표지 뒤에 쓴 것만 읽는다
             is_fresh = report.is_file() and report.stat().st_mtime >= (self.root / marker).stat().st_mtime
             reason = " · ".join([f"ctest {category}", *(list_failed_cases(report) if is_fresh else ())])
-            self.record_failures([*self._read_failed_reports(folder, marker, seen_set),
+            self.record_failures([*self._read_failed_reports(folder, marker, set_seen),
                                   VerifyFailure(self.stage_scope[0], test, category, reason, log=item_log if (self.root / item_log).is_file() else f"{folder}/{log}",
                                                 rerun=f'ctest --test-dir {folder} -R "^{re.escape(test)}$" --output-on-failure')])
 
@@ -502,13 +502,13 @@ class StageContext:
         self.show_matches(f"{folder}/{log}", r"tests passed|tests failed|\*\*\*Failed|Timeout|Not Run", MAX_SHOWN_LINES)
         if code != 0:
             started = (self.root / marker).stat().st_mtime
-            logs = [self.root / folder / log, *(path for path in (self.root / folder / "Testing/Logs").glob("Scenario.*.log") if path.stat().st_mtime > started)]
-            for line in collect_results(logs):
+            list_log = [self.root / folder / log, *(path for path in (self.root / folder / "Testing/Logs").glob("Scenario.*.log") if path.stat().st_mtime > started)]
+            for line in collect_results(list_log):
                 self.write_line(line)
-            self.record_failures(self._read_failed_reports(folder, marker, seen_set))
+            self.record_failures(self._read_failed_reports(folder, marker, set_seen))
             if self.recorded_count == before:   # 항목 줄을 못 읽은 실패(ctest 자체가 졌다)
                 self.record_failure(f"{preset} ctest {name}", "ctest", f"exit={code}", log=f"{folder}/{log}")
-            if out_of_memory := count_out_of_memory(logs):
+            if out_of_memory := count_out_of_memory(list_log):
                 self.write_line(f"{preset} ctest {name}: 메모리 부족 {out_of_memory} 줄 - 코드 결함이 아니라 겹친 일 탓일 수 있다(진 테스트만 혼자 다시 돌려 가른다)")
         ingest = ["verify-history", "ingest", f"{folder}/Bin/{DIR_AUTOMATION}", "--commit", self.sha, "--type", "verify", "--since", marker]
         if self.options.dry_run:
@@ -518,23 +518,23 @@ class StageContext:
             return False
         return code == 0
 
-    def _read_failed_reports(self, folder: str, marker: str, seen_set: set[Path]) -> list[VerifyFailure]:
-        """표지 뒤에 쓰인 시나리오 보고 가운데 진 것(@p seen_set 에 든 것은 뺀다 — 적은 것을 더한다)."""
+    def _read_failed_reports(self, folder: str, marker: str, set_seen: set[Path]) -> list[VerifyFailure]:
+        """표지 뒤에 쓰인 시나리오 보고 가운데 진 것(@p set_seen 에 든 것은 뺀다 — 적은 것을 더한다)."""
         root = self.root / folder / "Bin" / DIR_AUTOMATION
         try:
             started = (self.root / marker).stat().st_mtime
-            path_list = [path for path in root.rglob("*.json") if path not in seen_set and path.stat().st_mtime >= started] if root.is_dir() else []
+            list_path = [path for path in root.rglob("*.json") if path not in set_seen and path.stat().st_mtime >= started] if root.is_dir() else []
         except OSError:   # 도는 ctest 가 보고를 바꿔 쓰는 중 — 다음 줄 · 끝에서 다시 읽는다
             return []
-        failure_list: list[VerifyFailure] = []
-        for path in path_list:
+        list_failure: list[VerifyFailure] = []
+        for path in list_path:
             report = read_stage_report(path)
             if report is None:
                 continue
-            seen_set.add(path)
+            set_seen.add(path)
             if report[ReportKey.result] not in PASSED_RESULTS:
-                failure_list.append(VerifyFailure.from_report(self.stage_scope[0], report))
-        return failure_list
+                list_failure.append(VerifyFailure.from_report(self.stage_scope[0], report))
+        return list_failure
 
     def find_rerun_tests(self, record: str) -> tuple[str, ...]:
         """앞 실행이 @p record 칸에 남긴 진 이름(이어 돌 수 있을 때), 아니면 빈 것(일 전체를 돈다). 범위 기준은 그 칸이 속한 단계(`cpu.server` 는 cpu)의 통과 기록이다."""
@@ -543,20 +543,20 @@ class StageContext:
         resume = self.find_resume(record, self.find_scope_base(record.partition(".")[0]))
         return () if resume is None else resume[1]
 
-    def record_failed_tests(self, record: str, failed_list: Sequence[str], passed_stages: Sequence[str] = ()) -> None:
+    def record_failed_tests(self, record: str, list_failed: Sequence[str], list_passed_stage: Sequence[str] = ()) -> None:
         """
         진 테스트 이름을 @p record 칸에 이 커밋으로 적는다(비면 칸을 지운다). 다음 실행이 이 칸을 이어 돈다(`find_resume`). 진 이름을 적는 일
-        (changed · server unit · gpu-release · linux)이 모두 이 기록 하나를 쓴다. @p passed_stages 는 통과가 유효한 체인 단계다(`verify_record.write_failed_tests`).
+        (changed · server unit · gpu-release · linux)이 모두 이 기록 하나를 쓴다. @p list_passed_stage 는 통과가 유효한 체인 단계다(`verify_record.write_failed_tests`).
         """
         if self.options.dry_run:
             return
-        if not self.run_record_command("verify-history", "failed", record, self.sha, *failed_list, *(["--passed-stages", *passed_stages] if passed_stages else [])):
+        if not self.run_record_command("verify-history", "failed", record, self.sha, *list_failed, *(["--passed-stages", *list_passed_stage] if list_passed_stage else [])):
             raise StageFailedError("진 테스트 기록")
 
-    def record_failed_ctest(self, record: str, preset: str, name: str, passed: bool, planned_list: Sequence[str] | None = None, skipped_stages: Sequence[str] = ()) -> None:
+    def record_failed_ctest(self, record: str, preset: str, name: str, passed: bool, list_planned: Sequence[str] | None = None, list_skipped_stage: Sequence[str] = ()) -> None:
         """
-        `run_tests(preset, name)` 이 못 끝낸 ctest 이름(`list_pending_ctest`, @p planned_list 는 돈 범위)과 통과가 유효한 체인 단계를 `record_failed_tests` 로 적는다.
-        통과가 유효한 단계는 이번 실행의 진 체인 보고(`stage_scope.read_failed_chain_stages`)가 참이라 한 것과, 앞선 통과가 덮어 이번에 체인에서 뺀 것(@p skipped_stages)이다.
+        `run_tests(preset, name)` 이 못 끝낸 ctest 이름(`list_pending_ctest`, @p list_planned 는 돈 범위)과 통과가 유효한 체인 단계를 `record_failed_tests` 로 적는다.
+        통과가 유효한 단계는 이번 실행의 진 체인 보고(`stage_scope.read_failed_chain_stages`)가 참이라 한 것과, 앞선 통과가 덮어 이번에 체인에서 뺀 것(@p list_skipped_stage)이다.
         뺀 단계를 적지 않으면 진 체인을 잇는 실행이 범위 밖이던 단계까지 돈다. 뺐어도 돌아서(체인의 첫 단계) 진 단계는 적지 않는다.
         """
         if self.options.dry_run:
@@ -565,9 +565,9 @@ class StageContext:
             self.record_failed_tests(record, [])
             return
         log = self.root / f"build/{preset}/Testing/Logs/verify.ctest.{name}.log"
-        stage_map = read_failed_chain_stages(self.root / f"build/{preset}/Bin" / DIR_AUTOMATION, log.with_name(f"{log.name}.start").stat().st_mtime)
-        passed_stages = sorted({*(stage for stage in skipped_stages if stage not in stage_map), *(stage for stage, is_passed in stage_map.items() if is_passed)})
-        self.record_failed_tests(record, list_pending_ctest(read_lines(log), planned_list), passed_stages)
+        map_stage = read_failed_chain_stages(self.root / f"build/{preset}/Bin" / DIR_AUTOMATION, log.with_name(f"{log.name}.start").stat().st_mtime)
+        list_passed_stage = sorted({*(stage for stage in list_skipped_stage if stage not in map_stage), *(stage for stage, is_passed in map_stage.items() if is_passed)})
+        self.record_failed_tests(record, list_pending_ctest(read_lines(log), list_planned), list_passed_stage)
 
     def read_stage_record(self, record: str) -> str:
         """통과 기록(build/Verify/stages.json)의 sha, 없으면 빈 글. 테스트는 이것만 갈아 끼운다."""
@@ -589,9 +589,9 @@ class StageContext:
         빌드 폴더(`build/<preset>`)의 포함 폴더 · 강제 포함은 사본을 둔다. 테스트는 이것만 갈아 끼운다.
         """
         list_input = list_compile_inputs(self.root, preset)
-        kept_list = [f"/{folder}/" for folder in list_input if folder.startswith(f"{CONTENT_FOLDER}/")]
+        list_kept = [f"/{folder}/" for folder in list_input if folder.startswith(f"{CONTENT_FOLDER}/")]
         list_copy = [path for path in list_input if path.startswith(f"{DIR_BUILD}/{preset}/")]
-        return prepare_pinned_tree(self.root, self.sha, ["/*", f"!/{CONTENT_FOLDER}/", *kept_list], list_copy)
+        return prepare_pinned_tree(self.root, self.sha, ["/*", f"!/{CONTENT_FOLDER}/", *list_kept], list_copy)
 
     def find_head_drift(self, record: str) -> str:
         """메인 작업 폴더의 HEAD 가 이 실행의 커밋에서 옮겨 가 @p record 단계의 입력이 바뀐 까닭, 그대로면 빈 글(`pinned_tree.find_head_drift`). 테스트는 이것만 갈아 끼운다."""
@@ -603,9 +603,9 @@ class StageContext:
             return frozenset()
         return frozenset(sha for sha, _ in list_resume_records(self.root, self.sha, stage, self.find_scope_base(stage)).values())
 
-    def plan_gpu_release(self, preset: str, base: str | None, pending_list: Sequence[str] = ()) -> GpuPlan:
+    def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         """gpu-release 가 돌 항목(`stage_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
-        return read_gpu_plan(self.root, preset, self.sha, base, pending_list)
+        return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""

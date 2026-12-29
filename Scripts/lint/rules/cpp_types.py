@@ -188,11 +188,11 @@ PROPERTY_CTOR_PENDING = "_propertyCtorPending"   # `.cpp` 의 생성자가 짝 �
 
 def _find_ctor_constants(code: str, class_names: Iterable[str]) -> list[CtorConstant]:
     """생성자 초기화 목록이 칸에 상수를 넣는 자리. `.cpp` 의 `X::X(` 와 @p class_names(이 파일의 클래스)의 `X(` 를 본다."""
-    open_list = [(match.group(1), match.end()) for match in QUALIFIED_CTOR.finditer(code)]
+    list_open = [(match.group(1), match.end()) for match in QUALIFIED_CTOR.finditer(code)]
     for name in class_names:
-        open_list += [(name, match.end()) for match in _find_after_word(code, name, CALL_TAIL, "~.>:")]
+        list_open += [(name, match.end()) for match in _find_after_word(code, name, CALL_TAIL, "~.>:")]
     result: list[CtorConstant] = []
-    for name, open_end in open_list:
+    for name, open_end in list_open:
         colon = CTOR_COLON.match(code, find_param_list_end(code, open_end) + 1)
         if colon is None:
             continue
@@ -207,11 +207,11 @@ PAREN_INIT_SECTION = "_parenInit"
 
 def find_paren_init_problems(code: str, class_names: Iterable[str], relative: str) -> list[Finding]:
     """생성자 초기화 목록이 칸(`_x`)을 소괄호로 초기화한 자리(규칙 35). 반복자 쌍(`x.begin()` 에서 시작)은 소괄호가 맞아 뺀다."""
-    open_list = [match.end() for match in QUALIFIED_CTOR.finditer(code)]
+    list_open = [match.end() for match in QUALIFIED_CTOR.finditer(code)]
     for name in set(class_names):
-        open_list += [match.end() for match in _find_after_word(code, name, CALL_TAIL, "~.>:")]
+        list_open += [match.end() for match in _find_after_word(code, name, CALL_TAIL, "~.>:")]
     positions: dict[int, str] = {}
-    for open_end in open_list:
+    for open_end in list_open:
         colon = CTOR_COLON.match(code, find_param_list_end(code, open_end) + 1)
         if colon is None:
             continue
@@ -273,14 +273,14 @@ def find_unmarked_enum_problems(code: str, code_with_macros: str, relative: str)
     return [(line, f"`{name}` 에 `ENUM()` 이 없다(CppStyle.md Reflection) — {hint}", ENUM_SECTION, f"{relative}|{name}") for line, name in found if line not in conditional]
 
 
-def find_property_ctor_problems(constants: Iterable[CtorConstant], classes: Mapping[str, Mapping[str, str | None]]) -> list[tuple[int, str]]:
+def find_property_ctor_problems(list_constant: Iterable[CtorConstant], classes: Mapping[str, Mapping[str, str | None]]) -> list[tuple[int, str]]:
     """
     PROPERTY 칸의 상수 기본값은 선언 자리에 둔다(CppStyle.md Constants "조절 값은 데이터다"). 생성자 초기화 목록이 PROPERTY 칸에 상수를 넣으면 짚는다.
     선언 기본값이 없는 칸과 선언 기본값을 되풀이하는 칸만 본다. 선언 기본값과 다른 상수는 생성자가 여럿일 때 그 생성자만의 값이다.
     @p classes 는 클래스 이름 → `_find_property_defaults` 결과.
     """
     problems: list[tuple[int, str]] = []
-    for line, name, field, expression in constants:
+    for line, name, field, expression in list_constant:
         fields = classes.get(name, {})
         if field not in fields:
             continue
@@ -303,10 +303,10 @@ def _find_property_defaults_by_class(text: str) -> dict[str, dict[str, str | Non
 def inspect_property_ctor_constants(relative: str, code: str, text: str) -> tuple[list[tuple[int, str]], list[Finding]]:
     """(이 파일만으로 난 판정, 짝 헤더를 봐야 하는 `.cpp` 의 자리 — `evaluate` 가 판정한다). @p code 는 @p text 의 주석 · 글 · 전처리 줄을 지운 글이다."""
     classes = _find_property_defaults_by_class(text)
-    constants = _find_ctor_constants(code, classes)
-    pending_list = [(line, f"{name}|{field}|{expression}", PROPERTY_CTOR_PENDING, "") for line, name, field, expression in constants
+    list_constant = _find_ctor_constants(code, classes)
+    list_pending = [(line, f"{name}|{field}|{expression}", PROPERTY_CTOR_PENDING, "") for line, name, field, expression in list_constant
                     if name not in classes and relative.endswith(".cpp")]
-    return find_property_ctor_problems(constants, classes), pending_list
+    return find_property_ctor_problems(list_constant, classes), list_pending
 
 
 def extract_header_property_defaults(relative: str, text: str) -> dict[str, dict[str, str | None]]:
@@ -458,14 +458,14 @@ def _is_pure_interface(info: ClassInfo) -> bool:
     무엇을 선언하는지 모르는 매크로 한 줄(`REFLECT_BODY()` · `SW_SUBSYSTEM_SLOT`)이 있으면 아니다.
     클래스 안 본문은 다른 DLL 에서 inline 으로 지으면 그 본문이 부르는 것도 내보내져 있어야 해, 빌드 없이는 매크로를 떼도 되는지 모른다.
     """
-    function_list = [(line, statement.strip()) for category, _, line, statement in info.items if category in ("ctor", "func")]
-    if any(line in info.body_lines or PURE_DECLARATION.search(statement) is None for line, statement in function_list):
+    list_function = [(line, statement.strip()) for category, _, line, statement in info.items if category in ("ctor", "func")]
+    if any(line in info.body_lines or PURE_DECLARATION.search(statement) is None for line, statement in list_function):
         return False
     for line, statement in info.static_statements:
         text = re.sub(r"\s+", " ", statement).strip()
         if line in info.body_lines or BARE_MACRO.match(text) or (STATIC_MEMBER.match(text) and re.search(r"\bconstexpr\b", text) is None):
             return False
-    return any(PURE_VIRTUAL.search(statement) for _, statement in function_list)
+    return any(PURE_VIRTUAL.search(statement) for _, statement in list_function)
 
 
 def find_pure_interface_export_problems(info: ClassInfo) -> list[tuple[int, str]]:
@@ -915,37 +915,37 @@ def _find_forward_declared_names(uses: Mapping, provided: Mapping, closure_names
     return used
 
 
-def find_candidates(edges: Mapping[str, list[str]], pair_list: Iterable[tuple[str, str]], uses_map: Mapping[str, Mapping],
+def find_candidates(edges: Mapping[str, list[str]], list_pair: Iterable[tuple[str, str]], map_uses: Mapping[str, Mapping],
                     provided_of: Callable[[str], Mapping | None]) -> dict[tuple[str, str], list[str]]:
     """
     (헤더 H, H 가 include 한 헤더 P) 쌍마다, 앞 선언으로 바꿀 수 있으면 H 가 쓰는 P 의 클래스 이름들. 경로는 Source 기준이고 @p edges 는 `include_edges.read_edges` 다.
-    @p uses_map 는 H 의 `collect_header_uses`, @p provided_of 는 파일의 `collect_provided_names`(없으면 None)다.
+    @p map_uses 는 H 의 `collect_header_uses`, @p provided_of 는 파일의 `collect_provided_names`(없으면 None)다.
     P 의 닫힘 가운데 H 의 다른 include 로 닿지 않는 파일은 H · P 만으로 거른 쌍에만 걷는다.
     """
-    first = [(header, include) for header, include in pair_list
-             if header in uses_map and (provided := provided_of(include)) is not None and _find_forward_declared_names(uses_map[header], provided, ())]
-    closure_map: dict[str, set[str]] = {}
+    first = [(header, include) for header, include in list_pair
+             if header in map_uses and (provided := provided_of(include)) is not None and _find_forward_declared_names(map_uses[header], provided, ())]
+    map_closure: dict[str, set[str]] = {}
 
     def closure(path: str) -> set[str]:
-        if path not in closure_map:
-            closure_map[path] = compute_closure(edges, path) | {path}
-        return closure_map[path]
+        if path not in map_closure:
+            map_closure[path] = compute_closure(edges, path) | {path}
+        return map_closure[path]
 
-    need_map: dict[tuple[str, str], set[str]] = {}
+    map_need: dict[tuple[str, str], set[str]] = {}
     for header, include in first:
         other: set[str] = set()
         for path in edges.get(header, ()):
             if path != include:
                 other |= closure(path)
-        need_map[(header, include)] = closure(include) - other - {include}
+        map_need[(header, include)] = closure(include) - other - {include}
     result: dict[tuple[str, str], list[str]] = {}
-    for (header, include), path_set in need_map.items():
+    for (header, include), set_path in map_need.items():
         names: set[str] = set()
-        for path in path_set:
+        for path in set_path:
             provided = provided_of(path)
             if provided:
                 names |= set(provided["classes"]) | set(provided["others"])
-        used = _find_forward_declared_names(uses_map[header], provided_of(include), names)
+        used = _find_forward_declared_names(map_uses[header], provided_of(include), names)
         if used:
             result[(header, include)] = used
     return result

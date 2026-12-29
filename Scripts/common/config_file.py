@@ -112,9 +112,9 @@ def require_table_head(path: Path | str, data: object) -> None:
     comment = data.get("_comment")
     if not isinstance(comment, str) or not comment.strip():
         raise ConfigError(path, "머리 칸 `_comment` 가 없거나 비었다 — 무엇을 담고 누가 읽는지 적는다")
-    bad_list = [key for key in data if TABLE_KEY_SHAPE.fullmatch(key) is None]
-    if bad_list:
-        raise ConfigError(path, f"칸 키 {', '.join(bad_list)} 는 `_` 접두 camelCase 가 아니다")
+    list_bad = [key for key in data if TABLE_KEY_SHAPE.fullmatch(key) is None]
+    if list_bad:
+        raise ConfigError(path, f"칸 키 {', '.join(list_bad)} 는 `_` 접두 camelCase 가 아니다")
 
 
 def require_table(path: Path) -> dict[str, Any]:
@@ -187,16 +187,16 @@ def wrap_long_line(line: str) -> str:
             break
     if tag_end < 0 or first_space >= tag_end:
         return line
-    ends, in_quotes = [], False
+    list_end, in_quotes = [], False
     for index in range(first_space, tag_end):
         if line[index] == '"':
             in_quotes = not in_quotes
             if not in_quotes:
-                ends.append(index + 1)
-    if len(ends) < 2:
+                list_end.append(index + 1)
+    if len(list_end) < 2:
         return line
     padding = line[:indent_length] + " " * (first_space + 1 - indent_length)
-    line_list = [line[:ends[0]]]
-    for start, end in zip(ends, ends[1:]):
-        line_list.append(padding + line[start:end].lstrip(" "))
-    return "\n".join(line_list) + line[ends[-1]:]
+    list_line = [line[:list_end[0]]]
+    for start, end in zip(list_end, list_end[1:]):
+        list_line.append(padding + line[start:end].lstrip(" "))
+    return "\n".join(list_line) + line[list_end[-1]:]

@@ -51,17 +51,17 @@ async function waitUntil(predicate, description, timeoutMs = 10000) {
 
 /** @brief 편집기에서 접혀 숨은 줄 번호입니다. */
 function collectHiddenLines(editor) {
-    const hiddenList = [];
+    const listHidden = [];
     for (let line = 0; line < editor.document.lineCount; ++line) {
         if (!editor.visibleRanges.some((range) => range.start.line <= line && line <= range.end.line))
-            hiddenList.push(line);
+            listHidden.push(line);
     }
-    return hiddenList;
+    return listHidden;
 }
 
-/** @brief 숨은 줄이 @p expectedList 가 될 때까지 기다립니다. */
-async function waitForHiddenLines(editor, expectedList, description) {
-    await waitUntil(() => JSON.stringify(collectHiddenLines(editor)) === JSON.stringify(expectedList), `${description} (hidden ${JSON.stringify(collectHiddenLines(editor))}, expected ${JSON.stringify(expectedList)})`);
+/** @brief 숨은 줄이 @p listExpected 가 될 때까지 기다립니다. */
+async function waitForHiddenLines(editor, listExpected, description) {
+    await waitUntil(() => JSON.stringify(collectHiddenLines(editor)) === JSON.stringify(listExpected), `${description} (hidden ${JSON.stringify(collectHiddenLines(editor))}, expected ${JSON.stringify(listExpected)})`);
 }
 
 /** @brief 예시 글로 제목 없는 C++ 문서를 열어 보입니다. */
@@ -83,8 +83,8 @@ async function waitForFoldingModel(editor) {
         }, 'the folding model has the ranges of this extension', 30000);
     } catch (error) {
         // 범위를 못 받은 것인지, 편집기가 활성이 아니라 명령이 다른 곳에 간 것인지 가린다.
-        const providedList = await vscode.commands.executeCommand('vscode.executeFoldingRangeProvider', editor.document.uri);
-        throw new Error(`${error.message} (provided ${JSON.stringify(providedList)}, editor active ${vscode.window.activeTextEditor === editor}, window focused ${vscode.window.state.focused})`);
+        const listProvided = await vscode.commands.executeCommand('vscode.executeFoldingRangeProvider', editor.document.uri);
+        throw new Error(`${error.message} (provided ${JSON.stringify(listProvided)}, editor active ${vscode.window.activeTextEditor === editor}, window focused ${vscode.window.state.focused})`);
     }
     await vscode.commands.executeCommand('editor.unfoldAll');
     await waitForHiddenLines(editor, [], 'unfolded after the wait');
@@ -101,9 +101,9 @@ async function runChecks() {
 
     const editor = await openSampleEditor();
     const controller = await extension.activate();
-    const registeredCommands = await vscode.commands.getCommands(true);
+    const listRegisteredCommand = await vscode.commands.getCommands(true);
     for (const contribution of extension.packageJSON.contributes.commands)
-        assert.ok(registeredCommands.includes(contribution.command), `${contribution.command} is registered`);
+        assert.ok(listRegisteredCommand.includes(contribution.command), `${contribution.command} is registered`);
     assert.deepEqual(controller.getFoldRanges(editor.document).map((range) => [range.start, range.end, range.type]), [[0, 1, 'header'], [3, 4, 'plain'], [7, 8, 'plain'], [11, 12, 'doc']]);
     assert.deepEqual(controller.getSettings(editor.document), { types: ['header', 'doc', 'plain'], foldOnOpen: false, rememberState: true, minimumLineCount: 2 }, 'settings are read by their package.json names');
     await waitForFoldingModel(editor);
@@ -119,10 +119,10 @@ async function runChecks() {
     // 2) 코드 블록을 사용자가 접어 둔 채로 토글해도 코드 블록은 그대로다
     await vscode.commands.executeCommand('editor.fold', { levels: 1, direction: 'down', selectionLines: [5] });
     await waitUntil(() => collectHiddenLines(editor).length > 0, 'function body folds');
-    const hiddenBodies = collectHiddenLines(editor);
+    const listHiddenBody = collectHiddenLines(editor);
     await vscode.commands.executeCommand('commentFold.toggle');
     await vscode.commands.executeCommand('commentFold.toggle');
-    await waitForHiddenLines(editor, hiddenBodies, 'toggling twice leaves the folded function body folded');
+    await waitForHiddenLines(editor, listHiddenBody, 'toggling twice leaves the folded function body folded');
     await vscode.commands.executeCommand('editor.unfold', { levels: 1, direction: 'down', selectionLines: [5] });
     await waitForHiddenLines(editor, [], 'function body unfolds');
 
@@ -228,12 +228,12 @@ async function runChecks() {
     await vscode.commands.executeCommand('workbench.action.openDefaultKeybindingsFile');
     await waitUntil(() => vscode.window.activeTextEditor !== undefined && vscode.window.activeTextEditor.document.getText().includes('commentFold.toggle'), 'default keybindings open');
     // 키 이름은 자판 배치를 따른다(`/` 가 한국어 · 미국 배치에서 `oem_2`) — 이 확장 줄에서 읽어 같은 키를 쓰는 줄을 모두 본다.
-    const defaultLines = vscode.window.activeTextEditor.document.getText().split('\n');
-    const ownLine = defaultLines.find((line) => line.includes('"commentFold.toggle"'));
+    const listDefaultLine = vscode.window.activeTextEditor.document.getText().split('\n');
+    const ownLine = listDefaultLine.find((line) => line.includes('"commentFold.toggle"'));
     const keyMatch = /"key":\s*("[^"]+")/.exec(ownLine);
     assert.ok(keyMatch, `the default key is listed: ${ownLine}`);
-    const keyLines = defaultLines.filter((line) => line.includes(`"key": ${keyMatch[1]}`) || line.includes(`"key":${keyMatch[1]}`));
-    assert.ok(keyLines.every((line) => line.includes('commentFold.toggle')), `the default key is not taken by another command:\n${keyLines.join('\n')}`);
+    const listKeyLine = listDefaultLine.filter((line) => line.includes(`"key": ${keyMatch[1]}`) || line.includes(`"key":${keyMatch[1]}`));
+    assert.ok(listKeyLine.every((line) => line.includes('commentFold.toggle')), `the default key is not taken by another command:\n${listKeyLine.join('\n')}`);
 }
 
 /** @brief 결과(PASS, 또는 FAIL 과 오류)를 작업 폴더의 integration-result.txt 에 남깁니다 — 확장 호스트의 오류는 부른 쪽 콘솔에 나오지 않아 도구가 이 파일을 출력한다. */

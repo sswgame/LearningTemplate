@@ -42,7 +42,7 @@ class TargetRunner {
      * @brief 실행 대상을 셸 없이 띄웁니다.
      * @return 띄웠으면 true, CMake Tools 가 대상을 주지 않았으면(취소 · 빌드 실패) false 입니다.
      */
-    async run(argumentList, environments) {
+    async run(listArgument, listEnvironment) {
         const targetPath = await vscode.commands.executeCommand('cmake.launchTargetPath');
         if (typeof targetPath !== 'string' || targetPath === '') {
             this._logger.warn('cmake.launchTargetPath returned nothing (no launch target, cancelled or build failed)');
@@ -52,15 +52,15 @@ class TargetRunner {
         const configuredCwd = debugConfig !== null && typeof debugConfig === 'object' && typeof debugConfig.cwd === 'string' ? debugConfig.cwd : '';
         const cwd = configuredCwd === '' ? path.dirname(targetPath) : this._expandVariable(configuredCwd);
         const environment = {};
-        for (const item of environments)
+        for (const item of listEnvironment)
             environment[item.name] = this._expandVariable(item.value);
-        const expandedArguments = argumentList.map((text) => this._expandVariable(text));
+        const listExpandedArgument = listArgument.map((text) => this._expandVariable(text));
 
         const targetName = path.parse(targetPath).name;
-        const execution = new vscode.ProcessExecution(targetPath, expandedArguments, { cwd, env: environment });
+        const execution = new vscode.ProcessExecution(targetPath, listExpandedArgument, { cwd, env: environment });
         const task = new vscode.Task({ type: kTaskType, target: targetName }, this._workspaceFolder, `Run ${targetName}`, kTaskSource, execution, []);
         task.presentationOptions = { reveal: vscode.TaskRevealKind.Always, panel: vscode.TaskPanelKind.Dedicated, clear: true, focus: false };
-        this._logger.info(`run ${targetPath} ${expandedArguments.join(' ')} (cwd ${cwd})`);
+        this._logger.info(`run ${targetPath} ${listExpandedArgument.join(' ')} (cwd ${cwd})`);
         await vscode.tasks.executeTask(task);
         return true;
     }

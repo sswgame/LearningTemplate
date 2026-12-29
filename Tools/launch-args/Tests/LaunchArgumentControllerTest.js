@@ -11,7 +11,7 @@ const os = require('os');
 const path = require('path');
 const test = require('node:test');
 
-const { settingMap, debugSessionEmitter, configurationEmitter, makeUri } = require('./VscodeStub');
+const { mapSetting, debugSessionEmitter, configurationEmitter, makeUri } = require('./VscodeStub');
 const { LaunchArgumentController } = require('../Source/LaunchArgumentController');
 const { ScanCache } = require('../Source/ScanCache');
 
@@ -21,21 +21,21 @@ const kProfile = Object.freeze({
 });
 const kSettingArgument = Object.freeze(['-fog=0.9']);
 
-/** @brief 소스 하나 · 옛 상태 파일 · 설정이 있는 작업 폴더에서 @p body( controller, root, warnings ) 를 돌립니다. @p scanCache 는 `(root) → ScanCache` 입니다. */
+/** @brief 소스 하나 · 옛 상태 파일 · 설정이 있는 작업 폴더에서 @p body( controller, root, listWarning ) 를 돌립니다. @p scanCache 는 `(root) → ScanCache` 입니다. */
 async function withController(makeScanCache, body) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'launch-args-controller-'));
     fs.mkdirSync(path.join(root, 'src'));
     fs.mkdirSync(path.join(root, '.vscode'));
     fs.writeFileSync(path.join(root, 'src', 'Fog.cc'), 'CVAR( float, fog, 0.5, "f" );\nOTHER( float, rain, 0.5, "r" );\n');
     fs.writeFileSync(path.join(root, '.vscode', 'launchArgs.json'), JSON.stringify({ format_version: 0, selection: { global_variable: { fog: { enabled: true, value: '0.1' } } } }));
-    settingMap.clear();
-    settingMap.set('launchArgs.catalog', kProfile);
-    settingMap.set('cmake.debugConfig', { args: kSettingArgument.slice() });
-    const warnings = [];
-    const logger = { info() {}, error() {}, warn: (text) => warnings.push(text) };
+    mapSetting.clear();
+    mapSetting.set('launchArgs.catalog', kProfile);
+    mapSetting.set('cmake.debugConfig', { args: kSettingArgument.slice() });
+    const listWarning = [];
+    const logger = { info() {}, error() {}, warn: (text) => listWarning.push(text) };
     const controller = new LaunchArgumentController({ uri: makeUri(root) }, logger, makeScanCache(root));
     try {
-        await body(controller, root, warnings);
+        await body(controller, root, listWarning);
     } finally {
         controller.dispose();
         await controller.flush();
@@ -43,53 +43,53 @@ async function withController(makeScanCache, body) {
     }
 }
 
-const readArguments = () => settingMap.get('cmake.debugConfig').args;
-const variableNames = (controller) => controller.makeViewState(true).catalog.globalVariables.map((variable) => variable.name);
+const readArguments = () => mapSetting.get('cmake.debugConfig').args;
+const listVariableName = (controller) => controller.makeViewState(true).catalog.listGlobalVariable.map((variable) => variable.name);
 
 test('a failed start writes nothing, says so, and the next command starts again', async () => {
     let bBroken = true;
     const makeScanCache = (root) => {
         const scanCache = new ScanCache(path.join(root, 'storage', 'Scan.json'), '1');
         const originalOpen = scanCache.open.bind(scanCache);
-        scanCache.open = (...argumentList) => (bBroken ? Promise.reject(new Error('scan broke')) : originalOpen(...argumentList));
+        scanCache.open = (...listArgument) => (bBroken ? Promise.reject(new Error('scan broke')) : originalOpen(...listArgument));
         return scanCache;
     };
     await withController(makeScanCache, async (controller) => {
         await assert.rejects(controller.initialize(), /scan broke/);
-        assert.ok(controller.makeViewState(false).banners.some((banner) => banner.level === 'error' && banner.text.includes('scan broke')));
+        assert.ok(controller.makeViewState(false).listBanner.some((banner) => banner.level === 'error' && banner.text.includes('scan broke')));
         await assert.rejects(controller.makeLaunchPayload(), /scan broke/, 'a launch with stale arguments is refused');
         await controller.flush();
         assert.deepEqual(readArguments(), kSettingArgument, 'the arguments of the user are not replaced by the saved selection');
 
         bBroken = false;
         const [payload] = await Promise.all([controller.makeLaunchPayload(), controller.refresh()]);
-        assert.deepEqual(payload.argumentList, kSettingArgument, 'the settings are read, not the saved selection');
+        assert.deepEqual(payload.listArgument, kSettingArgument, 'the settings are read, not the saved selection');
         await controller.flush();
         assert.deepEqual(readArguments(), kSettingArgument);
-        assert.equal(controller.makeViewState(false).banners.some((banner) => banner.text.includes('scan broke')), false);
+        assert.equal(controller.makeViewState(false).listBanner.some((banner) => banner.text.includes('scan broke')), false);
     });
 });
 
 test('a scan cache that cannot be written is a warning, not a failed start', async () => {
     const fileSystem = { ...fs.promises, rename: () => Promise.reject(new Error('EPERM')) };
-    await withController((root) => new ScanCache(path.join(root, 'storage', 'Scan.json'), '1', fileSystem), async (controller, root, warnings) => {
+    await withController((root) => new ScanCache(path.join(root, 'storage', 'Scan.json'), '1', fileSystem), async (controller, root, listWarning) => {
         await controller.initialize();
-        assert.deepEqual(variableNames(controller), ['fog']);
-        assert.ok(warnings.some((text) => text.includes('EPERM')));
+        assert.deepEqual(listVariableName(controller), ['fog']);
+        assert.ok(listWarning.some((text) => text.includes('EPERM')));
     });
 });
 
 test('a profile that changes during the first scan ends with the catalog of the new profile', async () => {
     await withController((root) => new ScanCache(path.join(root, 'storage', 'Scan.json'), '1'), async (controller) => {
         const initialization = controller.initialize();
-        settingMap.set('launchArgs.catalog', { global_variable: { files: ['src/*.cc'], macros: ['OTHER'] } });
+        mapSetting.set('launchArgs.catalog', { global_variable: { files: ['src/*.cc'], macros: ['OTHER'] } });
         await Promise.all([initialization, controller.refresh(), controller.refresh()]);
-        assert.deepEqual(variableNames(controller), ['rain']);
+        assert.deepEqual(listVariableName(controller), ['rain']);
 
-        settingMap.set('launchArgs.catalog', kProfile);
+        mapSetting.set('launchArgs.catalog', kProfile);
         configurationEmitter.fire({ affectsConfiguration: (key) => key === 'launchArgs.catalog' });
         await controller.refresh();
-        assert.deepEqual(variableNames(controller), ['fog']);
+        assert.deepEqual(listVariableName(controller), ['fog']);
     });
 });
 
@@ -100,9 +100,9 @@ test('loading a shared preset turns custom arguments and environment variables o
         await controller.handleMessage({ type: 'addEnvironment', name: 'MINE', value: 'x' });
         assert.equal(controller.loadPresetByName('shared', true), true);
         const { selection, commandLine } = controller.makeViewState(false);
-        assert.deepEqual(commandLine.argumentList, ['-fog=0.1']);
-        assert.deepEqual(selection.customArguments, [{ text: '--mine=1', bEnabled: false }]);
-        assert.deepEqual(selection.environments, [{ name: 'MINE', value: 'x', bEnabled: false }]);
+        assert.deepEqual(commandLine.listArgument, ['-fog=0.1']);
+        assert.deepEqual(selection.listCustomArgument, [{ text: '--mine=1', bEnabled: false }]);
+        assert.deepEqual(selection.listEnvironment, [{ name: 'MINE', value: 'x', bEnabled: false }]);
     });
 });
 
@@ -111,8 +111,8 @@ test('only a debug session that got the arguments records recent values', async 
         await controller.initialize();
         for (const args of [undefined, ['manage.py'], '-fog=0.9'])
             debugSessionEmitter.fire({ configuration: { args } });
-        assert.deepEqual(controller.makeViewState(false).recentValueMap, {});
+        assert.deepEqual(controller.makeViewState(false).mapRecentValue, {});
         debugSessionEmitter.fire({ configuration: { args: ['--first', '-fog=0.9'] } });
-        assert.deepEqual(controller.makeViewState(false).recentValueMap, { 'globalVariable:fog': ['0.9'] });
+        assert.deepEqual(controller.makeViewState(false).mapRecentValue, { 'globalVariable:fog': ['0.9'] });
     });
 });

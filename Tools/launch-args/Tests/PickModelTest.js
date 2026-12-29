@@ -15,45 +15,45 @@ const PickModel = require('../Source/PickModel');
 
 const { EntryType } = LaunchArgumentUtil;
 
-const kSceneEntry = Object.freeze({ name: 'gv_scene', valueType: ValueType.String, defaultText: '', enumeratorList: [] });
-const kModeEntry = Object.freeze({ name: 'gv_mode', valueType: ValueType.Enum, defaultText: 'Lit', enumeratorList: ['Lit', 'Unlit', 'Wireframe'] });
-const kCountEntry = Object.freeze({ name: 'gv_count', valueType: ValueType.Integer, defaultText: '4', enumeratorList: [] });
-const kFlagEntry = Object.freeze({ name: 'gv_flag', valueType: ValueType.Boolean, defaultText: 'false', enumeratorList: [] });
+const kSceneEntry = Object.freeze({ name: 'gv_scene', valueType: ValueType.String, defaultText: '', listEnumerator: [] });
+const kModeEntry = Object.freeze({ name: 'gv_mode', valueType: ValueType.Enum, defaultText: 'Lit', listEnumerator: ['Lit', 'Unlit', 'Wireframe'] });
+const kCountEntry = Object.freeze({ name: 'gv_count', valueType: ValueType.Integer, defaultText: '4', listEnumerator: [] });
+const kFlagEntry = Object.freeze({ name: 'gv_flag', valueType: ValueType.Boolean, defaultText: 'false', listEnumerator: [] });
 
 /** @brief 목록을 `[label, description]` 쌍으로 줄입니다. */
-function summarize(picks) {
-    return picks.map((pick) => [pick.label, pick.description]);
+function summarize(listPick) {
+    return listPick.map((pick) => [pick.label, pick.description]);
 }
 
 /** @brief 묶음 하나 · 인자 둘 · 전역 변수 셋(하나는 다른 게임의 변형)이 든 고르기 문맥입니다. */
 function makePickContext() {
     const makeVariable = (name, typeName, valueType, defaultText, description, extra) => ({
-        name, typeName, valueType, defaultText, description, tag: '', moduleName: 'Engine', variantName: '', variantCacheVariable: '', enumeratorList: [], ...extra,
+        name, typeName, valueType, defaultText, description, tag: '', moduleName: 'Engine', variantName: '', variantCacheVariable: '', listEnumerator: [], ...extra,
     });
-    const makeArgument = (name, spelling, valueType, defaultText, description, group, label) => ({ name, spellings: [spelling], valueType, defaultText, description, group, label });
+    const makeArgument = (name, spelling, valueType, defaultText, description, group, label) => ({ name, listSpelling: [spelling], valueType, defaultText, description, group, label });
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.globalVariableMap.set('gv_scene', { bEnabled: true, value: 'a.scene' });
-    selection.argumentMap.set('WIDTH', { bEnabled: false, value: '800', spelling: 'W' });
+    selection.mapGlobalVariable.set('gv_scene', { bEnabled: true, value: 'a.scene' });
+    selection.mapArgument.set('WIDTH', { bEnabled: false, value: '800', spelling: 'W' });
     return {
         catalog: {
-            globalVariables: [
+            listGlobalVariable: [
                 makeVariable('gv_count', 'int32', ValueType.Integer, '4', 'How many'),
                 makeVariable('gv_game', 'int32', ValueType.Integer, '0', 'Other game only', { variantName: 'Other', variantCacheVariable: 'GAME' }),
                 makeVariable('gv_scene', 'sw::GlobalString', ValueType.String, '', 'First scene'),
             ],
-            argumentList: [
+            listArgument: [
                 makeArgument('WIDTH', 'W', ValueType.Integer, '1280', 'Window width', kGeneralGroup, 'WIDTH'),
                 makeArgument('EDITOR', 'EnableEditor', ValueType.Boolean, 'false', 'Loads the editor', kGeneralGroup, 'EDITOR'),
                 makeArgument('DX11', 'dx11', ValueType.Boolean, 'false', '', 'rhi', 'DirectX11'),
                 makeArgument('DX12', 'dx12', ValueType.Boolean, 'false', '', 'rhi', 'DirectX12'),
             ],
-            exclusiveGroups: [{ id: 'rhi', label: 'RHI', defaultLabel: 'DirectX12' }],
-            problems: [],
+            listExclusiveGroup: [{ id: 'rhi', label: 'RHI', defaultLabel: 'DirectX12' }],
+            listProblem: [],
         },
         selection,
         profile: CatalogProfile.makeEmptyProfile(),
-        options: { commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', cacheValueMap: { GAME: 'Hub' } },
-        buildContext: { bKnown: true, cacheValueMap: { GAME: 'Hub' } },
+        options: { commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: { GAME: 'Hub' } },
+        buildContext: { bKnown: true, mapCacheValue: { GAME: 'Hub' } },
         workspaceRoot: '',
     };
 }
@@ -68,17 +68,17 @@ test('makeEntryPickList lists what is on first, then groups, arguments and varia
         [EntryType.GlobalVariable, 'gv_count', '-gv_count', 'int32 · 기본값 4', 'How many'],
     ], 'gv_game belongs to another game and is left out');
 
-    pickContext.selection.exclusiveChoiceMap.set('rhi', 'DX11');
-    pickContext.selection.argumentMap.set('EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
-    pickContext.selection.globalVariableMap.set('gv_game', { bEnabled: true, value: '2' });
-    const onList = PickModel.makeEntryPickList(pickContext).filter((pick) => pick.bEnabled);
-    assert.deepEqual(onList.map((pick) => [pick.text, pick.description]), [['RHI', '-dx11'], ['-EnableEditor', ''], ['-gv_game', '= 2'], ['-gv_scene', '= a.scene']]);
-    assert.ok(onList.find((pick) => pick.name === 'gv_game').detail.includes('Other'), 'a variable that is on but not in this build says so');
+    pickContext.selection.mapExclusiveChoice.set('rhi', 'DX11');
+    pickContext.selection.mapArgument.set('EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
+    pickContext.selection.mapGlobalVariable.set('gv_game', { bEnabled: true, value: '2' });
+    const listOn = PickModel.makeEntryPickList(pickContext).filter((pick) => pick.bEnabled);
+    assert.deepEqual(listOn.map((pick) => [pick.text, pick.description]), [['RHI', '-dx11'], ['-EnableEditor', ''], ['-gv_game', '= 2'], ['-gv_scene', '= a.scene']]);
+    assert.ok(listOn.find((pick) => pick.name === 'gv_game').detail.includes('Other'), 'a variable that is on but not in this build says so');
 });
 
 test('makeExclusiveChoicePickList starts with no choice and marks the chosen flag', () => {
     const pickContext = makePickContext();
-    pickContext.selection.exclusiveChoiceMap.set('rhi', 'DX12');
+    pickContext.selection.mapExclusiveChoice.set('rhi', 'DX12');
     assert.deepEqual(PickModel.makeExclusiveChoicePickList(pickContext, 'rhi').map((pick) => [pick.name, pick.label, pick.description]), [
         ['', '(지정 안 함)', '기본값 DirectX12'],
         ['DX11', 'DirectX11', '-dx11'],
@@ -87,29 +87,29 @@ test('makeExclusiveChoicePickList starts with no choice and marks the chosen fla
 });
 
 test('makeValuePickList puts the current value first, then recent values, candidates and the default', () => {
-    const picks = PickModel.makeValuePickList(kCountEntry, { bEnabled: false, value: '16' }, ['64', '16', '4'], ['8', '16', '32']);
-    assert.deepEqual(summarize(picks), [['16', '지금 값 · 최근'], ['64', '최근'], ['4', '최근 · 기본값'], ['8', ''], ['32', '']]);
-    assert.ok(picks.every((pick) => pick.action === PickModel.PickAction.Set), 'an entry that is off has nothing to remove');
+    const listPick = PickModel.makeValuePickList(kCountEntry, { bEnabled: false, value: '16' }, ['64', '16', '4'], ['8', '16', '32']);
+    assert.deepEqual(summarize(listPick), [['16', '지금 값 · 최근'], ['64', '최근'], ['4', '최근 · 기본값'], ['8', ''], ['32', '']]);
+    assert.ok(listPick.every((pick) => pick.action === PickModel.PickAction.Set), 'an entry that is off has nothing to remove');
 
     assert.deepEqual(summarize(PickModel.makeValuePickList(kCountEntry, undefined, [], [])), [['4', '기본값']], 'no state yet: nothing is marked current');
     assert.deepEqual(summarize(PickModel.makeValuePickList(kSceneEntry, undefined, [], ['a.scene', 'b.scene'])), [['a.scene', ''], ['b.scene', '']], 'an empty default is not listed');
 });
 
 test('makeValuePickList lists enumerators or true/false and ends with remove when the entry is on', () => {
-    const enums = PickModel.makeValuePickList(kModeEntry, { bEnabled: true, value: 'Unlit' }, [], ['ignored.file']);
-    assert.deepEqual(summarize(enums).slice(0, 3), [['Unlit', '지금 값'], ['Lit', '기본값'], ['Wireframe', '']]);
-    assert.equal(enums[3].action, PickModel.PickAction.Disable);
-    assert.equal(enums.length, 4);
+    const listEnum = PickModel.makeValuePickList(kModeEntry, { bEnabled: true, value: 'Unlit' }, [], ['ignored.file']);
+    assert.deepEqual(summarize(listEnum).slice(0, 3), [['Unlit', '지금 값'], ['Lit', '기본값'], ['Wireframe', '']]);
+    assert.equal(listEnum[3].action, PickModel.PickAction.Disable);
+    assert.equal(listEnum.length, 4);
 
-    const bools = PickModel.makeValuePickList(kFlagEntry, { bEnabled: true, value: 'true' }, [], []);
-    assert.deepEqual(summarize(bools).slice(0, 2), [['true', '지금 값'], ['false', '기본값']]);
+    const listBool = PickModel.makeValuePickList(kFlagEntry, { bEnabled: true, value: 'true' }, [], []);
+    assert.deepEqual(summarize(listBool).slice(0, 2), [['true', '지금 값'], ['false', '기본값']]);
     assert.equal(PickModel.canTypeValue(kFlagEntry), false);
     assert.equal(PickModel.canTypeValue(kModeEntry), true, 'an enum also takes an integer');
 });
 
 test('makeMultiValuePickList keeps what is picked first, also values with no file', () => {
-    const picks = PickModel.makeMultiValuePickList(['a', 'b', 'c'], ['c', 'gone']);
-    assert.deepEqual(picks.map((pick) => [pick.value, pick.bPicked, pick.description]), [
+    const listPick = PickModel.makeMultiValuePickList(['a', 'b', 'c'], ['c', 'gone']);
+    assert.deepEqual(listPick.map((pick) => [pick.value, pick.bPicked, pick.description]), [
         ['c', true, ''],
         ['gone', true, '파일 없음'],
         ['a', false, ''],
@@ -134,12 +134,12 @@ test('isTypedValueFirst: files and enumerators are searched, other values are ty
 });
 
 test('makePresetPickList shows what loading passes and marks shared presets', () => {
-    const picks = PickModel.makePresetPickList([
+    const listPick = PickModel.makePresetPickList([
         { name: 'mine', bShared: false, description: '', createdAt: '2026-12-25T00:00:00.000Z', argumentCount: 1, shellText: '-dx12' },
         { name: 'empty', bShared: false, description: '', createdAt: '', argumentCount: 0, shellText: '' },
         { name: 'editor', bShared: true, description: 'Loads the editor', createdAt: '', argumentCount: 1, shellText: '-EnableEditor' },
     ]);
-    assert.deepEqual(picks.map((pick) => [pick.name, pick.bShared, pick.label, pick.description, pick.detail]), [
+    assert.deepEqual(listPick.map((pick) => [pick.name, pick.bShared, pick.label, pick.description, pick.detail]), [
         ['mine', false, 'mine', '', '-dx12'],
         ['empty', false, 'empty', '', '(인자 없음)'],
         ['editor', true, 'editor', '공유 · Loads the editor', '-EnableEditor'],

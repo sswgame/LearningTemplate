@@ -20,9 +20,9 @@ const kGuidA = 'a'.repeat(32);
 const kGuidB = 'b'.repeat(32);
 const kGuidC = 'c'.repeat(32);
 
-function makeMeta(guid, outputList = []) {
-    const rows = outputList.map(([name, outputGuid]) => `\t\t<AssetImportOutput _name="${name}"\n\t\t                   _guid="${outputGuid}" />\n`).join('');
-    return outputList.length === 0 ? `<AssetMeta _guid="${guid}" _source="x" />` : `<AssetMeta _guid="${guid}" _source="x">\n\t<_outputs>\n${rows}\t</_outputs>\n</AssetMeta>`;
+function makeMeta(guid, listOutput = []) {
+    const rows = listOutput.map(([name, outputGuid]) => `\t\t<AssetImportOutput _name="${name}"\n\t\t                   _guid="${outputGuid}" />\n`).join('');
+    return listOutput.length === 0 ? `<AssetMeta _guid="${guid}" _source="x" />` : `<AssetMeta _guid="${guid}" _source="x">\n\t<_outputs>\n${rows}\t</_outputs>\n</AssetMeta>`;
 }
 
 function writeFile(root, relativePath, text) {
@@ -31,12 +31,12 @@ function writeFile(root, relativePath, text) {
 }
 
 /** @brief 저장소의 진짜 설정 표와 주어진 `.meta` 로 임시 저장소를 만들어 색인합니다. */
-async function openFixture(context, metaMap) {
+async function openFixture(context, mapMeta) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'asset-guid-'));
     context.after(() => fs.rmSync(root, { recursive: true, force: true }));
     for (const tablePath of [kLayoutTablePath, kIdentityTablePath])
         writeFile(root, tablePath, fs.readFileSync(path.join(kRepositoryRoot, tablePath), 'utf8'));
-    for (const [assetPath, text] of Object.entries(metaMap))
+    for (const [assetPath, text] of Object.entries(mapMeta))
         writeFile(root, `${assetPath}.meta`, text);
     const index = await AssetIndex.open(root);
     await index.scan();
@@ -54,14 +54,14 @@ test('findGuidReferences finds whole references only', () => {
 });
 
 test('parseMeta reads the guid and the outputs, and rejects other shapes', () => {
-    assert.deepEqual(parseMeta(makeMeta(kGuidA)), { guid: kGuidA, outputList: [] });
-    assert.deepEqual(parseMeta(makeMeta(kGuidA, [['/a&amp;b.mesh', kGuidB]])), { guid: kGuidA, outputList: [{ name: '/a&b.mesh', guid: kGuidB }] });
+    assert.deepEqual(parseMeta(makeMeta(kGuidA)), { guid: kGuidA, listOutput: [] });
+    assert.deepEqual(parseMeta(makeMeta(kGuidA, [['/a&amp;b.mesh', kGuidB]])), { guid: kGuidA, listOutput: [{ name: '/a&b.mesh', guid: kGuidB }] });
     for (const text of ['', '<Other _guid="x" />', makeMeta('123'), makeMeta(kGuidA, [['.mesh', 'bad']])])
         assert.equal(parseMeta(text), null, text);
 });
 
 test('domains come from the layout table', async (context) => {
-    const caseMap = {
+    const mapCase = {
         'Content/engine/resource/ui/a.ui.xml': 'engine|ui/a.ui.xml',
         'Content/engine/dev/maps/a.scene.xml': 'dev/engine|maps/a.scene.xml',
         'Content/common/raw/textures/a.png': 'raw/common|textures/a.png',
@@ -70,7 +70,7 @@ test('domains come from the layout table', async (context) => {
         'Content/game/hub/dlc/winter/resource/a.xml': 'dlc/winter|a.xml',
     };
     const index = await openFixture(context, {});
-    for (const [assetPath, expected] of Object.entries(caseMap)) {
+    for (const [assetPath, expected] of Object.entries(mapCase)) {
         const asset = index.layout.findAsset(assetPath);
         assert.equal(`${asset.domain}|${asset.relative}`, expected);
     }
@@ -80,14 +80,14 @@ test('domains come from the layout table', async (context) => {
 
 test('import outputs resolve to where the importer puts them', async (context) => {
     const index = await openFixture(context, {});
-    const caseMap = [
+    const mapCase = [
         ['Content/common/raw/models/a/b.glb', '.mesh', 'Content/common/resource/models/a/b.mesh'],
         ['Content/common/raw/models/a/b.glb', '/materials/x.material', 'Content/common/resource/materials/a/b/x.material'],
         ['Content/game/hub/raw/dev/models/b.glb', '/animation/run.animclip', 'Content/game/hub/dev/animation/b/run.animclip'],
         ['Content/engine/raw/textures/a.png', '.dds', 'Content/engine/resource/textures/a.dds'],
         ['Content/game/hub/resource/voice/a.ogg', '.visemes.xml', 'Content/game/hub/resource/voice/a.visemes.xml'],
     ];
-    for (const [sourcePath, name, expected] of caseMap)
+    for (const [sourcePath, name, expected] of mapCase)
         assert.equal(index.layout.findOutput(index.layout.findAsset(sourcePath), name).path, expected);
     assert.equal(index.layout.findOutput(index.layout.findAsset('Content/engine/raw/textures/a.png'), '.mesh'), null, 'a texture does not produce a mesh');
 });
@@ -130,9 +130,9 @@ test('every .meta of this repository is indexed', async (context) => {
     const { guidCount, duplicateCount } = index.getCounts();
     context.diagnostic(`GUID ${guidCount}, 중복 ${duplicateCount}, ${Date.now() - startTime} ms`);
     assert.deepEqual(index.getProblems(), []);
-    const targets = index.getTargets();
-    assert.ok(targets.some((target) => target.sourcePath === null) && targets.some((target) => target.sourcePath !== null), '곁 .meta 와 산출물 줄이 모두 있다');
+    const listTarget = index.getTargets();
+    assert.ok(listTarget.some((target) => target.sourcePath === null) && listTarget.some((target) => target.sourcePath !== null), '곁 .meta 와 산출물 줄이 모두 있다');
     // 곁 .meta 의 원본과 커밋된 산출물은 디스크에 있다 — 풀어 낸 자리가 틀리면 여기서 진다.
-    const missingList = targets.filter((target) => !fs.existsSync(path.join(kRepositoryRoot, target.path))).map((target) => target.path);
-    assert.deepEqual(missingList, []);
+    const listMissing = listTarget.filter((target) => !fs.existsSync(path.join(kRepositoryRoot, target.path))).map((target) => target.path);
+    assert.deepEqual(listMissing, []);
 });

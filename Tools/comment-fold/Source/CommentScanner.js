@@ -43,8 +43,8 @@ function isDigitCode(code) {
 
 /**
  * @brief 글의 주석을 모두 찾습니다.
- * @return `{ commentList, firstCodeLine }`.
- *         `commentList` 의 원소는 `{ startLine, endLine, isLine, isDoc, isOwnLine, hasCodeAfter, text }` 입니다.
+ * @return `{ listComment, firstCodeLine }`.
+ *         `listComment` 의 원소는 `{ startLine, endLine, isLine, isDoc, isOwnLine, hasCodeAfter, text }` 입니다.
  *         - `isLine`: `//` 주석이면 참, `/* *\/` 이면 거짓.
  *         - `isDoc`: `///` · `//!` · `/**` · `/*!` 문서 주석이면 참(`////` · `/**\/` 는 아님 — Doxygen 규칙).
  *         - `isOwnLine`: 시작 줄에서 주석 앞에 코드가 없으면 참(줄 끝 주석이 아님).
@@ -52,7 +52,7 @@ function isDigitCode(code) {
  *         `firstCodeLine` 은 주석 · `#pragma once` 가 아닌 첫 토큰의 줄이고, 없으면 -1 입니다.
  */
 function scanComments(text) {
-    const commentList = [];
+    const listComment = [];
     const length = text.length;
     let line = 0;
     let lastCodeLine = -1;
@@ -64,8 +64,8 @@ function scanComments(text) {
         lastCodeLine = tokenLine;
         if (firstCodeLine < 0)
             firstCodeLine = tokenLine;
-        for (let back = commentList.length - 1; back >= 0 && commentList[back].endLine === tokenLine; --back)
-            commentList[back].hasCodeAfter = true;
+        for (let back = listComment.length - 1; back >= 0 && listComment[back].endLine === tokenLine; --back)
+            listComment[back].hasCodeAfter = true;
     };
 
     /** @brief `index` 의 `\` 가 줄 잇기이면 줄 바꿈 뒤 위치를, 아니면 -1 을 돌려줍니다. */
@@ -146,7 +146,7 @@ function scanComments(text) {
                 const isDoc = isLine
                     ? (markerCode === kSlash && commentText.charCodeAt(3) !== kSlash) || markerCode === kExclamation
                     : (markerCode === kStar && commentText !== '/**/' && commentText.charCodeAt(3) !== kSlash) || markerCode === kExclamation;
-                commentList.push({ startLine, endLine: line, isLine, isDoc, isOwnLine: lastCodeLine !== startLine, hasCodeAfter: false, text: commentText });
+                listComment.push({ startLine, endLine: line, isLine, isDoc, isOwnLine: lastCodeLine !== startLine, hasCodeAfter: false, text: commentText });
                 continue;
             }
         }
@@ -211,7 +211,7 @@ function scanComments(text) {
         }
         ++index;
     }
-    return { commentList, firstCodeLine };
+    return { listComment, firstCodeLine };
 }
 
 /**
@@ -241,22 +241,22 @@ function collectFoldRanges(scanResult, minimumLineCount) {
     if (!Number.isInteger(minimumLineCount))
         throw new Error('collectFoldRanges: minimumLineCount must be an integer');
     const minimumCount = Math.max(2, minimumLineCount);
-    const rangeList = [];
-    const { commentList, firstCodeLine } = scanResult;
+    const listRange = [];
+    const { listComment, firstCodeLine } = scanResult;
 
     const isHeader = (comment) => firstCodeLine < 0 || comment.endLine < firstCodeLine || kFileTagPattern.test(comment.text);
-    const pushRange = (start, end, members) => {
+    const pushRange = (start, end, listMember) => {
         if (end - start + 1 < minimumCount)
             return;
-        let type = members[0].isDoc ? FoldType.Doc : FoldType.Plain;
-        if (members.some(isHeader))
+        let type = listMember[0].isDoc ? FoldType.Doc : FoldType.Plain;
+        if (listMember.some(isHeader))
             type = FoldType.Header;
-        rangeList.push({ start, end, type });
+        listRange.push({ start, end, type });
     };
 
     let index = 0;
-    while (index < commentList.length) {
-        const comment = commentList[index];
+    while (index < listComment.length) {
+        const comment = listComment[index];
         if (!comment.isOwnLine) {
             ++index;
             continue;
@@ -267,18 +267,18 @@ function collectFoldRanges(scanResult, minimumLineCount) {
             continue;
         }
         let last = index;
-        while (last + 1 < commentList.length) {
-            const next = commentList[last + 1];
-            const current = commentList[last];
+        while (last + 1 < listComment.length) {
+            const next = listComment[last + 1];
+            const current = listComment[last];
             if (!next.isLine || !next.isOwnLine || next.isDoc !== comment.isDoc || next.startLine !== current.endLine + 1 || current.hasCodeAfter)
                 break;
             ++last;
         }
-        const lastComment = commentList[last];
-        pushRange(comment.startLine, lastComment.hasCodeAfter ? lastComment.endLine - 1 : lastComment.endLine, commentList.slice(index, last + 1));
+        const lastComment = listComment[last];
+        pushRange(comment.startLine, lastComment.hasCodeAfter ? lastComment.endLine - 1 : lastComment.endLine, listComment.slice(index, last + 1));
         index = last + 1;
     }
-    return rangeList;
+    return listRange;
 }
 
 module.exports = {

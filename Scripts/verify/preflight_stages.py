@@ -364,19 +364,19 @@ class TidyStage(BackgroundStage):
         # 로그 · 진단은 메인 작업 폴더에 둔다(절대 경로 — `run` 은 로그를 작업 폴더 기준으로 푼다).
         code = shell.run([*rerun, "--out", str(diagnostics)], str(shell.root / self.log), folder=str(tree))
         self._write_diagnostics(diagnostics, tree, shell.sha)
-        counts = [match.group(1) for line in read_lines(shell.root / self.log) if (match := TIDY_SUMMARY.match(line))]
-        return code, f"진단 {counts[-1] if counts else '?'} exit={code} · 다시: {' '.join(rerun)}"
+        list_count = [match.group(1) for line in read_lines(shell.root / self.log) if (match := TIDY_SUMMARY.match(line))]
+        return code, f"진단 {list_count[-1] if list_count else '?'} exit={code} · 다시: {' '.join(rerun)}"
 
     @staticmethod
     def _write_diagnostics(path: Path, tree: Path, sha: str) -> None:
         """tidy 가 쓴 진단 목록(`--out`, 경로는 고정한 트리 안의 절대 경로)을 저장소 기준 경로와 그 커밋으로 다시 적는다. tidy 가 쓰지 못했으면 파일이 없다."""
         if not path.is_file():
             return
-        item_list = read_json(path)
-        for item in item_list:
+        list_item = read_json(path)
+        for item in list_item:
             found = Path(item["path"])
             item["path"] = (found.relative_to(tree) if found.is_relative_to(tree) else found).as_posix()
-        replace_text_atomically(path, json.dumps({"sha": sha, "diagnostics": item_list}, ensure_ascii=False, indent=1))
+        replace_text_atomically(path, json.dumps({"sha": sha, "diagnostics": list_item}, ensure_ascii=False, indent=1))
 
     def list_failed_lines(self, root: Path) -> list[str]:
         """
@@ -387,14 +387,14 @@ class TidyStage(BackgroundStage):
         record = read_json_object(root / self.diagnostics)
         if record is None or not record.get("diagnostics") or f" sha={record.get('sha')} " not in self.read_last_result(root):
             return []
-        sha, item_list = record["sha"], record["diagnostics"]
+        sha, list_item = record["sha"], record["diagnostics"]
         try:
-            changed_set = set(list_changed_files(root, sha))   # 그 커밋과 지금 작업 트리가 다른 파일(지운 것도 든다)
-            live_list = [item for item in item_list if item["path"] not in changed_set]
-            head = f"진단 {len(item_list)} 건 가운데 {len(item_list) - len(live_list)} 건은 {sha[:10]} 뒤 바뀐 파일의 것이라 가린다 - 남은 {len(live_list)} 건({self.diagnostics})"
+            set_changed = set(list_changed_files(root, sha))   # 그 커밋과 지금 작업 트리가 다른 파일(지운 것도 든다)
+            list_live = [item for item in list_item if item["path"] not in set_changed]
+            head = f"진단 {len(list_item)} 건 가운데 {len(list_item) - len(list_live)} 건은 {sha[:10]} 뒤 바뀐 파일의 것이라 가린다 - 남은 {len(list_live)} 건({self.diagnostics})"
         except RuntimeError:   # 지워진 커밋 — 가르지 못하면 모두 보인다
-            live_list, head = item_list, f"진단 {len(item_list)} 건 - {sha[:10]} 과 견주지 못해 가리지 않는다({self.diagnostics})"
-        return [head, *(f"{item['path']}:{item['line']} {item['check']} - {item['message']}" for item in live_list[:MAX_FAILED_LINES])]
+            list_live, head = list_item, f"진단 {len(list_item)} 건 - {sha[:10]} 과 견주지 못해 가리지 않는다({self.diagnostics})"
+        return [head, *(f"{item['path']}:{item['line']} {item['check']} - {item['message']}" for item in list_live[:MAX_FAILED_LINES])]
 
 
 class ChangedStage(Stage):
@@ -474,20 +474,20 @@ class GpuReleaseStage(Stage):
             shell.record_failed_tests(self.record, [])
             return
         filters = ("-LE", MEASURE_LABEL_REGEX) if plan.list_run is None else ("-R", make_ctest_name_regex(plan.list_run), "-LE", MEASURE_LABEL_REGEX)
-        exclude = (*(plan.excluded_list if plan.list_run is None else ()), *shell.passed_tests)   # 범위로 돌아도 이 실행이 이미 통과시킨 항목은 뺀다
-        skip_scenarios = plan.skip_scenario_list
-        left_list = None if plan.list_run is None else [name for name in plan.list_run if name not in exclude]
+        exclude = (*(plan.list_excluded if plan.list_run is None else ()), *shell.passed_tests)   # 범위로 돌아도 이 실행이 이미 통과시킨 항목은 뺀다
+        skip_scenarios = plan.list_skip_scenario
+        list_left = None if plan.list_run is None else [name for name in plan.list_run if name not in exclude]
 
         def record_left(passed_test: str = "") -> None:
             """못 끝낸 항목을 지금까지로 적는다. 묶음 검증이 도중에 죽어도 다음 실행이 통과한 항목을 다시 돌지 않는다(범위를 모르는 전체 실행은 적지 못한다)."""
-            if left_list is not None:
-                if passed_test in left_list:
-                    left_list.remove(passed_test)
-                shell.record_failed_tests(self.record, left_list, skip_scenarios)
+            if list_left is not None:
+                if passed_test in list_left:
+                    list_left.remove(passed_test)
+                shell.record_failed_tests(self.record, list_left, skip_scenarios)
 
         record_left()
         passed = shell.run_tests(RELEASE.preset, "all", *filters, exclude=exclude, skip_scenarios=skip_scenarios, on_passed=record_left)
-        shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed, left_list, skip_scenarios)
+        shell.record_failed_ctest(self.record, RELEASE.preset, "all", passed, list_left, skip_scenarios)
         if not passed:
             raise StageFailedError(f"{RELEASE.preset} ctest")
 
@@ -524,11 +524,11 @@ class LoadStage(Stage):
         """부하 항목 전부를 돌고 예산을 본다. 창은 숨긴다 — 화면에 내보내는 시간이 예산을 흔든다."""
         if not shell.run_tests(RELEASE.preset, self.ctest_name, "-L", LOAD_LABEL_REGEX, hides_windows=True):
             raise StageFailedError(f"{RELEASE.preset} ctest load")
-        regressed_list = self._validate_budget(shell)
-        if not regressed_list:
+        list_regressed = self._validate_budget(shell)
+        if not list_regressed:
             return
-        shell.write_line(f"[load] 시간이 예산 · 증가율을 넘은 {len(regressed_list)} 개를 {LOAD_REPEAT_COUNT} 번 더 돌려 중앙값으로 다시 본다: {' '.join(regressed_list)}")
-        if not shell.run_tests(RELEASE.preset, f"{self.ctest_name}.rerun", "-L", LOAD_LABEL_REGEX, "-R", make_ctest_name_regex(regressed_list), "--repeat", f"until-fail:{LOAD_REPEAT_COUNT}",
+        shell.write_line(f"[load] 시간이 예산 · 증가율을 넘은 {len(list_regressed)} 개를 {LOAD_REPEAT_COUNT} 번 더 돌려 중앙값으로 다시 본다: {' '.join(list_regressed)}")
+        if not shell.run_tests(RELEASE.preset, f"{self.ctest_name}.rerun", "-L", LOAD_LABEL_REGEX, "-R", make_ctest_name_regex(list_regressed), "--repeat", f"until-fail:{LOAD_REPEAT_COUNT}",
                                hides_windows=True):
             raise StageFailedError(f"{RELEASE.preset} ctest load.rerun")
         if self._validate_budget(shell):
@@ -542,10 +542,10 @@ class LoadStage(Stage):
         shell.write_line(f"load-budget exit={code}")
         if code == 0:
             return []
-        test_list = next((line[len(OVER_BUDGET_LINE):].split() for line in reversed(read_lines(shell.root / self.log)) if line.startswith(OVER_BUDGET_LINE)), [])
-        if not test_list:
+        list_test = next((line[len(OVER_BUDGET_LINE):].split() for line in reversed(read_lines(shell.root / self.log)) if line.startswith(OVER_BUDGET_LINE)), [])
+        if not list_test:
             raise StageFailedError(f"부하 예산 표 · 보고 결함 - {self.log}")
-        return test_list
+        return list_test
 
 
 class FlakyStage(Stage):
@@ -574,9 +574,9 @@ class TreeStage(Stage):
         head = read_head_commit(shell.root)
         if head != shell.sha:
             raise StageFailedError(f"HEAD 가 검증 중에 바뀌었다 {shell.sha} -> {head}")
-        changes = list_tree_changes(shell.root)
-        if changes:
-            shell.write_line("\n".join(changes[:MAX_TREE_LINES]))
+        list_change = list_tree_changes(shell.root)
+        if list_change:
+            shell.write_line("\n".join(list_change[:MAX_TREE_LINES]))
             raise StageFailedError("검증 중에 추적 파일이 바뀌었다(빌드 · 테스트가 소스 트리를 고쳤다)")
 
 
@@ -603,8 +603,8 @@ class LinuxStage(Stage):
         code = shell.run([*SCRIPTS, "linux-verify", "all", *(["--record"] if shell.options.record else []), *([f"{LINUX_ONLY_OPTION}{','.join(list_rerun)}"] if list_rerun else [])],
                          self.log, utf8=True)
         shell.show_tail(self.log, 40)
-        line_list = [] if code == 0 or shell.options.dry_run else read_lines(shell.root / self.log)
-        shell.record_failed_tests(self.record, next((line[len(LINUX_FAILED_TESTS):].split() for line in reversed(line_list) if line.startswith(LINUX_FAILED_TESTS)), []))
+        list_line = [] if code == 0 or shell.options.dry_run else read_lines(shell.root / self.log)
+        shell.record_failed_tests(self.record, next((line[len(LINUX_FAILED_TESTS):].split() for line in reversed(list_line) if line.startswith(LINUX_FAILED_TESTS)), []))
         if code != 0:
             raise StageFailedError("linux")
 

@@ -49,7 +49,7 @@ class SourceRow:
     context: str = ""
     comment: str = ""
     max_length: int = 0
-    origins: list[str] = field(default_factory=list)
+    list_origin: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -67,24 +67,24 @@ def compute_source_hash(text: str) -> int:
     return fnv1a64(text.encode("utf-8")) or 1
 
 
-def _write_table(root_name: str, culture: str, entry_list: list[tuple[list[tuple[str, str]], list[str]]]) -> str:
+def _write_table(root_name: str, culture: str, list_entry: list[tuple[list[tuple[str, str]], list[str]]]) -> str:
     """표 문서 하나의 글(머리 줄 없이). 항목은 (속성 목록, 출처 목록)이고 출처가 있으면 `<origins><item>` 자식을 단다."""
-    line_list = [f'<{root_name} culture="{escape_xml(culture, True)}">']
-    if not entry_list:
-        line_list.append("\t<entries />")
+    list_line = [f'<{root_name} culture="{escape_xml(culture, True)}">']
+    if not list_entry:
+        list_line.append("\t<entries />")
     else:
-        line_list.append("\t<entries>")
-        for attributes, origins in entry_list:
-            head = "\t\t<entry" + "".join(f' {name}="{escape_xml(value, True)}"' for name, value in attributes)
-            if not origins:
-                line_list.append(head + " />")
+        list_line.append("\t<entries>")
+        for list_attribute, list_origin in list_entry:
+            head = "\t\t<entry" + "".join(f' {name}="{escape_xml(value, True)}"' for name, value in list_attribute)
+            if not list_origin:
+                list_line.append(head + " />")
                 continue
-            line_list += [head + ">", "\t\t\t<origins>"]
-            line_list += [f"\t\t\t\t<item>{escape_xml(origin, False)}</item>" if origin else "\t\t\t\t<item />" for origin in origins]
-            line_list += ["\t\t\t</origins>", "\t\t</entry>"]
-        line_list.append("\t</entries>")
-    line_list.append(f"</{root_name}>")
-    return "".join(wrap_long_line(line) + "\n" for line in line_list)
+            list_line += [head + ">", "\t\t\t<origins>"]
+            list_line += [f"\t\t\t\t<item>{escape_xml(origin, False)}</item>" if origin else "\t\t\t\t<item />" for origin in list_origin]
+            list_line += ["\t\t\t</origins>", "\t\t</entry>"]
+        list_line.append("\t</entries>")
+    list_line.append(f"</{root_name}>")
+    return "".join(wrap_long_line(line) + "\n" for line in list_line)
 
 
 def _read_root(path: Path) -> ElementTree.Element:
@@ -102,75 +102,75 @@ def _read_entries(path: Path, root_name: str, key_name: str) -> tuple[str, dict[
     root = _read_root(path)
     if root.tag != root_name:
         raise CommandError(f"{path}: 루트가 <{root_name}> 가 아니다")
-    element_map: dict[str, ElementTree.Element] = {}
+    map_element: dict[str, ElementTree.Element] = {}
     for element in root.iterfind("entries/entry"):
         key = element.get(key_name, "")
-        if key in element_map:
+        if key in map_element:
             raise CommandError(f"{path}: {key_name} '{key}' 가 두 번 있다")
-        element_map[key] = element
-    return root.get("culture", ""), element_map
+        map_element[key] = element
+    return root.get("culture", ""), map_element
 
 
-def _require_unquoted_arguments(path: Path, element_map: dict[str, ElementTree.Element], attribute: str) -> None:
+def _require_unquoted_arguments(path: Path, map_element: dict[str, ElementTree.Element], attribute: str) -> None:
     """
     `TextFormatter` 는 ICU 따옴표 규칙이라 `{` 바로 앞의 홑따옴표가 다음 따옴표까지를 글자로 둬 `'{path}'` 가 인자 대신 "{path}" 를 보인다.
     인자를 따옴표로 감쌀 때는 `''{path}''` 로 쓴다. 글자 그대로의 `{` 를 보이는 표 줄은 없어 홑따옴표 뒤 `{` 는 모두 거절한다.
     """
-    for key, element in element_map.items():
+    for key, element in map_element.items():
         if LONE_QUOTE_BEFORE_ARGUMENT.search(element.get(attribute, "")):
             raise CommandError(f"{path}: '{key}' 의 {attribute} 에 홑따옴표 바로 뒤 {{ 가 있다 — 인자를 감싸려면 ''{{x}}'' 로 쓴다")
 
 
 def read_sources(path: Path) -> tuple[str, dict[str, SourceRow]]:
     """원문 표 하나: (문화권, 키 → 줄)."""
-    culture, element_map = _read_entries(path, "SourceStringTable", "key")
-    _require_unquoted_arguments(path, element_map, "source")
-    row_map = {key: SourceRow(element.get("source", ""), element.get("context", ""), element.get("comment", ""), int(element.get("maxLength", "0")),
-                              [item.text or "" for item in element.iterfind("origins/item")]) for key, element in element_map.items()}
-    return culture, row_map
+    culture, map_element = _read_entries(path, "SourceStringTable", "key")
+    _require_unquoted_arguments(path, map_element, "source")
+    map_row = {key: SourceRow(element.get("source", ""), element.get("context", ""), element.get("comment", ""), int(element.get("maxLength", "0")),
+                              [item.text or "" for item in element.iterfind("origins/item")]) for key, element in map_element.items()}
+    return culture, map_row
 
 
-def _write_sources(culture: str, row_map: dict[str, SourceRow]) -> str:
+def _write_sources(culture: str, map_row: dict[str, SourceRow]) -> str:
     """`SourceStringTable::saveToString`."""
-    entry_list = []
-    for key, row in sorted(row_map.items()):
-        attributes = [("key", key), ("source", row.source)]
-        attributes += [(name, value) for name, value in (("context", row.context), ("comment", row.comment)) if value]
-        attributes += [("maxLength", str(row.max_length))] if row.max_length else []
-        entry_list.append((attributes, row.origins))
-    return _write_table("SourceStringTable", culture, entry_list)
+    list_entry = []
+    for key, row in sorted(map_row.items()):
+        list_attribute = [("key", key), ("source", row.source)]
+        list_attribute += [(name, value) for name, value in (("context", row.context), ("comment", row.comment)) if value]
+        list_attribute += [("maxLength", str(row.max_length))] if row.max_length else []
+        list_entry.append((list_attribute, row.list_origin))
+    return _write_table("SourceStringTable", culture, list_entry)
 
 
 def read_translations(path: Path) -> tuple[str, dict[str, TranslationRow]]:
     """번역 표 하나: (문화권, 키 → 줄)."""
-    culture, element_map = _read_entries(path, "TranslationTable", "key")
-    _require_unquoted_arguments(path, element_map, "text")
-    row_map = {key: TranslationRow(element.get("text", ""), int(element.get("sourceHash", "0"), 16), element.get("review") == "true", element.get("translatorComment", ""))
-               for key, element in element_map.items()}
-    return culture, row_map
+    culture, map_element = _read_entries(path, "TranslationTable", "key")
+    _require_unquoted_arguments(path, map_element, "text")
+    map_row = {key: TranslationRow(element.get("text", ""), int(element.get("sourceHash", "0"), 16), element.get("review") == "true", element.get("translatorComment", ""))
+               for key, element in map_element.items()}
+    return culture, map_row
 
 
-def _write_translations(culture: str, row_map: dict[str, TranslationRow]) -> str:
+def _write_translations(culture: str, map_row: dict[str, TranslationRow]) -> str:
     """`TranslationTable::saveToString`."""
-    entry_list = []
-    for key, row in sorted(row_map.items()):
-        attributes = [("key", key), ("text", row.text)]
-        attributes += [("sourceHash", f"{row.source_hash:016x}")] if row.source_hash else []
-        attributes += [("review", "true")] if row.review else []
-        attributes += [("translatorComment", row.translator_comment)] if row.translator_comment else []
-        entry_list.append((attributes, []))
-    return _write_table("TranslationTable", culture, entry_list)
+    list_entry = []
+    for key, row in sorted(map_row.items()):
+        list_attribute = [("key", key), ("text", row.text)]
+        list_attribute += [("sourceHash", f"{row.source_hash:016x}")] if row.source_hash else []
+        list_attribute += [("review", "true")] if row.review else []
+        list_attribute += [("translatorComment", row.translator_comment)] if row.translator_comment else []
+        list_entry.append((list_attribute, []))
+    return _write_table("TranslationTable", culture, list_entry)
 
 
 def _read_memory(path: Path) -> tuple[str, dict[str, str]]:
     """번역 메모리 하나: (문화권, 원문 → 번역)."""
-    culture, element_map = _read_entries(path, "TranslationMemory", "source")
-    return culture, {source: element.get("text", "") for source, element in element_map.items()}
+    culture, map_element = _read_entries(path, "TranslationMemory", "source")
+    return culture, {source: element.get("text", "") for source, element in map_element.items()}
 
 
-def _write_memory(culture: str, text_map: dict[str, str]) -> str:
+def _write_memory(culture: str, map_text: dict[str, str]) -> str:
     """`TranslationMemory::saveToString`."""
-    return _write_table("TranslationMemory", culture, [([("source", source), ("text", text)], []) for source, text in sorted(text_map.items())])
+    return _write_table("TranslationMemory", culture, [([("source", source), ("text", text)], []) for source, text in sorted(map_text.items())])
 
 
 def _is_current(row: TranslationRow, source: SourceRow) -> bool:
@@ -178,17 +178,17 @@ def _is_current(row: TranslationRow, source: SourceRow) -> bool:
     return not row.review and row.source_hash in (0, compute_source_hash(source.source))
 
 
-def _reconcile(source_map: dict[str, SourceRow], translation_map: dict[str, TranslationRow], memory_map: dict[str, str]) -> None:
+def _reconcile(map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> None:
     """`reconcileTranslation`: 해시가 없는 줄을 채우고, 지금 번역을 메모리에 쌓고(`TranslationMemory::addPair`), 원문 없는 키를 뺀다."""
-    for key in list(translation_map):
-        source = source_map.get(key)
+    for key in list(map_translation):
+        source = map_source.get(key)
         if source is None:
-            del translation_map[key]
+            del map_translation[key]
             continue
-        row = translation_map[key]
+        row = map_translation[key]
         row.source_hash = row.source_hash or compute_source_hash(source.source)
         if _is_current(row, source) and source.source and row.text:
-            memory_map[source.source] = row.text
+            map_memory[source.source] = row.text
 
 
 def _escape_po(text: str) -> str:
@@ -196,31 +196,31 @@ def _escape_po(text: str) -> str:
     return text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
 
 
-def _write_po(project_name: str, culture: str, source_map: dict[str, SourceRow], translation_map: dict[str, TranslationRow], memory_map: dict[str, str]) -> str:
+def _write_po(project_name: str, culture: str, map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> str:
     """`makePortableObject` 다음 `PortableObjectFile::toText`."""
     list_part = [f'msgid ""\nmsgstr ""\n"Language: {_escape_po(culture)}\\n"\n"X-Localization-Project: {_escape_po(project_name)}\\n"\n', PO_HEADER]
-    previous_map: dict[str, str] = {}   # 번역 → 그 번역을 가진 원문 가운데 정렬 첫 것. 오래된 줄마다 메모리 전체를 정렬하면 줄 수 × 메모리 크기였다
-    for memory_source, text in sorted(memory_map.items()):
-        previous_map.setdefault(text, memory_source)
-    for key, source in sorted(source_map.items()):
+    map_previous: dict[str, str] = {}   # 번역 → 그 번역을 가진 원문 가운데 정렬 첫 것. 오래된 줄마다 메모리 전체를 정렬하면 줄 수 × 메모리 크기였다
+    for memory_source, text in sorted(map_memory.items()):
+        map_previous.setdefault(text, memory_source)
+    for key, source in sorted(map_source.items()):
         list_part.append("\n")
-        row = translation_map.get(key)
+        row = map_translation.get(key)
         if row is not None and row.translator_comment:
             list_part += [f"# {line}\n" for line in row.translator_comment.split("\n")]
-        comments = ([f"Context: {source.context}"] if source.context else []) + ([source.comment] if source.comment else [])
-        comments += [f"Max length: {source.max_length}"] if source.max_length else []
-        list_part += [f"#. {comment}\n" for comment in comments]
-        list_part += [f"#: {origin}\n" for origin in source.origins]
+        list_comment = ([f"Context: {source.context}"] if source.context else []) + ([source.comment] if source.comment else [])
+        list_comment += [f"Max length: {source.max_length}"] if source.max_length else []
+        list_part += [f"#. {comment}\n" for comment in list_comment]
+        list_part += [f"#: {origin}\n" for origin in source.list_origin]
         if row is not None and not _is_current(row, source):
             list_part.append("#, fuzzy\n")
             stale = not row.review   # 이전 원문(`#|`)은 오래된 번역에만 단다
-            previous = previous_map.get(row.text, "") if stale else ""
+            previous = map_previous.get(row.text, "") if stale else ""
             list_part += [f'#| msgid "{_escape_po(previous)}"\n'] if previous else []
         list_part.append(f'msgctxt "{_escape_po(key)}"\nmsgid "{_escape_po(source.source)}"\nmsgstr "{_escape_po(row.text if row else "")}"\n')
     return "".join(list_part)
 
 
-def _find_po_edits(po_text: str, source_map: dict[str, SourceRow], translation_map: dict[str, TranslationRow], memory_map: dict[str, str]) -> list[str]:
+def _find_po_edits(po_text: str, map_source: dict[str, SourceRow], map_translation: dict[str, TranslationRow], map_memory: dict[str, str]) -> list[str]:
     """
     PO 에만 있는 편집의 키들(C++ `isPoOnlyEdit`). 이 명령은 표를 손으로 고친 뒤에 돌므로 PO 의 글이 표와 달라도 번역 메모리의 것이면 고치기 전 번역이다.
     충돌 표시처럼 모르는 줄은 건너뛴다 — PO 는 표에서 다시 만들어진다.
@@ -242,9 +242,9 @@ def _find_po_edits(po_text: str, source_map: dict[str, SourceRow], translation_m
         key, source_text, text = part_map["msgctxt"], part_map["msgid"], part_map["msgstr"]
         if not key or not text:
             continue
-        row, source, comment = translation_map.get(key), source_map.get(key), "\n".join(comment_list)
+        row, source, comment = map_translation.get(key), map_source.get(key), "\n".join(comment_list)
         if row is None or row.text != text:
-            edited = memory_map.get(source_text) != text
+            edited = map_memory.get(source_text) != text
         else:
             confirmed = not fuzzy and source is not None and source.source == source_text and not _is_current(row, source)
             edited = confirmed or (comment != "" and comment != row.translator_comment)
@@ -257,42 +257,42 @@ def make_project_files(project_path: Path, po_edits: dict[Path, list[str]] | Non
     root = _read_root(project_path)
     folder = project_path.parent
     project_name = root.get("name", "")
-    output_map: dict[Path, str] = {}
-    source_map: dict[str, SourceRow] = {}
+    map_output: dict[Path, str] = {}
+    map_source: dict[str, SourceRow] = {}
     for item in root.iterfind("stringTables/item"):
         table_path = folder / (item.text or "")
-        culture, row_map = read_sources(table_path)
-        output_map[table_path] = _write_sources(culture, row_map)
-        for key, row in row_map.items():
-            source_map.setdefault(key, row)   # 같은 키는 앞 표의 것(`collectSourceEntries`)
+        culture, map_row = read_sources(table_path)
+        map_output[table_path] = _write_sources(culture, map_row)
+        for key, row in map_row.items():
+            map_source.setdefault(key, row)   # 같은 키는 앞 표의 것(`collectSourceEntries`)
     for item in root.iterfind("cultures/item"):
         culture = (item.text or "").strip()
         translation_path = folder / f"{culture}.translation.xml"
         memory_path = folder / "tm" / f"{culture}.tm.xml"
         po_path = folder / "po" / f"{culture}.po"
-        translation_culture, translation_map = read_translations(translation_path) if translation_path.is_file() else (culture, {})
-        memory_culture, memory_map = _read_memory(memory_path) if memory_path.is_file() else (culture, {})
+        translation_culture, map_translation = read_translations(translation_path) if translation_path.is_file() else (culture, {})
+        memory_culture, map_memory = _read_memory(memory_path) if memory_path.is_file() else (culture, {})
         if po_edits is not None and po_path.is_file():
-            key_list = _find_po_edits(po_path.read_bytes().decode("utf-8"), source_map, translation_map, memory_map)   # 메모리에 표를 더하기 앞이다
+            key_list = _find_po_edits(po_path.read_bytes().decode("utf-8"), map_source, map_translation, map_memory)   # 메모리에 표를 더하기 앞이다
             po_edits.update({po_path: key_list} if key_list else {})
-        _reconcile(source_map, translation_map, memory_map)
+        _reconcile(map_source, map_translation, map_memory)
         if translation_path.is_file():
-            output_map[translation_path] = _write_translations(translation_culture, translation_map)
+            map_output[translation_path] = _write_translations(translation_culture, map_translation)
         if memory_path.is_file():
-            output_map[memory_path] = _write_memory(memory_culture, memory_map)
+            map_output[memory_path] = _write_memory(memory_culture, map_memory)
         if po_path.is_file():
-            output_map[po_path] = _write_po(project_name, culture, source_map, translation_map, memory_map)
-    return output_map
+            map_output[po_path] = _write_po(project_name, culture, map_source, map_translation, map_memory)
+    return map_output
 
 
-def find_changed_files(project_list: list[Path], po_edits: dict[Path, list[str]] | None = None) -> dict[Path, str]:
+def find_changed_files(list_project: list[Path], po_edits: dict[Path, list[str]] | None = None) -> dict[Path, str]:
     """프로젝트들에서 지금 글과 다른 파일 → 새 글. @p po_edits 는 `make_project_files` 의 것이다."""
-    changed_map: dict[Path, str] = {}
-    for project_path in project_list:
+    map_changed: dict[Path, str] = {}
+    for project_path in list_project:
         for path, text in make_project_files(project_path, po_edits).items():
             if path.read_bytes() != text.encode("utf-8"):
-                changed_map[path] = text
-    return changed_map
+                map_changed[path] = text
+    return map_changed
 
 
 def _list_projects(root: Path) -> list[Path]:
@@ -307,9 +307,9 @@ def _list_touched_projects(root: Path, relative_list: tuple[str, ...]) -> list[P
         if "/localization/" not in relative:
             continue
         for folder in (root / relative).parents:
-            project_list = list(folder.glob("*.locproject.xml"))
-            if project_list or folder.name == "localization":
-                found.update(project_list)
+            list_project = list(folder.glob("*.locproject.xml"))
+            if list_project or folder.name == "localization":
+                found.update(list_project)
                 break
     return sorted(found)
 
@@ -319,14 +319,14 @@ def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
     `lint` 의 현지화 단계(`--check` 와 같은 판정). 저장소 전체가 아니면 @p scope 가 닿은 프로젝트만 본다.
     린트는 작업 폴더 글을 읽으므로, 다시 쓴 PO 를 git add 하지 않은 커밋(표만 새것)은 스테이지 안 된 변경으로 잡는다.
     """
-    whole = scope.whole_repo or "Scripts/assets/rewrite_localization.py" in scope.file_list
-    project_list = _list_projects(root) if whole else _list_touched_projects(root, (*scope.file_list, *scope.removed_list))
-    output_map: dict[Path, str] = {}
-    for project_path in project_list:
-        output_map.update(make_project_files(project_path))
-    problem_list = [f"{path.relative_to(root).as_posix()}: 표에서 다시 쓴 글과 다르다" for path, text in sorted(output_map.items()) if path.read_bytes() != text.encode("utf-8")]
+    whole = scope.whole_repo or "Scripts/assets/rewrite_localization.py" in scope.list_file
+    list_project = _list_projects(root) if whole else _list_touched_projects(root, (*scope.list_file, *scope.list_removed))
+    map_output: dict[Path, str] = {}
+    for project_path in list_project:
+        map_output.update(make_project_files(project_path))
+    problem_list = [f"{path.relative_to(root).as_posix()}: 표에서 다시 쓴 글과 다르다" for path, text in sorted(map_output.items()) if path.read_bytes() != text.encode("utf-8")]
     if not scope.whole_repo:
-        outputs = LintScope(tuple(sorted(path.relative_to(root).as_posix() for path in output_map)), (), False)
+        outputs = LintScope(tuple(sorted(path.relative_to(root).as_posix() for path in map_output)), (), False)
         problem_list += [f"{relative}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다" for relative in list_staged_with_unstaged_changes(root, outputs)]
     return problem_list
 
@@ -342,16 +342,16 @@ class RewriteLocalizationCommand(Command):
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         """바뀔 파일을 대고 `--check` 가 아니면 쓴다."""
-        project_list = [path if path.is_absolute() else context.root / path for path in args.projects] or _list_projects(context.root)
+        list_project = [path if path.is_absolute() else context.root / path for path in args.projects] or _list_projects(context.root)
         po_edits: dict[Path, list[str]] = {}
-        changed_map = find_changed_files(project_list, po_edits)
+        map_changed = find_changed_files(list_project, po_edits)
         if po_edits and not args.check and not args.discard_po_edits:
-            line_list = [f"  - {path.relative_to(context.root).as_posix()}: {len(key_list)} 줄(첫 키 '{key_list[0]}')" for path, key_list in sorted(po_edits.items())]
+            list_line = [f"  - {path.relative_to(context.root).as_posix()}: {len(key_list)} 줄(첫 키 '{key_list[0]}')" for path, key_list in sorted(po_edits.items())]
             raise CommandError("번역 표로 들이지 않은 PO 편집이 있다 — 다시 쓰면 사라지므로 아무것도 쓰지 않았다. `App --import-po=<파일>` 로 먼저 들이고, 버릴 편집이면 `--discard-po-edits` 를 준다\n"
-                               + "\n".join(line_list))
-        for path in sorted(changed_map):
+                               + "\n".join(list_line))
+        for path in sorted(map_changed):
             print(f"{'다름' if args.check else '씀'}: {path.relative_to(context.root).as_posix()}")
             if not args.check:
-                path.write_bytes(changed_map[path].encode("utf-8"))
-        print(f"[{self.name}] 프로젝트 {len(project_list)} 개, 바뀐 파일 {len(changed_map)} 개")
-        return ExitCode.FAILURE if args.check and changed_map else ExitCode.PASSED
+                path.write_bytes(map_changed[path].encode("utf-8"))
+        print(f"[{self.name}] 프로젝트 {len(list_project)} 개, 바뀐 파일 {len(map_changed)} 개")
+        return ExitCode.FAILURE if args.check and map_changed else ExitCode.PASSED

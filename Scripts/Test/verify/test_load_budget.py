@@ -80,9 +80,9 @@ def _measure(small: LoadSample | None = None, large: LoadSample | None = None) -
     return {SCENARIO.name: {50: [small or _make_sample()], 200: [large or _make_sample()]}}
 
 
-def _summarize(problem_list: list[Problem]) -> list[tuple[str, str, tuple[str, ...]]]:
+def _summarize(list_problem: list[Problem]) -> list[tuple[str, str, tuple[str, ...]]]:
     """(대상, 문제 글의 첫 낱말, 다시 돌릴 ctest 항목)."""
-    return [(problem.subject.removeprefix(SCENARIO.name).strip(), problem.text.split(" ")[0], problem.rerun_tests) for problem in problem_list]
+    return [(problem.subject.removeprefix(SCENARIO.name).strip(), problem.text.split(" ")[0], problem.rerun_tests) for problem in list_problem]
 
 
 class BudgetRowTest(unittest.TestCase):
@@ -219,12 +219,12 @@ class DeviceProfileTest(unittest.TestCase):
         for samples, want in ((once, []), (always, [("x50", "끊김", (SCENARIO.test,))])):
             self.assertEqual(_summarize(find_budget_problems(_make_table(), [SCENARIO], {SCENARIO.name: {50: samples, 200: [_make_sample()]}}, TAGS)), want)
         rows = {SCENARIO.name: {str(scale): make_budget_row(SCENARIO_WITH_SEGMENT, _make_sample(segment=SegmentSample(8.0, (12.0,))), TAGS) for scale in SCENARIO.scales}}
-        for max_list, want in (((200.0, 12.0, 12.0), []), ((200.0, 70.0, 65.0), [("x50", "끊김", (SCENARIO.test,))])):
-            measured = {SCENARIO.name: {50: [_make_sample(segment=SegmentSample(8.0, (longest,), {f"GT.Load{longest:.0f}": ScopeSample(longest, 1.0)})) for longest in max_list],
+        for list_max, want in (((200.0, 12.0, 12.0), []), ((200.0, 70.0, 65.0), [("x50", "끊김", (SCENARIO.test,))])):
+            measured = {SCENARIO.name: {50: [_make_sample(segment=SegmentSample(8.0, (longest,), {f"GT.Load{longest:.0f}": ScopeSample(longest, 1.0)})) for longest in list_max],
                                         200: [_make_sample(segment=SegmentSample(8.0, (12.0,)))]}}
-            problem_list = find_budget_problems(_make_table(rows), [SCENARIO_WITH_SEGMENT], measured, TAGS)
-            self.assertEqual(_summarize(problem_list), want, "구간의 가장 긴 프레임도 세 실행의 중앙값이다")
-            self.assertEqual(["GT.Load70 70.0(0.0) ms" in problem.text for problem in problem_list], [True] * len(want), "스코프 표는 가장 긴 프레임이 중앙인 실행의 것이다")
+            list_problem = find_budget_problems(_make_table(rows), [SCENARIO_WITH_SEGMENT], measured, TAGS)
+            self.assertEqual(_summarize(list_problem), want, "구간의 가장 긴 프레임도 세 실행의 중앙값이다")
+            self.assertEqual(["GT.Load70 70.0(0.0) ms" in problem.text for problem in list_problem], [True] * len(want), "스코프 표는 가장 긴 프레임이 중앙인 실행의 것이다")
 
     def test_bad_table_stops(self) -> None:
         with self.assertRaisesRegex(ConfigError, "_maxHitchCount"):
@@ -239,33 +239,33 @@ class DeviceProfileTest(unittest.TestCase):
 class DeviceProfileRunTest(unittest.TestCase):
     """층으로 돌리기 — 프로세스는 띄우지 않고 명령 · 설정 파일 · 다시 돌리기만 본다."""
 
-    def run_profile(self, worst_list: list[float], return_code: int = 0) -> tuple[int, list[dict], str, mock.Mock]:
-        """실행마다 가장 긴 프레임이 @p worst_list 인 보고를 남기는 App 으로 minimum 층을 돈다. (종료 코드, 실행마다 받은 설정, 출력, 메모리 상한 호출)"""
-        settings_list: list[dict] = []
+    def run_profile(self, list_worst: list[float], return_code: int = 0) -> tuple[int, list[dict], str, mock.Mock]:
+        """실행마다 가장 긴 프레임이 @p list_worst 인 보고를 남기는 App 으로 minimum 층을 돈다. (종료 코드, 실행마다 받은 설정, 출력, 메모리 상한 호출)"""
+        list_settings: list[dict] = []
         output = io.StringIO()
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(output):
             root = Path(folder)
             (root / "Testing").mkdir()
 
             def run(command: list[str], **_: object) -> ProcessResult:
-                index = len(settings_list)
+                index = len(list_settings)
                 self.assertIn("-scenario-scale=50", command, "층은 가장 작은 규모만 잰다")
-                settings_list.append(json.loads(Path(command[-1].partition("=")[2]).read_text(encoding="utf-8")))
+                list_settings.append(json.loads(Path(command[-1].partition("=")[2]).read_text(encoding="utf-8")))
                 if return_code == 0:
                     path = root / f"{SCENARIO.name}/{index}/profile.report.json"
                     path.parent.mkdir(parents=True)
-                    path.write_text(json.dumps({**_make_report(50), ReportField._worstFrameMicros: [int(worst_list[index] * 1000)] * 2}), encoding="utf-8")
+                    path.write_text(json.dumps({**_make_report(50), ReportField._worstFrameMicros: [int(list_worst[index] * 1000)] * 2}), encoding="utf-8")
                 return ProcessResult(return_code)
 
             items = [CtestItem(SCENARIO.test, ("App", "-unattended"), folder)]
             with mock.patch.object(load_budget, "run_process", side_effect=run), mock.patch.object(load_budget, "read_ctest_items", return_value=items), \
                     mock.patch.object(load_budget, "limit_process_memory") as limit, mock.patch.object(load_budget, "get_machine_slots"), mock.patch.object(load_budget.time, "time", return_value=0.0):
                 code = LoadBudgetCommand._run_profile(HEADER, read_device_profile(HEADER, "minimum"), {"values": {"graphics.quality": "low"}}, [SCENARIO], root, root)
-        return code, settings_list, output.getvalue(), limit
+        return code, list_settings, output.getvalue(), limit
 
     def test_runs_smallest_scale_with_preset_and_memory_limit(self) -> None:
-        code, settings_list, output, limit = self.run_profile([12.0])
-        self.assertEqual((code, settings_list), (0, [{"values": {"graphics.quality": "low"}}]))
+        code, list_settings, output, limit = self.run_profile([12.0])
+        self.assertEqual((code, list_settings), (0, [{"values": {"graphics.quality": "low"}}]))
         limit.assert_called_once_with(2000 * 1024 * 1024)
         self.assertIn("구간을 둔 시나리오의 창 전체에서 긴 프레임", output, "구간 밖의 긴 프레임은 층 실행에서도 표로 남는다")
 
@@ -274,8 +274,8 @@ class DeviceProfileRunTest(unittest.TestCase):
         self.assertEqual(len(self.run_profile([90.0, 12.0, 12.0])[1]), 3)
 
     def test_failed_run_is_a_problem(self) -> None:
-        code, settings_list, output, _ = self.run_profile([], return_code=-1)
-        self.assertEqual((code, len(settings_list)), (1, 1))
+        code, list_settings, output, _ = self.run_profile([], return_code=-1)
+        self.assertEqual((code, len(list_settings)), (1, 1))
         self.assertIn("메모리 상한 2000 MB", output)
 
     def test_missing_ctest_item_stops(self) -> None:
@@ -299,10 +299,10 @@ class DeviceProfileRunTest(unittest.TestCase):
 
     def test_repository_wait_scopes_name_real_scopes(self) -> None:
         """저장소 표의 대기 스코프는 렌더러 코드에 있는 구간 이름이다. 이름이 바뀌면 그 줄이 조용히 죽어 대기가 다시 증가율로 진다(instance_churn 의 GT.Packet.submit 0.03 → 0.98 ms, 지수 2.47)."""
-        waits = require_table(REPO_ROOT / BUDGETS_PATH)["_growth"]["_waitScopes"]
-        self.assertEqual(sorted(waits), ["GT.Packet.submit", "RT.BeginFrame"])
+        list_wait = require_table(REPO_ROOT / BUDGETS_PATH)["_growth"]["_waitScopes"]
+        self.assertEqual(sorted(list_wait), ["GT.Packet.submit", "RT.BeginFrame"])
         source = "".join(path.read_text(encoding="utf-8") for path in sorted((REPO_ROOT / "Source/Engine/Rendering/Renderer").glob("*.cpp")))
-        for name in waits:
+        for name in list_wait:
             self.assertIn(f'SW_PROFILE_SCOPE( "{name}" )', source)
 
 
@@ -382,7 +382,7 @@ class OnlineTest(unittest.TestCase):
     def test_item_without_row_and_report(self) -> None:
         """예산 줄이 없는 새 항목이 보고를 남기지 않으면 표에도 보고에도 이름이 없다. ctest 목록으로 찾는다."""
         self.assertEqual(find_online_problems(_make_table({}), {}), [])
-        self.assertEqual([problem.subject for problem in find_online_problems(_make_table({}), {}, test_list=[SCENARIO.test, ONLINE_SMALL_TEST])], [f"{ONLINE} x100"])
+        self.assertEqual([problem.subject for problem in find_online_problems(_make_table({}), {}, list_test=[SCENARIO.test, ONLINE_SMALL_TEST])], [f"{ONLINE} x100"])
 
     def test_missing_report_and_missing_row(self) -> None:
         passing = OnlineSample(0, 0, {"chat": 1.0})
@@ -406,8 +406,8 @@ class FillTest(unittest.TestCase):
     def test_fill_writes_rounded_median_and_condition(self) -> None:
         measured = {SCENARIO.name: {scale: [_make_sample(frame=10.0004), _make_sample(frame=12.0), _make_sample(frame=11.0, mesh=99.96)] for scale in SCENARIO.scales}}
         online = {ONLINE: {100: [OnlineSample(0, 0, {"chat": 12.34})]}}
-        filled, problem_list = self.fill(_make_table({}, measured_on=[]), measured, online)
-        self.assertEqual(problem_list, [])
+        filled, list_problem = self.fill(_make_table({}, measured_on=[]), measured, online)
+        self.assertEqual(list_problem, [])
         self.assertEqual(filled["_measuredOn"], list(CONDITION))
         self.assertEqual(filled["_scenarios"][SCENARIO.name]["200"], {"_frameP50Milliseconds": 11.0, "_p95FrameMilliseconds": 12.0, "_allocationsPerFrame": 100.0,
                                                                      "_scopes": {SCOPE: 1.0}, "_peakMegabytes": {"Mesh": 100.0, "Texture": 10.0}})
@@ -427,10 +427,10 @@ class FillTest(unittest.TestCase):
             ("증가율", {SCENARIO.name: {50: three, 200: [_make_sample(scope=8.0)] * 3}}, frozenset(), SCOPE),
             ("기울기", {SCENARIO.name: {50: three, 200: [_make_sample(slope_blocks=99)] * 3}}, frozenset(), "Mesh"),
         )
-        for label, measured, failed_set, word in cases:
+        for label, measured, set_failed, word in cases:
             with self.subTest(label):
-                filled, problem_list = make_filled_table(table, [SCENARIO, other], measured, {}, TAGS, 3, failed_set)
-                self.assertEqual([problem.text.split(" ")[0] for problem in problem_list], [word])
+                filled, list_problem = make_filled_table(table, [SCENARIO, other], measured, {}, TAGS, 3, set_failed)
+                self.assertEqual([problem.text.split(" ")[0] for problem in list_problem], [word])
                 self.assertEqual(filled["_scenarios"], {other.name: kept}, "지운 시나리오의 낡은 줄도 함께 빠진다")
         self.assertEqual(list_empty_budget_tests(table, [SCENARIO, other], [SCENARIO.test, ONLINE_SMALL_TEST, ONLINE_LARGE_TEST], TAGS),
                          sorted([ONLINE_SMALL_TEST, ONLINE_LARGE_TEST, SCENARIO.test]), "한 규모라도 비면 다시 잰다")
@@ -478,7 +478,7 @@ class ReadTest(unittest.TestCase):
         self.write(f"{SCENARIO.name}/2/report.json", {"result": "Passed"}, 200.0)
         self.write(f"{SCENARIO.name}/3/profile.report.json", _make_report(50, tracked=0), 300.0)
         self.write("game.other.profile/4/profile.report.json", _make_report(1), 300.0)
-        measured, problem_list = collect_load_samples(self.root, [SCENARIO], 150.0)
+        measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
         self.assertEqual(sorted(measured), [SCENARIO.name], "부하 시나리오가 아닌 실행의 보고는 뺀다")
         self.assertEqual(sorted(measured[SCENARIO.name]), [200], "표지 앞 보고는 손 실행이다")
         sample = measured[SCENARIO.name][200][0]
@@ -487,13 +487,13 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(sample.scopes, {SCOPE: ScopeSample(1.5, 3.5)})
         self.assertEqual(sample.memory["Mesh"], MemorySample(300.0, 0.0, 512, 2))
         self.assertEqual(sample.segments, {"kit_shooter": SegmentSample(7.5, (21.0, 9.0, 0.0), {"GT.Load.sync": ScopeSample(19.5, 2.0)})}, "p50Ms 칸이 있는 기록만 구간이다")
-        self.assertEqual([(problem.subject, problem.rerun_tests) for problem in problem_list], [(SCENARIO.name, ())], "할당을 세지 않은 실행은 읽기 결함이다")
+        self.assertEqual([(problem.subject, problem.rerun_tests) for problem in list_problem], [(SCENARIO.name, ())], "할당을 세지 않은 실행은 읽기 결함이다")
 
     def test_unknown_process_memory_is_a_read_error(self) -> None:
         """운영체제가 답하지 못한 0 을 "상한 안" 으로 읽지 않는다."""
         self.write(f"{SCENARIO.name}/1/profile.report.json", {**_make_report(50), ReportField._peakResidentBytes: 0}, 200.0)
-        measured, problem_list = collect_load_samples(self.root, [SCENARIO], 150.0)
-        self.assertEqual((measured, [problem.subject for problem in problem_list]), ({}, [SCENARIO.name]))
+        measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
+        self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
 
     def test_segment_without_longest_frame_is_a_read_error(self) -> None:
         """가장 긴 프레임들이 없는 구간 기록(그 칸이 생기기 전의 App 이 쓴 것) · 프레임이 하나도 없는 구간 · 스코프 표가 없는 기록(옛 빌드)을 "끊김 없음" · "프로파일러가 꺼진 프레임" 으로 읽지 않는다."""
@@ -503,8 +503,8 @@ class ReadTest(unittest.TestCase):
             with self.subTest(label):
                 self.write(f"{SCENARIO.name}/1/profile.report.json", _make_report(50), 200.0)
                 self.write(f"{SCENARIO.name}/1/kit_shooter.json", record, 200.0)
-                measured, problem_list = collect_load_samples(self.root, [SCENARIO], 150.0)
-                self.assertEqual((measured, [problem.subject for problem in problem_list]), ({}, [SCENARIO.name]))
+                measured, list_problem = collect_load_samples(self.root, [SCENARIO], 150.0)
+                self.assertEqual((measured, [problem.subject for problem in list_problem]), ({}, [SCENARIO.name]))
 
     def test_segment_keys_are_what_the_app_writes(self) -> None:
         """구간 기록의 칸 이름은 C++ `AutomationFrameStats::toJSON` 이 쓰는 글자다. 한쪽만 바꾸면 모든 구간이 읽기 결함이 된다."""
@@ -520,8 +520,8 @@ class ReadTest(unittest.TestCase):
     def test_reads_online_report_by_bot_count(self) -> None:
         actions = [{ActionField._actionName: "chat", ActionField._p95Us: 12500, ActionField._errorCount: 1}, {ActionField._actionName: "login", ActionField._p95Us: 800, ActionField._errorCount: 2}]
         self.write(f"{ONLINE}/9/loadbot.report.json", {OnlineField._botCount: 400, OnlineField._droppedArrivalCount: 4, OnlineField._actions: actions, OnlineField._connection: {ConnectionField._failed: 5}}, 200.0)
-        measured, problem_list = collect_online_samples(self.root, 150.0)
-        self.assertEqual((measured, problem_list), ({ONLINE: {400: [OnlineSample(3, 4, {"chat": 12.5, "login": 0.8}, 5)]}}, []))
+        measured, list_problem = collect_online_samples(self.root, 150.0)
+        self.assertEqual((measured, list_problem), ({ONLINE: {400: [OnlineSample(3, 4, {"chat": 12.5, "login": 0.8}, 5)]}}, []))
 
     def test_scenario_declaration(self) -> None:
         def read(load: str) -> LoadScenario:
@@ -546,32 +546,32 @@ class OnlineDeclarationTest(unittest.TestCase):
 
     def setUp(self) -> None:
         text = (REPO_ROOT / "Test/Integration/CMakeLists.txt").read_text(encoding="utf-8")
-        scenario_list = re.search(r"foreach\(online_load_scenario IN ITEMS ([^)]+)\)", text)
-        scale_list = re.search(r"foreach\(online_load_clients IN ITEMS ([^)]+)\)", text)
-        assert scenario_list and scale_list, "온라인 부하 항목의 foreach 를 찾지 못했다"
+        list_scenario = re.search(r"foreach\(online_load_scenario IN ITEMS ([^)]+)\)", text)
+        list_scale = re.search(r"foreach\(online_load_clients IN ITEMS ([^)]+)\)", text)
+        assert list_scenario and list_scale, "온라인 부하 항목의 foreach 를 찾지 못했다"
         self.text = text
-        self.scenario_list = scenario_list.group(1).split()
-        self.scale_list = [int(scale) for scale in scale_list.group(1).split()]
+        self.list_scenario = list_scenario.group(1).split()
+        self.list_scale = [int(scale) for scale in list_scale.group(1).split()]
 
     def test_five_scenarios_at_two_scales(self) -> None:
-        self.assertEqual(sorted(self.scenario_list), ["chat_send_p99", "friend_presence_fanout", "game_udp_session", "ledger_mix", "login_storm"])
-        self.assertEqual(self.scale_list, [100, 400])
+        self.assertEqual(sorted(self.list_scenario), ["chat_send_p99", "friend_presence_fanout", "game_udp_session", "ledger_mix", "login_storm"])
+        self.assertEqual(self.list_scale, [100, 400])
         self.assertIn(ONLINE_TEST_PREFIX + "${online_load_scenario}.x${online_load_clients}", self.text)
         for argument in ("--clients=${online_load_clients}", "--automation-report", "--max-error-percent=0"):
             self.assertIn(argument, self.text)
 
     def test_scenarios_scale_without_dropping_arrivals(self) -> None:
-        for name in self.scenario_list:
+        for name in self.list_scenario:
             with self.subTest(scenario=name):
                 scenario = json.loads((REPO_ROOT / f"Source/Programs/OnlineLoadBot/Scenarios/{name}.json").read_text(encoding="utf-8"))
                 load = scenario["_load"]
-                self.assertEqual(load["_clients"], self.scale_list[0], "시나리오의 봇 수가 작은 규모다")
+                self.assertEqual(load["_clients"], self.list_scale[0], "시나리오의 봇 수가 작은 규모다")
                 rate = scenario.get("_arrivalRatePerSecond")
                 self.assertEqual(rate is not None, scenario["_executor"] == "constant_arrival_rate")
                 if rate is None:
                     continue
                 self.assertLessEqual(rate * load["_duration"], load["_clients"], "도착이 봇 풀보다 많으면 버린다")
-                for scale in self.scale_list:
+                for scale in self.list_scale:
                     self.assertEqual(rate * scale % load["_clients"], 0, "봇은 정수가 아닌 도착률을 거절한다")
 
     def test_run_length_covers_the_waits(self) -> None:
@@ -590,7 +590,7 @@ class OnlineDeclarationTest(unittest.TestCase):
                     total += step.get("_timeout", 0)
             return total
 
-        for name in self.scenario_list:
+        for name in self.list_scenario:
             with self.subTest(scenario=name):
                 scenario = json.loads((REPO_ROOT / f"Source/Programs/OnlineLoadBot/Scenarios/{name}.json").read_text(encoding="utf-8"))
                 limit = scenario.get("_gracefulStop", scenario["_load"]["_duration"] * 1000)
@@ -623,9 +623,9 @@ class RepositoryTableTest(unittest.TestCase):
         header = require_table(REPO_ROOT / BUDGETS_PATH)
         online = {ONLINE: {100: [OnlineSample(0, 0, {"chat": 10.0})], 400: [OnlineSample(0, 0, {"chat": 10.0})]}}
         measured = _measure(_make_sample(segment=SegmentSample(8.0, (12.0,))), _make_sample(segment=SegmentSample(8.0, (12.0,))))
-        table, problem_list = make_filled_table({**header, "_scenarios": {}}, [SCENARIO_WITH_SEGMENT], {name: {scale: samples * 3 for scale, samples in by_scale.items()} for name, by_scale in measured.items()},
+        table, list_problem = make_filled_table({**header, "_scenarios": {}}, [SCENARIO_WITH_SEGMENT], {name: {scale: samples * 3 for scale, samples in by_scale.items()} for name, by_scale in measured.items()},
                                                 online, TAGS, int(header["_fillRuns"]))
-        self.assertEqual(problem_list, [])
+        self.assertEqual(list_problem, [])
         self.assertEqual(table["_scenarios"][SCENARIO.name]["50"]["_segments"], {SEGMENT: 8.0})
         self.assertEqual(find_budget_problems(table, [SCENARIO_WITH_SEGMENT], measured, TAGS) + find_online_problems(table, online), [])
         self.assertTrue(make_report_lines(table, [SCENARIO_WITH_SEGMENT], measured))

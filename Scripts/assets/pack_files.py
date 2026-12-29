@@ -83,7 +83,7 @@ class PackDependency:
 @dataclass(frozen=True)
 class PackManifest:
     """팩 매니페스트(C++ `ContentPackManifest`)에서 팩 목록이 보는 칸."""
-    dependency_list: list[PackDependency]   # 적은 순서로
+    list_dependency: list[PackDependency]   # 적은 순서로
     automation_only: bool                   # 머리 `<ContentPack automationOnly="true">` — 자동화 · 편집기 전용 팩
     has_dlc_app_id: bool                    # 머리에 `dlcAppID` 를 적었는가 — 본편 패키지가 담는 팩은 적지 못한다
 
@@ -112,8 +112,8 @@ def _read_pack_manifest(manifest_path: Path) -> PackManifest:
         raise ConfigError(manifest_path, f"팩 매니페스트를 읽지 못했다: {error}") from error
     if root.tag != "ContentPack":
         raise ConfigError(manifest_path, f"팩 매니페스트의 뿌리가 <ContentPack> 이 아니다(<{root.tag}>)")
-    dependency_list = [PackDependency(pack, _read_flag(manifest_path, line, "automationOnly")) for line in root.iter("Depends") if (pack := line.get("pack", ""))]
-    return PackManifest(dependency_list, _read_flag(manifest_path, root, "automationOnly"), root.get("dlcAppID", "0") != "0")
+    list_dependency = [PackDependency(pack, _read_flag(manifest_path, line, "automationOnly")) for line in root.iter("Depends") if (pack := line.get("pack", ""))]
+    return PackManifest(list_dependency, _read_flag(manifest_path, root, "automationOnly"), root.get("dlcAppID", "0") != "0")
 
 
 def _read_pack_list(project_root: Path, game: str, game_pack_root: str) -> list[str]:
@@ -132,39 +132,39 @@ def read_pack_list_manifests(project_root: Path, game: str, game_pack_root: str)
     first = game_pack_root.rstrip("/")
     if not first:
         raise ConfigError(project_root, "게임 팩 루트가 비었다 — 싣는 팩을 정하지 못한다")
-    pending_list: list[tuple[str, bool]] = [(first, False)]   # (팩, 처음 적은 의존 줄의 automationOnly)
-    index_map = {first.lower(): 0}
-    manifest_list: list[PackManifest | None] = []             # None 은 매니페스트가 없어 건너뛴 자동화 전용 팩
-    while len(manifest_list) < len(pending_list):
-        pack, automation_only = pending_list[len(manifest_list)]
+    list_pending: list[tuple[str, bool]] = [(first, False)]   # (팩, 처음 적은 의존 줄의 automationOnly)
+    map_index = {first.lower(): 0}
+    list_manifest: list[PackManifest | None] = []             # None 은 매니페스트가 없어 건너뛴 자동화 전용 팩
+    while len(list_manifest) < len(list_pending):
+        pack, automation_only = list_pending[len(list_manifest)]
         manifest_path = make_manifest_path(project_root, game, pack)
         try:
             manifest = _read_pack_manifest(manifest_path)
         except FileNotFoundError as error:
             if not automation_only:
                 raise ConfigError(manifest_path, "팩 매니페스트가 없다 — 그 팩이 싣는 팩을 정하지 못한다") from error
-            manifest_list.append(None)
+            list_manifest.append(None)
             continue
-        manifest_list.append(manifest)
+        list_manifest.append(manifest)
         if manifest.has_dlc_app_id:
             raise ConfigError(manifest_path, "dlcAppID 는 DLC 팩(dlc/<이름>)의 매니페스트에만 적는다")
-        for dependency in manifest.dependency_list:
+        for dependency in manifest.list_dependency:
             root = dependency.pack.rstrip("/")
             if root.lower().startswith(f"{_LAYOUT.dlc_folder}/"):
                 raise ConfigError(manifest_path, f"<Depends pack=\"{dependency.pack}\"> 가 DLC 팩을 적었다 — 그 DLC 를 사지 않은 플레이어는 게임을 띄우지 못한다")
-            if root and root.lower() not in index_map:
-                index_map[root.lower()] = len(pending_list)
-                pending_list.append((root, dependency.automation_only))
-    for (pack, _), manifest in zip(pending_list, manifest_list):
-        for dependency in manifest.dependency_list if manifest else []:
+            if root and root.lower() not in map_index:
+                map_index[root.lower()] = len(list_pending)
+                list_pending.append((root, dependency.automation_only))
+    for (pack, _), manifest in zip(list_pending, list_manifest):
+        for dependency in manifest.list_dependency if manifest else []:
             if not dependency.pack.rstrip("/"):
                 continue
-            target = manifest_list[index_map[dependency.pack.rstrip("/").lower()]]
+            target = list_manifest[map_index[dependency.pack.rstrip("/").lower()]]
             if target is None and not dependency.automation_only:
                 raise ConfigError(make_manifest_path(project_root, game, dependency.pack), "팩 매니페스트가 없다 — 그 팩이 싣는 팩을 정하지 못한다")
             if (target is None or target.automation_only) != dependency.automation_only:
                 raise ConfigError(make_manifest_path(project_root, game, pack), f"<Depends pack=\"{dependency.pack}\"> 의 automationOnly 가 그 팩 머리와 다르다")
-    return [(pack, manifest) for (pack, _), manifest in zip(pending_list, manifest_list) if manifest is not None]
+    return [(pack, manifest) for (pack, _), manifest in zip(list_pending, list_manifest) if manifest is not None]
 
 
 class PackageError(Exception):
@@ -194,18 +194,18 @@ def select_staged_packs(project_root: Path, pack_dir: Path, game: str, *, includ
     이름은 게임 프리셋에서 고르고, 그 팩이나 빌드 기록이 없으면 실패다(빠진 팩을 둔 패키지는 기동하지 못한다). 자동화 전용 팩은 @p include_automation 일 때만 담는다.
     """
     try:
-        name_list = list_pack_name_of_game(project_root, game, include_automation=include_automation)
+        list_name = list_pack_name_of_game(project_root, game, include_automation=include_automation)
     except ConfigError as error:
         raise PackageError(str(error)) from error
-    list_missing = [name for name in name_list + [BUILD_RECORD_FILE_NAME] if (pack_dir / name).is_file() is False]
+    list_missing = [name for name in list_name + [BUILD_RECORD_FILE_NAME] if (pack_dir / name).is_file() is False]
     if list_missing:
         raise PackageError(f"{pack_dir} has no {', '.join(list_missing)} for game {game} - cook first")
-    pack_list: list[Path] = []
-    for name in name_list:
-        pack_list.append(pack_dir / name)
-        pack_list.extend(list_sibling_packs(pack_dir, name))
-    pack_list.append(pack_dir / BUILD_RECORD_FILE_NAME)
-    return pack_list
+    list_pack: list[Path] = []
+    for name in list_name:
+        list_pack.append(pack_dir / name)
+        list_pack.extend(list_sibling_packs(pack_dir, name))
+    list_pack.append(pack_dir / BUILD_RECORD_FILE_NAME)
+    return list_pack
 
 
 # ------------------------------------------------------------------------------
@@ -263,8 +263,8 @@ def sort_data_lines(text: str) -> str:
         row = dict(ATTRIBUTE.findall(line))
         return row.get("owner", ""), row.get("type", ""), line
 
-    sorted_list = iter(sorted(DATA_LINE.findall(text), key=make_key))
-    return DATA_LINE.sub(lambda _: next(sorted_list), text)
+    list_sorted = iter(sorted(DATA_LINE.findall(text), key=make_key))
+    return DATA_LINE.sub(lambda _: next(list_sorted), text)
 
 
 # ------------------------------------------------------------------------------
@@ -309,46 +309,46 @@ def _read_type_owners(inputs_path: Path) -> dict[str, set[str | None]]:
     `inputs_path` 의 줄은 `<주인>\t<ReflectedTypes.list>`(CMake `sw_add_content_module_check`), 목록의 줄은 `<정규 이름>\t<모듈>`(파서)이다.
     목록 파일이 없거나 줄 꼴이 틀리면 멈춘다 — 빠진 목록의 타입을 "엔진 것" 으로 보면 검사가 조용히 통과한다.
     """
-    owner_map: dict[str, set[str | None]] = {}
+    map_owner: dict[str, set[str | None]] = {}
     try:
-        input_lines = inputs_path.read_text(encoding="utf-8").splitlines()
+        list_input_line = inputs_path.read_text(encoding="utf-8").splitlines()
     except OSError as exception:
         raise GeneratorError(inputs_path, f"입력 목록을 읽지 못했다 ({exception!r})") from exception
-    for input_line in input_lines:
+    for input_line in list_input_line:
         if not input_line.strip():
             continue
-        owner_text, separator, path_texts = input_line.partition("\t")
-        if not separator or not path_texts:
+        owner_text, separator, list_path_text = input_line.partition("\t")
+        if not separator or not list_path_text:
             raise GeneratorError(inputs_path, f"'<주인>\\t<목록>' 꼴이 아닌 줄: {input_line!r}")
         owner = owner_text or None
-        path_list = Path(path_texts)
+        list_path = Path(list_path_text)
         try:
-            type_lines = path_list.read_text(encoding="utf-8").splitlines()
+            list_type_line = list_path.read_text(encoding="utf-8").splitlines()
         except OSError as exception:
-            raise GeneratorError(path_list, f"타입 목록을 읽지 못했다 ({exception!r}) — 리플렉션 단계가 먼저 돌아야 한다") from exception
-        for type_line in type_lines:
+            raise GeneratorError(list_path, f"타입 목록을 읽지 못했다 ({exception!r}) — 리플렉션 단계가 먼저 돌아야 한다") from exception
+        for type_line in list_type_line:
             if not type_line.strip():
                 continue
             fully_qualified_name, separator, module = type_line.partition("\t")
             if not separator or not fully_qualified_name or not module:
-                raise GeneratorError(path_list, f"'<정규 이름>\\t<모듈>' 꼴이 아닌 줄: {type_line!r}")
-            owner_map.setdefault(fully_qualified_name.rsplit(SCOPE_SEPARATOR, 1)[-1], set()).add(owner)
-    return owner_map
+                raise GeneratorError(list_path, f"'<정규 이름>\\t<모듈>' 꼴이 아닌 줄: {type_line!r}")
+            map_owner.setdefault(fully_qualified_name.rsplit(SCOPE_SEPARATOR, 1)[-1], set()).add(owner)
+    return map_owner
 
 
-def _collect_game_modules(game_folder: Path, manifest: ModuleManifest, manifest_by_name: dict[str, ModuleManifest]) -> set[str]:
+def _collect_game_modules(game_folder: Path, manifest: ModuleManifest, map_manifest_by_name: dict[str, ModuleManifest]) -> set[str]:
     """게임이 가진 모듈 키 — 자기 폴더, 의존을 따라 닿는 것(키트의 서버 · 클라이언트 짝 포함), 오버라이드로 켠 것."""
     def on_missing(name: str) -> None:
         raise GeneratorError(game_folder / "SWGame.module.json", f"의존 '{name}' 의 매니페스트가 없다")
 
-    reached_set = collect_dependency_closure(manifest.dependency_list + manifest.list_enabled_override, manifest_by_name, include_kit_pairs=True, on_missing=on_missing)
-    return reached_set | {f"game:{game_folder.name}"}
+    set_reached = collect_dependency_closure(manifest.list_dependency + manifest.list_enabled_override, map_manifest_by_name, include_kit_pairs=True, on_missing=on_missing)
+    return set_reached | {f"game:{game_folder.name}"}
 
 
 def _collect_content_types(pack_folder: Path) -> dict[str, list[str]]:
     """팩의 씬 · 프리팹이 쓰는 요소 이름 → 쓰는 파일(팩 기준)."""
     import xml.etree.ElementTree as ElementTree   # 쓸 때만 — 이 모듈의 팩 고르기만 부르는 검사가 많다
-    use_map: dict[str, list[str]] = {}
+    map_use: dict[str, list[str]] = {}
     for path in sorted(pack_folder.rglob("*.xml")):
         if not path.name.endswith(CONTENT_SUFFIX):
             continue
@@ -358,22 +358,22 @@ def _collect_content_types(pack_folder: Path) -> dict[str, list[str]]:
             raise GeneratorError(path, f"XML 을 읽지 못했다 ({exception})") from exception
         relative = path.relative_to(pack_folder).as_posix()
         for tag in {element.tag for element in root.iter()}:
-            use_map.setdefault(tag, []).append(relative)
-    return use_map
+            map_use.setdefault(tag, []).append(relative)
+    return map_use
 
 
-def _find_problems(pack_root: str, pack_folder: Path, module_set: set[str], owner_map: dict[str, set[str | None]], fix: str) -> list[str]:
-    """팩 하나가 `module_set` 밖 모듈의 형식을 쓰는 자리. 엔진 형식(주인 None)은 늘 된다."""
-    problem_list: list[str] = []
-    for type_name, file_list in sorted(_collect_content_types(pack_folder).items()):
-        owner_set = owner_map.get(type_name)
-        if owner_set is None or None in owner_set or owner_set & module_set:
+def _find_problems(pack_root: str, pack_folder: Path, set_module: set[str], map_owner: dict[str, set[str | None]], fix: str) -> list[str]:
+    """팩 하나가 `set_module` 밖 모듈의 형식을 쓰는 자리. 엔진 형식(주인 None)은 늘 된다."""
+    list_problem: list[str] = []
+    for type_name, list_file in sorted(_collect_content_types(pack_folder).items()):
+        set_owner = map_owner.get(type_name)
+        if set_owner is None or None in set_owner or set_owner & set_module:
             continue
-        owner_list = ", ".join(sorted(owner.removeprefix("game:") + " 게임" if owner.startswith("game:") else owner for owner in owner_set))
-        problem_list.append(f"{pack_root}/{file_list[0]}{' 외 ' + str(len(file_list) - 1) + ' 파일' if len(file_list) > 1 else ''} 이 쓰는 {type_name}({owner_list})")
-    if problem_list:
-        problem_list.append(f"  → {fix}")
-    return problem_list
+        list_owner = ", ".join(sorted(owner.removeprefix("game:") + " 게임" if owner.startswith("game:") else owner for owner in set_owner))
+        list_problem.append(f"{pack_root}/{list_file[0]}{' 외 ' + str(len(list_file) - 1) + ' 파일' if len(list_file) > 1 else ''} 이 쓰는 {type_name}({list_owner})")
+    if list_problem:
+        list_problem.append(f"  → {fix}")
+    return list_problem
 
 
 def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
@@ -383,39 +383,39 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
     코드가 이름으로 찾는다), `editor/` 는 엔진과 `EditorModule`, `engine/` 은 엔진만(모든 호스트 — 서버 · 도구도 읽는다).
     """
     # 게임 매니페스트도 전체 읽기에서 받는다 — 적지 않은 키트 의존이 거기서 더해진다(`add_game_kit_dependencies`).
-    manifest_list = read_module_manifests(project_root / "Source")
-    manifest_by_name = {manifest.name: manifest for manifest in manifest_list if manifest.category != "Game"}
-    game_manifest_map = {manifest.path.parent: manifest for manifest in manifest_list if manifest.category == "Game"}
-    owner_map = _read_type_owners(inputs_path)
+    list_manifest = read_module_manifests(project_root / "Source")
+    map_manifest_by_name = {manifest.name: manifest for manifest in list_manifest if manifest.category != "Game"}
+    map_game_manifest = {manifest.path.parent: manifest for manifest in list_manifest if manifest.category == "Game"}
+    map_owner = _read_type_owners(inputs_path)
 
-    problem_list: list[str] = []
-    every_game_set: set[str] | None = None
-    game_folders = sorted(game_manifest_map)
-    for game_folder in game_folders:
+    list_problem: list[str] = []
+    set_every_game: set[str] | None = None
+    list_game_folder = sorted(map_game_manifest)
+    for game_folder in list_game_folder:
         preset_path = project_root / DIR_RUNTIME_GAME_PRESET / f"{game_folder.name}.json"
         pack_root = require_value(require_config(preset_path), ScriptMember.GameConfig._packRoot, str, preset_path)
         layout = get_content_layout(project_root, game_folder.name)   # `game` · `dlc/<이름>` 은 이 게임의 폴더다
         pack_folder = project_root / layout.make_content_path(pack_root)
         if not pack_folder.is_dir():
             raise GeneratorError(preset_path, f"{ScriptMember.GameConfig._packRoot} '{pack_root}' 폴더가 없다")
-        module_set = _collect_game_modules(game_folder, game_manifest_map[game_folder], manifest_by_name)
-        shared_set = module_set - {f"game:{game_folder.name}"}
-        every_game_set = shared_set if every_game_set is None else every_game_set & shared_set
+        set_module = _collect_game_modules(game_folder, map_game_manifest[game_folder], map_manifest_by_name)
+        set_shared = set_module - {f"game:{game_folder.name}"}
+        set_every_game = set_shared if set_every_game is None else set_every_game & set_shared
         try:
-            pack_roots = [pack for pack in _read_pack_list(project_root, game_folder.name, pack_root) if pack not in LIST_SHARED_PACK]
+            list_pack_root = [pack for pack in _read_pack_list(project_root, game_folder.name, pack_root) if pack not in LIST_SHARED_PACK]
         except ConfigError as error:
             raise GeneratorError(preset_path, f"그 게임이 싣는 팩을 모른다 — {error}") from error
-        for game_pack_root in pack_roots:
-            problem_list += _find_problems(game_pack_root, project_root / layout.make_content_path(game_pack_root), module_set, owner_map,
+        for game_pack_root in list_pack_root:
+            list_problem += _find_problems(game_pack_root, project_root / layout.make_content_path(game_pack_root), set_module, map_owner,
                                         f"그 모듈을 게임 의존으로 두거나(키트 공유 모듈은 `{GAME_DEPENDENCY_KEY}: false` 를 지우고, 그 밖은 "
                                         f"Source/Game/Samples/{game_folder.name}/SWGame.module.json 의 _dependencies 에 더한다) 콘텐츠에서 빼세요")
-    problem_list += _find_problems("common", project_root / make_source_disk_path("common"), every_game_set or set(), owner_map,
-                                "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(every_game_set or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
-    problem_list += _find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, owner_map, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
-    problem_list += _find_problems("engine", project_root / make_source_disk_path("engine"), set(), owner_map, "engine/ 은 엔진 형식만 쓴다(모든 호스트가 읽는다)")
-    if problem_list:
-        raise GeneratorError(project_root, "그 도메인이 가질 수 없는 모듈의 형식을 쓴다:\n  " + "\n  ".join(problem_list))
-    return len(game_folders)
+    list_problem += _find_problems("common", project_root / make_source_disk_path("common"), set_every_game or set(), map_owner,
+                                "common/ 은 모든 게임이 가진 모듈(" + ", ".join(sorted(set_every_game or set())) + ")의 형식만 쓴다 — 그 게임의 팩으로 옮기세요")
+    list_problem += _find_problems("editor", project_root / make_source_disk_path("editor"), {"EditorModule"}, map_owner, "editor/ 는 엔진 · EditorModule 형식만 쓴다")
+    list_problem += _find_problems("engine", project_root / make_source_disk_path("engine"), set(), map_owner, "engine/ 은 엔진 형식만 쓴다(모든 호스트가 읽는다)")
+    if list_problem:
+        raise GeneratorError(project_root, "그 도메인이 가질 수 없는 모듈의 형식을 쓴다:\n  " + "\n  ".join(list_problem))
+    return len(list_game_folder)
 
 
 class ContentModulesCommand(Command):

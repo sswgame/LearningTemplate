@@ -11,26 +11,26 @@ const test = require('node:test');
 const { SymbolType, parseShader, findNameAt } = require('../Source/ShaderText');
 
 function listNames(text) {
-    return parseShader(text).symbols.map(({ type, qualifier, name, bDefinition, line }) => `${type === SymbolType.Macro ? '#' : ''}${qualifier === '' ? '' : `${qualifier}::`}${name}${bDefinition ? '' : ';'}@${line}`);
+    return parseShader(text).listSymbol.map(({ type, qualifier, name, bDefinition, line }) => `${type === SymbolType.Macro ? '#' : ''}${qualifier === '' ? '' : `${qualifier}::`}${name}${bDefinition ? '' : ';'}@${line}`);
 }
 
 test('includes keep the position of the path, and commented ones are not includes', () => {
     const text = '// #include "a.hlsli"\r\n    #include "b/c.hlsli" // why\r\n/*\r\n#include "d.hlsli"\r\n*/\r\n#include <e.hlsli>\r\n';
-    const { includeList } = parseShader(text);
-    assert.deepEqual(includeList.map(({ spec, line, start, end }) => [spec, line, text.split('\r\n')[line].slice(start, end)]), [['b/c.hlsli', 1, 'b/c.hlsli'], ['e.hlsli', 5, 'e.hlsli']]);
+    const { listInclude } = parseShader(text);
+    assert.deepEqual(listInclude.map(({ spec, line, start, end }) => [spec, line, text.split('\r\n')[line].slice(start, end)]), [['b/c.hlsli', 1, 'b/c.hlsli'], ['e.hlsli', 5, 'e.hlsli']]);
 });
 
 test('macros keep their parameters, continued lines and the comment above', () => {
-    const { symbols } = parseShader('/** @brief Adds. */\n#define SW_ADD( a, b ) \\\n    ( a + b )\n\n// far\n\n#define SW_ONE 1 // one\n');
-    assert.deepEqual(symbols.map(({ name, parameterList, source, comment }) => ({ name, parameterList, source, comment })), [
-        { name: 'SW_ADD', parameterList: ['a', 'b'], source: '#define SW_ADD( a, b ) \\\n    ( a + b )', comment: 'Adds.' },
-        { name: 'SW_ONE', parameterList: null, source: '#define SW_ONE 1 // one', comment: '' },
+    const { listSymbol } = parseShader('/** @brief Adds. */\n#define SW_ADD( a, b ) \\\n    ( a + b )\n\n// far\n\n#define SW_ONE 1 // one\n');
+    assert.deepEqual(listSymbol.map(({ name, listParameter, source, comment }) => ({ name, listParameter, source, comment })), [
+        { name: 'SW_ADD', listParameter: ['a', 'b'], source: '#define SW_ADD( a, b ) \\\n    ( a + b )', comment: 'Adds.' },
+        { name: 'SW_ONE', listParameter: null, source: '#define SW_ONE 1 // one', comment: '' },
     ]);
 });
 
 test('condition names leave out the include guard and other words', () => {
-    const { conditionNames } = parseShader('// top\n#ifndef A_HLSLI\n#define A_HLSLI\n#if defined( SW_A ) && ( SW_B >= 2u ) // SW_COMMENT\n#elif !SW_C\n#endif\n#ifndef SW_D\n#define SW_D 1\n#endif\n#endif\n');
-    assert.deepEqual(conditionNames, ['SW_A', 'SW_B', 'SW_C', 'SW_D']);
+    const { listConditionName } = parseShader('// top\n#ifndef A_HLSLI\n#define A_HLSLI\n#if defined( SW_A ) && ( SW_B >= 2u ) // SW_COMMENT\n#elif !SW_C\n#endif\n#ifndef SW_D\n#define SW_D 1\n#endif\n#endif\n');
+    assert.deepEqual(listConditionName, ['SW_A', 'SW_B', 'SW_C', 'SW_D']);
 });
 
 test('functions are declarations at the top level or in a struct, not calls', () => {

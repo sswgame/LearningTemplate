@@ -74,12 +74,12 @@ def _make_online_config(kits: tuple[str, ...], accounts: tuple[tuple[str, str], 
     config = require_config_copy((get_project_root() / HUB_SERVER_CONFIG).with_suffix(".online.json"))
     del config[_OnlineField._publicAddress]
     config[_OnlineField._backfillRolloutHours] = 0  # 옛 판의 서버가 없다
-    kit_map = config[_OnlineField._kitMap] = {name: config[_OnlineField._kitMap][name] for name in kits}
-    account = kit_map["account"]
+    map_kit = config[_OnlineField._kitMap] = {name: config[_OnlineField._kitMap][name] for name in kits}
+    account = map_kit["account"]
     account[_AccountField._ticketKeySecretEnvironment] = _TICKET_KEY_ENVIRONMENT
     account[_AccountField._seedTestAccounts] = [{_SeedField._loginName: name, _SeedField._password: password} for name, password in accounts]
     account[_AccountField._login][ScriptMember.LoginSettings._sharedAttemptLimit] = _SHARED_ATTEMPT_LIMIT
-    kit_map["gameConnect"].update({_GameConnectField._ticketKeySecretEnvironment: _TICKET_KEY_ENVIRONMENT, _GameConnectField._serverName: server_name})
+    map_kit["gameConnect"].update({_GameConnectField._ticketKeySecretEnvironment: _TICKET_KEY_ENVIRONMENT, _GameConnectField._serverName: server_name})
     return config
 
 
@@ -116,8 +116,8 @@ def find_same_spot_problems(rider: ChildProcess, rider_watches: tuple[str, str],
     return []
 
 
-def _finish(servers: list[ChildProcess], clients: list[ChildProcess], problems: list[str], ok_message: str) -> int:
-    return finish_session("login-connect-session", servers, clients, problems, ok_message)
+def _finish(list_server: list[ChildProcess], list_client: list[ChildProcess], problems: list[str], ok_message: str) -> int:
+    return finish_session("login-connect-session", list_server, list_client, problems, ok_message)
 
 
 # 허브 서버와 클라이언트(T10) — 시작 맵이 허브(maps/hub)다. 계정 · 서버 이름은 클라이언트 시나리오의 `net.ticketconnect` 줄과 같아야 한다.
@@ -152,16 +152,16 @@ def _make_hub_launch(group: MultiProcessSession, server_exe: Path, accounts: tup
 
 def _run_mmo(argument: argparse.Namespace) -> int:
     with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mmo", budget_seconds=_MAP_ITEM["mmo"].session_seconds, frame_barrier=True) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_exe, client_exe = exes
+        server_exe, client_exe = list_exe
         server_launch, addresses = _make_hub_launch(group, server_exe, (_MMO_ACCOUNT, *((account, f"{account}_pw_1") for _, account in _MMO_PAWN_CLIENTS)))
         server, first = group.start_together(server_launch, group.make_scenario_launch("client1", client_exe, _MMO_SCENARIOS[0], addresses))
-        clients = []
+        list_client = []
         for index, scenario in enumerate(_MMO_SCENARIOS):
             client = first if index == 0 else group.start_scenario(f"client{index + 1}", client_exe, scenario, addresses)
-            clients.append(client)
+            list_client.append(client)
             if index == 0:
                 # 하위 레벨은 서버가 들어가고, 클라이언트가 같은 것을 세웠다고 답한 뒤 나온다. 줄이 나오지 않으면 시나리오가 져서 종료 코드가 알린다.
                 for count, line in ((1, _MMO_SUBLEVEL_ENTER), (2, _MMO_SUBLEVEL_LEAVE)):
@@ -170,13 +170,13 @@ def _run_mmo(argument: argparse.Namespace) -> int:
             client.wait(SESSION_SCENARIO_SECONDS)
             if client.return_code != 0:
                 server.stop()
-                return _finish([server], clients, [], "")
+                return _finish([server], list_client, [], "")
             # 재접속은 앞 진행이 저장된 뒤에 읽는다 — 서버가 나간 연결을 알아챈 사건과 저장한 사건을 기다린다.
             # 두 번째 클라이언트는 진행을 바꾸지 않아 서버가 다시 쓰지 않는다(`HubProfileStore::requestSave` 가 같은 바이트를 건너뛴다) — 저장은 첫 번째 것만 본다.
             for log_id, count in ((_DISCONNECTED_ID, index + 1), (_HUB_SAVED_ID, 1)):
                 if not server.wait_for_log(log_id, SESSION_EVENT_SECONDS, count):
                     server.stop()
-                    return _finish([server], clients, [f"the server log has no '{log_id}' (x{count}) after {client.name} left"], "")
+                    return _finish([server], list_client, [f"the server log has no '{log_id}' (x{count}) after {client.name} left"], "")
         # 두 클라이언트를 함께 — 서로의 폰이 걷는 것을 보고, 회선 흉내 아래에서 어긋난 예측이 되돌아온다.
         north, south = group.start_together(*(group.make_scenario_launch(account, client_exe, scenario, {**addresses, **_MMO_EMULATION}) for scenario, account in _MMO_PAWN_CLIENTS))
         for client in (north, south):
@@ -185,7 +185,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
     # 접속 넷(처음 · 재접속 · 걷는 둘) — 첫 접속이 새 계정이고 재접속이 저장된 진행이라는 것은 시나리오가 값(레벨 · 경험)으로 본다.
     problems = _find_count_problems(server, (_HUB_ENTERED_ID, 2 + len(_MMO_PAWN_CLIENTS)))
     problems += find_same_spot_problems(south, ("Hub.PawnFloorX", "Hub.PawnFloorZ"), north, ("Hub.RemotePawnFloorX", "Hub.RemotePawnFloorZ"))
-    return _finish([server], [*clients, north, south], problems,
+    return _finish([server], [*list_client, north, south], problems,
                    "hub server login -> combat/gathering -> level 2 -> leave (saved) -> return with the same progress -> two predicted pawns see each other, no errors or warnings")
 
 
@@ -206,16 +206,16 @@ def find_card_result_problems(first: ChildProcess, second: ChildProcess) -> list
 
 def _run_cards(argument: argparse.Namespace) -> int:
     with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/cards", clean=True, budget_seconds=_MAP_ITEM["cards"].session_seconds, frame_barrier=True) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        server_launch, addresses = _make_hub_launch(group, exes[0], tuple((account, f"{account}_pw_1") for _, account in _CARDS_CLIENTS))
-        server, *clients = group.start_together(server_launch, *(group.make_scenario_launch(account, exes[1], scenario, addresses) for scenario, account in _CARDS_CLIENTS))
-        for client in clients:
+        server_launch, addresses = _make_hub_launch(group, list_exe[0], tuple((account, f"{account}_pw_1") for _, account in _CARDS_CLIENTS))
+        server, *list_client = group.start_together(server_launch, *(group.make_scenario_launch(account, list_exe[1], scenario, addresses) for scenario, account in _CARDS_CLIENTS))
+        for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
         server.stop()
-    problems = _find_count_problems(server, (_HUB_ENTERED_ID, len(_CARDS_CLIENTS))) + find_card_result_problems(*clients)
-    return _finish([server], clients, problems, "two players finish a shedding game, Matgo and a poker hand -> same winner, the chips add up, no errors or warnings")
+    problems = _find_count_problems(server, (_HUB_ENTERED_ID, len(_CARDS_CLIENTS))) + find_card_result_problems(*list_client)
+    return _finish([server], list_client, problems, "two players finish a shedding game, Matgo and a poker hand -> same winner, the chips add up, no errors or warnings")
 
 
 # 접속한 허브 → 매치 서버 → 허브(서버 둘). 두 서버는 저장소(SQLite 파일 하나)와 캐시(`process_session.RESPCacheServer`)를 나눠 가진다 - 배정 명단 · 서버 디렉터리 · 순위가 캐시를 지난다.
@@ -271,11 +271,11 @@ def make_match_online_configs(accounts: tuple[tuple[str, str], ...], server_type
     return hub, match
 
 
-def _start_match_servers(group: MultiProcessSession, exes: list[Path], cache_server: RESPCacheServer, accounts: tuple[tuple[str, str], ...], first_client: tuple[str, str],
+def _start_match_servers(group: MultiProcessSession, list_exe: list[Path], cache_server: RESPCacheServer, accounts: tuple[tuple[str, str], ...], first_client: tuple[str, str],
                          match_arguments: tuple[str, ...] = (), minigame: str = MATCH_MINIGAME, server_type: str = "game") -> tuple[list[ChildProcess], dict[str, str], ChildProcess]:
     """
     허브 서버가 선 뒤 매치 서버와 첫 클라이언트 @p first_client((이름, 시나리오))를 함께 띄운다(두 서버는 저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다).
-    (서버들, 클라이언트에 줄 주소 변수, 첫 클라이언트)다. @p exes 는 (서버, 클라이언트) 실행 파일이다.
+    (서버들, 클라이언트에 줄 주소 변수, 첫 클라이언트)다. @p list_exe 는 (서버, 클라이언트) 실행 파일이다.
     """
     store = {_StoreField._driver: "sqlite", _StoreField._connection: (group.out_dir / "match.sqlite").as_posix()}
     cache = cache_server.make_config_entry("netpair", group.clock)
@@ -283,22 +283,22 @@ def _start_match_servers(group: MultiProcessSession, exes: list[Path], cache_ser
     hub_online, match_online = make_match_online_configs(accounts, server_type)
     hub_config = write_server(group.out_dir, "Hub", hub_port, hub_service_port, hub_online, store, cache)
     match_config = write_server(group.out_dir, "Match", free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM), match_online, store, cache)
-    launches = []
-    for name, config, extra_list in (("hub", hub_config, []), ("match", match_config, [app_run.variable("gv_firstMinigame", minigame), *match_arguments])):
+    list_launch = []
+    for name, config, list_extra in (("hub", hub_config, []), ("match", match_config, [app_run.variable("gv_firstMinigame", minigame), *match_arguments])):
         user_data = group.out_dir / f"{name}_userdata"
         user_data.mkdir()
-        launches.append(Launch(name, [exes[0], app_run.option("server-config", config), *extra_list],
+        list_launch.append(Launch(name, [list_exe[0], app_run.option("server-config", config), *list_extra],
                                   environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY, ENV_SW_USER_DATA_ROOT: str(user_data)}, ready_log_id=NET_LISTENING_ID))
     addresses = {"gv_onlineServerAddress": f"127.0.0.1:{hub_service_port}", "gv_gameServerAddress": f"127.0.0.1:{hub_port}"}
     # shortcut: 허브와 매치 서버는 기동을 겹치지 않는다(한 SQLite 파일에 두 프로세스가 함께 스키마를 만드는 기동은 돌려 본 적이 없다), 겹친 기동을 잰 뒤 셋을 함께 띄운다.
-    hub, = group.start_together(launches[0])
-    match, client = group.start_together(launches[1], group.make_scenario_launch(first_client[0], exes[1], first_client[1], addresses))
+    hub, = group.start_together(list_launch[0])
+    match, client = group.start_together(list_launch[1], group.make_scenario_launch(first_client[0], list_exe[1], first_client[1], addresses))
     return [hub, match], addresses, client
 
 
-def _stop_servers(servers: list[ChildProcess]) -> None:
+def _stop_servers(list_server: list[ChildProcess]) -> None:
     """모든 클라이언트가 나간 뒤 부른다 — 서버가 접속마다 끊김을 알아챈(진행 · 점수를 저장하는 자리) 뒤에 멈춘다."""
-    for server in servers:
+    for server in list_server:
         server.wait_for_log(_DISCONNECTED_ID, SESSION_EVENT_SECONDS, server.count_log(_CONNECTED_ID))
         server.stop()
 
@@ -307,17 +307,17 @@ def _run_one_player(argument: argparse.Namespace, mode: str, scenario: str, matc
     """허브 · 매치 서버와 클라이언트 하나를 돌린다 — 매치에 갔다가 허브로 돌아온다. 매치 서버 로그에서 @p match_counts 는 수가 같아야 하고 @p required_match_ids 는 한 줄 이상이어야 한다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
                                                              budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier=True) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        servers, _, client = _start_match_servers(group, exes, cache_server, _MATCH_ACCOUNTS[:1], ("client", scenario))
+        list_server, _, client = _start_match_servers(group, list_exe, cache_server, _MATCH_ACCOUNTS[:1], ("client", scenario))
         client.wait(SESSION_SCENARIO_SECONDS)
-        _stop_servers(servers)
-    hub, match = servers
+        _stop_servers(list_server)
+    hub, match = list_server
     problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 2))  # 처음 · 매치에서 돌아옴
     problems += _find_count_problems(match, (_CONNECTED_ID, 1), *match_counts)
     problems += [f"the match server log has no '{log_id}' line" for log_id in required_match_ids if match.count_log(log_id) == 0]
-    return _finish(servers, [client], problems, ok_message)
+    return _finish(list_server, [client], problems, ok_message)
 
 
 def _run_match(argument: argparse.Namespace) -> int:
@@ -336,23 +336,23 @@ def _run_two_players(argument: argparse.Namespace, mode: str, scenarios: tuple[s
     """허브 · 매치 서버와 두 클라이언트를 돌린다 — 첫 사람이 매치에 들어간 뒤 둘째가 같은 서버의 빈 자리로 들어간다. 바닥 감시 값을 주면 첫 사람의 자기 자리와 둘째가 본 자리를 견준다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, f"NetPairRun/{mode}", clean=True,
                                                              budget_seconds=_MAP_ITEM[mode].session_seconds, frame_barrier=True) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        servers, addresses, first = _start_match_servers(group, exes, cache_server, _MATCH_ACCOUNTS, ("first", scenarios[0]), match_arguments, minigame, server_type)
-        clients = [first]
+        list_server, addresses, first = _start_match_servers(group, list_exe, cache_server, _MATCH_ACCOUNTS, ("first", scenarios[0]), match_arguments, minigame, server_type)
+        list_client = [first]
         if first.wait_for_log("MinigameSubsystem.Entered", SESSION_SCENARIO_SECONDS):
-            clients.append(group.start_scenario("second", exes[1], scenarios[1], addresses))
-        for client in clients:
+            list_client.append(group.start_scenario("second", list_exe[1], scenarios[1], addresses))
+        for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
-        _stop_servers(servers)
-    if len(clients) == 1:
-        return _finish(servers, clients, ["the first player did not enter the match server"], "")
-    hub, match = servers
+        _stop_servers(list_server)
+    if len(list_client) == 1:
+        return _finish(list_server, list_client, ["the first player did not enter the match server"], "")
+    hub, match = list_server
     problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 4)) + _find_count_problems(match, (_CONNECTED_ID, 2), *match_counts)  # 허브: 두 사람의 들어옴 · 돌아옴
     if first_watches is not None and second_watches is not None:
-        problems += find_same_spot_problems(clients[0], first_watches, clients[1], second_watches)
-    return _finish(servers, clients, problems, ok_message)
+        problems += find_same_spot_problems(list_client[0], first_watches, list_client[1], second_watches)
+    return _finish(list_server, list_client, problems, ok_message)
 
 
 def _run_respawn(argument: argparse.Namespace) -> int:
@@ -371,46 +371,46 @@ def _run_kick(argument: argparse.Namespace) -> int:
     """투표자 둘 → 대상 순으로 하나씩 들인다(명단 차례가 시나리오의 대상 번호다). 대상의 재입장이 거절된 뒤 다른 계정이 들어온다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/kick", clean=True,
                                                              budget_seconds=_MAP_ITEM["kick"].session_seconds, frame_barrier=True) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        servers, addresses, first = _start_match_servers(group, exes, cache_server, _KICK_ACCOUNTS, (_KICK_ACCOUNTS[0][0], _KICK_SCENARIOS[0]))
-        hub = servers[0]
-        clients = [first]
+        list_server, addresses, first = _start_match_servers(group, list_exe, cache_server, _KICK_ACCOUNTS, (_KICK_ACCOUNTS[0][0], _KICK_SCENARIOS[0]))
+        hub = list_server[0]
+        list_client = [first]
         # 다음 클라이언트를 띄우기 전에 허브 로그에 있어야 하는 줄과 수(띄우는 차례대로)
         gates = ((_HUB_ENTERED_ID, 1), (_HUB_ENTERED_ID, 2), (_KICK_REFUSED_ID, 1))
         for scenario, (account, _), (log_id, count) in zip(_KICK_SCENARIOS[1:], _KICK_ACCOUNTS[1:], gates):
             if not hub.wait_for_log(log_id, SESSION_SCENARIO_SECONDS, count):
                 break
-            clients.append(group.start_scenario(account, exes[1], scenario, addresses))
-        for client in clients:
+            list_client.append(group.start_scenario(account, list_exe[1], scenario, addresses))
+        for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
-        _stop_servers(servers)
-    if len(clients) != len(_KICK_SCENARIOS):
-        return _finish(servers, clients, [f"only {len(clients)} of {len(_KICK_SCENARIOS)} clients were started - the hub log misses an admission or a refused rejoin"], "")
+        _stop_servers(list_server)
+    if len(list_client) != len(_KICK_SCENARIOS):
+        return _finish(list_server, list_client, [f"only {len(list_client)} of {len(_KICK_SCENARIOS)} clients were started - the hub log misses an admission or a refused rejoin"], "")
     problems = _find_count_problems(hub, (_HUB_ENTERED_ID, len(_KICK_SCENARIOS)), (_KICK_REMOVED_ID, 1), (_KICK_REFUSED_ID, 1))
-    return _finish(servers, clients, problems, "two votes remove a player with a reason -> the rejoin is refused -> another account still joins, no errors or warnings")
+    return _finish(list_server, list_client, problems, "two votes remove a player with a reason -> the rejoin is refused -> another account still joins, no errors or warnings")
 
 
 def _run_room(argument: argparse.Namespace) -> int:
     """방장이 허브에 선 뒤 손님을 들인다 — 로비 만들기 → 준비 → 시작 → 매치 서버에서 방장 추방 → 손님은 허브로 돌아온다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/room", clean=True,
                                                              budget_seconds=_MAP_ITEM["room"].session_seconds, frame_barrier=True) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        servers, addresses, owner = _start_match_servers(group, exes, cache_server, _KICK_ACCOUNTS[:2], ("owner", _ROOM_SCENARIOS[0]), (app_run.variable("gv_shooterNoEnemies", 1),))
-        clients = [owner]
+        list_server, addresses, owner = _start_match_servers(group, list_exe, cache_server, _KICK_ACCOUNTS[:2], ("owner", _ROOM_SCENARIOS[0]), (app_run.variable("gv_shooterNoEnemies", 1),))
+        list_client = [owner]
         if owner.wait_for_log("Hub.LobbyEntered", SESSION_SCENARIO_SECONDS):
-            clients.append(group.start_scenario("guest", exes[1], _ROOM_SCENARIOS[1], addresses))
-        for client in clients:
+            list_client.append(group.start_scenario("guest", list_exe[1], _ROOM_SCENARIOS[1], addresses))
+        for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
-        _stop_servers(servers)
-    if len(clients) == 1:
-        return _finish(servers, clients, ["the room owner never entered its lobby"], "")
-    hub, match = servers
+        _stop_servers(list_server)
+    if len(list_client) == 1:
+        return _finish(list_server, list_client, ["the room owner never entered its lobby"], "")
+    hub, match = list_server
     problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 4)) + _find_count_problems(match, (_CONNECTED_ID, 2), (_KICK_REMOVED_ID, 1))
-    return _finish(servers, clients, problems, "lobby -> match server -> the owner removes the other player with a reason -> back in the hub, no errors or warnings")
+    return _finish(list_server, list_client, problems, "lobby -> match server -> the owner removes the other player with a reason -> back in the hub, no errors or warnings")
 
 
 def make_bots_online_config() -> dict:
@@ -425,17 +425,17 @@ def make_bots_online_config() -> dict:
 def _run_bots(argument: argparse.Namespace) -> int:
     """부하 봇이 전용 서버의 게임 포트에 붙는 길 — 와이어 버전은 서버가 로그로 알린 값을 봇에 준다(봇에는 게임 콘텐츠가 없다)."""
     with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/bots", clean=True, budget_seconds=_MAP_ITEM["bots"].session_seconds) as group:
-        exes = group.require("Server", "OnlineLoadBot")
-        if exes is None:
+        list_exe = group.require("Server", "OnlineLoadBot")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
         game_port, service_port = free_port(socket.SOCK_DGRAM), free_port(socket.SOCK_STREAM)
         server_config = write_server(group.out_dir, "Hub", game_port, service_port, make_bots_online_config(), {_StoreField._driver: "memory"}, {_CacheField._driver: "memory"})
-        server = group.start("server", [exes[0], app_run.option("server-config", server_config)], environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY})
+        server = group.start("server", [list_exe[0], app_run.option("server-config", server_config)], environment={_TICKET_KEY_ENVIRONMENT: _TICKET_KEY})
         if not server.wait_for_log(NET_LISTENING_ID, SESSION_EVENT_SECONDS):
             return group.fail(f"the server never opened its game port (log: {server.log})")
         wire_version = payloads(server.text(), _WIRE_VERSION_ID)[0][NetWireVersionLineKey.wireVersion]
         root = get_project_root()
-        bots = group.start("bots", [exes[1], f"--scenario={root / _BOT_SCENARIO}", f"--server=127.0.0.1:{service_port}", f"--tls={root / _DEV_CERTIFICATE}",
+        bots = group.start("bots", [list_exe[1], f"--scenario={root / _BOT_SCENARIO}", f"--server=127.0.0.1:{service_port}", f"--tls={root / _DEV_CERTIFICATE}",
                                     f"--game=127.0.0.1:{game_port}", f"--game-server-id={_MMO_SERVER_NAME}", f"--game-wire-version={wire_version}",
                                     f"--clients={_BOT_COUNT}", "--max-error-percent=0", app_run.flag("unattended")], stdin=False)
         bots.wait(SESSION_SCENARIO_SECONDS)
@@ -448,21 +448,21 @@ def _run_cards_return(argument: argparse.Namespace) -> int:
     """먼저 온 사람이 탁자의 첫 자리에 앉은 뒤 짝을 들인다 — 판 도중 회선이 끊긴 쪽이 돌아온 자리와, 둘이 떠난 탁자가 닫힌 것은 허브 서버 로그가 말한다."""
     with RESPCacheServer() as cache_server, MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/cards_return", clean=True,
                                                              budget_seconds=_MAP_ITEM["cards_return"].session_seconds, frame_barrier=True) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        servers, addresses, returning = _start_match_servers(group, exes, cache_server, _KICK_ACCOUNTS[:2], ("returning", _CARDS_SCENARIOS[0]))
-        hub = servers[0]
-        clients = [returning]
+        list_server, addresses, returning = _start_match_servers(group, list_exe, cache_server, _KICK_ACCOUNTS[:2], ("returning", _CARDS_SCENARIOS[0]))
+        hub = list_server[0]
+        list_client = [returning]
         if hub.wait_for_log("Hub.CardSeatTaken", SESSION_SCENARIO_SECONDS):
-            clients.append(group.start_scenario("partner", exes[1], _CARDS_SCENARIOS[1], addresses))
-        for client in clients:
+            list_client.append(group.start_scenario("partner", list_exe[1], _CARDS_SCENARIOS[1], addresses))
+        for client in list_client:
             client.wait(SESSION_SCENARIO_SECONDS)
-        _stop_servers(servers)
-    if len(clients) == 1:
-        return _finish(servers, clients, ["the first card player never sat down"], "")
+        _stop_servers(list_server)
+    if len(list_client) == 1:
+        return _finish(list_server, list_client, ["the first card player never sat down"], "")
     problems = _find_count_problems(hub, (_HUB_ENTERED_ID, 3), ("Hub.CardSeatReturned", 1), ("Hub.CardRoomClosed", 1))
-    return _finish(servers, clients, problems, "card game -> one line drops -> back on the same seat with the same hand -> the game goes on -> the empty table is closed")
+    return _finish(list_server, list_client, problems, "card game -> one line drops -> back on the same seat with the same hand -> the game goes on -> the empty table is closed")
 
 
 # (실행 파일, 켜는 모드, 거절한 까닭의 로그 id) — 모드는 `Test/Mods/` 에 있다. 서버의 줄은 온전한 모드가 허용 목록(`Test/Mods/allowlist.xml`, 비어 있다)에 없어서 거절되는 것이다.
@@ -479,12 +479,12 @@ def _run_mod_refusal(argument: argparse.Namespace) -> int:
     problems: list[str] = []
     logs: list[Path] = []
     with MultiProcessSession("login-connect-session", argument.preset, "NetPairRun/mod_refusal", clean=True, budget_seconds=_MAP_ITEM["mod_refusal"].session_seconds) as group:
-        exes = group.require("Server", "App")
-        if exes is None:
+        list_exe = group.require("Server", "App")
+        if list_exe is None:
             return int(ExitCode.USAGE_ERROR)
-        exe_map = dict(zip(("Server", "App"), exes))
+        map_exe = dict(zip(("Server", "App"), list_exe))
         for index, (stem, mods, log_id) in enumerate(_REFUSED_MODS):
-            process = group.start(f"{index}_{stem.lower()}", [exe_map[stem], app_run.flag("unattended"), app_run.variable("gv_modList", mods)], stdin=False)
+            process = group.start(f"{index}_{stem.lower()}", [map_exe[stem], app_run.flag("unattended"), app_run.variable("gv_modList", mods)], stdin=False)
             process.stop_requested = True   # 스스로 끝나는 것이 기대한 끝이다 - 다음 프로세스의 기다림이 이것을 잃은 상대로 보지 않게 한다
             logs.append(process.log)
             if not process.wait(SESSION_EVENT_SECONDS):

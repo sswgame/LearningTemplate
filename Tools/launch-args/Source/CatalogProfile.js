@@ -85,104 +85,104 @@ function isSchemaTypeInternal(value, typeName) {
 }
 
 /**
- * @brief 값을 스키마(`Profiles/ProfileSchema.json` 이 쓰는 JSON Schema 의 부분)에 견줘 어긋난 곳을 @p problems 에 적습니다.
+ * @brief 값을 스키마(`Profiles/ProfileSchema.json` 이 쓰는 JSON Schema 의 부분)에 견줘 어긋난 곳을 @p listProblem 에 적습니다.
  * @details 다루는 낱말: `type` · `properties` · `additionalProperties` · `required` · `items` · `enum` · `anyOf` · `minimum` · `minLength`.
  *          스키마에 없는 키(오타 · 스키마에 올리지 않은 새 칸)도 문제입니다 — 프로필의 칸을 적는 곳이 스키마 하나가 되게 합니다.
  * @param pathText 문제 글에 적을 자리(`argument.exclusive_groups[0]`)입니다. 뿌리는 빈 글입니다.
  */
-function collectSchemaProblemsInternal(value, schema, pathText, problems) {
+function collectSchemaProblemsInternal(value, schema, pathText, listProblem) {
     const where = pathText === '' ? 'profile' : pathText;
     if (Array.isArray(schema.anyOf)) {
         const bNoOptionFits = schema.anyOf.every((option) => {
-            const optionProblems = [];
-            collectSchemaProblemsInternal(value, option, pathText, optionProblems);
-            return optionProblems.length > 0;
+            const listOptionProblem = [];
+            collectSchemaProblemsInternal(value, option, pathText, listOptionProblem);
+            return listOptionProblem.length > 0;
         });
         if (bNoOptionFits)
-            problems.push(`${where}: does not match any allowed form`);
+            listProblem.push(`${where}: does not match any allowed form`);
     }
     if (schema.type !== undefined && isSchemaTypeInternal(value, schema.type) === false) {
-        problems.push(`${where}: must be ${schema.type === 'object' || schema.type === 'array' || schema.type === 'integer' ? 'an' : 'a'} ${schema.type}`);
+        listProblem.push(`${where}: must be ${schema.type === 'object' || schema.type === 'array' || schema.type === 'integer' ? 'an' : 'a'} ${schema.type}`);
         return;
     }
     if (Array.isArray(schema.enum) && schema.enum.includes(value) === false)
-        problems.push(`${where}: must be one of ${schema.enum.join(', ')}`);
+        listProblem.push(`${where}: must be one of ${schema.enum.join(', ')}`);
     if (typeof schema.minimum === 'number' && typeof value === 'number' && value < schema.minimum)
-        problems.push(`${where}: must be at least ${schema.minimum}`);
+        listProblem.push(`${where}: must be at least ${schema.minimum}`);
     if (typeof schema.minLength === 'number' && typeof value === 'string' && value.length < schema.minLength)
-        problems.push(`${where}: must not be empty`);
+        listProblem.push(`${where}: must not be empty`);
     if (Array.isArray(value) && schema.items !== undefined) {
         for (let index = 0; index < value.length; index += 1)
-            collectSchemaProblemsInternal(value[index], schema.items, `${pathText}[${index}]`, problems);
+            collectSchemaProblemsInternal(value[index], schema.items, `${pathText}[${index}]`, listProblem);
     }
     if (isPlainObjectInternal(value) === false)
         return;
     for (const key of Array.isArray(schema.required) ? schema.required : []) {
         if ((key in value) === false)
-            problems.push(`${where}: "${key}" is required`);
+            listProblem.push(`${where}: "${key}" is required`);
     }
-    const propertyMap = isPlainObjectInternal(schema.properties) ? schema.properties : {};
+    const mapProperty = isPlainObjectInternal(schema.properties) ? schema.properties : {};
     for (const [key, item] of Object.entries(value)) {
         const itemPath = pathText === '' ? key : `${pathText}.${key}`;
-        if (Object.prototype.hasOwnProperty.call(propertyMap, key))
-            collectSchemaProblemsInternal(item, propertyMap[key], itemPath, problems);
+        if (Object.prototype.hasOwnProperty.call(mapProperty, key))
+            collectSchemaProblemsInternal(item, mapProperty[key], itemPath, listProblem);
         else if (schema.additionalProperties === false)
-            problems.push(`${itemPath}: unknown key`);
+            listProblem.push(`${itemPath}: unknown key`);
         else if (isPlainObjectInternal(schema.additionalProperties))
-            collectSchemaProblemsInternal(item, schema.additionalProperties, itemPath, problems);
+            collectSchemaProblemsInternal(item, schema.additionalProperties, itemPath, listProblem);
     }
 }
 
 /**
  * @brief 프로필 JSON 을 읽어 모든 칸이 있는 객체로 만듭니다. 틀린 칸은 버립니다.
- * @details 무엇이 틀렸는지는 스키마(`Profiles/ProfileSchema.json`)에 견줘 `problems` 에 남깁니다 — 여기서는 틀린 모양을 조용히 건너뛰기만 합니다.
+ * @details 무엇이 틀렸는지는 스키마(`Profiles/ProfileSchema.json`)에 견줘 `listProblem` 에 남깁니다 — 여기서는 틀린 모양을 조용히 건너뛰기만 합니다.
  *          그래서 새 칸을 읽게 하면 스키마에도 올려야 합니다(올리지 않으면 그 칸을 쓴 프로필이 "unknown key" 로 걸린다).
  */
 function normalizeProfile(raw) {
     const json = isPlainObjectInternal(raw) ? raw : {};
-    const problems = [];
-    collectSchemaProblemsInternal(json, kProfileSchema, '', problems);
+    const listProblem = [];
+    collectSchemaProblemsInternal(json, kProfileSchema, '', listProblem);
 
     const globalJson = isPlainObjectInternal(json.global_variable) ? json.global_variable : {};
     const globalIndexJson = isPlainObjectInternal(globalJson.argument_index) ? globalJson.argument_index : {};
-    const globalMacros = [];
+    const listGlobalMacro = [];
     for (const item of Array.isArray(globalJson.macros) ? globalJson.macros : []) {
         if (typeof item === 'string') {
-            globalMacros.push({ name: item, tag: '', label: kUntaggedLabel });
+            listGlobalMacro.push({ name: item, tag: '', label: kUntaggedLabel });
         } else if (isPlainObjectInternal(item) && typeof item.name === 'string') {
             const tag = readStringInternal(item.tag, '');
-            globalMacros.push({ name: item.name, tag, label: readStringInternal(item.label, tag === '' ? kUntaggedLabel : tag) });
+            listGlobalMacro.push({ name: item.name, tag, label: readStringInternal(item.label, tag === '' ? kUntaggedLabel : tag) });
         }
     }
-    const typeMap = {};
+    const mapType = {};
     for (const [typeName, valueType] of Object.entries(kDefaultTypeMap))
-        typeMap[typeName.replace(/\s+/g, '')] = valueType;
+        mapType[typeName.replace(/\s+/g, '')] = valueType;
     if (isPlainObjectInternal(globalJson.type_map)) {
         for (const [typeName, valueType] of Object.entries(globalJson.type_map)) {
             if (kValueTypeSet.has(valueType))
-                typeMap[typeName.replace(/\s+/g, '')] = valueType;
+                mapType[typeName.replace(/\s+/g, '')] = valueType;
         }
     }
-    const defaultValueMacroMap = {};
+    const mapDefaultValueMacro = {};
     if (isPlainObjectInternal(globalJson.default_value_macros)) {
         for (const [macroName, source] of Object.entries(globalJson.default_value_macros)) {
             if (typeof source === 'string')
-                defaultValueMacroMap[macroName] = { value: source, file: '', key: '' };
+                mapDefaultValueMacro[macroName] = { value: source, file: '', key: '' };
             else if (isPlainObjectInternal(source) && typeof source.file === 'string' && typeof source.key === 'string')
-                defaultValueMacroMap[macroName] = { value: '', file: source.file, key: source.key };
+                mapDefaultValueMacro[macroName] = { value: '', file: source.file, key: source.key };
         }
     }
 
     const argumentJson = isPlainObjectInternal(json.argument) ? json.argument : {};
     const argumentIndexJson = isPlainObjectInternal(argumentJson.argument_index) ? argumentJson.argument_index : {};
-    const exclusiveGroups = [];
+    const listExclusiveGroup = [];
     for (const item of Array.isArray(argumentJson.exclusive_groups) ? argumentJson.exclusive_groups : []) {
         if (isPlainObjectInternal(item) === false || typeof item.id !== 'string' || item.id === '')
             continue;
-        exclusiveGroups.push({
+        listExclusiveGroup.push({
             id: item.id,
             label: readStringInternal(item.label, item.id),
-            argumentNames: readStringListInternal(item.arguments),
+            listArgumentName: readStringListInternal(item.arguments),
             tableMacro: readStringInternal(item.table_macro, ''),
             file: readStringInternal(item.file, ''),
             rowsKey: readStringInternal(item.rows_key, ''),
@@ -195,19 +195,19 @@ function normalizeProfile(raw) {
 
     const commandLineJson = isPlainObjectInternal(json.command_line) ? json.command_line : {};
     const moduleJson = isPlainObjectInternal(json.module) ? json.module : {};
-    const variantFolders = [];
+    const listVariantFolder = [];
     for (const item of Array.isArray(moduleJson.variant_folders) ? moduleJson.variant_folders : []) {
         if (isPlainObjectInternal(item) && typeof item.folder === 'string' && typeof item.cache_variable === 'string')
-            variantFolders.push({ folder: item.folder, cacheVariable: item.cache_variable, label: readStringInternal(item.label, item.folder) });
+            listVariantFolder.push({ folder: item.folder, cacheVariable: item.cache_variable, label: readStringInternal(item.label, item.folder) });
     }
 
-    const ruleList = [];
+    const listRule = [];
     for (const item of Array.isArray(json.rules) ? json.rules : []) {
         if (isPlainObjectInternal(item) === false || kRuleLevelSet.has(item.level) === false || typeof item.message !== 'string')
             continue;
         const whenJson = isPlainObjectInternal(item.when) ? item.when : null;
         const matchJson = isPlainObjectInternal(item.match) ? item.match : {};
-        ruleList.push({
+        listRule.push({
             when: whenJson === null ? null : { cacheVariable: readStringInternal(whenJson.cache_variable, ''), bTrue: whenJson.is_true !== false, equals: typeof whenJson.equals === 'string' ? whenJson.equals : null },
             match: { tag: readStringInternal(matchJson.tag, ''), module: readStringInternal(matchJson.module, '') },
             unlessArgument: readStringInternal(item.unless_argument, ''),
@@ -216,48 +216,48 @@ function normalizeProfile(raw) {
         });
     }
 
-    const statuses = [];
+    const listStatus = [];
     for (const item of Array.isArray(json.status) ? json.status : []) {
         if (isPlainObjectInternal(item) && typeof item.cache_variable === 'string')
-            statuses.push({ cacheVariable: item.cache_variable, label: readStringInternal(item.label, ''), whenTrue: readStringInternal(item.when_true, ''), whenFalse: readStringInternal(item.when_false, '') });
+            listStatus.push({ cacheVariable: item.cache_variable, label: readStringInternal(item.label, ''), whenTrue: readStringInternal(item.when_true, ''), whenFalse: readStringInternal(item.when_false, '') });
     }
 
-    const valueSources = [];
+    const listValueSource = [];
     for (const [sourceIndex, item] of (Array.isArray(json.value_sources) ? json.value_sources : []).entries()) {
-        const fileList = [];
+        const listFile = [];
         for (const fileItem of isPlainObjectInternal(item) && Array.isArray(item.files) ? item.files : []) {
             if (isPlainObjectInternal(fileItem) && typeof fileItem.glob === 'string' && fileItem.glob !== '')
-                fileList.push({ glob: fileItem.glob, stripPrefix: readStringInternal(fileItem.strip_prefix, ''), prefix: readStringInternal(fileItem.prefix, '') });
+                listFile.push({ glob: fileItem.glob, stripPrefix: readStringInternal(fileItem.strip_prefix, ''), prefix: readStringInternal(fileItem.prefix, '') });
         }
-        const globalVariables = isPlainObjectInternal(item) ? readStringListInternal(item.global_variables) : [];
-        const argumentList = isPlainObjectInternal(item) ? readStringListInternal(item.arguments) : [];
-        if (fileList.length === 0)
+        const listGlobalVariable = isPlainObjectInternal(item) ? readStringListInternal(item.global_variables) : [];
+        const listArgument = isPlainObjectInternal(item) ? readStringListInternal(item.arguments) : [];
+        if (listFile.length === 0)
             continue;
-        if (globalVariables.length === 0 && argumentList.length === 0) {
+        if (listGlobalVariable.length === 0 && listArgument.length === 0) {
             // 두 칸 가운데 하나는 있어야 한다는 것은 스키마의 칸 하나로 적을 수 없어 여기서 알린다.
-            problems.push(`value_sources[${sourceIndex}]: needs "global_variables" or "arguments"`);
+            listProblem.push(`value_sources[${sourceIndex}]: needs "global_variables" or "arguments"`);
             continue;
         }
-        valueSources.push({ label: readStringInternal(item.label, ''), globalVariables, argumentList, separator: readStringInternal(item.separator, ''), fileList });
+        listValueSource.push({ label: readStringInternal(item.label, ''), listGlobalVariable, listArgument, separator: readStringInternal(item.separator, ''), listFile });
     }
 
-    const presetList = [];
+    const listPreset = [];
     for (const item of Array.isArray(json.presets) ? json.presets : []) {
         if (isPlainObjectInternal(item) === false || typeof item.name !== 'string' || item.name.trim() === '' || Array.isArray(item.arguments) === false)
             continue;
-        const environments = [];
+        const listEnvironment = [];
         for (const environmentItem of Array.isArray(item.environment) ? item.environment : []) {
             if (isPlainObjectInternal(environmentItem) && typeof environmentItem.name === 'string')
-                environments.push({ name: environmentItem.name, value: readStringInternal(environmentItem.value, '') });
+                listEnvironment.push({ name: environmentItem.name, value: readStringInternal(environmentItem.value, '') });
         }
-        presetList.push({ name: item.name.trim(), description: readStringInternal(item.description, ''), argumentList: readStringListInternal(item.arguments), environments });
+        listPreset.push({ name: item.name.trim(), description: readStringInternal(item.description, ''), listArgument: readStringListInternal(item.arguments), listEnvironment });
     }
 
     return {
         name: readStringInternal(json.name, ''),
         globalVariable: {
-            fileGlobs: readStringListInternal(globalJson.files),
-            macroList: globalMacros,
+            listFileGlob: readStringListInternal(globalJson.files),
+            listMacro: listGlobalMacro,
             index: {
                 type: readIndexInternal(globalIndexJson.type, 0),
                 name: readIndexInternal(globalIndexJson.name, 1),
@@ -265,11 +265,11 @@ function normalizeProfile(raw) {
                 description: readIndexInternal(globalIndexJson.description, 3),
             },
             namePrefix: readStringInternal(globalJson.name_prefix, ''),
-            typeMap,
-            defaultValueMacroMap,
+            mapType,
+            mapDefaultValueMacro,
         },
         argument: {
-            fileGlobs: readStringListInternal(argumentJson.files),
+            listFileGlob: readStringListInternal(argumentJson.files),
             macroName: readStringInternal(argumentJson.macro, ''),
             index: {
                 name: readIndexInternal(argumentIndexJson.name, 0),
@@ -278,8 +278,8 @@ function normalizeProfile(raw) {
             },
             maxCommentLine: readIndexInternal(argumentJson.max_comment_lines, 3),
             // 견본 값이 이 형식을 만드는 식(`형식{}` · `형식::만들기( … )`)이면 글 인자다(`CommandLineDiskPath{}` · `CommandLineDiskPath::makeOutput( "Cooked" )`).
-            stringTypes: readStringListInternal(argumentJson.string_types).map(CppTextUtil.normalizeTypeName),
-            exclusiveGroups,
+            listStringType: readStringListInternal(argumentJson.string_types).map(CppTextUtil.normalizeTypeName),
+            listExclusiveGroup,
         },
         commandLine: {
             prefix: readStringInternal(commandLineJson.prefix, '-'),
@@ -287,16 +287,16 @@ function normalizeProfile(raw) {
         },
         module: {
             root: readStringInternal(moduleJson.root, '').replace(/\/+$/, ''),
-            labelMap: isPlainObjectInternal(moduleJson.labels) ? { ...moduleJson.labels } : {},
-            variantFolders,
+            mapLabel: isPlainObjectInternal(moduleJson.labels) ? { ...moduleJson.labels } : {},
+            listVariantFolder,
         },
-        ruleList,
-        statuses,
-        // 값을 파일에서 고르는 항목: `[{ label, globalVariables, argumentList, separator, fileList: [{ glob, stripPrefix, prefix }] }]`(`ValueSource`).
-        valueSources,
-        // 저장소와 함께 가는 공유 프리셋(읽기 전용): `[{ name, description, argumentList, environments }]`.
-        presetList,
-        problems,
+        listRule,
+        listStatus,
+        // 값을 파일에서 고르는 항목: `[{ label, listGlobalVariable, listArgument, separator, listFile: [{ glob, stripPrefix, prefix }] }]`(`ValueSource`).
+        listValueSource,
+        // 저장소와 함께 가는 공유 프리셋(읽기 전용): `[{ name, description, listArgument, listEnvironment }]`.
+        listPreset,
+        listProblem,
     };
 }
 
@@ -324,36 +324,36 @@ function loadProfile(settingValue, workspaceRoot) {
  * @details 같은 글이 없으면 앞 이름공간을 떼고 적은 이름으로 찾습니다(`CppTextUtil.isSameTypeName`). 그렇게 맞는 타입들의 종류가 갈리면 고르지 않습니다.
  * @return 값 종류, 표에 없으면 null 입니다(부르는 쪽이 `enum class` 정의를 찾는다).
  */
-function findValueType(typeMap, typeName) {
-    if (Object.prototype.hasOwnProperty.call(typeMap, typeName))
-        return typeMap[typeName];
-    const typeSet = new Set();
-    for (const [declaredName, valueType] of Object.entries(typeMap)) {
+function findValueType(mapType, typeName) {
+    if (Object.prototype.hasOwnProperty.call(mapType, typeName))
+        return mapType[typeName];
+    const uniqueType = new Set();
+    for (const [declaredName, valueType] of Object.entries(mapType)) {
         if (CppTextUtil.isSameTypeName(typeName, declaredName))
-            typeSet.add(valueType);
+            uniqueType.add(valueType);
     }
-    return typeSet.size === 1 ? Array.from(typeSet)[0] : null;
+    return uniqueType.size === 1 ? Array.from(uniqueType)[0] : null;
 }
 
 /** @brief 프로필이 카탈로그를 만들 것이 있는지 묻습니다. */
 function hasCatalogSource(profile) {
-    const bGlobal = profile.globalVariable.fileGlobs.length > 0 && profile.globalVariable.macroList.length > 0;
-    const bArgument = profile.argument.fileGlobs.length > 0 && profile.argument.macroName !== '';
+    const bGlobal = profile.globalVariable.listFileGlob.length > 0 && profile.globalVariable.listMacro.length > 0;
+    const bArgument = profile.argument.listFileGlob.length > 0 && profile.argument.macroName !== '';
     return bGlobal || bArgument;
 }
 
 /** @brief 프로필이 읽는 CMake 캐시 변수 이름 전부입니다(빌드 문맥이 이것만 읽어 온다). */
 function collectCacheVariableNames(profile) {
-    const nameSet = new Set();
-    for (const variant of profile.module.variantFolders)
-        nameSet.add(variant.cacheVariable);
-    for (const rule of profile.ruleList) {
+    const uniqueName = new Set();
+    for (const variant of profile.module.listVariantFolder)
+        uniqueName.add(variant.cacheVariable);
+    for (const rule of profile.listRule) {
         if (rule.when !== null && rule.when.cacheVariable !== '')
-            nameSet.add(rule.when.cacheVariable);
+            uniqueName.add(rule.when.cacheVariable);
     }
-    for (const status of profile.statuses)
-        nameSet.add(status.cacheVariable);
-    return Array.from(nameSet).sort();
+    for (const status of profile.listStatus)
+        uniqueName.add(status.cacheVariable);
+    return Array.from(uniqueName).sort();
 }
 
 module.exports = {

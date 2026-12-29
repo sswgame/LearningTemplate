@@ -64,15 +64,15 @@ class CtestItem:
 
 
 def read_items() -> list[CtestItem]:
-    item_list: list[CtestItem] = []
+    list_item: list[CtestItem] = []
     for path in sorted(_SESSIONS_FOLDER.glob("*.py")):
         if path.stem in ("__init__", Path(__file__).stem):   # 이 파일은 세션 명령이 아니라 그것들이 쓰는 실행기다
             continue
         module = importlib.import_module(f"network_sessions.{path.stem}")
         if not hasattr(module, "CTEST_ITEMS"):
             raise RuntimeError(f"{path.name} 에 CTEST_ITEMS 가 없다 - 이 도구의 판정 명령을 ctest 항목으로 적는다(판정이 없으면 빈 튜플)")
-        item_list += module.CTEST_ITEMS
-    return item_list
+        list_item += module.CTEST_ITEMS
+    return list_item
 
 
 # ------------------------------------------------------------------------------
@@ -112,7 +112,7 @@ class FrameBarrier:
         self._now = 0                    # 모두가 끝낸 시뮬레이션 시각(ns). 참가자가 모두 나가도 되돌아가지 않는다
         self._limit: int | None = None   # 이 시각을 끝낸 참가자는 풀지 않는다(`advance`)
         self._awaited = ""               # 이 참가자가 나가면 그 시각을 `_limit` 으로 건다(`hold_after`)
-        self._participant_map: dict[str, _Participant] = {}
+        self._map_participant: dict[str, _Participant] = {}
         self._lock = threading.Lock()
         self._advanced = threading.Condition(self._lock)
         self._closed = False
@@ -131,14 +131,14 @@ class FrameBarrier:
         """프로세스를 띄우기 전에 예정 참가자를 적는다. 이 참가자가 붙어 보고할 때까지 나머지는 선다. 그 프로세스가 시작할 유닉스 시각(ms)을 돌려준다."""
         with self._lock:
             self._limit = None   # 세워 둔 나머지는 새 참가자가 붙은 뒤 함께 간다
-            start = min((other.time for other in self._participant_map.values()), default=self._now)
-            self._participant_map[name] = _Participant(start)
+            start = min((other.time for other in self._map_participant.values()), default=self._now)
+            self._map_participant[name] = _Participant(start)
             return self._unix_start + start // 1_000_000
 
     def watch(self, name: str, alive: Callable[[], bool]) -> None:
         """띄운 프로세스가 살아 있는지 묻는 법을 단다. 붙지 못하고 죽은 참가자를 뺀다."""
         with self._lock:
-            participant = self._participant_map.get(name)
+            participant = self._map_participant.get(name)
             if participant is not None:
                 participant.alive = alive
 
@@ -163,7 +163,7 @@ class FrameBarrier:
     def hold_after(self, name: str) -> None:
         """참가자 @p name 이 나갈 때까지 전속으로 돌고, 나가면 나머지를 그 시각에 세운다. 이미 나갔으면 지금 세운다. 푸는 것은 `clear_limit` 다."""
         with self._lock:
-            joined = name in self._participant_map
+            joined = name in self._map_participant
             self._limit = None if joined else self._now
             self._awaited = name if joined else ""
             self._release()
@@ -172,7 +172,7 @@ class FrameBarrier:
         with self._lock:
             self._closed = True
             self._advanced.notify_all()
-            for name in list(self._participant_map):
+            for name in list(self._map_participant):
                 self._drop(name)
         self._listener.close()
 
@@ -203,7 +203,7 @@ class FrameBarrier:
             pass   # 끊김 — 아래에서 뺀다
         finally:
             with self._lock:
-                participant = self._participant_map.get(name)
+                participant = self._map_participant.get(name)
                 if participant is not None and participant.connection is connection:
                     self._drop(name)
                     self._release()
@@ -211,7 +211,7 @@ class FrameBarrier:
 
     def _report(self, name: str, connection: socket.socket, nanos: int) -> None:
         with self._lock:
-            participant = self._participant_map.get(name)
+            participant = self._map_participant.get(name)
             if participant is None:
                 raise ValueError("not an expected participant")
             if participant.connection is None:
@@ -222,13 +222,13 @@ class FrameBarrier:
 
     def _release(self) -> None:
         """풀 수 있는 참가자에게 `go` 를 보낸다(잠금을 쥔 채 부른다)."""
-        if any(participant.connection is None for participant in self._participant_map.values()):
+        if any(participant.connection is None for participant in self._map_participant.values()):
             return   # 붙지 않은 예정 참가자가 있다
-        lowest = min((participant.time for participant in self._participant_map.values()), default=self._now)
+        lowest = min((participant.time for participant in self._map_participant.values()), default=self._now)
         if lowest > self._now:
             self._now = lowest
             self._advanced.notify_all()
-        for name, participant in list(self._participant_map.items()):
+        for name, participant in list(self._map_participant.items()):
             if not participant.waiting or participant.time > lowest + _EPSILON_NANOS:
                 continue
             if self._limit is not None and participant.time >= self._limit:
@@ -241,7 +241,7 @@ class FrameBarrier:
                 self._drop(name)
 
     def _drop(self, name: str) -> None:
-        participant = self._participant_map.pop(name, None)
+        participant = self._map_participant.pop(name, None)
         if name == self._awaited:
             self._limit = self._now
             self._awaited = ""
@@ -256,9 +256,9 @@ class FrameBarrier:
             time.sleep(_TICK_SECONDS)
             with self._lock:
                 now = time.monotonic()
-                someone_waits = any(participant.waiting for participant in self._participant_map.values())
-                lowest = min((participant.time for participant in self._participant_map.values() if participant.connection is not None), default=0)
-                for name, participant in list(self._participant_map.items()):
+                someone_waits = any(participant.waiting for participant in self._map_participant.values())
+                lowest = min((participant.time for participant in self._map_participant.values() if participant.connection is not None), default=0)
+                for name, participant in list(self._map_participant.items()):
                     if not participant.alive():
                         self._drop(name)
                         continue
@@ -349,8 +349,8 @@ class _CacheHandler(socketserver.StreamRequestHandler):
         return b"$-1\r\n" if value is None else b"$%d\r\n%s\r\n" % (len(value), value)
 
     @staticmethod
-    def _array(item_list: list[bytes]) -> bytes:
-        return b"*%d\r\n" % len(item_list) + b"".join(item_list)
+    def _array(list_item: list[bytes]) -> bytes:
+        return b"*%d\r\n" % len(list_item) + b"".join(list_item)
 
     @staticmethod
     def _number(value: float) -> bytes:
@@ -365,10 +365,10 @@ class _CacheHandler(socketserver.StreamRequestHandler):
             self.queue = []
             return b"+OK\r\n"
         if name == b"EXEC":
-            queued_list, self.queue = self.queue or [], None
+            list_queued, self.queue = self.queue or [], None
             broken, self.watch_broken = self.watch_broken, False
             self._unwatch()
-            return b"*-1\r\n" if broken else self._array([self._run(queued) for queued in queued_list])
+            return b"*-1\r\n" if broken else self._array([self._run(queued) for queued in list_queued])
         if name == b"WATCH":
             self.state.drop_expired(command[1])
             self.state.watchers.setdefault(command[1], set()).add(self)
@@ -392,26 +392,26 @@ class _CacheHandler(socketserver.StreamRequestHandler):
             group.add(self) if name == b"SUBSCRIBE" else group.discard(self)
             return self._array([self._bulk(name.lower()), self._bulk(command[1]), b":%d\r\n" % len(group)])
         if name == b"PUBLISH":
-            handlers = list(state.channels.get(command[1], set()))
-            for handler in handlers:
+            list_handler = list(state.channels.get(command[1], set()))
+            for handler in list_handler:
                 try:
                     handler.write(self._array([self._bulk(b"message"), self._bulk(command[1]), self._bulk(command[2])]))
                 except OSError:
                     state.channels[command[1]].discard(handler)
-            return b":%d\r\n" % len(handlers)
+            return b":%d\r\n" % len(list_handler)
         key = command[1]
         state.drop_expired(key)
         if name == b"GET":
             return self._bulk(state.values.get(key))
         if name == b"SET":
-            options = [option.upper() for option in command[3:]]
+            list_option = [option.upper() for option in command[3:]]
             exists = key in state.values or key in state.scores
-            if (b"NX" in options and exists) or (b"XX" in options and not exists):
+            if (b"NX" in list_option and exists) or (b"XX" in list_option and not exists):
                 return b"$-1\r\n"
             state.remove(key)
             state.values[key] = command[2]
-            if b"PX" in options:
-                state.expires[key] = state.clock() + int(command[3 + options.index(b"PX") + 1]) / 1000.0
+            if b"PX" in list_option:
+                state.expires[key] = state.clock() + int(command[3 + list_option.index(b"PX") + 1]) / 1000.0
             state.touch(key)
             return b"+OK\r\n"
         if name == b"DEL":
@@ -449,8 +449,8 @@ class _CacheHandler(socketserver.StreamRequestHandler):
             return self._bulk(self._number(table[command[2]]) if command[2] in table else None)
         if name == b"ZREVRANGE":
             first, last = int(command[2]), int(command[3])
-            members = order[first:] if last < 0 else order[first:last + 1]
-            return self._array([part for member in members for part in (self._bulk(member), self._bulk(self._number(table[member])))])
+            list_member = order[first:] if last < 0 else order[first:last + 1]
+            return self._array([part for member in list_member for part in (self._bulk(member), self._bulk(self._number(table[member])))])
         return b"-ERR unknown command '%s'\r\n" % name
 
 
@@ -519,7 +519,7 @@ class ChildProcess:
     같은 묶음의 다른 프로세스가 뜻밖에 끝나면(`find_lost_peer`) 기다리기는 곧바로 그친다 — 상대가 죽은 실행은 어차피 졌는데 남은 쪽이 제 시한(몇 분)을 다 쓰지 않게 한다.
     """
 
-    def __init__(self, name: str, process: subprocess.Popen, log: Path, report_path: Path | None = None, peers: Sequence[ChildProcess] = (), scenario: str = "",
+    def __init__(self, name: str, process: subprocess.Popen, log: Path, report_path: Path | None = None, list_peer: Sequence[ChildProcess] = (), scenario: str = "",
                  deadline: float = math.inf, barrier: FrameBarrier | None = None) -> None:
         self.name = name
         self.deadline = deadline                 # 묶음의 마감(monotonic 초) — 기다림은 저마다의 시한과 이것 가운데 이른 쪽에서 그친다
@@ -530,7 +530,7 @@ class ChildProcess:
         self.started_at_unix_ms = int(time.time() * 1000)   # 보고 없이 끝났을 때 지은 보고의 시작 시각
         self.stop_requested = False              # 실행기가 멈추게 했다 — 그 뒤의 끝남은 뜻밖이 아니다
         self.lost_peer: ChildProcess | None = None   # 이 프로세스를 멈추게 한, 먼저 끝난 상대
-        self._peers = peers
+        self._list_peer = list_peer
         self._barrier = barrier
 
     @property
@@ -544,7 +544,7 @@ class ChildProcess:
 
     def find_lost_peer(self) -> ChildProcess | None:
         """같은 묶음에서 뜻밖에 끝난 다른 프로세스. 없으면 None."""
-        return next((peer for peer in self._peers if peer is not self and peer.ended_early()), None)
+        return next((peer for peer in self._list_peer if peer is not self and peer.ended_early()), None)
 
     def text(self) -> str:
         return read_log(self.log)
@@ -602,10 +602,10 @@ class ChildProcess:
             return [f"{self.name} was stopped because {peer.name} ended first with code {peer.return_code} (log: {peer.log})"]
         problems = [f"{self.name} exited with code {self.return_code}: {report.get(ReportKey.failureType) or 'no report'} {report.get(ReportKey.reason, '')} at {report.get(ReportKey.step, '?')} (log: {self.log})"]
         # 시한으로 진 실행은 까닭이 경고 줄에 있다(매칭 실패 · 접속 실패). 다음 실행이 폴더를 비우므로 ctest 출력에 함께 남긴다.
-        unhandled_list = report.get(ReportKey.unhandledLogs) or []
-        problems += [f"{self.name} log: {line}" for line in unhandled_list[:_UNHANDLED_LOG_SHOWN]]
-        if len(unhandled_list) > _UNHANDLED_LOG_SHOWN:
-            problems.append(f"{self.name} log: ... {len(unhandled_list) - _UNHANDLED_LOG_SHOWN} more unhandled line(s) in {self.report_path}")
+        list_unhandled = report.get(ReportKey.unhandledLogs) or []
+        problems += [f"{self.name} log: {line}" for line in list_unhandled[:_UNHANDLED_LOG_SHOWN]]
+        if len(list_unhandled) > _UNHANDLED_LOG_SHOWN:
+            problems.append(f"{self.name} log: ... {len(list_unhandled) - _UNHANDLED_LOG_SHOWN} more unhandled line(s) in {self.report_path}")
         return problems
 
     def clamp_to_deadline(self, timeout_seconds: float) -> float:
@@ -675,28 +675,28 @@ class MultiProcessSession:
         if clean and self.out_dir.exists():
             shutil.rmtree(self.out_dir)
         self.out_dir.mkdir(parents=True, exist_ok=True)
-        self._processes: list[ChildProcess] = []
-        self._log_files: list = []
+        self._list_process: list[ChildProcess] = []
+        self._list_log_file: list = []
 
     def __enter__(self) -> MultiProcessSession:
         return self
 
     def __exit__(self, *_exc: object) -> None:
-        for child in reversed(self._processes):
+        for child in reversed(self._list_process):
             child.stop(quit_line=False, timeout_seconds=10)
-        for log_file in self._log_files:
+        for log_file in self._list_log_file:
             log_file.close()
         if self.barrier is not None:
             self.barrier.close()
 
     def require(self, *stems: str) -> list[Path] | None:
         """실행 파일들(`Server` · `App`)의 경로. 하나라도 없으면 까닭을 찍고 None."""
-        path_list = [self.bin_dir / executable_name(stem) for stem in stems]
-        for path in path_list:
+        list_path = [self.bin_dir / executable_name(stem) for stem in stems]
+        for path in list_path:
             if not path.exists():
                 print(f"[{self.tag}] FAIL: {path} does not exist - build the '{self.preset}' preset first")
                 return None
-        return path_list
+        return list_path
 
     def make_scenario_launch(self, name: str, app: Path, scenario: str, variables: Mapping[str, object] | None = None, *,
                              environment: Mapping[str, str] | None = None, arguments: Sequence[str] = ()) -> Launch:
@@ -745,14 +745,14 @@ class MultiProcessSession:
         if self.barrier is None and len(launches) > 1:
             raise ValueError(f"{', '.join(launch.name for launch in launches)}: 프레임 장벽이 없는 묶음은 함께 띄우지 않는다 - 먼저 뜬 쪽이 상대가 서기를 기다리지 않는다")
         # 모두 적은 뒤에 띄운다 — 먼저 붙은 쪽이 혼자 앞서 가지 않고 모두 같은 시각에서 시작한다. 띄운 뒤에는 죽음을 프로세스로 본다.
-        unix_times = [None if self.barrier is None else self.barrier.expect(launch.name) for launch in launches]
-        children = [self._spawn(launch, unix_time) for launch, unix_time in zip(launches, unix_times)]
-        for launch, child in zip(launches, children):
+        list_unix_time = [None if self.barrier is None else self.barrier.expect(launch.name) for launch in launches]
+        list_child = [self._spawn(launch, unix_time) for launch, unix_time in zip(launches, list_unix_time)]
+        for launch, child in zip(launches, list_child):
             if launch.ready_log_id and not child.wait_for_log(launch.ready_log_id, SESSION_EVENT_SECONDS):
                 lost = child.find_lost_peer()
                 why = f"log: {child.log}" if lost is None else f"{lost.name} ended first with code {lost.return_code}, log: {lost.log}"
                 raise CommandError(f"{child.name} never logged {launch.ready_log_id} - it did not start ({why})")
-        return children
+        return list_child
 
     def _spawn(self, launch: Launch, barrier_unix_time: int | None) -> ChildProcess:
         """@p launch 하나를 띄운다. @p barrier_unix_time 은 프레임 장벽이 이 참가자에게 준 시작 시각이다(장벽이 없으면 None)."""
@@ -763,19 +763,19 @@ class MultiProcessSession:
             shutil.rmtree(user_data_root, ignore_errors=True)
             user_data_root.mkdir(parents=True)
             environment[ENV_SW_USER_DATA_ROOT] = str(user_data_root)
-        argument_list = [str(part) for part in launch.command]
+        list_argument = [str(part) for part in launch.command]
         if self.barrier is not None:
-            argument_list += app_run.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name, "gv_frameBarrierUnixTime": barrier_unix_time})
-        print(f"[{self.tag}] {name}: {' '.join(argument_list)}")
+            list_argument += app_run.variables({"gv_frameBarrierAddress": self.barrier.address, "gv_frameBarrierName": name, "gv_frameBarrierUnixTime": barrier_unix_time})
+        print(f"[{self.tag}] {name}: {' '.join(list_argument)}")
         log = self.out_dir / f"{name}.log"
         log_file = log.open("wb")
-        self._log_files.append(log_file)
-        process = spawn_process(argument_list, cwd=self.bin_dir, environment={**os.environ, **environment},
+        self._list_log_file.append(log_file)
+        process = spawn_process(list_argument, cwd=self.bin_dir, environment={**os.environ, **environment},
                                 stdin=subprocess.PIPE if launch.stdin else None, stdout=log_file, stderr=subprocess.STDOUT)
         if self.barrier is not None:
             self.barrier.watch(name, lambda: process.poll() is None)
-        child = ChildProcess(name, process, log, launch.report_path, self._processes, launch.scenario, self.deadline, self.barrier)
-        self._processes.append(child)
+        child = ChildProcess(name, process, log, launch.report_path, self._list_process, launch.scenario, self.deadline, self.barrier)
+        self._list_process.append(child)
         return child
 
     def run_server_client_pair(self, server_exe: Path, client_exe: Path, scene: str, server_ticks: int, client_scenario: str = "") -> tuple[ChildProcess, ChildProcess] | None:
@@ -821,23 +821,23 @@ def pair_problems(server: ChildProcess, client: ChildProcess) -> list[str]:
     return problems + problem_lines(server.name, server.text(), SERVER_ON_SHARED_HOST_LOG_IDS)
 
 
-def finish_session(tag: str, servers: Sequence[ChildProcess], clients: Sequence[ChildProcess], problems: list[str], ok_message: str, *,
+def finish_session(tag: str, list_server: Sequence[ChildProcess], list_client: Sequence[ChildProcess], problems: list[str], ok_message: str, *,
                    server_allowed_ids: frozenset[str] = SERVER_ON_SHARED_HOST_LOG_IDS, client_allowed_ids: frozenset[str] | None = None) -> int:
     """
     서버 · 클라이언트를 띄운 세션의 판정 — 시나리오 판정, 서버 종료 코드, 서버 로그의 문제 줄을 모아 `report` 한다.
     클라이언트 로그는 시나리오가 판정하므로(선언하지 않은 경고는 UnhandledLog, `AllowLog` 는 허용) @p client_allowed_ids 를 줄 때만 다시 훑는다.
     """
-    for client in clients:
+    for client in list_client:
         problems += client.scenario_problems()
-    for server in servers:
+    for server in list_server:
         if server.return_code != 0:
             problems.append(f"the {server.name} server exited with code {server.return_code} (log: {server.log})")
-    for server in servers:
+    for server in list_server:
         problems += problem_lines(server.name, server.text(), server_allowed_ids)
     if client_allowed_ids is not None:
-        for client in clients:
+        for client in list_client:
             problems += problem_lines(client.name, client.text(), client_allowed_ids)
-    return report(tag, problems, [process.log for process in (*servers, *clients)], ok_message)
+    return report(tag, problems, [process.log for process in (*list_server, *list_client)], ok_message)
 
 
 def report(tag: str, problems: Sequence[str], logs: Sequence[Path], ok_message: str) -> int:

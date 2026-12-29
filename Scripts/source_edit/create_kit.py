@@ -308,8 +308,8 @@ def add_method_range(text: str, name: str) -> str:
     anchor = re.search(r"\n(\s*)static constexpr uint16 kGame\s*=", text)
     if anchor is None:
         raise RuntimeError("kGame anchor not found in " + RANGE_HEADER)
-    bases = [int(value, 16) for value in re.findall(r"static constexpr uint16 k\w+\s*=\s*0x([0-9A-Fa-f]{4});", text)]
-    next_base = max(value for value in bases if value < 0x8000) + 0x0100
+    list_base = [int(value, 16) for value in re.findall(r"static constexpr uint16 k\w+\s*=\s*0x([0-9A-Fa-f]{4});", text)]
+    next_base = max(value for value in list_base if value < 0x8000) + 0x0100
     if next_base >= 0x8000:
         raise RuntimeError("no free online method range below kGame")
     return text[: anchor.start()] + f"\n{anchor.group(1)}static constexpr uint16 k{name} = 0x{next_base:04X};" + text[anchor.start():]
@@ -478,8 +478,8 @@ def make_files(name: str, group: str, base_module: str | None = None) -> dict[st
     lower_camel = name[0].lower() + name[1:]
     category = name.lower()
     files: dict[str, str] = {}
-    dependency_list = ["GameFramework"] + ([base_module] if base_module else [])
-    files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", dependency_list, ["Dev", "Shipping"], ["Client", "Server"])
+    list_dependency = ["GameFramework"] + ([base_module] if base_module else [])
+    files[f"Game_{name}.module.json"] = _make_manifest(f"Game_{name}", "Kit", f"{name} 키트 — 카탈로그 · 컴포넌트", list_dependency, ["Dev", "Shipping"], ["Client", "Server"])
     files[f"{name}Catalog.h"] = f'''/**
  * @file {name}Catalog.h
  * @brief {name} 항목 정의를 담습니다. `{category}.xml` 에서 읽습니다.
@@ -782,10 +782,10 @@ def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
     if re.fullmatch(r"(Feature|Genre)/[A-Z][A-Za-z0-9]+", group) is None or not (root / KIT_ROOT / group).is_dir():
         return f"'{group}' is not a kit group folder under {KIT_ROOT} (for example Feature/World or Genre/Simulation)"
     # 온라인 키트는 서버 모듈(`Game_Server_<이름>`)도 함께 만든다
-    stems = (f"Game_{name}", f"Game_Server_{name}") if group == ONLINE_GROUP else (f"Game_{name}",)
-    manifest_list = [path for stem in stems for path in sorted((root / KIT_ROOT).rglob(f"{stem}.module.json"))]
-    if manifest_list:
-        return f"module name already exists: {manifest_list[0].relative_to(root).as_posix()}"
+    list_stem = (f"Game_{name}", f"Game_Server_{name}") if group == ONLINE_GROUP else (f"Game_{name}",)
+    list_manifest = [path for stem in list_stem for path in sorted((root / KIT_ROOT).rglob(f"{stem}.module.json"))]
+    if list_manifest:
+        return f"module name already exists: {list_manifest[0].relative_to(root).as_posix()}"
     if (root / KIT_ROOT / group / name).exists():
         return f"{KIT_ROOT}/{group}/{name} already exists"
     return None
@@ -795,24 +795,24 @@ def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
 class KitPlan:
     """만들 키트 하나 — 쓸 파일(저장소 기준 경로 → 글), 줄을 더할 중앙 표(저장소 기준 경로, 지금 글, 새 글), 놓은 뒤 사람이 할 일."""
 
-    file_map: dict[str, str]
-    table_list: list[tuple[str, str, str]]
+    map_file: dict[str, str]
+    list_table: list[tuple[str, str, str]]
     next_step: str
 
 
 def make_plan(root: Path, name: str, group: str) -> KitPlan:
     """키트 @p name 의 계획입니다. 온라인 묶음(`Feature/Online`)은 Runtime · Server 로 나뉜 온라인 뼈대다. 중앙 표의 자리가 없으면 RuntimeError(파일을 쓰기 전)."""
     if group == ONLINE_GROUP:
-        kit_path, relative_map, table_list = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name), LIST_TABLE
+        kit_path, map_relative, list_table = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name), LIST_TABLE
         next_step = NEXT_STEP
     else:
-        kit_path, relative_map, table_list = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((FILE_CATALOG_REFERENCE_TABLE, add_reference_rows),)
+        kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((FILE_CATALOG_REFERENCE_TABLE, add_reference_rows),)
         next_step = f"add '{name}' to gamesettings gameFeatures or a minigame's features"
     list_changed: list[tuple[str, str, str]] = []
-    for relative, add_row in table_list:
+    for relative, add_row in list_table:
         text = (root / relative).read_bytes().decode("utf-8")
         list_changed.append((relative, text, add_row(text, name)))
-    return KitPlan({_place_kit_file(kit_path, relative): content for relative, content in relative_map.items()}, list_changed, next_step)
+    return KitPlan({_place_kit_file(kit_path, relative): content for relative, content in map_relative.items()}, list_changed, next_step)
 
 
 SKELETON_TEST_FOLDER = "Tests"   # 뼈대 파일 표에서 테스트 자리 표시. 놓을 때는 키트 경로를 비춘 `Test/Unit/<키트 경로>/` 로 간다(FolderLayout "3 CMake · 테스트 경로")
@@ -864,13 +864,13 @@ class NewKitCommand(Command):
             print(f"[create-kit] {reason}", file=sys.stderr)
             return ExitCode.USAGE_ERROR
         plan = make_plan(root, args.name, args.group)   # 표가 옮겨졌으면 여기서 멈춘다. 반쯤 만든 키트를 남기지 않는다
-        for relative, content in plan.file_map.items():
+        for relative, content in plan.map_file.items():
             print(f"[create-kit] {'would write' if args.dry_run else 'write'} {relative}")
             if args.dry_run is False:
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(content, encoding="utf-8", newline="")
-        for relative, text, new_text in plan.table_list:
+        for relative, text, new_text in plan.list_table:
             if new_text == text:
                 continue
             print(f"[create-kit] {'would add rows to' if args.dry_run else 'added rows to'} {relative}")

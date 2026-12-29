@@ -33,12 +33,12 @@ def _resolve_git_executable() -> str | None:
         # ProgramFiles 는 Windows 가 늘 정의하므로 없으면 환경이 깨진 것이다. 나머지 둘은 없는 PC 가 있다(32비트 · 사용자 설치 안 함).
         if "ProgramFiles" not in os.environ:
             raise RuntimeError("[Git] 환경 변수 ProgramFiles 가 없어 Git 설치 폴더를 찾을 수 없습니다")
-        install_roots = [Path(os.environ["ProgramFiles"])]
+        list_install_root = [Path(os.environ["ProgramFiles"])]
         if program_files_x86 := os.environ.get("ProgramFiles(x86)"):
-            install_roots.append(Path(program_files_x86))
+            list_install_root.append(Path(program_files_x86))
         if local_app_data := os.environ.get("LocalAppData"):
-            install_roots.append(Path(local_app_data) / "Programs")
-        candidate_list = [root / "Git" / folder / "git.exe" for root in install_roots for folder in ("cmd", "bin")]
+            list_install_root.append(Path(local_app_data) / "Programs")
+        candidate_list = [root / "Git" / folder / "git.exe" for root in list_install_root for folder in ("cmd", "bin")]
         return next((str(cand.resolve()) for cand in candidate_list if cand.is_file()), None)
     return None
 
@@ -210,27 +210,27 @@ def run_git_bytes_or_raise(args: Sequence[str], *, cwd: Path, input_bytes: bytes
     return output
 
 
-def read_blobs(cwd: Path, specs: Sequence[str]) -> dict[str, bytes | None]:
+def read_blobs(cwd: Path, list_spec: Sequence[str]) -> dict[str, bytes | None]:
     """
     커밋하는 인덱스 저장소(`hook_repository`)에서 `<판>:<경로>`(판이 빈 글이면 인덱스 `:경로`) 들의 내용을 `git cat-file --batch` 한 프로세스로 읽는다. 없는 것은 None.
     없을 때 멈출지 · 건너뛸지와 글 디코딩은 부르는 쪽이 정한다. 커밋 훅 읽기 한도(`lint.list_blob_reads`)가 이 인자 · 표준 입력 꼴을 세므로 꼴을 바꾸지 않는다.
     """
-    if not specs:
+    if not list_spec:
         return {}
-    output = run_git_bytes_or_raise(["cat-file", "--batch"], cwd=cwd, input_bytes="".join(f"{spec}\n" for spec in specs).encode("utf-8"), hook_repository=True)
-    blob_map: dict[str, bytes | None] = {}
+    output = run_git_bytes_or_raise(["cat-file", "--batch"], cwd=cwd, input_bytes="".join(f"{spec}\n" for spec in list_spec).encode("utf-8"), hook_repository=True)
+    map_blob: dict[str, bytes | None] = {}
     cursor = 0
-    for spec in specs:
+    for spec in list_spec:
         header_end = output.index(b"\n", cursor)
         header = output[cursor:header_end].split()
         cursor = header_end + 1
         if len(header) != 3:
-            blob_map[spec] = None   # `<spec> missing` — 뒤에 내용이 없다
+            map_blob[spec] = None   # `<spec> missing` — 뒤에 내용이 없다
             continue
         size = int(header[2])
-        blob_map[spec] = output[cursor:cursor + size] if header[1] == b"blob" else None   # 트리 · 커밋도 내용이 뒤따르므로 건너뛴다
+        map_blob[spec] = output[cursor:cursor + size] if header[1] == b"blob" else None   # 트리 · 커밋도 내용이 뒤따르므로 건너뛴다
         cursor += size + 1
-    return blob_map
+    return map_blob
 
 
 def list_hook_repository_paths(args: Sequence[str], *, cwd: Path) -> list[str]:

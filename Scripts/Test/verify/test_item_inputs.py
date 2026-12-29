@@ -76,9 +76,9 @@ class ItemInputsTest(unittest.TestCase):
         self.unstable: set[str] = set()         # 단계마다 다른 사진을 찍는 시나리오
         self.determinism_peak = 0               # 함께 뜬 결정성 실행의 최고 수
         self.determinism_running = 0
-        self.live_outputs: list[set[Path]] = []     # 떠 있는 결정성 실행마다 사진을 쓰는 시나리오 산출물 폴더(`Automation/<이름>`)
-        self.shared_outputs: list[Path] = []        # 함께 뜬 두 실행이 같이 쓴 산출물 폴더
-        self.report_folders: list[Path] = []        # 결정성 실행마다 받은 보고 폴더
+        self.list_live_output: list[set[Path]] = []     # 떠 있는 결정성 실행마다 사진을 쓰는 시나리오 산출물 폴더(`Automation/<이름>`)
+        self.list_shared_output: list[Path] = []        # 함께 뜬 두 실행이 같이 쓴 산출물 폴더
+        self.list_report_folder: list[Path] = []        # 결정성 실행마다 받은 보고 폴더
         self.folder_count = 0
         self.lock = threading.Lock()
 
@@ -102,32 +102,32 @@ class ItemInputsTest(unittest.TestCase):
 
     def fake_determinism(self, command: Sequence[str], working: Path) -> ProcessResult:
         """결정성 실행의 흉내 — 단계마다 실제 앱처럼 시나리오 이름 아래 산출물 폴더 하나와 사진, 단계 보고를 남긴다."""
-        stage_list = (read_value(command, "scenario") or "").split(",")
-        label = f"결정성 {stage_list[0]}"
+        list_stage = (read_value(command, "scenario") or "").split(",")
+        label = f"결정성 {list_stage[0]}"
         if self.interrupt_before == label:
             raise InterruptedRunError
         report = Path(read_value(command, "scenario-report") or "")
-        output_set = {working / DIR_AUTOMATION / Path(scenario).name.split(".")[0] for scenario in stage_list}
+        set_output = {working / DIR_AUTOMATION / Path(scenario).name.split(".")[0] for scenario in list_stage}
         with self.lock:
             self.launched.append(label)
             self.determinism_running += 1
             self.determinism_peak = max(self.determinism_peak, self.determinism_running)
-            self.shared_outputs += [folder for other_set in self.live_outputs for folder in sorted(output_set & other_set)]
-            self.live_outputs.append(output_set)
-            self.report_folders.append(report.parent)
+            self.list_shared_output += [folder for set_other in self.list_live_output for folder in sorted(set_output & set_other)]
+            self.list_live_output.append(set_output)
+            self.list_report_folder.append(report.parent)
         if self.determinism_barrier is not None:
             self.determinism_barrier.wait(timeout=30)   # 겹쳐 돌지 않으면 BrokenBarrierError
         time.sleep(self.determinism_seconds)
-        for index, scenario in enumerate(stage_list):
+        for index, scenario in enumerate(list_stage):
             name = Path(scenario).name.split(".")[0]
             with self.lock:
                 self.folder_count += 1
                 folder = working / DIR_AUTOMATION / name / f"{self.folder_count:04d}"
             write_fixture_file(folder / "view.ppm", str(index) if scenario in self.unstable else "같은 사진")
-            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(stage_list)), self.make_stage_report(name, False, folder))
+            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_stage)), self.make_stage_report(name, False, folder))
         with self.lock:
             self.determinism_running -= 1
-            self.live_outputs.remove(output_set)
+            self.list_live_output.remove(set_output)
         return ProcessResult(return_code=0)
 
     def fake_process(self, command: Sequence[str], cwd: Path | None = None, **_: object) -> ProcessResult:
@@ -145,21 +145,21 @@ class ItemInputsTest(unittest.TestCase):
             return ProcessResult(return_code=0)
         if self.interrupt_before in listed.split(","):
             raise InterruptedRunError
-        scenario_list = listed.split(",")
+        list_scenario = listed.split(",")
         self.list_split.append(read_value(command, "scenario-backend-split"))
         if self.barrier is not None:
             self.barrier.wait(timeout=30)   # 겹쳐 돌지 않으면 BrokenBarrierError
         report = Path(read_value(command, "scenario-report") or "")
-        for index, scenario in enumerate(scenario_list):
+        for index, scenario in enumerate(list_scenario):
             self.launched.append(scenario)
-            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(scenario_list)), self.make_stage_report(scenario, scenario in self.failing))
-        return ProcessResult(return_code=1 if self.failing & set(scenario_list) else 0)
+            write_fixture_json(changed_tests.make_stage_report_path(report, index, len(list_scenario)), self.make_stage_report(scenario, scenario in self.failing))
+        return ProcessResult(return_code=1 if self.failing & set(list_scenario) else 0)
 
     def run_stage(self, *, full: bool = False, every_scenario: bool = False) -> list[str]:
         """changed 를 한 번 돌고 띄운 항목을 돌려준다(차례와 무관하게 견준다)."""
         def select_units(_: Path, list_changed: Sequence[changed_tests.ChangedFile]) -> UnitScope:
-            units = [changed for changed in list_changed if changed.path == UNIT_SOURCE]
-            return UnitScope({"Source/Engine/TestFoo.cpp": units} if units else {}, DependentSelection([], [], 60), [])
+            list_unit = [changed for changed in list_changed if changed.path == UNIT_SOURCE]
+            return UnitScope({"Source/Engine/TestFoo.cpp": list_unit} if list_unit else {}, DependentSelection([], [], 60), [])
 
         self.launched = []
         self.list_split: list[str | None] = []   # 묶음마다 명령의 `-scenario-backend-split`
@@ -312,15 +312,15 @@ class ItemInputsTest(unittest.TestCase):
         self.move_base()
         self.assertEqual(self.run_stage(), ["UnitTests", *SCENARIOS[:3]], "바뀐 뒤에 띄운 넷째만 지금 입력으로 통과했다")
 
-    def add_screenshots(self, *scenario_list: str) -> None:
+    def add_screenshots(self, *list_scenario: str) -> None:
         """사진을 찍는 시나리오로 고친다 — 기준 뒤에 더한 새 시나리오라 changed 가 결정성을 본다."""
-        for scenario in scenario_list:
+        for scenario in list_scenario:
             self.write_scenario(scenario, "<Screenshot/>")
         self.commit("사진을 찍는다")
 
     @staticmethod
-    def determinism(*scenario_list: str) -> list[str]:
-        return [f"결정성 {scenario}" for scenario in scenario_list]
+    def determinism(*list_scenario: str) -> list[str]:
+        return [f"결정성 {scenario}" for scenario in list_scenario]
 
     def test_determinism_runs_overlap(self) -> None:
         """도는 시나리오가 겹치지 않는 결정성 실행은 함께 뜬다. 하나씩 돌면 새 시나리오 수만큼 기동이 줄을 선다."""
@@ -346,18 +346,18 @@ class ItemInputsTest(unittest.TestCase):
         self.add_screenshots(*SCENARIOS)
         self.unstable = {SCENARIOS[1]}
         self.item_command, self.determinism_seconds = ["App", "-scenario-backends=all"], 0.2
-        results: list[tuple[int | None, list[str], list[str]]] = []
-        peaks: list[int] = []
+        list_result: list[tuple[int | None, list[str], list[str]]] = []
+        list_peak: list[int] = []
         for slot_count in (1, 4):
             self.slot_count, self.determinism_peak = slot_count, 0
             self.run_stage(full=True)   # 두 번 모두 기록을 보지 않고 전부 돈다
-            results.append((self.exit_code, self.read_result_lines(), self.read_record()))
-            peaks.append(self.determinism_peak)
-        self.assertEqual(results[1], results[0], self.output)
-        self.assertEqual(results[0][0], ExitCode.FAILURE)
-        self.assertEqual([line.split(" | ")[0] for line in results[0][1] if "Determinism" in line], [f"| {SCENARIOS[1]} (결정성)"], "흔들리는 하나만 진다")
-        self.assertEqual(peaks[0], 1)
-        self.assertGreater(peaks[1], 1, "겹쳐 돌지 않았으면 같은 판정이라는 말이 비어 있다")
+            list_result.append((self.exit_code, self.read_result_lines(), self.read_record()))
+            list_peak.append(self.determinism_peak)
+        self.assertEqual(list_result[1], list_result[0], self.output)
+        self.assertEqual(list_result[0][0], ExitCode.FAILURE)
+        self.assertEqual([line.split(" | ")[0] for line in list_result[0][1] if "Determinism" in line], [f"| {SCENARIOS[1]} (결정성)"], "흔들리는 하나만 진다")
+        self.assertEqual(list_peak[0], 1)
+        self.assertGreater(list_peak[1], 1, "겹쳐 돌지 않았으면 같은 판정이라는 말이 비어 있다")
 
     def test_overlapped_determinism_runs_write_separate_folders(self) -> None:
         """함께 뜬 결정성 실행은 보고 폴더도, 사진이 쌓이는 시나리오 산출물 폴더(`Automation/<이름>`)도 나눠 쓰지 않는다. 나눠 쓰면 서로의 보고를 읽고 폴더 수가 어긋난다."""
@@ -366,9 +366,9 @@ class ItemInputsTest(unittest.TestCase):
         self.run_stage()
         self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
         self.assertGreater(self.determinism_peak, 1, "겹쳐 돌지 않았으면 볼 것이 없다")
-        self.assertEqual(self.shared_outputs, [])
+        self.assertEqual(self.list_shared_output, [])
         output = self.root / "build" / PRESET / changed_tests.CHANGED_OUTPUT / "determinism"
-        self.assertEqual(sorted(self.report_folders), sorted(output / scenario.replace("/", ".") for scenario in SCENARIOS), "실행마다 제 보고 폴더 하나")
+        self.assertEqual(sorted(self.list_report_folder), sorted(output / scenario.replace("/", ".") for scenario in SCENARIOS), "실행마다 제 보고 폴더 하나")
 
     def test_interrupted_determinism_continues(self) -> None:
         """끊긴 뒤에는 못 끝낸 결정성만 돌고, 입력이 바뀐 시나리오는 묶음과 결정성을 다시 돈다."""
@@ -418,28 +418,28 @@ class ItemInputsTest(unittest.TestCase):
         """주기 검증의 실행은 바뀐 것이 없어도 시나리오 전부를 나누지 않고 돌고 사진을 찍는 것의 결정성을 본다. 묶음 끝의 기록(못 끝낸 몫 · passed.json · 실패 요약)과 통과 항목은 건드리지 않는다."""
         self.item_command = ["App", "-scenario-backends=all", "-scenario-backend-split=independent"]
         self.add_screenshots(SCENARIOS[0])
-        first_runs = ["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[0])]
-        self.assertEqual(self.run_stage(), sorted(first_runs), self.output)
+        list_first_run = ["UnitTests", *SCENARIOS, *self.determinism(SCENARIOS[0])]
+        self.assertEqual(self.run_stage(), sorted(list_first_run), self.output)
         self.assertEqual(set(self.list_split), {"independent"}, "묶음 끝은 새 시나리오도 항목의 나누기대로")
         run_fixture_git(self.root, "branch", "-f", "base")   # 마지막 주기 통과가 지금 커밋 — 그 뒤 바뀐 것이 없다
-        record_list = [self.root / "build/Verify/failed_tests.json", self.root / "build" / PRESET / changed_tests.PASSED_TESTS_FILE, self.root / "build/Verify/failures.jsonl"]
-        before_list = [path.read_bytes() if path.is_file() else None for path in record_list]
+        list_record = [self.root / "build/Verify/failed_tests.json", self.root / "build" / PRESET / changed_tests.PASSED_TESTS_FILE, self.root / "build/Verify/failures.jsonl"]
+        list_before = [path.read_bytes() if path.is_file() else None for path in list_record]
         self.failing = {SCENARIOS[2]}
         self.assertEqual(self.run_stage(every_scenario=True), SCENARIOS, "나누기로 통과한 기록이 모든 백엔드 실행을 건너뛰게 하지 않고, 같은 결정성 실행은 다시 돌지 않는다")
         self.assertEqual(set(self.list_split), {None})
         self.assertEqual(self.exit_code, ExitCode.FAILURE)
         self.assertIn(f"{changed_tests.FAILED_ROW_HEAD}{SCENARIOS[2]} Assertion", self.output)
-        self.assertEqual([path.read_bytes() if path.is_file() else None for path in record_list], before_list)
+        self.assertEqual([path.read_bytes() if path.is_file() else None for path in list_record], list_before)
         self.failing = set()
         self.assertEqual(self.run_stage(every_scenario=True), [SCENARIOS[2]], "끊기거나 진 실행을 통과 항목 기록만으로 잇는다")
         self.assertEqual(self.exit_code, ExitCode.PASSED, self.output)
 
     def test_periodic_order_starts_with_recent_scenarios_and_rotates_the_rest(self) -> None:
         """마지막 주기 통과 뒤 바뀐 시나리오가 든 묶음이 먼저고, 나머지는 커밋마다 다른 자리에서 시작한다(끊기는 실행이 이어져도 뒤쪽이 굶지 않는다)."""
-        batches = [changed_tests.ScenarioBatch(mock.Mock(), [(name, [])], [], Path(name), 1) for name in "abcde"]
+        list_batch = [changed_tests.ScenarioBatch(mock.Mock(), [(name, [])], [], Path(name), 1) for name in "abcde"]
 
-        def order(recent_set: set[str], sha: str) -> str:
-            return "".join(batch.stage_list[0][0] for batch in changed_tests.order_periodic_batches(batches, recent_set, sha))
+        def order(set_recent: set[str], sha: str) -> str:
+            return "".join(batch.list_stage[0][0] for batch in changed_tests.order_periodic_batches(list_batch, set_recent, sha))
 
         self.assertEqual(order(set(), "00000000"), "abcde")
         self.assertEqual(order(set(), "00000002"), "cdeab")

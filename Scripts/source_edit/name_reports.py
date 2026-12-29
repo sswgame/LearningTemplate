@@ -29,10 +29,10 @@ from lint.lint_rule import read_rule_table
 # -*- coding: utf-8 -*-
 
 
-def make_census(name_list: Iterable[tuple[str, str, str]]) -> dict[str, dict[str, tuple[str, str]]]:
+def make_census(list_name: Iterable[tuple[str, str, str]]) -> dict[str, dict[str, tuple[str, str]]]:
     """(종류, 이름, 파일) → 낱말 → 이름 → (종류, 첫 파일)."""
     census: dict[str, dict[str, tuple[str, str]]] = defaultdict(dict)
-    for category, name, path in name_list:
+    for category, name, path in list_name:
         for word in split_lower_words(name, category):
             census[word].setdefault(name, (category, path))
     return census
@@ -40,20 +40,20 @@ def make_census(name_list: Iterable[tuple[str, str, str]]) -> dict[str, dict[str
 
 def count_concepts(census: dict[str, dict[str, tuple[str, str]]], concepts: dict) -> list[tuple[str, str, str, list[str]]]:
     """(개념, 고른 낱말, 동의어, 그 동의어가 든 이름) — 한 낱말 동의어는 그 낱말의 이름, 여러 낱말(`LiveReload`)은 낱말이 이어 나오는 이름.""" # keep-old-name
-    name_words_map: dict[str, list[str]] | None = None   # 이름 → 낮춘 낱말. 여러 낱말 동의어가 처음 나올 때 한 번만 쪼갠다(동의어마다 쪼개면 이름 수 × 동의어 수다)
-    row_list: list[tuple[str, str, str, list[str]]] = []
+    map_name_words: dict[str, list[str]] | None = None   # 이름 → 낮춘 낱말. 여러 낱말 동의어가 처음 나올 때 한 번만 쪼갠다(동의어마다 쪼개면 이름 수 × 동의어 수다)
+    list_row: list[tuple[str, str, str, list[str]]] = []
     for concept, entry in concepts.items():
         for synonym in entry["synonyms"]:
             words = [word.lower() for word in split_words(synonym)]
             if len(words) == 1:
                 names = sorted(census.get(words[0], {}))
             else:
-                if name_words_map is None:
-                    name_words_map = {name: [word.lower() for word in split_words(name)] for names in census.values() for name in names}
-                names = sorted(name for name, lowered in name_words_map.items()
+                if map_name_words is None:
+                    map_name_words = {name: [word.lower() for word in split_words(name)] for names in census.values() for name in names}
+                names = sorted(name for name, lowered in map_name_words.items()
                                if any(lowered[index:index + len(words)] == words for index in range(len(lowered))))
-            row_list.append((concept, entry["word"], synonym, names))
-    return row_list
+            list_row.append((concept, entry["word"], synonym, names))
+    return list_row
 
 
 def _write_census(out_dir: Path, census: dict[str, dict[str, tuple[str, str]]], table: dict) -> int:
@@ -137,8 +137,8 @@ class NewName:
 
 def parse_new_names(diff: str) -> list[NewName]:
     """통합 diff 글에서 더한 이름을 모은다. 지운 줄에 있던 이름(옮기거나 고친 것)은 뺀다 — 함수는 헤더에서 지운 호출 모양만 본다."""
-    removed_list: set[str] = set()
-    removed_functions: set[str] = set()
+    list_removed: set[str] = set()
+    list_removed_function: set[str] = set()
     added: dict[tuple[str, str, str], NewName] = {}
     path = ""
     old_path = ""
@@ -152,40 +152,40 @@ def parse_new_names(diff: str) -> list[NewName]:
             old_path = line[6:]   # 지운 파일은 `+++ /dev/null` 이라 지운 줄의 종류는 옛 경로로 본다
             continue
         if line.startswith("-"):
-            removed_list.update(word.strip('"') for word in REMOVED_WORD.findall(line))
+            list_removed.update(word.strip('"') for word in REMOVED_WORD.findall(line))
             if old_path.endswith(".h"):
-                removed_functions.update(CALL_LIKE.findall(line))
+                list_removed_function.update(CALL_LIKE.findall(line))
             previous_mark = ""
             continue
         if not line.startswith("+"):
             previous_mark = ""
             continue
-        found_list: list[tuple[str, str]] = []
+        list_found: list[tuple[str, str]] = []
         mark = previous_mark
         mark_match = REFLECTED_MARK.match(line)
         previous_mark = mark_match.group(1) if mark_match else ""
         if path.endswith(".json"):
-            found_list += [("config", match) for match in CONFIG_KEY.findall(line)]
+            list_found += [("config", match) for match in CONFIG_KEY.findall(line)]
         else:
-            found_list += [("registration", match) for match in REGISTRATION.findall(line)]
+            list_found += [("registration", match) for match in REGISTRATION.findall(line)]
             if path.endswith(".h"):
                 declaration = DECLARATION.match(line)
                 if declaration and declaration.group(1) not in KEYWORDS:
-                    found_list.append(("function", declaration.group(1)))
+                    list_found.append(("function", declaration.group(1)))
                 member = MEMBER.match(line)
                 if member:
-                    found_list.append(("member", member.group(1)))
+                    list_found.append(("member", member.group(1)))
             elif path.endswith(".cpp") and mark:
                 declaration = DECLARATION.match(line) if mark == "FUNCTION" else None
                 member = MEMBER.match(line) if mark == "PROPERTY" else None
                 if declaration and declaration.group(1) not in KEYWORDS:
-                    found_list.append(("function", declaration.group(1)))
+                    list_found.append(("function", declaration.group(1)))
                 if member:
-                    found_list.append(("member", member.group(1)))
-        for category, name in found_list:
+                    list_found.append(("member", member.group(1)))
+        for category, name in list_found:
             new_name = NewName(category, name, path)
             added.setdefault(new_name.get_overlap_key(), new_name)
-    return [new_name for new_name in added.values() if new_name._name not in (removed_functions if new_name._category == "function" else removed_list)]
+    return [new_name for new_name in added.values() if new_name._name not in (list_removed_function if new_name._category == "function" else list_removed)]
 
 
 def _collect_new_names(project_root: Path, base: str, ref: str | None) -> list[NewName]:
@@ -194,13 +194,13 @@ def _collect_new_names(project_root: Path, base: str, ref: str | None) -> list[N
     return parse_new_names(run_git_or_raise(["diff", *diff_range, "--", "Source/*.h", "Source/*.cpp", "Config/*.json"], cwd=project_root))
 
 
-def find_overlaps(ref_names_map: dict[str, list[NewName]]) -> dict[tuple[str, str, str], list[tuple[str, str]]]:
+def find_overlaps(map_ref_names: dict[str, list[NewName]]) -> dict[tuple[str, str, str], list[tuple[str, str]]]:
     """두 갈래 이상이 새로 더한 같은 이름 → [(갈래, 파일) …]."""
-    owner_map: dict[tuple[str, str, str], list[tuple[str, str]]] = {}
-    for ref, name_list in ref_names_map.items():
-        for new_name in name_list:
-            owner_map.setdefault(new_name.get_overlap_key(), []).append((ref, new_name._path))
-    return {key: owners for key, owners in owner_map.items() if len({ref for ref, _ in owners}) >= 2}
+    map_owner: dict[tuple[str, str, str], list[tuple[str, str]]] = {}
+    for ref, list_name in map_ref_names.items():
+        for new_name in list_name:
+            map_owner.setdefault(new_name.get_overlap_key(), []).append((ref, new_name._path))
+    return {key: owners for key, owners in map_owner.items() if len({ref for ref, _ in owners}) >= 2}
 
 
 def _collect_existing_names(project_root: Path, base: str) -> set[str]:
@@ -233,13 +233,13 @@ class ApiDiffCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         project_root = context.root
         existing = _collect_existing_names(project_root, args.base)
-        ref_names_map = {ref or "(작업 트리)": _collect_new_names(project_root, args.base, ref) for ref in args.refs or [None]}
-        row_list = sorted({(ref, new_name._path, new_name._name) for ref, name_list in ref_names_map.items() for new_name in name_list
+        map_ref_names = {ref or "(작업 트리)": _collect_new_names(project_root, args.base, ref) for ref in args.refs or [None]}
+        list_row = sorted({(ref, new_name._path, new_name._name) for ref, list_name in map_ref_names.items() for new_name in list_name
                            if new_name._category == "function" and new_name._name not in existing})
-        for ref, where, name in row_list:
+        for ref, where, name in list_row:
             print(f"{ref}  {where}  {name}")
-        print(f"[new-api-names] 새 함수 이름 {len({row[2] for row in row_list})}개 — 업계 이름과 대조해 검토한다")
-        overlaps = find_overlaps(ref_names_map)
+        print(f"[new-api-names] 새 함수 이름 {len({row[2] for row in list_row})}개 — 업계 이름과 대조해 검토한다")
+        overlaps = find_overlaps(map_ref_names)
         for (category, name, _), owners in sorted(overlaps.items()):
             print(f"[new-api-names] 겹침 {category} '{name}': " + ", ".join(f"{ref} ({where})" for ref, where in owners))
         if overlaps:

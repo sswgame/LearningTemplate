@@ -67,7 +67,7 @@ py -3 -m Scripts vscode-extension install Tools/shader-assist
 
 - 검사는 `py -3 -m Scripts shader-syntax-check --files <저장한 파일> --report <임시 파일>` 입니다. 인자 · 변형 고르기 · 결과 캐시는 그 명령의 것입니다.
 - 도는 중에 또 저장하면 그 실행을 끊고, 끊은 실행의 파일과 새 파일을 함께 다시 검사합니다.
-- include 는 포함하는 파일의 폴더, 그다음 공용 팩의 `shaders` 폴더 차례로 찾습니다. 팩 목록은 `Source/Engine/Base/EngineConstants.h` 의 `kSharedPacks`, 콘텐츠 폴더는 `Config/Build/ContentFolders.json` 에서 읽습니다.
+- include 는 포함하는 파일의 폴더, 그다음 공용 팩의 `shaders` 폴더 차례로 찾습니다. 팩 목록은 `Source/Engine/Base/EngineConstants.h` 의 `kArrSharedPack`, 콘텐츠 폴더는 `Config/Build/ContentFolders.json` 에서 읽습니다.
 - 이름은 include 로 닿는 파일에서 먼저 찾고, 거기 없으면 모든 셰이더에서 찾습니다. `#if` 갈래마다 정의가 있으면 모두 보입니다.
 - 머티리얼이 켜는 define 의 규칙은 C++ `Material::computeShaderDefines` 와 `MaterialXML::makeInheritanceSchema` 를 따릅니다. 여기 옮긴 표가 C++ 과 어긋나면 단위 테스트가 집니다.
 - 머티리얼이 정하지 않는 매크로는 `Source/Engine/Rendering` · `Source/Dev/Tools/Material` 의 글자열에서 찾습니다. 번호나 이름을 붙여 만드는 define 은 앞부분을 적은 줄을 보입니다.

@@ -57,36 +57,36 @@ def read_layer_table(module: str, project_root: Path | None = None) -> dict:
     return data
 
 
-def find_layer_key(layer_map: dict[str, int], relative: str) -> str | None:
+def find_layer_key(map_layer: dict[str, int], relative: str) -> str | None:
     """모듈 폴더 기준 경로 @p relative 를 덮는 가장 긴 키(폴더 또는 파일). 없으면 None."""
     best: str | None = None
-    for key in layer_map:
+    for key in map_layer:
         if (relative == key or relative.startswith(key + "/")) and (best is None or len(key) > len(best)):
             best = key
     return best
 
 
-def find_layer(layer_map: dict[str, int], relative: str) -> int | None:
-    key = find_layer_key(layer_map, relative)
-    return layer_map[key] if key is not None else None
+def find_layer(map_layer: dict[str, int], relative: str) -> int | None:
+    key = find_layer_key(map_layer, relative)
+    return map_layer[key] if key is not None else None
 
 
 def read_core_layer_map(data: dict) -> dict[str, int]:
     """CoreLayers.toml 의 `[layer]` 와 `[sublayer]` 를 한 표로 — 키가 겹치면 멈춘다."""
-    layer_map: dict[str, int] = dict(data["layer"])
+    map_layer: dict[str, int] = dict(data["layer"])
     for key, layer in data["sublayer"].items():
-        if key in layer_map:
+        if key in map_layer:
             raise ConfigError(get_layer_table_path("Core"), f"'{key}' 가 [layer] 와 [sublayer] 에 함께 있다")
-        layer_map[key] = layer
-    return layer_map
+        map_layer[key] = layer
+    return map_layer
 
 
-def find_core_layer(layer_map: dict[str, int], relative: str, is_source: bool) -> int | None:
+def find_core_layer(map_layer: dict[str, int], relative: str, is_source: bool) -> int | None:
     """`Source/Core` 기준 경로의 층. @p is_source 는 컴파일되는 .cpp · .c(또는 include 하는 쪽)인지다. 표에 없으면 None."""
-    top_layer = max(layer_map.values())
+    top_layer = max(map_layer.values())
     if "/" not in relative:
         return top_layer if is_source else None
-    return find_layer(layer_map, relative)
+    return find_layer(map_layer, relative)
 
 
 def get_editor_layer_name(relative: str) -> str:
@@ -120,41 +120,41 @@ class FolderType:
 
 @dataclass(frozen=True)
 class LayerGrid:
-    _heights: tuple[str, ...]
-    _types: tuple[str, ...]
-    _cell_map: dict[str, tuple[int, int]]   # `Source/` 기준 접두 → (높이, 종류)
-    _folders: tuple[FolderType, ...]
+    _list_height: tuple[str, ...]
+    _list_type: tuple[str, ...]
+    _map_cell: dict[str, tuple[int, int]]   # `Source/` 기준 접두 → (높이, 종류)
+    _list_folder: tuple[FolderType, ...]
 
     def find_cell(self, relative: str) -> tuple[int, int] | None:
         """`Source/` 기준 경로의 칸. 표에 없으면 None."""
-        key = find_layer_key(self._cell_map, relative)
+        key = find_layer_key(self._map_cell, relative)
         if key is None:
             return None
-        height, category = self._cell_map[key]
-        return height, max([category, *(folder._category for folder in self._folders if folder.matches(relative))])
+        height, category = self._map_cell[key]
+        return height, max([category, *(folder._category for folder in self._list_folder if folder.matches(relative))])
 
     def describe(self, cell: tuple[int, int]) -> str:
-        return f"{self._heights[cell[0]]}.{self._types[cell[1]]}"
+        return f"{self._list_height[cell[0]]}.{self._list_type[cell[1]]}"
 
 
 def make_grid(table: Mapping, dev_folders: Mapping, path: Path) -> LayerGrid:
     """격자 표와 개발 폴더 표로 격자를 짓는다. 높이 · 종류 이름이 차례 목록에 없으면 멈춘다."""
-    heights = tuple(require_value(table, "heights", list, path))
-    type_list = tuple(require_value(table, "types", list, path))
+    list_height = tuple(require_value(table, "heights", list, path))
+    list_type = tuple(require_value(table, "types", list, path))
 
     def find_index(names: tuple[str, ...], name: object, key: str) -> int:
         if name not in names:
             raise ConfigError(path, f"[cell] '{key}' 의 '{name}' 이 {names} 에 없다")
         return names.index(name)
 
-    cell_map: dict[str, tuple[int, int]] = {}
+    map_cell: dict[str, tuple[int, int]] = {}
     for key, value in require_value(table, "cell", dict, path).items():
         if not isinstance(value, list) or len(value) != 2:
             raise ConfigError(path, f"[cell] '{key}' 는 [높이, 종류] 여야 한다")
-        cell_map[key] = (find_index(heights, value[0], key), find_index(type_list, value[1], key))
-    folder_list = tuple(FolderType(value[len(SOURCE_ROOT):], folder, find_index(type_list, folder, section), value.endswith(f"/{folder}/"))
+        map_cell[key] = (find_index(list_height, value[0], key), find_index(list_type, value[1], key))
+    list_folder = tuple(FolderType(value[len(SOURCE_ROOT):], folder, find_index(list_type, folder, section), value.endswith(f"/{folder}/"))
                         for section, folder in FOLDER_SECTIONS for value in dev_folders.get(section, {}))
-    return LayerGrid(heights, type_list, cell_map, folder_list)
+    return LayerGrid(list_height, list_type, map_cell, list_folder)
 
 
 def find_runtime_dev_roots(grid: LayerGrid, dev_folders: Mapping) -> list[str]:
@@ -186,36 +186,36 @@ IMGUI_HEADER_NODE = "<ImGui>"
 IMGUI_INCLUDE = re.compile(r"(?:^|/)(?:imgui|implot|imguizmo|imnodes|imconfig|imstb)[^/]*$", re.IGNORECASE)
 
 
-def _find_owner(path: str, folder_list: Sequence[str]) -> str | None:
-    """@p folder_list 가운데 @p path 를 안에 둔 첫 폴더. 중첩 폴더(`NetSimulation/Editor` 는 `NetSimulation` 안이지만 따로다)를 가리려면 긴 것부터 준다."""
-    return next((folder for folder in folder_list if path.startswith(folder + "/")), None)
+def _find_owner(path: str, list_folder: Sequence[str]) -> str | None:
+    """@p list_folder 가운데 @p path 를 안에 둔 첫 폴더. 중첩 폴더(`NetSimulation/Editor` 는 `NetSimulation` 안이지만 따로다)를 가리려면 긴 것부터 준다."""
+    return next((folder for folder in list_folder if path.startswith(folder + "/")), None)
 
 
-def is_view_header(header: str, view_layer_set: set[str], extensions: Sequence[str]) -> bool:
+def is_view_header(header: str, set_view_layer: set[str], list_extension: Sequence[str]) -> bool:
     """@p header(`Source/` 기준)가 Model · ViewModel 이 보면 안 되는 View 헤더인가 — 가드 층이나 확장 모듈의 `Model` 밖 헤더."""
     if f"/{MODEL_FOLDER}/" in header:
         return False
     head = MODULE_ROOT_FOLDER["Editor"] + "/"
     if header.startswith(head):
-        return get_editor_layer_name(header[len(head):]) in view_layer_set
-    return any(header.startswith(extension + "/") for extension in extensions)
+        return get_editor_layer_name(header[len(head):]) in set_view_layer
+    return any(header.startswith(extension + "/") for extension in list_extension)
 
 
-def _is_panel_guarded(header: str, patterns: Sequence[str], default_list: Sequence[str], allowed_folders: Sequence[str]) -> bool:
+def _is_panel_guarded(header: str, list_pattern: Sequence[str], list_default: Sequence[str], list_allowed_folder: Sequence[str]) -> bool:
     """@p header(`Source/` 기준)가 View 가 보면 안 되는 모델 · 씬 헤더인가 — `patterns` 에 맞거나, 기본 금지 폴더 안이면서 허용 폴더 밖."""
-    if any(re.search(pattern, header) for pattern in patterns):
+    if any(re.search(pattern, header) for pattern in list_pattern):
         return True
-    return any(re.search(pattern, header) for pattern in default_list) and not header.startswith(tuple(allowed_folders))
+    return any(re.search(pattern, header) for pattern in list_default) and not header.startswith(tuple(list_allowed_folder))
 
 
 @dataclass(frozen=True)
 class LayerBoundaryRules:
-    """표를 읽은 값. `guard_map` 는 가드 이름 → 막는 헤더(저장소 기준 경로)이고, 파일이 받는 가드 이름은 `find_guards` 가 낸다."""
-    guard_map: dict[str, frozenset[str]]
-    layer_guard_map: dict[str, list[tuple[int, str]]]   # 모듈 → (층, 가드 이름)
-    table_map: dict[str, dict]                          # 모듈 이름 → 층 표
-    core_layer_map: dict[str, int]
-    extensions: list[str]                           # 확장 모듈 폴더(`Source/` 기준)
+    """표를 읽은 값. `map_guard` 는 가드 이름 → 막는 헤더(저장소 기준 경로)이고, 파일이 받는 가드 이름은 `find_guards` 가 낸다."""
+    map_guard: dict[str, frozenset[str]]
+    map_layer_guard: dict[str, list[tuple[int, str]]]   # 모듈 → (층, 가드 이름)
+    map_table: dict[str, dict]                          # 모듈 이름 → 층 표
+    map_core_layer: dict[str, int]
+    list_extension: list[str]                           # 확장 모듈 폴더(`Source/` 기준)
 
     def find_module_layer(self, path: str) -> tuple[str, str, int] | None:
         """(모듈, 모듈 폴더 아래 경로, 층). 층이 없는 파일(표 밖 모듈 · Core 바로 아래 헤더 · Core 테스트)은 None."""
@@ -225,11 +225,11 @@ class LayerBoundaryRules:
                 continue
             inside = relative[len(root) + 1:]
             if module == "Core":   # Core 테스트는 맨 위 층 부분이 짓는다 — 위 층이 없다
-                layer = None if is_test_path(path) else find_core_layer(self.core_layer_map, inside, path.endswith(COMPILED_SUFFIXES))
+                layer = None if is_test_path(path) else find_core_layer(self.map_core_layer, inside, path.endswith(COMPILED_SUFFIXES))
             elif module == "Editor":
-                layer = self.table_map[module]["layer"].get(get_editor_layer_name(inside))
+                layer = self.map_table[module]["layer"].get(get_editor_layer_name(inside))
             else:
-                layer = find_layer(self.table_map[module]["layer"], inside)
+                layer = find_layer(self.map_table[module]["layer"], inside)
             return None if layer is None else (module, inside, layer)
         return None
 
@@ -241,21 +241,21 @@ class LayerBoundaryRules:
     def find_guards(self, path: str) -> tuple[str, ...]:
         """저장소 기준 @p path 가 받는 가드 이름. 층 가드는 모든 C++ 파일이, 폴더 · View · Model 가드는 컴파일하는 파일만 받는다."""
         place = self.find_module_layer(path)
-        name_list: list[str] = []
+        list_name: list[str] = []
         if place is not None:
             module, inside, layer = place
-            name_list += [name for upper, name in self.layer_guard_map.get(module, []) if upper > layer]
+            list_name += [name for upper, name in self.map_layer_guard.get(module, []) if upper > layer]
             if path.endswith(COMPILED_SUFFIXES):
-                name_list += [f"{module}Layers.{FOLDER_GUARD_SECTION}:{folder}" for folder in self.table_map[module].get(FOLDER_GUARD_SECTION, {})
+                list_name += [f"{module}Layers.{FOLDER_GUARD_SECTION}:{folder}" for folder in self.map_table[module].get(FOLDER_GUARD_SECTION, {})
                               if inside.startswith(folder + "/")]
         if path.endswith(COMPILED_SUFFIXES):
-            name_list += self._find_view_guards(path, place)
-        return tuple(sorted(name_list))
+            list_name += self._find_view_guards(path, place)
+        return tuple(sorted(list_name))
 
     def _find_view_guards(self, path: str, place: tuple[str, str, int] | None) -> list[str]:
         relative = to_source_form(path).removeprefix(SOURCE_ROOT)
-        table = self.table_map["Editor"]
-        extension = _find_owner(relative, self.extensions)
+        table = self.map_table["Editor"]
+        extension = _find_owner(relative, self.list_extension)
         b_model_folder = MODEL_FOLDER in relative.split("/")[:-1]
         if extension is not None:
             if b_model_folder:
@@ -275,46 +275,46 @@ class LayerBoundaryRules:
         return [] if is_test_path(path) or b_exempt else [EDITOR_PANEL_VIEW]
 
 
-def read_layer_boundary_rules(project_root: Path, path_list: Sequence[str], extensions: Sequence[str]) -> LayerBoundaryRules:
-    """@p path_list 는 저장소의 C++ 파일, @p extensions 은 확장 모듈 폴더(`Source/` 기준). 표와 폴더의 어긋남은 configure 생성기가 멈춘다."""
-    table_map = {module: read_layer_table(module, project_root) for module in MODULE_ROOT_FOLDER}
-    denial = LayerBoundaryRules({}, {}, table_map, read_core_layer_map(table_map["Core"]), list(extensions))
-    editor = table_map["Editor"]
-    prelude_set = set(editor["prelude"])
-    view_layer_set = set(editor["layer"]) - set(editor["modelViewExempt"]) - set(editor["modelLayer"])
-    model_allowed_set = set(editor["modelViewAllowed"]) | prelude_set
-    panel_allowed_set = set(editor["panelViewAllowed"])
-    patterns = editor["panelViewGuard"]["patterns"]
-    default_list = editor["panelViewGuard"].get("defaultGuard", [])
-    allowed_folders = list(editor.get("panelViewAllowedFolders", {}))
-    guard_map: dict[str, set[str]] = {EDITOR_MODEL_VIEW: {IMGUI_HEADER_NODE}, EDITOR_PANEL_VIEW: set(),
-                                      **{f"{extension}.modelView": {IMGUI_HEADER_NODE} for extension in extensions}}
-    layer_header_map: dict[tuple[str, int], set[str]] = {}
-    for path in path_list:
+def read_layer_boundary_rules(project_root: Path, list_path: Sequence[str], list_extension: Sequence[str]) -> LayerBoundaryRules:
+    """@p list_path 는 저장소의 C++ 파일, @p list_extension 은 확장 모듈 폴더(`Source/` 기준). 표와 폴더의 어긋남은 configure 생성기가 멈춘다."""
+    map_table = {module: read_layer_table(module, project_root) for module in MODULE_ROOT_FOLDER}
+    denial = LayerBoundaryRules({}, {}, map_table, read_core_layer_map(map_table["Core"]), list(list_extension))
+    editor = map_table["Editor"]
+    set_prelude = set(editor["prelude"])
+    set_view_layer = set(editor["layer"]) - set(editor["modelViewExempt"]) - set(editor["modelLayer"])
+    set_model_allowed = set(editor["modelViewAllowed"]) | set_prelude
+    set_panel_allowed = set(editor["panelViewAllowed"])
+    list_pattern = editor["panelViewGuard"]["patterns"]
+    list_default = editor["panelViewGuard"].get("defaultGuard", [])
+    list_allowed_folder = list(editor.get("panelViewAllowedFolders", {}))
+    map_guard: dict[str, set[str]] = {EDITOR_MODEL_VIEW: {IMGUI_HEADER_NODE}, EDITOR_PANEL_VIEW: set(),
+                                      **{f"{extension}.modelView": {IMGUI_HEADER_NODE} for extension in list_extension}}
+    map_layer_header: dict[tuple[str, int], set[str]] = {}
+    for path in list_path:
         if not path.endswith(CPP_HEADER_SUFFIXES):
             continue
         b_source = path.startswith(SOURCE_ROOT)
         relative = path.removeprefix(SOURCE_ROOT)
         place = denial.find_module_layer(path)
-        if place is not None and relative not in prelude_set:
-            layer_header_map.setdefault((place[0], place[2]), set()).add(path)
+        if place is not None and relative not in set_prelude:
+            map_layer_header.setdefault((place[0], place[2]), set()).add(path)
         if not b_source:
             continue
-        if is_view_header(relative, view_layer_set, ()) and relative not in model_allowed_set:
-            guard_map[EDITOR_MODEL_VIEW].add(path)
-        if relative not in panel_allowed_set and _is_panel_guarded(relative, patterns, default_list, allowed_folders):
-            guard_map[EDITOR_PANEL_VIEW].add(path)
-        extension = _find_owner(relative, extensions)
+        if is_view_header(relative, set_view_layer, ()) and relative not in set_model_allowed:
+            map_guard[EDITOR_MODEL_VIEW].add(path)
+        if relative not in set_panel_allowed and _is_panel_guarded(relative, list_pattern, list_default, list_allowed_folder):
+            map_guard[EDITOR_PANEL_VIEW].add(path)
+        extension = _find_owner(relative, list_extension)
         if extension is not None and f"/{MODEL_FOLDER}/" not in relative and relative not in editor["modelViewAllowed"]:
-            guard_map[f"{extension}.modelView"].add(path)
-    for (module, layer), header_set in sorted(layer_header_map.items()):
+            map_guard[f"{extension}.modelView"].add(path)
+    for (module, layer), set_header in sorted(map_layer_header.items()):
         name = f"{module}Layers.layer{layer}"
-        guard_map[name] = header_set
-        denial.layer_guard_map.setdefault(module, []).append((layer, name))
+        map_guard[name] = set_header
+        denial.map_layer_guard.setdefault(module, []).append((layer, name))
     for module in FOLDER_GUARD_MODULES:
-        for folder, header_list in table_map[module].get(FOLDER_GUARD_SECTION, {}).items():
-            guard_map[f"{module}Layers.{FOLDER_GUARD_SECTION}:{folder}"] = {SOURCE_ROOT + header for header in header_list}
-    denial.guard_map.update({name: frozenset(headers) for name, headers in guard_map.items()})
+        for folder, list_header in map_table[module].get(FOLDER_GUARD_SECTION, {}).items():
+            map_guard[f"{module}Layers.{FOLDER_GUARD_SECTION}:{folder}"] = {SOURCE_ROOT + header for header in list_header}
+    denial.map_guard.update({name: frozenset(headers) for name, headers in map_guard.items()})
     return denial
 
 
@@ -350,14 +350,14 @@ REFLECTED_TYPE = re.compile(r"\bREFLECT\s*\(")
 
 def read_guard_rules(table: dict, rule_file: Path, target_folder_file: Path) -> dict[str, list[str]]:
     """`[guard]` 가드 이름 → 막는 접두어. 서버 가드에는 서버가 짓지 않는 엔진 폴더(CMake 가 소스를 빼는 표의 칸)를 더한다. 가드와 빼기가 따로 적은 목록을 읽어 어긋나면 서버가 짓지 않는 헤더를 읽어 링크에서야 드러났다."""
-    rule_map: dict[str, list[str]] = dict(require_value(table, "guard", dict, rule_file))
-    server_prefixes = require_value(rule_map, "serverbuild", list, rule_file)
-    require_value(rule_map, "clientbuild", list, rule_file)
-    engine_folder_map = require_value(require_table(target_folder_file), "_serverExcludedEngineFolders", dict, target_folder_file)
-    if not engine_folder_map or not all(prefix.startswith(SOURCE_ROOT + "Engine/") and prefix.endswith("/") for prefix in engine_folder_map):
+    map_rule: dict[str, list[str]] = dict(require_value(table, "guard", dict, rule_file))
+    list_server_prefix = require_value(map_rule, "serverbuild", list, rule_file)
+    require_value(map_rule, "clientbuild", list, rule_file)
+    map_engine_folder = require_value(require_table(target_folder_file), "_serverExcludedEngineFolders", dict, target_folder_file)
+    if not map_engine_folder or not all(prefix.startswith(SOURCE_ROOT + "Engine/") and prefix.endswith("/") for prefix in map_engine_folder):
         raise ConfigError(target_folder_file, "_serverExcludedEngineFolders 는 비지 않은 `Source/Engine/<폴더>/` 목록이어야 한다")
-    rule_map["serverbuild"] = [*server_prefixes, *(prefix[len(SOURCE_ROOT):-1] for prefix in engine_folder_map)]
-    return rule_map
+    map_rule["serverbuild"] = [*list_server_prefix, *(prefix[len(SOURCE_ROOT):-1] for prefix in map_engine_folder)]
+    return map_rule
 
 
 def _is_under_prefix(header: str, prefix: str) -> bool:
@@ -372,9 +372,9 @@ def is_blocked_by(header: str, guard_name: str, prefix: str) -> bool:
     return _is_under_prefix(header, prefix)
 
 
-def _is_under_folder_name(header: str, folder_name_set: set[str]) -> bool:
-    """@p header 의 폴더 마디 중 하나가 @p folder_name_set 에 있으면 참이다(파일 이름은 보지 않는다)."""
-    return any(segment in folder_name_set for segment in header.split("/")[:-1])
+def _is_under_folder_name(header: str, set_folder_name: set[str]) -> bool:
+    """@p header 의 폴더 마디 중 하나가 @p set_folder_name 에 있으면 참이다(파일 이름은 보지 않는다)."""
+    return any(segment in set_folder_name for segment in header.split("/")[:-1])
 
 
 def extract_manifest(path: str, text: str) -> list | None:
@@ -387,11 +387,11 @@ def extract_manifest(path: str, text: str) -> list | None:
         return None
 
 
-def make_manifest(path: str, name: str, category: str, dependency_list: Sequence[str], targets: Sequence[str] = (), game_dependency: bool = True) -> ModuleManifest:
+def make_manifest(path: str, name: str, category: str, list_dependency: Sequence[str], list_target: Sequence[str] = (), game_dependency: bool = True) -> ModuleManifest:
     """include 경계가 쓰는 칸(이름 · 종류 · 폴더 · 의존 · 대상 · 게임 의존)만 채운 매니페스트 — 형식 검사 · 기본값은 configure(`read_module_manifests`)의 몫이다.
     목록으로 모은 뒤 `add_game_kit_dependencies` 를 지나야 게임 모듈이 키트를 본다."""
-    return ModuleManifest(Path(path), name, category, Path(path).parent.relative_to(SOURCE_ROOT.rstrip("/")).as_posix(), "", (), (), tuple(targets), True,
-                          tuple(dependency_list), (), (), game_dependency=game_dependency)
+    return ModuleManifest(Path(path), name, category, Path(path).parent.relative_to(SOURCE_ROOT.rstrip("/")).as_posix(), "", (), (), tuple(list_target), True,
+                          tuple(list_dependency), (), (), game_dependency=game_dependency)
 
 
 def _get_guard_name(module: ModuleManifest) -> str:
@@ -399,266 +399,266 @@ def _get_guard_name(module: ModuleManifest) -> str:
     return f"SWGame_{module.folder.rsplit('/', 1)[-1]}" if module.category == "Game" else module.name
 
 
-def _compute_closure(module: ModuleManifest, by_name_map: dict[str, ModuleManifest]) -> set[str]:
+def _compute_closure(module: ModuleManifest, map_by_name: dict[str, ModuleManifest]) -> set[str]:
     """@p module 이 볼 수 있는 모듈 폴더 — 자기와 `_dependencies` 의 전이 폐쇄. 없는 모듈은 매니페스트 해석(`resolve-modules`)이 멈추므로 여기서는 건너뛴다."""
-    name_set = collect_dependency_closure(module.dependency_list, by_name_map, include_kit_pairs=False)
-    return {module.folder} | {by_name_map[name].folder for name in name_set if name in by_name_map}
+    set_name = collect_dependency_closure(module.list_dependency, map_by_name, include_kit_pairs=False)
+    return {module.folder} | {map_by_name[name].folder for name in set_name if name in map_by_name}
 
 
-def collect_header_owners(header_list: Sequence[str], modules: list[ModuleManifest]) -> dict[str, str]:
+def collect_header_owners(list_header: Sequence[str], list_module: list[ModuleManifest]) -> dict[str, str]:
     """헤더 → 그것을 가진 모듈별 가드 대상 모듈의 폴더. 그런 모듈 밖 헤더는 없다."""
-    folder_list = sorted((module.folder for module in modules if module.category in MODULE_TYPES), key=len, reverse=True)
-    return {header: owner for header in header_list if (owner := _find_owner(header, folder_list)) is not None}
+    list_folder = sorted((module.folder for module in list_module if module.category in MODULE_TYPES), key=len, reverse=True)
+    return {header: owner for header in list_header if (owner := _find_owner(header, list_folder)) is not None}
 
 
-def _collect_module_closures(modules: list[ModuleManifest]) -> dict[str, set[str]]:
+def _collect_module_closures(list_module: list[ModuleManifest]) -> dict[str, set[str]]:
     """모듈별 가드 이름(`module/<이름>`) → 그 모듈이 보는 모듈 폴더."""
-    by_name_map = {module.name: module for module in modules if module.category != "Game"}
-    return {f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}": _compute_closure(module, by_name_map) for module in modules if module.category in MODULE_TYPES}
+    map_by_name = {module.name: module for module in list_module if module.category != "Game"}
+    return {f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}": _compute_closure(module, map_by_name) for module in list_module if module.category in MODULE_TYPES}
 
 
-def collect_guards(source_files: Sequence[str], rule_map: dict[str, list[str]], allow_map: dict[str, list[str]], folder_map: dict[str, list[str]],
-                   modules: list[ModuleManifest], rule_file: Path) -> dict[str, list[str]]:
-    """가드 이름 → 막는 헤더. @p source_files 은 `Source/` 아래 저장소 파일(`Source/` 기준)이다. 없는 폴더 · 헤더를 적은 낡은 줄은 멈춘다(옮긴 파일의 줄이 남아 아무것도 막지 않는 꼴)."""
-    file_set = set(source_files)
-    existing_set = file_set | collect_folders(file_set)
-    header_list = sorted(path for path in file_set if path.endswith(CPP_HEADER_SUFFIXES))
-    stale_list = [prefix for prefixes in rule_map.values() for prefix in prefixes if prefix not in existing_set]
-    if stale_list:
-        raise ConfigError(rule_file, f"폴더가 없는 가드 줄: {', '.join(sorted(set(stale_list)))} — 표에서 지우세요")
-    unknown_allows = [guard_name for guard_name in allow_map if guard_name not in rule_map]
-    if unknown_allows:
-        raise ConfigError(rule_file, f"[allow] 에 [guard] 에 없는 가드: {', '.join(sorted(unknown_allows))}")
-    missing_allows = [header for allowed_list in allow_map.values() for header in allowed_list if header not in file_set]
-    if missing_allows:
-        raise ConfigError(rule_file, f"[allow] 의 헤더가 없다: {', '.join(sorted(set(missing_allows)))} — 표를 고치세요")
-    unknown_folder_guards = [guard_name for guard_name in folder_map if guard_name not in rule_map]
-    if unknown_folder_guards:
-        raise ConfigError(rule_file, f"[guardFolder] 에 [guard] 에 없는 가드: {', '.join(sorted(unknown_folder_guards))}")
-    present_folder_set = {segment for header in header_list for segment in header.split("/")[:-1]}
-    stale_folders = [name for name_list in folder_map.values() for name in name_list if name not in present_folder_set]
-    if stale_folders:
-        raise ConfigError(rule_file, f"[guardFolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(stale_folders)))} — 표에서 지우세요")
-    guard_map: dict[str, list[str]] = {}
-    for guard_name, prefixes in rule_map.items():
-        allowed_set = set(allow_map.get(guard_name, []))
-        folder_name_set = set(folder_map.get(guard_name, []))
-        guard_map[guard_name] = [header for header in header_list
-                                 if (any(is_blocked_by(header, guard_name, prefix) for prefix in prefixes) or _is_under_folder_name(header, folder_name_set)) and header not in allowed_set]
-    owner_map = collect_header_owners(header_list, modules)
-    for guard_name, visible_set in _collect_module_closures(modules).items():
-        guard_map[guard_name] = sorted(header for header, owner in owner_map.items() if owner not in visible_set)
-    return guard_map
+def collect_guards(list_source_file: Sequence[str], map_rule: dict[str, list[str]], map_allow: dict[str, list[str]], map_folder: dict[str, list[str]],
+                   list_module: list[ModuleManifest], rule_file: Path) -> dict[str, list[str]]:
+    """가드 이름 → 막는 헤더. @p list_source_file 은 `Source/` 아래 저장소 파일(`Source/` 기준)이다. 없는 폴더 · 헤더를 적은 낡은 줄은 멈춘다(옮긴 파일의 줄이 남아 아무것도 막지 않는 꼴)."""
+    set_file = set(list_source_file)
+    set_existing = set_file | collect_folders(set_file)
+    list_header = sorted(path for path in set_file if path.endswith(CPP_HEADER_SUFFIXES))
+    list_stale = [prefix for list_prefix in map_rule.values() for prefix in list_prefix if prefix not in set_existing]
+    if list_stale:
+        raise ConfigError(rule_file, f"폴더가 없는 가드 줄: {', '.join(sorted(set(list_stale)))} — 표에서 지우세요")
+    list_unknown_allow = [guard_name for guard_name in map_allow if guard_name not in map_rule]
+    if list_unknown_allow:
+        raise ConfigError(rule_file, f"[allow] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_allow))}")
+    list_missing_allow = [header for list_allowed in map_allow.values() for header in list_allowed if header not in set_file]
+    if list_missing_allow:
+        raise ConfigError(rule_file, f"[allow] 의 헤더가 없다: {', '.join(sorted(set(list_missing_allow)))} — 표를 고치세요")
+    list_unknown_folder_guard = [guard_name for guard_name in map_folder if guard_name not in map_rule]
+    if list_unknown_folder_guard:
+        raise ConfigError(rule_file, f"[guardFolder] 에 [guard] 에 없는 가드: {', '.join(sorted(list_unknown_folder_guard))}")
+    set_present_folder = {segment for header in list_header for segment in header.split("/")[:-1]}
+    list_stale_folder = [name for list_name in map_folder.values() for name in list_name if name not in set_present_folder]
+    if list_stale_folder:
+        raise ConfigError(rule_file, f"[guardFolder] 의 폴더 이름을 가진 헤더가 없다: {', '.join(sorted(set(list_stale_folder)))} — 표에서 지우세요")
+    map_guard: dict[str, list[str]] = {}
+    for guard_name, list_prefix in map_rule.items():
+        set_allowed = set(map_allow.get(guard_name, []))
+        set_folder_name = set(map_folder.get(guard_name, []))
+        map_guard[guard_name] = [header for header in list_header
+                                 if (any(is_blocked_by(header, guard_name, prefix) for prefix in list_prefix) or _is_under_folder_name(header, set_folder_name)) and header not in set_allowed]
+    map_owner = collect_header_owners(list_header, list_module)
+    for guard_name, set_visible in _collect_module_closures(list_module).items():
+        map_guard[guard_name] = sorted(header for header, owner in map_owner.items() if owner not in set_visible)
+    return map_guard
 
 
-def collect_dev_allow_headers(rule_map: dict[str, list[str]], dev_allow_map: dict[str, list[str]], guard_map: dict[str, list[str]], rule_file: Path) -> dict[str, list[str]]:
+def collect_dev_allow_headers(map_rule: dict[str, list[str]], map_dev_allow: dict[str, list[str]], map_guard: dict[str, list[str]], rule_file: Path) -> dict[str, list[str]]:
     """가드 이름 → `Dev/` · 테스트 파일에 여는 헤더(`[devAllow]` 접두어 아래 막힌 헤더). 가드가 막지 않는 접두어는 낡은 줄이라 멈춘다."""
-    stale_list = [f"{guard_name}: {prefix}" for guard_name, prefixes in dev_allow_map.items() for prefix in prefixes if prefix not in rule_map.get(guard_name, [])]
-    if stale_list:
-        raise ConfigError(rule_file, f"[devAllow] 에 가드가 막지 않는 접두어: {', '.join(sorted(stale_list))} — 표에서 지우세요")
-    return {guard_name: [header for header in guard_map[guard_name] if any(_is_under_prefix(header, prefix) for prefix in prefixes)]
-            for guard_name, prefixes in sorted(dev_allow_map.items())}
+    list_stale = [f"{guard_name}: {prefix}" for guard_name, list_prefix in map_dev_allow.items() for prefix in list_prefix if prefix not in map_rule.get(guard_name, [])]
+    if list_stale:
+        raise ConfigError(rule_file, f"[devAllow] 에 가드가 막지 않는 접두어: {', '.join(sorted(list_stale))} — 표에서 지우세요")
+    return {guard_name: [header for header in map_guard[guard_name] if any(_is_under_prefix(header, prefix) for prefix in list_prefix)]
+            for guard_name, list_prefix in sorted(map_dev_allow.items())}
 
 
 @dataclass(frozen=True)
 class TargetRules:
     """표와 매니페스트를 읽은 값 — 파일마다 받는 가드와 막는 헤더를 낸다(`find_denied`)."""
-    rule_map: dict[str, list[str]]                     # 가드 이름 → 막는 접두어(표 그대로)
-    folder_map: dict[str, list[str]]                   # 가드 이름 → 막는 폴더 이름
-    not_built_map: dict[str, list[str]]                # 구성 가드 → 그 구성이 타깃째 짓지 않는 폴더
-    guard_map: dict[str, set[str]]                     # 가드 이름 → 막는 헤더(`Source/` 기준)
-    dev_allow_map: dict[str, set[str]]                 # 가드 이름 → `Dev/` · 테스트 파일에 여는 헤더
-    target_folders: list[tuple[str, str]]          # (`Source/` 폴더, 가드 이름), 긴 폴더부터
-    modules: list[ModuleManifest]                  # 폴더 긴 것부터
-    union_map: dict[tuple[tuple[str, ...], bool], frozenset[str]] = field(default_factory=dict)   # (가드 이름, 개발 파일) → 막는 헤더
+    map_rule: dict[str, list[str]]                     # 가드 이름 → 막는 접두어(표 그대로)
+    map_folder: dict[str, list[str]]                   # 가드 이름 → 막는 폴더 이름
+    map_not_built: dict[str, list[str]]                # 구성 가드 → 그 구성이 타깃째 짓지 않는 폴더
+    map_guard: dict[str, set[str]]                     # 가드 이름 → 막는 헤더(`Source/` 기준)
+    map_dev_allow: dict[str, set[str]]                 # 가드 이름 → `Dev/` · 테스트 파일에 여는 헤더
+    list_target_folder: list[tuple[str, str]]          # (`Source/` 폴더, 가드 이름), 긴 폴더부터
+    list_module: list[ModuleManifest]                  # 폴더 긴 것부터
+    map_union: dict[tuple[tuple[str, ...], bool], frozenset[str]] = field(default_factory=dict)   # (가드 이름, 개발 파일) → 막는 헤더
 
     def find_denied(self, path: str) -> tuple[tuple[str, ...], frozenset[str]] | None:
         """저장소 기준 @p path 의 (가드 이름, 막는 헤더). 모듈 밖이고 `[target]` 에도 없으면 None."""
         relative = to_source_form(path).removeprefix(SOURCE_ROOT)
         if path.startswith(TEST_FRAMEWORK_ROOT):
             relative = f"{TEST_FRAMEWORK_FOLDER}/{path.removeprefix(TEST_FRAMEWORK_ROOT)}"
-        module = next((module for module in self.modules if relative.startswith(module.folder + "/")), None)
+        module = next((module for module in self.list_module if relative.startswith(module.folder + "/")), None)
         if module is not None and module.category in MODULE_TYPES:
-            guards = [module.category.lower(), f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}"]
+            list_guard = [module.category.lower(), f"{MODULE_GUARD_GROUP}/{_get_guard_name(module)}"]
         else:
-            guard_name = next((guard for folder, guard in self.target_folders if relative.startswith(folder + "/")), None)
+            guard_name = next((guard for folder, guard in self.list_target_folder if relative.startswith(folder + "/")), None)
             if guard_name is None:
                 return None
             if guard_name == NO_GUARD_NAME:
                 return (), set()
-            guards = [guard_name]
+            list_guard = [guard_name]
         b_dev_file = is_test_path(path) or "Dev" in path.split("/")[:-1]
         for config_guard, target in CONFIG_GUARD_TARGET.items():   # 그 구성이 짓는 파일만 구성 가드를 받는다
             if config_guard == "clientbuild" and b_dev_file:
                 continue   # 클라이언트 구성은 배포뿐이라 테스트 · `Dev/` 를 짓지 않는다
-            b_excluded = (any(is_blocked_by(relative, config_guard, prefix) for prefix in (*self.rule_map[config_guard], *self.not_built_map[config_guard]))
-                          or _is_under_folder_name(relative, set(self.folder_map.get(config_guard, []))))
-            if not b_excluded and (module is None or target in module.targets):
-                guards.append(config_guard)
-        key = (tuple(guards), b_dev_file)
-        if key not in self.union_map:   # 같은 타깃의 파일 수천 개가 같은 합집합을 쓴다
-            denied_set: set[str] = set().union(*(self.guard_map[guard] for guard in guards))
+            b_excluded = (any(is_blocked_by(relative, config_guard, prefix) for prefix in (*self.map_rule[config_guard], *self.map_not_built[config_guard]))
+                          or _is_under_folder_name(relative, set(self.map_folder.get(config_guard, []))))
+            if not b_excluded and (module is None or target in module.list_target):
+                list_guard.append(config_guard)
+        key = (tuple(list_guard), b_dev_file)
+        if key not in self.map_union:   # 같은 타깃의 파일 수천 개가 같은 합집합을 쓴다
+            set_denied: set[str] = set().union(*(self.map_guard[guard] for guard in list_guard))
             if key[1]:
-                denied_set -= set().union(*(self.dev_allow_map.get(guard, set()) for guard in guards))
-            self.union_map[key] = frozenset(denied_set)
-        return key[0], self.union_map[key]
+                set_denied -= set().union(*(self.map_dev_allow.get(guard, set()) for guard in list_guard))
+            self.map_union[key] = frozenset(set_denied)
+        return key[0], self.map_union[key]
 
 
-def read_target_rules(project_root: Path, file_list: Sequence[str], modules: list[ModuleManifest] | None = None) -> TargetRules:
-    """@p file_list 은 저장소 파일(저장소 기준)이다. 디스크를 걷지 않아 판정이 목록의 지문(`repo_index.get_repo_digest`)으로 정해진다. @p modules 이 없으면 매니페스트를 디스크에서 읽는다."""
+def read_target_rules(project_root: Path, list_file: Sequence[str], list_module: list[ModuleManifest] | None = None) -> TargetRules:
+    """@p list_file 은 저장소 파일(저장소 기준)이다. 디스크를 걷지 않아 판정이 목록의 지문(`repo_index.get_repo_digest`)으로 정해진다. @p list_module 이 없으면 매니페스트를 디스크에서 읽는다."""
     rule_file = project_root / TARGET_LAYERS_FILE
     table = require_config(rule_file)
-    rule_map = read_guard_rules(table, rule_file, project_root / TARGET_FOLDER_FILE)
-    folder_map = require_value(table, "guardFolder", dict, rule_file)
-    if modules is None:
-        modules = read_module_manifests(project_root / "Source")
-    source_files = [path[len(SOURCE_ROOT):] for path in file_list if path.startswith(SOURCE_ROOT)]
-    folder_set = collect_folders(source_files)
-    guard_map = collect_guards(source_files, rule_map, require_value(table, "allow", dict, rule_file), folder_map, modules, rule_file)
-    dev_allow_map = collect_dev_allow_headers(rule_map, require_value(table, "devAllow", dict, rule_file), guard_map, rule_file)
-    target_map = require_value(table, "target", dict, rule_file)
-    not_built_map = require_value(table, "notBuilt", dict, rule_file)
+    map_rule = read_guard_rules(table, rule_file, project_root / TARGET_FOLDER_FILE)
+    map_folder = require_value(table, "guardFolder", dict, rule_file)
+    if list_module is None:
+        list_module = read_module_manifests(project_root / "Source")
+    list_source_file = [path[len(SOURCE_ROOT):] for path in list_file if path.startswith(SOURCE_ROOT)]
+    set_folder = collect_folders(list_source_file)
+    map_guard = collect_guards(list_source_file, map_rule, require_value(table, "allow", dict, rule_file), map_folder, list_module, rule_file)
+    map_dev_allow = collect_dev_allow_headers(map_rule, require_value(table, "devAllow", dict, rule_file), map_guard, rule_file)
+    map_target = require_value(table, "target", dict, rule_file)
+    map_not_built = require_value(table, "notBuilt", dict, rule_file)
     for config_guard in CONFIG_GUARD_TARGET:
-        require_value(not_built_map, config_guard, list, rule_file)
-    unknown_list = [guard for guard in target_map if guard != NO_GUARD_NAME and guard not in rule_map]
-    stale_list = [folder for folder_list in (*target_map.values(), *not_built_map.values()) for folder in folder_list if folder not in folder_set]
-    if unknown_list or stale_list:
-        raise ConfigError(rule_file, f"[target] 에 [guard] 에 없는 가드({', '.join(unknown_list)}), [target] · [notBuilt] 에 없는 폴더({', '.join(stale_list)})")
-    target_folders = sorted(((folder, guard) for guard, folder_list in target_map.items() for folder in folder_list), key=lambda pair: len(pair[0]), reverse=True)
-    return TargetRules(rule_map, folder_map, not_built_map, {name: set(headers) for name, headers in guard_map.items()}, {name: set(headers) for name, headers in dev_allow_map.items()},
-                            target_folders, sorted(modules, key=lambda module: len(module.folder), reverse=True))
+        require_value(map_not_built, config_guard, list, rule_file)
+    list_unknown = [guard for guard in map_target if guard != NO_GUARD_NAME and guard not in map_rule]
+    list_stale = [folder for list_folder in (*map_target.values(), *map_not_built.values()) for folder in list_folder if folder not in set_folder]
+    if list_unknown or list_stale:
+        raise ConfigError(rule_file, f"[target] 에 [guard] 에 없는 가드({', '.join(list_unknown)}), [target] · [notBuilt] 에 없는 폴더({', '.join(list_stale)})")
+    list_target_folder = sorted(((folder, guard) for guard, list_folder in map_target.items() for folder in list_folder), key=lambda pair: len(pair[0]), reverse=True)
+    return TargetRules(map_rule, map_folder, map_not_built, {name: set(headers) for name, headers in map_guard.items()}, {name: set(headers) for name, headers in map_dev_allow.items()},
+                            list_target_folder, sorted(list_module, key=lambda module: len(module.folder), reverse=True))
 
 
 def extract_includes(text: str) -> list[str]:
     """C++ 글의 include 글. 생성 파일(`.cpp.gen.inl`)은 저장소에 없어 그 파일이 include 하는 헤더로 바꾼다 — `REFLECT` 타입이 있는 .cpp 는 엔진 헤더,
     열거만 있으면 Foundation 의 선언 헤더다(ReflectionParser `CodeGenerator::makeInlineText`)."""
-    include_list = [quoted or angled for quoted, angled, _ in ANY_INCLUDE_PATTERN.findall(text) if quoted or angled]   # 꺾쇠로 쓴 저장소 헤더도 같은 경계를 받는다
-    if not any(include.endswith(GENERATED_INLINE_SUFFIX) for include in include_list):
-        return include_list
+    list_include = [quoted or angled for quoted, angled, _ in ANY_INCLUDE_PATTERN.findall(text) if quoted or angled]   # 꺾쇠로 쓴 저장소 헤더도 같은 경계를 받는다
+    if not any(include.endswith(GENERATED_INLINE_SUFFIX) for include in list_include):
+        return list_include
     generated = GENERATED_INLINE_TYPE_INCLUDE if REFLECTED_TYPE.search(strip_code(text)) else GENERATED_INLINE_ENUM_INCLUDE
-    return [generated if include.endswith(GENERATED_INLINE_SUFFIX) else include for include in include_list]
+    return [generated if include.endswith(GENERATED_INLINE_SUFFIX) else include for include in list_include]
 
 
-def _resolve_include(path: str, include: str, denied_set: set[str], file_set: set[str]) -> str | None:
+def _resolve_include(path: str, include: str, set_denied: set[str], set_file: set[str]) -> str | None:
     """저장소 기준 @p path 의 `#include "include"` 가 가리키는 저장소 파일. 저장소에 없는 ImGui 계열 헤더는 잎 노드, 그 밖(생성 헤더 · 바깥 헤더)은 None."""
     if include.endswith(GENERATED_INLINE_SUFFIX):   # 글을 읽지 않고 include 글만 준 호출자(테스트)는 타입이 있는 쪽으로 본다
         include = GENERATED_INLINE_TYPE_INCLUDE
     if include == PCH_ENTRY:
-        return SOURCE_ROOT + (CORE_PCH if ENGINE_PCH in denied_set else ENGINE_PCH)
+        return SOURCE_ROOT + (CORE_PCH if ENGINE_PCH in set_denied else ENGINE_PCH)
     for candidate in (SOURCE_ROOT + include, "Test/" + include, path.rsplit("/", 1)[0] + "/" + include):
-        if candidate in file_set:
+        if candidate in set_file:
             return candidate
     return IMGUI_HEADER_NODE if IMGUI_INCLUDE.search(include) else None
 
 
-def _compute_reach_masks(edge_map: Mapping[str, Sequence[str]], bit_map: Mapping[str, int]) -> dict[str, int]:
+def _compute_reach_masks(map_edge: Mapping[str, Sequence[str]], map_bit: Mapping[str, int]) -> dict[str, int]:
     """파일 → include 를 따라 닿는 파일의 비트 마스크. include 가드가 끊는 상호 include 는 강한 연결 요소로 묶는다(Tarjan)."""
-    mask_map: dict[str, int] = {}
-    order_map: dict[str, int] = {}
-    low_map: dict[str, int] = {}
-    stacks: list[str] = []
-    on_stack_set: set[str] = set()
-    for root in edge_map:
-        if root in order_map:
+    map_mask: dict[str, int] = {}
+    map_order: dict[str, int] = {}
+    map_low: dict[str, int] = {}
+    list_stack: list[str] = []
+    set_on_stack: set[str] = set()
+    for root in map_edge:
+        if root in map_order:
             continue
-        work_list: list = []
+        list_work: list = []
         pending: str | None = root
-        while pending is not None or work_list:
+        while pending is not None or list_work:
             if pending is not None:
-                order_map[pending] = low_map[pending] = len(order_map)
-                stacks.append(pending)
-                on_stack_set.add(pending)
-                work_list.append((pending, iter(edge_map.get(pending, ()))))
+                map_order[pending] = map_low[pending] = len(map_order)
+                list_stack.append(pending)
+                set_on_stack.add(pending)
+                list_work.append((pending, iter(map_edge.get(pending, ()))))
                 pending = None
-            node, iterator = work_list[-1]
+            node, iterator = list_work[-1]
             child = next(iterator, None)
             if child is not None:
-                if child not in order_map:
+                if child not in map_order:
                     pending = child
-                elif child in on_stack_set:
-                    low_map[node] = min(low_map[node], order_map[child])
+                elif child in set_on_stack:
+                    map_low[node] = min(map_low[node], map_order[child])
                 continue
-            work_list.pop()
-            if work_list:
-                parent = work_list[-1][0]
-                low_map[parent] = min(low_map[parent], low_map[node])
-            if low_map[node] != order_map[node]:
+            list_work.pop()
+            if list_work:
+                parent = list_work[-1][0]
+                map_low[parent] = min(map_low[parent], map_low[node])
+            if map_low[node] != map_order[node]:
                 continue
-            members = []
-            while not members or members[-1] != node:
-                members.append(stacks.pop())
-                on_stack_set.discard(members[-1])
+            list_member = []
+            while not list_member or list_member[-1] != node:
+                list_member.append(list_stack.pop())
+                set_on_stack.discard(list_member[-1])
             mask = 0
-            for member in members:
-                for target in edge_map.get(member, ()):
-                    mask |= (1 << bit_map[target]) | mask_map.get(target, 0)
-            for member in members:
-                mask_map[member] = mask
-    return mask_map
+            for member in list_member:
+                for target in map_edge.get(member, ()):
+                    mask |= (1 << map_bit[target]) | map_mask.get(target, 0)
+            for member in list_member:
+                map_mask[member] = mask
+    return map_mask
 
 
-def _find_route(start: str, edge_map: Mapping[str, Sequence[str]], denied_path_set: set[str]) -> list[str]:
+def _find_route(start: str, map_edge: Mapping[str, Sequence[str]], set_denied_path: set[str]) -> list[str]:
     """@p start 에서 막힌 파일까지의 가장 짧은 include 사슬(막힌 파일에 닿는 것을 아는 자리에서 부른다)."""
-    parent_map: dict[str, str] = {start: ""}
-    queues = [start]
-    for node in queues:
-        for child in edge_map.get(node, ()):
-            if child in denied_path_set:
+    map_parent: dict[str, str] = {start: ""}
+    list_queue = [start]
+    for node in list_queue:
+        for child in map_edge.get(node, ()):
+            if child in set_denied_path:
                 route = [child, node]
-                while parent_map[route[-1]]:
-                    route.append(parent_map[route[-1]])
+                while map_parent[route[-1]]:
+                    route.append(map_parent[route[-1]])
                 return route[::-1]
-            if child not in parent_map:
-                parent_map[child] = node
-                queues.append(child)
+            if child not in map_parent:
+                map_parent[child] = node
+                list_queue.append(child)
     raise ValueError(f"{start} 는 막힌 파일에 닿지 않는다")
 
 
-def find_target_problems(include_map: Mapping[str, Sequence[str]], rules: TargetRules, layers: LayerBoundaryRules | None = None) -> list[str]:
-    """@p include_map(저장소 기준 C++ 파일 → include 글)에서 막힌 헤더에 닿는 파일. 같은 마지막 include 줄에 걸린 파일은 한 줄로 모은다(가장 짧은 사슬 하나와 파일 수).
+def find_target_problems(map_include: Mapping[str, Sequence[str]], rules: TargetRules, layers: LayerBoundaryRules | None = None) -> list[str]:
+    """@p map_include(저장소 기준 C++ 파일 → include 글)에서 막힌 헤더에 닿는 파일. 같은 마지막 include 줄에 걸린 파일은 한 줄로 모은다(가장 짧은 사슬 하나와 파일 수).
     @p layers 를 주면 층 · 폴더 · 에디터 View 가드(`layer_rules`)도 같은 그래프로 본다."""
-    file_set = set(include_map) | {SOURCE_ROOT + header for headers in rules.guard_map.values() for header in headers}
+    set_file = set(map_include) | {SOURCE_ROOT + header for headers in rules.map_guard.values() for header in headers}
     if layers:
-        file_set = file_set.union(*layers.guard_map.values())
-    problem_list: list[str] = []
-    denied_map: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {}
-    layer_name_map: dict[str, tuple[str, ...]] = {}
-    for path in sorted(include_map):
+        set_file = set_file.union(*layers.map_guard.values())
+    list_problem: list[str] = []
+    map_denied: dict[str, tuple[tuple[str, ...], frozenset[str]]] = {}
+    map_layer_name: dict[str, tuple[str, ...]] = {}
+    for path in sorted(map_include):
         b_shared_header = path.startswith(TEST_FRAMEWORK_ROOT) and path.endswith(CPP_HEADER_SUFFIXES)   # 테스트 틀 헤더는 include 하는 TU 의 타깃이 판정한다
         if path.startswith(CODE_ROOTS) and not b_shared_header:   # CODE_ROOTS 는 모듈 타깃이 짓는 자리이기도 하다
             denied = rules.find_denied(path)
             if denied is None:
-                problem_list.append(f"{path}: {TARGET_LAYERS_FILE} 의 [target] 에 없는 폴더다 — 받을 가드를 적는다(막는 것이 없으면 {NO_GUARD_NAME})")
+                list_problem.append(f"{path}: {TARGET_LAYERS_FILE} 의 [target] 에 없는 폴더다 — 받을 가드를 적는다(막는 것이 없으면 {NO_GUARD_NAME})")
             elif denied[1]:
-                denied_map[path] = denied
-            layer_names = layers.find_guards(path) if layers else ()
-            if layer_names:
-                layer_name_map[path] = layer_names
-    edge_map = {path: [target for include in include_list
+                map_denied[path] = denied
+            list_layer_name = layers.find_guards(path) if layers else ()
+            if list_layer_name:
+                map_layer_name[path] = list_layer_name
+    map_edge = {path: [target for include in list_include
                        if not (include == PCH_ENTRY and layers and layers.has_layer_pch(path))
-                       and (target := _resolve_include(path, include, denied_map.get(path, ((), set()))[1], file_set)) is not None]
-                for path, include_list in include_map.items()}
-    bit_map = {path: index for index, path in enumerate(sorted(file_set | {target for targets in edge_map.values() for target in targets}))}
-    mask_map = _compute_reach_masks(edge_map, bit_map)
-    denied_mask_map: dict[tuple[frozenset[str], tuple[str, ...]], tuple[set[str], int]] = {}   # (타깃이 막는 헤더, 층 가드) → (막는 파일, 마스크)
-    hit_map: dict[tuple[str, str], list[tuple[list[str], tuple[str, ...], tuple[str, ...]]]] = {}
-    for path in sorted(denied_map.keys() | layer_name_map.keys()):
-        guards, denied_set = denied_map.get(path, ((), frozenset()))
-        layer_names = layer_name_map.get(path, ())
-        key = (denied_set, layer_names)
-        if key not in denied_mask_map:
-            path_set = {SOURCE_ROOT + header for header in denied_set}.union(*(layers.guard_map[name] for name in layer_names))
-            denied_mask_map[key] = (path_set, sum(1 << bit_map[target] for target in path_set if target in bit_map))
-        path_set, mask = denied_mask_map[key]
-        if not mask_map.get(path, 0) & mask:
+                       and (target := _resolve_include(path, include, map_denied.get(path, ((), set()))[1], set_file)) is not None]
+                for path, list_include in map_include.items()}
+    map_bit = {path: index for index, path in enumerate(sorted(set_file | {target for list_target in map_edge.values() for target in list_target}))}
+    map_mask = _compute_reach_masks(map_edge, map_bit)
+    map_denied_mask: dict[tuple[frozenset[str], tuple[str, ...]], tuple[set[str], int]] = {}   # (타깃이 막는 헤더, 층 가드) → (막는 파일, 마스크)
+    map_hit: dict[tuple[str, str], list[tuple[list[str], tuple[str, ...], tuple[str, ...]]]] = {}
+    for path in sorted(map_denied.keys() | map_layer_name.keys()):
+        list_guard, set_denied = map_denied.get(path, ((), frozenset()))
+        list_layer_name = map_layer_name.get(path, ())
+        key = (set_denied, list_layer_name)
+        if key not in map_denied_mask:
+            set_path = {SOURCE_ROOT + header for header in set_denied}.union(*(layers.map_guard[name] for name in list_layer_name))
+            map_denied_mask[key] = (set_path, sum(1 << map_bit[target] for target in set_path if target in map_bit))
+        set_path, mask = map_denied_mask[key]
+        if not map_mask.get(path, 0) & mask:
             continue
-        route = _find_route(path, edge_map, path_set)
-        hit_map.setdefault((route[-2], route[-1]), []).append((route, guards, layer_names))
-    for (_, header), hits in sorted(hit_map.items()):
-        route, guards, layer_names = min(hits, key=lambda hit: (len(hit[0]), hit[0][0]))
-        causes = ([guard for guard in guards if header.removeprefix(SOURCE_ROOT) in rules.guard_map[guard]]
-                      + [name for name in layer_names if header in layers.guard_map[name]])
-        more = f" (같은 include 줄에 걸린 파일 {len(hits)} 개)" if len(hits) > 1 else ""
-        problem_list.append(f"{route[0]}: 가드 {' · '.join(causes)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. 필요한 것을 아래로 내리거나 의존을 뒤집는다"
+        route = _find_route(path, map_edge, set_path)
+        map_hit.setdefault((route[-2], route[-1]), []).append((route, list_guard, list_layer_name))
+    for (_, header), list_hit in sorted(map_hit.items()):
+        route, list_guard, list_layer_name = min(list_hit, key=lambda hit: (len(hit[0]), hit[0][0]))
+        list_cause = ([guard for guard in list_guard if header.removeprefix(SOURCE_ROOT) in rules.map_guard[guard]]
+                      + [name for name in list_layer_name if header in layers.map_guard[name]])
+        more = f" (같은 include 줄에 걸린 파일 {len(list_hit)} 개)" if len(list_hit) > 1 else ""
+        list_problem.append(f"{route[0]}: 가드 {' · '.join(list_cause)} 가 막는 `{header}` 에 닿는다{more} — {' -> '.join(route)}. 필요한 것을 아래로 내리거나 의존을 뒤집는다"
                             f"(층 · View 가드는 Config/Build/Layers/<모듈>Layers.toml, 타깃 가드는 {TARGET_LAYERS_FILE}, 모듈 가드는 _dependencies)")
-    return problem_list
+    return list_problem

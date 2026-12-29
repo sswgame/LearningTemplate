@@ -67,9 +67,9 @@ class ClangdDbTest(unittest.TestCase):
             source_a = _make_main_tree(root)
             target = _write(root / "build/compile_commands.json", "[]\n")
             output = self.run_command(root, "X")
-            entry_list = json.loads(target.read_text(encoding="utf-8"))
-            self.assertEqual([Path(entry["file"]).name for entry in entry_list], ["A.cpp", "B.cpp"])
-            self.assertEqual(entry_list[0]["command"], f"cl -c -- {source_a.as_posix()}")
+            list_entry = json.loads(target.read_text(encoding="utf-8"))
+            self.assertEqual([Path(entry["file"]).name for entry in list_entry], ["A.cpp", "B.cpp"])
+            self.assertEqual(list_entry[0]["command"], f"cl -c -- {source_a.as_posix()}")
             self.assertEqual(sorted(path.name for path in target.parent.iterdir() if path.is_file()), ["compile_commands.json"])
             self.assertIn("항목 1 → 2", output)
             self.assertIn("DB 에 없는 것 1 개", output)
@@ -239,12 +239,12 @@ class RepositoryTableTest(unittest.TestCase):
         header = (REPOSITORY_ROOT / "Source/Engine/Data/Asset/Cook/CookRecord.h").read_text(encoding="utf-8")
         body = re.search(r"enum class DerivedDataBucket\b[^{]*\{(.*?)\}", header, re.S)
         self.assertIsNotNone(body)
-        engines = [name for name in re.findall(r"^\s*(\w+),", body.group(1), re.M) if name != "Count"]
-        self.assertEqual(sorted(entry["_name"] for entry in section["_derivedDataBuckets"]), sorted(engines))
-        caches = [entry["_name"] for entry in section["_cacheFolders"]]
+        list_engine = [name for name in re.findall(r"^\s*(\w+),", body.group(1), re.M) if name != "Count"]
+        self.assertEqual(sorted(entry["_name"] for entry in section["_derivedDataBuckets"]), sorted(list_engine))
+        list_cache = [entry["_name"] for entry in section["_cacheFolders"]]
         for cache_dir in (TIDY_CACHE_DIR, SHADER_SYNTAX_CACHE_DIR, INCLUDE_INDEX_CACHE_DIR):
             self.assertEqual(cache_dir.parent, Path(DIR_CACHE))
-            self.assertIn(cache_dir.name, caches)
+            self.assertIn(cache_dir.name, list_cache)
 
 
 # ------------------------------------------------------------------------------

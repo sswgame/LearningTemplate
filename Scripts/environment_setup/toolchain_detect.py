@@ -145,9 +145,9 @@ def _natural_version_key(text: str) -> list[Any]:
     return [(0, v, "") if isinstance(v, int) else (1, 0, v) for v in parts]
 
 
-def _select_latest_version(versions: list[str]) -> str:
+def _select_latest_version(list_version: list[str]) -> str:
     """버전 폴더 이름들 중 최신(자연순 — `14.44.x` 가 `14.9.x` 보다 새것). 비면 빈 문자열."""
-    return max(versions, key=_natural_version_key, default="")
+    return max(list_version, key=_natural_version_key, default="")
 
 
 def expand_search_root_globs(roots: list[str]) -> list[str]:
@@ -311,8 +311,8 @@ def find_manifest_tool_path(sdk_dir: str, sdk_version: str) -> str:
         return ""
     bin_root = Path(sdk_dir) / "bin"
     # 레지스트리가 고른 Include 판에 bin 이 없는 설치가 있어 bin 의 다른 판도 본다.
-    installed_list = sorted((entry.name for entry in bin_root.glob("10.*") if entry.is_dir()), key=_natural_version_key, reverse=True)
-    for version in ([sdk_version] if sdk_version else []) + installed_list:
+    list_installed = sorted((entry.name for entry in bin_root.glob("10.*") if entry.is_dir()), key=_natural_version_key, reverse=True)
+    for version in ([sdk_version] if sdk_version else []) + list_installed:
         for arch in ("x64", "x86"):
             candidate = bin_root / version / arch / "mt.exe"
             if candidate.is_file():

@@ -12,34 +12,34 @@ const CatalogProfile = require('../Source/CatalogProfile');
 const LaunchArgumentUtil = require('../Source/LaunchArgumentUtil');
 const { ValueType, kGeneralGroup } = require('../Source/CatalogScanner');
 
-const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', cacheValueMap: {} });
+const kOptions = Object.freeze({ commandLine: { prefix: '-', separator: '=' }, namePrefix: 'gv_', mapCacheValue: {} });
 
 /** @brief 테스트용 작은 카탈로그입니다. */
 function makeCatalog() {
     const makeVariable = (name, valueType, defaultText, extra) => ({
         name, typeName: valueType, valueType, defaultText, description: '', tag: '', moduleName: 'Engine', variantName: '', variantCacheVariable: '',
-        relativePath: 'Source/Engine/A.cpp', lineNumber: 1, enumeratorList: [], ...extra,
+        relativePath: 'Source/Engine/A.cpp', lineNumber: 1, listEnumerator: [], ...extra,
     });
-    const makeArgument = (name, spellings, valueType, defaultText, group) => ({
-        name, spellings, valueType, defaultText, description: '', group, label: name, relativePath: 'args.xxx', lineNumber: 1,
+    const makeArgument = (name, listSpelling, valueType, defaultText, group) => ({
+        name, listSpelling, valueType, defaultText, description: '', group, label: name, relativePath: 'args.xxx', lineNumber: 1,
     });
     return {
-        globalVariables: [
+        listGlobalVariable: [
             makeVariable('gv_flag', ValueType.Boolean, 'false'),
             makeVariable('gv_mode', ValueType.Integer, '0'),
-            makeVariable('gv_backend', ValueType.Enum, 'DirectX12', { enumeratorList: ['DirectX11', 'DirectX12'] }),
+            makeVariable('gv_backend', ValueType.Enum, 'DirectX12', { listEnumerator: ['DirectX11', 'DirectX12'] }),
             makeVariable('gv_scene', ValueType.String, ''),
             makeVariable('gv_editorOnly', ValueType.Integer, '0', { moduleName: 'Editor', tag: 'test' }),
             makeVariable('gv_gameOnly', ValueType.Integer, '0', { moduleName: 'Games', variantName: 'OtherGame', variantCacheVariable: 'SW_GAME_NAME' }),
         ],
-        argumentList: [
+        listArgument: [
             makeArgument('WIDTH', ['W'], ValueType.Integer, '1280', kGeneralGroup),
             makeArgument('DIRECTX_11', ['dx11', 'd3d11'], ValueType.Boolean, 'false', 'rhi'),
             makeArgument('DIRECTX_12', ['dx12'], ValueType.Boolean, 'false', 'rhi'),
             makeArgument('ENABLE_EDITOR', ['EnableEditor'], ValueType.Boolean, 'false', kGeneralGroup),
         ],
-        exclusiveGroups: [{ id: 'rhi', label: 'RHI', defaultLabel: 'DirectX12' }],
-        problems: [],
+        listExclusiveGroup: [{ id: 'rhi', label: 'RHI', defaultLabel: 'DirectX12' }],
+        listProblem: [],
     };
 }
 
@@ -66,37 +66,37 @@ test('splitArgumentText follows the profile prefix and separator', () => {
 test('composeCommandLine orders exclusive groups, arguments, variables and custom text', () => {
     const catalog = makeCatalog();
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.exclusiveChoiceMap.set('rhi', 'DIRECTX_11');
-    selection.argumentMap.set('ENABLE_EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
-    selection.argumentMap.set('WIDTH', { bEnabled: true, value: '1920', spelling: 'W' });
-    selection.globalVariableMap.set('gv_scene', { bEnabled: true, value: 'game/a.scene.xml' });
-    selection.globalVariableMap.set('gv_flag', { bEnabled: true, value: 'yes' });
-    selection.globalVariableMap.set('gv_mode', { bEnabled: false, value: '2' });
-    selection.customArguments.push({ text: ' -custom ', bEnabled: true }, { text: '-off', bEnabled: false });
+    selection.mapExclusiveChoice.set('rhi', 'DIRECTX_11');
+    selection.mapArgument.set('ENABLE_EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
+    selection.mapArgument.set('WIDTH', { bEnabled: true, value: '1920', spelling: 'W' });
+    selection.mapGlobalVariable.set('gv_scene', { bEnabled: true, value: 'game/a.scene.xml' });
+    selection.mapGlobalVariable.set('gv_flag', { bEnabled: true, value: 'yes' });
+    selection.mapGlobalVariable.set('gv_mode', { bEnabled: false, value: '2' });
+    selection.listCustomArgument.push({ text: ' -custom ', bEnabled: true }, { text: '-off', bEnabled: false });
     const composed = LaunchArgumentUtil.composeCommandLine(catalog, selection, kOptions);
-    assert.deepEqual(composed.argumentList, ['-dx11', '-W=1920', '-EnableEditor', '-gv_flag=true', '-gv_scene=game/a.scene.xml', '-custom']);
-    assert.deepEqual(composed.issues, []);
+    assert.deepEqual(composed.listArgument, ['-dx11', '-W=1920', '-EnableEditor', '-gv_flag=true', '-gv_scene=game/a.scene.xml', '-custom']);
+    assert.deepEqual(composed.listIssue, []);
 
     const slashOptions = { ...kOptions, commandLine: { prefix: '/', separator: ':' } };
-    assert.deepEqual(LaunchArgumentUtil.composeCommandLine(catalog, selection, slashOptions).argumentList.slice(0, 2), ['/dx11', '/W:1920']);
+    assert.deepEqual(LaunchArgumentUtil.composeCommandLine(catalog, selection, slashOptions).listArgument.slice(0, 2), ['/dx11', '/W:1920']);
 });
 
 test('composeCommandLine leaves out invalid values and reports them', () => {
     const catalog = makeCatalog();
     const selection = LaunchArgumentUtil.makeEmptySelection();
-    selection.globalVariableMap.set('gv_mode', { bEnabled: true, value: 'two' });
-    selection.argumentMap.set('WIDTH', { bEnabled: true, value: '', spelling: 'W' });
+    selection.mapGlobalVariable.set('gv_mode', { bEnabled: true, value: 'two' });
+    selection.mapArgument.set('WIDTH', { bEnabled: true, value: '', spelling: 'W' });
     const composed = LaunchArgumentUtil.composeCommandLine(catalog, selection, kOptions);
-    assert.deepEqual(composed.argumentList, []);
-    assert.deepEqual(composed.issues.map((issue) => issue.key), ['arg:WIDTH', 'gv:gv_mode']);
+    assert.deepEqual(composed.listArgument, []);
+    assert.deepEqual(composed.listIssue.map((issue) => issue.key), ['arg:WIDTH', 'gv:gv_mode']);
 });
 
 test('importCommandLine classifies text and keeps unknown text as custom arguments', () => {
     const catalog = makeCatalog();
     const previous = LaunchArgumentUtil.makeEmptySelection();
-    previous.globalVariableMap.set('gv_mode', { bEnabled: true, value: '5' });
-    previous.customArguments.push({ text: '-remembered', bEnabled: false });
-    previous.environments.push({ name: 'OFF_VAR', value: '1', bEnabled: false });
+    previous.mapGlobalVariable.set('gv_mode', { bEnabled: true, value: '5' });
+    previous.listCustomArgument.push({ text: '-remembered', bEnabled: false });
+    previous.listEnvironment.push({ name: 'OFF_VAR', value: '1', bEnabled: false });
     const selection = LaunchArgumentUtil.importCommandLine(
         ['-d3d11', '-W=800', '-gv_flag', '-gv_fromModule=3', 'free text', '-EnableEditor'],
         [{ name: 'SW_X', value: '1' }],
@@ -104,41 +104,41 @@ test('importCommandLine classifies text and keeps unknown text as custom argumen
         previous,
         kOptions,
     );
-    assert.equal(selection.exclusiveChoiceMap.get('rhi'), 'DIRECTX_11');
-    assert.deepEqual(selection.argumentMap.get('WIDTH'), { bEnabled: true, value: '800', spelling: 'W' });
-    assert.deepEqual(selection.globalVariableMap.get('gv_flag'), { bEnabled: true, value: 'true' });
-    assert.deepEqual(selection.globalVariableMap.get('gv_fromModule'), { bEnabled: true, value: '3' }, 'a variable the catalog does not know yet is still a variable (name_prefix)');
-    assert.deepEqual(selection.globalVariableMap.get('gv_mode'), { bEnabled: false, value: '5' }, 'a variable missing from the command line is off but keeps its value');
-    assert.deepEqual(selection.customArguments, [{ text: 'free text', bEnabled: true }, { text: '-remembered', bEnabled: false }]);
-    assert.deepEqual(selection.environments, [{ name: 'SW_X', value: '1', bEnabled: true }, { name: 'OFF_VAR', value: '1', bEnabled: false }]);
-    assert.equal(previous.globalVariableMap.get('gv_mode').bEnabled, true, 'the previous selection is not modified');
+    assert.equal(selection.mapExclusiveChoice.get('rhi'), 'DIRECTX_11');
+    assert.deepEqual(selection.mapArgument.get('WIDTH'), { bEnabled: true, value: '800', spelling: 'W' });
+    assert.deepEqual(selection.mapGlobalVariable.get('gv_flag'), { bEnabled: true, value: 'true' });
+    assert.deepEqual(selection.mapGlobalVariable.get('gv_fromModule'), { bEnabled: true, value: '3' }, 'a variable the catalog does not know yet is still a variable (name_prefix)');
+    assert.deepEqual(selection.mapGlobalVariable.get('gv_mode'), { bEnabled: false, value: '5' }, 'a variable missing from the command line is off but keeps its value');
+    assert.deepEqual(selection.listCustomArgument, [{ text: 'free text', bEnabled: true }, { text: '-remembered', bEnabled: false }]);
+    assert.deepEqual(selection.listEnvironment, [{ name: 'SW_X', value: '1', bEnabled: true }, { name: 'OFF_VAR', value: '1', bEnabled: false }]);
+    assert.equal(previous.mapGlobalVariable.get('gv_mode').bEnabled, true, 'the previous selection is not modified');
 
     const noPrefixSelection = LaunchArgumentUtil.importCommandLine(['-gv_fromModule=3'], [], catalog, LaunchArgumentUtil.makeEmptySelection(), { ...kOptions, namePrefix: '' });
-    assert.deepEqual(noPrefixSelection.customArguments, [{ text: '-gv_fromModule=3', bEnabled: true }], 'without a name prefix only catalog names are variables');
+    assert.deepEqual(noPrefixSelection.listCustomArgument, [{ text: '-gv_fromModule=3', bEnabled: true }], 'without a name prefix only catalog names are variables');
 });
 
 test('compose after import gives the same command line back', () => {
     const catalog = makeCatalog();
-    const texts = ['-dx12', '-W=640', '-EnableEditor', '-gv_backend=DirectX11', '-gv_mode=1', '-x'];
-    const selection = LaunchArgumentUtil.importCommandLine(texts, [], catalog, LaunchArgumentUtil.makeEmptySelection(), kOptions);
-    assert.deepEqual(LaunchArgumentUtil.composeCommandLine(catalog, selection, kOptions).argumentList, texts);
+    const listText = ['-dx12', '-W=640', '-EnableEditor', '-gv_backend=DirectX11', '-gv_mode=1', '-x'];
+    const selection = LaunchArgumentUtil.importCommandLine(listText, [], catalog, LaunchArgumentUtil.makeEmptySelection(), kOptions);
+    assert.deepEqual(LaunchArgumentUtil.composeCommandLine(catalog, selection, kOptions).listArgument, listText);
 });
 
 test('adoptKnownCustomArguments moves pasted known text into its own slot', () => {
     const catalog = makeCatalog();
     const selection = LaunchArgumentUtil.makeEmptySelection();
     for (const text of LaunchArgumentUtil.splitCommandLineText('-dx11 "-gv_scene=game/a b.xml" -unknown'))
-        selection.customArguments.push({ text, bEnabled: true });
+        selection.listCustomArgument.push({ text, bEnabled: true });
     assert.equal(LaunchArgumentUtil.adoptKnownCustomArguments(selection, catalog, kOptions), true);
-    assert.equal(selection.exclusiveChoiceMap.get('rhi'), 'DIRECTX_11');
-    assert.equal(selection.globalVariableMap.get('gv_scene').value, 'game/a b.xml');
-    assert.deepEqual(selection.customArguments, [{ text: '-unknown', bEnabled: true }]);
+    assert.equal(selection.mapExclusiveChoice.get('rhi'), 'DIRECTX_11');
+    assert.equal(selection.mapGlobalVariable.get('gv_scene').value, 'game/a b.xml');
+    assert.deepEqual(selection.listCustomArgument, [{ text: '-unknown', bEnabled: true }]);
 });
 
 test('makeInitialValue flips a bool default and keeps other defaults', () => {
     const catalog = makeCatalog();
-    assert.equal(LaunchArgumentUtil.makeInitialValue(catalog.globalVariables[0]), 'true');
-    assert.equal(LaunchArgumentUtil.makeInitialValue(catalog.globalVariables[1]), '0');
+    assert.equal(LaunchArgumentUtil.makeInitialValue(catalog.listGlobalVariable[0]), 'true');
+    assert.equal(LaunchArgumentUtil.makeInitialValue(catalog.listGlobalVariable[1]), '0');
 });
 
 test('computeGlobalVariableNote applies variant folders and profile rules', () => {
@@ -149,14 +149,14 @@ test('computeGlobalVariableNote applies variant folders and profile rules', () =
             { match: { module: 'Editor' }, unless_argument: 'EnableEditor', level: 'warning', message: 'needs editor' },
         ],
     });
-    const editorOnly = catalog.globalVariables.find((variable) => variable.name === 'gv_editorOnly');
-    const gameOnly = catalog.globalVariables.find((variable) => variable.name === 'gv_gameOnly');
-    const devContext = { bKnown: true, cacheValueMap: { SHIP: 'OFF', SW_GAME_NAME: 'Hub' } };
-    const shipContext = { bKnown: true, cacheValueMap: { SHIP: 'ON', SW_GAME_NAME: 'Hub' } };
-    const unknownContext = { bKnown: false, cacheValueMap: {} };
+    const editorOnly = catalog.listGlobalVariable.find((variable) => variable.name === 'gv_editorOnly');
+    const gameOnly = catalog.listGlobalVariable.find((variable) => variable.name === 'gv_gameOnly');
+    const devContext = { bKnown: true, mapCacheValue: { SHIP: 'OFF', SW_GAME_NAME: 'Hub' } };
+    const shipContext = { bKnown: true, mapCacheValue: { SHIP: 'ON', SW_GAME_NAME: 'Hub' } };
+    const unknownContext = { bKnown: false, mapCacheValue: {} };
     const emptySelection = LaunchArgumentUtil.makeEmptySelection();
     const editorSelection = LaunchArgumentUtil.makeEmptySelection();
-    editorSelection.argumentMap.set('ENABLE_EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
+    editorSelection.mapArgument.set('ENABLE_EDITOR', { bEnabled: true, value: 'true', spelling: 'EnableEditor' });
 
     assert.equal(LaunchArgumentUtil.computeGlobalVariableNote(gameOnly, profile, devContext, emptySelection, catalog).bHidden, true);
     assert.equal(LaunchArgumentUtil.computeGlobalVariableNote(gameOnly, profile, unknownContext, emptySelection, catalog), null);

@@ -38,15 +38,15 @@ def _list_command_classes(text: str) -> list[str]:
 
 class CommandTableTest(unittest.TestCase):
     def test_every_command_class_has_one_table_row(self) -> None:
-        found_list = sorted((name, ".".join(path.relative_to(SCRIPTS_DIR).with_suffix("").parts))
+        list_found = sorted((name, ".".join(path.relative_to(SCRIPTS_DIR).with_suffix("").parts))
                             for path in SCRIPTS_DIR.rglob("*.py") if "Test" not in path.relative_to(SCRIPTS_DIR).parts
                             for name in _list_command_classes(path.read_text(encoding="utf-8")))
-        self.assertEqual(found_list, sorted((name, entry.module) for name, entry in command.COMMANDS.items()))
+        self.assertEqual(list_found, sorted((name, entry.module) for name, entry in command.COMMANDS.items()))
 
     def test_every_command_package_is_a_regular_package(self) -> None:
         # `__init__.py` 가 없는 폴더는 이름 공간 패키지라, 다른 `sys.path` 자리의 같은 이름 정규 패키지(Ubuntu 의 `python3-packaging`)가 이긴다 — Linux 에서만 import 가 졌다.
-        packages = sorted({entry.module.split(".", 1)[0] for entry in command.COMMANDS.values()})
-        self.assertEqual([package for package in packages if not (SCRIPTS_DIR / package / "__init__.py").is_file()], [])
+        list_package = sorted({entry.module.split(".", 1)[0] for entry in command.COMMANDS.values()})
+        self.assertEqual([package for package in list_package if not (SCRIPTS_DIR / package / "__init__.py").is_file()], [])
 
     def test_command_classes_are_read_by_base(self) -> None:
         self.assertEqual(_list_command_classes('class A(Command):\n    name = "a"\nclass B(script_command.Command):\n    pass\nclass C(Other):\n    name = "c"\n'), ["a", ""])

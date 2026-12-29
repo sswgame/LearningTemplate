@@ -35,8 +35,8 @@ const kProfileSection = 'launchArgs';
 const kProfileKey = 'catalog';
 
 /** @brief 설정에 쓰는 두 칸의 서명입니다. 같으면 같은 내용입니다. */
-function makeSignatureInternal(argumentList, environments) {
-    return JSON.stringify({ argument: argumentList, environment: environments });
+function makeSignatureInternal(listArgument, listEnvironment) {
+    return JSON.stringify({ argument: listArgument, environment: listEnvironment });
 }
 
 /** @brief 맵을 웹뷰로 보낼 수 있는 객체로 바꿉니다. */
@@ -68,11 +68,11 @@ class LaunchArgumentController {
         /** @brief 프로필 출처(`settings` · 파일 경로 · 빈 글)입니다. */
         this._profileSource = '';
         /** @brief 프로필을 읽다 생긴 문제입니다. */
-        this._profileProblems = [];
+        this._listProfileProblem = [];
         /** @brief 소스 → 카탈로그입니다. 프로필이 바뀌면 새로 만듭니다. */
         this._scanner = new CatalogScanner(workspaceFolder.uri.fsPath, this._profile);
         /** @brief 프로필 glob 으로 건 파일 감시입니다. */
-        this._watcherDisposables = [];
+        this._listWatcherDisposable = [];
         /** @brief 상태 파일입니다. */
         this._store = new SelectionStore(workspaceFolder.uri.fsPath);
         /** @brief `cmake.debugConfig` 입니다. */
@@ -82,7 +82,7 @@ class LaunchArgumentController {
         /** @brief 실행 · 디버그입니다. */
         this._runner = new TargetRunner(workspaceFolder, logger);
         /** @brief 지금 카탈로그입니다. */
-        this._catalog = { globalVariables: [], argumentList: [], exclusiveGroups: [], problems: [] };
+        this._catalog = { listGlobalVariable: [], listArgument: [], listExclusiveGroup: [], listProblem: [] };
         /** @brief 카탈로그가 바뀔 때마다 오르는 번호입니다. 웹뷰가 행을 다시 만들지 정합니다. */
         this._catalogVersion = 0;
         /** @brief 지금 선택입니다. */
@@ -106,11 +106,11 @@ class LaunchArgumentController {
         /** @brief 카탈로그를 바꾸는 일(초기화 · 다시 읽기)을 차례로 세우는 약속 사슬입니다. 스캔이 겹치면 늦게 끝난 옛 결과가 새 것을 덮습니다. */
         this._catalogChain = Promise.resolve();
         /** @brief 다시 읽을 소스 경로입니다. */
-        this._pendingRescanPathSet = new Set();
+        this._uniquePendingRescanPath = new Set();
         /** @brief 미뤄 둔 다시 읽기 타이머입니다. */
         this._rescanTimer = null;
         /** @brief 구독입니다. */
-        this._disposables = [];
+        this._listDisposable = [];
         /** @brief 화면 상태가 바뀌면 알리는 이벤트입니다. */
         this._viewEmitter = new vscode.EventEmitter();
         /** @brief 화면 상태가 바뀐 뒤 부르는 이벤트입니다. */
@@ -161,10 +161,10 @@ class LaunchArgumentController {
         this._loadProfile();
         await this._scanCatalog(true);
         this._syncFromSettings();
-        this._disposables.push(vscode.workspace.onDidChangeConfiguration((event) => this._onConfigurationChanged(event)));
-        this._disposables.push(this._buildContext.onDidChange(() => this._notifyView()));
+        this._listDisposable.push(vscode.workspace.onDidChangeConfiguration((event) => this._onConfigurationChanged(event)));
+        this._listDisposable.push(this._buildContext.onDidChange(() => this._notifyView()));
         // CMake Tools 의 디버그 단추는 이 확장을 거치지 않고 `cmake.debugConfig` 를 읽는다 — 디버그 세션이 뜨는 것을 듣고 최근 값을 적는다.
-        this._disposables.push(vscode.debug.onDidStartDebugSession((session) => {
+        this._listDisposable.push(vscode.debug.onDidStartDebugSession((session) => {
             if (this._hasPassedArguments(session.configuration.args))
                 this._recordLaunch();
         }));
@@ -173,9 +173,9 @@ class LaunchArgumentController {
         this._notifyView();
     }
 
-    /** @brief 디버그 구성의 인자(@p launchedList)에 지금 고른 인자가 모두 들었는지 묻습니다 — 이 확장의 인자를 받지 않은 세션(파이썬 · 다른 프로젝트)을 가립니다. */
-    _hasPassedArguments(launchedList) {
-        return Array.isArray(launchedList) && this._composeCommandLine().argumentList.every((text) => launchedList.includes(text));
+    /** @brief 디버그 구성의 인자(@p listLaunched)에 지금 고른 인자가 모두 들었는지 묻습니다 — 이 확장의 인자를 받지 않은 세션(파이썬 · 다른 프로젝트)을 가립니다. */
+    _hasPassedArguments(listLaunched) {
+        return Array.isArray(listLaunched) && this._composeCommandLine().listArgument.every((text) => listLaunched.includes(text));
     }
 
     /** @brief 실행 · 디버그를 시작할 때 부릅니다: 지금 넘어가는 값을 최근 값으로 적습니다(`RecentValue`). 초기화된 뒤에만 부릅니다. */
@@ -191,10 +191,10 @@ class LaunchArgumentController {
         if (this._writeTimer !== null)
             void this.flush();
         clearTimeout(this._rescanTimer);
-        for (const disposable of this._disposables.concat(this._watcherDisposables))
+        for (const disposable of this._listDisposable.concat(this._listWatcherDisposable))
             disposable.dispose();
-        this._disposables = [];
-        this._watcherDisposables = [];
+        this._listDisposable = [];
+        this._listWatcherDisposable = [];
         this._buildContext.dispose();
         this._viewEmitter.dispose();
     }
@@ -272,7 +272,7 @@ class LaunchArgumentController {
         this._recordLaunch();
         await this.flush();
         const composed = this._composeCommandLine();
-        await this._runner.run(composed.argumentList, LaunchArgumentUtil.composeEnvironment(this._selection));
+        await this._runner.run(composed.listArgument, LaunchArgumentUtil.composeEnvironment(this._selection));
     }
 
     /** @brief 설정 쓰기를 끝낸 뒤 CMake Tools 디버그를 시작합니다. */
@@ -294,14 +294,14 @@ class LaunchArgumentController {
         }
         this._recordLaunch();
         return {
-            argumentList: this._composeCommandLine().argumentList,
-            environments: LaunchArgumentUtil.composeEnvironment(this._selection),
+            listArgument: this._composeCommandLine().listArgument,
+            listEnvironment: LaunchArgumentUtil.composeEnvironment(this._selection),
         };
     }
 
     /**
      * @brief 묻는 명령(`LaunchArgumentPicker`)이 목록을 만들 때 읽는 지금 상태입니다. 받은 쪽은 읽기만 하고, 고치는 것은 `handleMessage` 로 합니다.
-     * @return `{ catalog, selection, profile, options, buildContext, recentValueMap, workspaceRoot }`
+     * @return `{ catalog, selection, profile, options, buildContext, mapRecentValue, workspaceRoot }`
      */
     getPickContext() {
         return {
@@ -310,7 +310,7 @@ class LaunchArgumentController {
             profile: this._profile,
             options: this._makeOptions(),
             buildContext: this._buildContext.getContext(),
-            recentValueMap: this._store.getRecentValueMap(),
+            mapRecentValue: this._store.getRecentValueMap(),
             workspaceRoot: this._workspaceFolder.uri.fsPath,
         };
     }
@@ -319,16 +319,16 @@ class LaunchArgumentController {
     makeCommandLineSummary() {
         const composed = this._composeCommandLine();
         return {
-            argumentCount: composed.argumentList.length,
+            argumentCount: composed.listArgument.length,
             environmentCount: LaunchArgumentUtil.composeEnvironment(this._selection).length,
-            issueCount: composed.issues.length,
-            shellText: LaunchArgumentUtil.makeShellCommandLine(composed.argumentList),
+            issueCount: composed.listIssue.length,
+            shellText: LaunchArgumentUtil.makeShellCommandLine(composed.listArgument),
         };
     }
 
     /** @brief 명령줄을 셸에 붙여 넣을 수 있는 한 줄로 클립보드에 넣습니다. */
     async copyCommandLine() {
-        const shellText = LaunchArgumentUtil.makeShellCommandLine(this._composeCommandLine().argumentList);
+        const shellText = LaunchArgumentUtil.makeShellCommandLine(this._composeCommandLine().listArgument);
         await vscode.env.clipboard.writeText(shellText);
         vscode.window.setStatusBarMessage(`$(copy) 명령줄을 복사했습니다: ${shellText === '' ? '(비어 있음)' : shellText}`, 4000);
     }
@@ -346,14 +346,14 @@ class LaunchArgumentController {
         await this._store.deleteFile();
         this._storeProblem = '';
         const setting = this._writer.read();
-        this._selection = LaunchArgumentUtil.importCommandLine(setting.argumentList, setting.environments, this._catalog, LaunchArgumentUtil.makeEmptySelection(), this._makeOptions());
-        this._lastWrittenSignature = makeSignatureInternal(setting.argumentList, setting.environments);
+        this._selection = LaunchArgumentUtil.importCommandLine(setting.listArgument, setting.listEnvironment, this._catalog, LaunchArgumentUtil.makeEmptySelection(), this._makeOptions());
+        this._lastWrittenSignature = makeSignatureInternal(setting.listArgument, setting.listEnvironment);
         this._commitChange();
     }
 
     /** @brief 소스 파일 변경을 받아 둡니다. 모아서 `kRescanDelayMs` 뒤에 그 파일들만 다시 읽습니다. */
     queueRescan(uri) {
-        this._pendingRescanPathSet.add(uri.fsPath);
+        this._uniquePendingRescanPath.add(uri.fsPath);
         clearTimeout(this._rescanTimer);
         this._rescanTimer = setTimeout(() => this._rescanPending().catch((error) => this._logReloadFailure(error)), kRescanDelayMs);
     }
@@ -365,53 +365,53 @@ class LaunchArgumentController {
     makeViewState(bIncludeCatalog) {
         const context = this._buildContext.getContext();
         const composed = this._composeCommandLine();
-        const noteMap = {};
-        const knownVariableSet = new Set();
-        for (const variable of this._catalog.globalVariables) {
-            knownVariableSet.add(variable.name);
+        const mapNote = {};
+        const uniqueKnownVariable = new Set();
+        for (const variable of this._catalog.listGlobalVariable) {
+            uniqueKnownVariable.add(variable.name);
             const note = LaunchArgumentUtil.computeGlobalVariableNote(variable, this._profile, context, this._selection, this._catalog);
             if (note !== null)
-                noteMap[`gv:${variable.name}|${variable.variantName}`] = note;
+                mapNote[`gv:${variable.name}|${variable.variantName}`] = note;
         }
-        const knownArgumentSet = new Set(this._catalog.argumentList.map((argument) => argument.name));
+        const uniqueKnownArgument = new Set(this._catalog.listArgument.map((argument) => argument.name));
 
         const state = {
             type: 'state',
             bInitialized: this._bInitialized,
             catalogVersion: this._catalogVersion,
             selection: {
-                globalVariable: makeObjectFromMapInternal(this._selection.globalVariableMap),
-                argument: makeObjectFromMapInternal(this._selection.argumentMap),
-                exclusiveChoice: Object.fromEntries(this._selection.exclusiveChoiceMap),
-                customArguments: this._selection.customArguments.map((item) => ({ ...item })),
-                environments: this._selection.environments.map((item) => ({ ...item })),
+                globalVariable: makeObjectFromMapInternal(this._selection.mapGlobalVariable),
+                argument: makeObjectFromMapInternal(this._selection.mapArgument),
+                exclusiveChoice: Object.fromEntries(this._selection.mapExclusiveChoice),
+                listCustomArgument: this._selection.listCustomArgument.map((item) => ({ ...item })),
+                listEnvironment: this._selection.listEnvironment.map((item) => ({ ...item })),
             },
-            unknownGlobalVariables: Array.from(this._selection.globalVariableMap.keys()).filter((name) => knownVariableSet.has(name) === false).sort(),
-            unknownArguments: Array.from(this._selection.argumentMap.keys()).filter((name) => knownArgumentSet.has(name) === false).sort(),
+            listUnknownGlobalVariable: Array.from(this._selection.mapGlobalVariable.keys()).filter((name) => uniqueKnownVariable.has(name) === false).sort(),
+            listUnknownArgument: Array.from(this._selection.mapArgument.keys()).filter((name) => uniqueKnownArgument.has(name) === false).sort(),
             context,
             profile: {
                 name: this._profile.name,
                 source: this._profileSource,
                 bHasCatalogSource: CatalogProfile.hasCatalogSource(this._profile),
-                statusTexts: this._makeStatusTextList(context),
-                moduleLabelMap: this._profile.module.labelMap,
+                listStatusText: this._makeStatusTextList(context),
+                mapModuleLabel: this._profile.module.mapLabel,
                 commandLine: this._profile.commandLine,
                 // 값을 파일에서 고르는 항목 이름 — 웹뷰가 그 행에 "고르기" 단추를 단다.
-                valueSourceGlobalVariables: this._profile.valueSources.flatMap((valueSource) => valueSource.globalVariables),
-                valueSourceArguments: this._profile.valueSources.flatMap((valueSource) => valueSource.argumentList),
+                listValueSourceGlobalVariable: this._profile.listValueSource.flatMap((valueSource) => valueSource.listGlobalVariable),
+                listValueSourceArgument: this._profile.listValueSource.flatMap((valueSource) => valueSource.listArgument),
             },
             commandLine: {
-                argumentList: composed.argumentList,
-                issues: composed.issues,
-                shellText: LaunchArgumentUtil.makeShellCommandLine(composed.argumentList),
-                environments: LaunchArgumentUtil.composeEnvironment(this._selection),
+                listArgument: composed.listArgument,
+                listIssue: composed.listIssue,
+                shellText: LaunchArgumentUtil.makeShellCommandLine(composed.listArgument),
+                listEnvironment: LaunchArgumentUtil.composeEnvironment(this._selection),
             },
-            bPowerShellSplit: LaunchArgumentUtil.hasPowerShellSplitArgument(composed.argumentList),
-            noteMap,
+            bPowerShellSplit: LaunchArgumentUtil.hasPowerShellSplitArgument(composed.listArgument),
+            mapNote,
             // 항목마다 최근에 넘긴 값(`RecentValue` 의 키 → 값 글 배열) — 웹뷰가 글 칸의 제안 목록으로 쓴다.
-            recentValueMap: Object.fromEntries(this._store.getRecentValueMap()),
-            presetList: this.getPresetList(),
-            banners: this._makeBannerList(),
+            mapRecentValue: Object.fromEntries(this._store.getRecentValueMap()),
+            listPreset: this.getPresetList(),
+            listBanner: this._makeBannerList(),
         };
         if (bIncludeCatalog)
             state.catalog = this._catalog;
@@ -420,20 +420,20 @@ class LaunchArgumentController {
 
     /** @brief 프로필 `status` 로 머리글에 보일 빌드 문맥 글(예: `Dev` · `게임 Hub`)을 만듭니다. */
     _makeStatusTextList(context) {
-        const texts = [];
-        for (const status of this._profile.statuses) {
-            if ((status.cacheVariable in context.cacheValueMap) === false)
+        const listText = [];
+        for (const status of this._profile.listStatus) {
+            if ((status.cacheVariable in context.mapCacheValue) === false)
                 continue;
-            const value = context.cacheValueMap[status.cacheVariable];
+            const value = context.mapCacheValue[status.cacheVariable];
             if (status.whenTrue !== '' || status.whenFalse !== '') {
                 const text = LaunchArgumentUtil.isCmakeTrue(value) ? status.whenTrue : status.whenFalse;
                 if (text !== '')
-                    texts.push(text);
+                    listText.push(text);
             } else {
-                texts.push(status.label === '' ? value : `${status.label} ${value}`);
+                listText.push(status.label === '' ? value : `${status.label} ${value}`);
             }
         }
-        return texts;
+        return listText;
     }
 
     /** @brief 명령줄 규칙 · 빌드 캐시 값을 한데 묶은 옵션입니다(`LaunchArgumentUtil` 이 받는 모양). */
@@ -441,7 +441,7 @@ class LaunchArgumentController {
         return {
             commandLine: this._profile.commandLine,
             namePrefix: this._profile.globalVariable.namePrefix,
-            cacheValueMap: this._buildContext.getContext().cacheValueMap,
+            mapCacheValue: this._buildContext.getContext().mapCacheValue,
         };
     }
 
@@ -458,23 +458,23 @@ class LaunchArgumentController {
         const loaded = CatalogProfile.loadProfile(settingValue, this._workspaceFolder.uri.fsPath);
         this._profile = loaded.profile;
         this._profileSource = loaded.sourceText;
-        this._profileProblems = loaded.problem === '' ? loaded.profile.problems.slice() : [loaded.problem];
-        for (const problem of this._profileProblems)
+        this._listProfileProblem = loaded.problem === '' ? loaded.profile.listProblem.slice() : [loaded.problem];
+        for (const problem of this._listProfileProblem)
             this._logger.warn(`profile: ${problem}`);
         this._logger.info(`profile: ${this._profile.name || '(unnamed)'} from ${this._profileSource || '(none)'}`);
         this._scanner = new CatalogScanner(this._workspaceFolder.uri.fsPath, this._profile);
         this._buildContext.setCacheVariableNameList(CatalogProfile.collectCacheVariableNames(this._profile));
 
-        for (const disposable of this._watcherDisposables)
+        for (const disposable of this._listWatcherDisposable)
             disposable.dispose();
-        this._watcherDisposables = [];
-        const globs = this._scanner.getWatchGlobList();
+        this._listWatcherDisposable = [];
+        const listGlob = this._scanner.getWatchGlobList();
         if (typeof settingValue === 'string' && settingValue !== '')
-            globs.push(settingValue.replace(/\\/g, '/'));
-        for (const glob of globs) {
+            listGlob.push(settingValue.replace(/\\/g, '/'));
+        for (const glob of listGlob) {
             const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(this._workspaceFolder, glob));
             const onFileChanged = (uri) => this.queueRescan(uri);
-            this._watcherDisposables.push(watcher, watcher.onDidChange(onFileChanged), watcher.onDidCreate(onFileChanged), watcher.onDidDelete(onFileChanged));
+            this._listWatcherDisposable.push(watcher, watcher.onDidChange(onFileChanged), watcher.onDidCreate(onFileChanged), watcher.onDidDelete(onFileChanged));
         }
     }
 
@@ -489,22 +489,22 @@ class LaunchArgumentController {
 
     /** @brief 지금 화면에 띄울 알림 띠 목록입니다. */
     _makeBannerList() {
-        const banners = [];
+        const listBanner = [];
         if (this._bInitialized === false && this._initialization === null && this._initializationError !== '')
-            banners.push({ level: 'error', text: `시작하지 못했습니다: ${this._initializationError} — 명령 "Rescan Source" 로 다시 시작합니다.` });
+            listBanner.push({ level: 'error', text: `시작하지 못했습니다: ${this._initializationError} — 명령 "Rescan Source" 로 다시 시작합니다.` });
         else if (this._bInitialized === false)
-            banners.push({ level: 'info', text: '소스에서 전역 변수와 인자를 읽는 중입니다…' });
+            listBanner.push({ level: 'info', text: '소스에서 전역 변수와 인자를 읽는 중입니다…' });
         if (vscode.extensions.getExtension(kCmakeToolsExtensionId) === undefined)
-            banners.push({ level: 'error', text: 'CMake Tools 확장이 없습니다. 인자를 cmake.debugConfig 에 쓸 수 없고 실행 · 디버그도 할 수 없습니다.' });
+            listBanner.push({ level: 'error', text: 'CMake Tools 확장이 없습니다. 인자를 cmake.debugConfig 에 쓸 수 없고 실행 · 디버그도 할 수 없습니다.' });
         if (this._writeError !== '')
-            banners.push({ level: 'error', text: `CMake Tools 설정에 쓰지 못했습니다: ${this._writeError}` });
+            listBanner.push({ level: 'error', text: `CMake Tools 설정에 쓰지 못했습니다: ${this._writeError}` });
         if (this._storeProblem !== '')
-            banners.push({ level: 'warning', text: this._storeProblem });
-        for (const problem of this._profileProblems)
-            banners.push({ level: 'warning', text: `프로필: ${problem}` });
-        if (this._catalog.problems.length > 0)
-            banners.push({ level: 'warning', text: `소스에서 읽지 못한 것이 ${this._catalog.problems.length} 개 있습니다 — 출력 창 "Launch Args" 를 보세요.` });
-        return banners;
+            listBanner.push({ level: 'warning', text: this._storeProblem });
+        for (const problem of this._listProfileProblem)
+            listBanner.push({ level: 'warning', text: `프로필: ${problem}` });
+        if (this._catalog.listProblem.length > 0)
+            listBanner.push({ level: 'warning', text: `소스에서 읽지 못한 것이 ${this._catalog.listProblem.length} 개 있습니다 — 출력 창 "Launch Args" 를 보세요.` });
+        return listBanner;
     }
 
     /** @brief 지금 선택의 명령줄입니다. */
@@ -520,29 +520,29 @@ class LaunchArgumentController {
             this._logger.warn(`scan cache was not saved, the next start reads every source again: ${scanned.cacheProblem}`);
         this._catalog = this._scanner.makeCatalog();
         this._catalogVersion += 1;
-        this._logger.info(`scanned ${this._catalog.globalVariables.length} global variables and ${this._catalog.argumentList.length} arguments in ${Date.now() - startTime} ms`
+        this._logger.info(`scanned ${this._catalog.listGlobalVariable.length} global variables and ${this._catalog.listArgument.length} arguments in ${Date.now() - startTime} ms`
             + ` (${scanned.fileCount} files, ${scanned.cachedCount} unchanged since the last scan)`);
-        for (const problem of this._catalog.problems)
+        for (const problem of this._catalog.listProblem)
             this._logger.warn(problem);
     }
 
     /** @brief 받아 둔 소스 경로들을 다시 읽고, 카탈로그가 바뀌었으면 화면을 고칩니다. */
     async _rescanPending() {
         await this.whenInitialized();
-        const paths = Array.from(this._pendingRescanPathSet);
-        this._pendingRescanPathSet.clear();
-        if (paths.some((filePath) => this._isProfileFile(filePath))) {
+        const listPath = Array.from(this._uniquePendingRescanPath);
+        this._uniquePendingRescanPath.clear();
+        if (listPath.some((filePath) => this._isProfileFile(filePath))) {
             this._logger.info('profile file changed - reloading the profile');
             await this._reloadCatalog(true);
             return;
         }
-        await this._runCatalogWork(() => this._rescanFiles(paths));
+        await this._runCatalogWork(() => this._rescanFiles(listPath));
     }
 
     /** @brief 소스 파일 몇 개만 다시 읽습니다. `_runCatalogWork` 안에서만 부릅니다. */
-    async _rescanFiles(paths) {
+    async _rescanFiles(listPath) {
         let bChanged = false;
-        for (const filePath of paths) {
+        for (const filePath of listPath) {
             if (await this._scanner.rescanFile(filePath))
                 bChanged = true;
         }
@@ -553,7 +553,7 @@ class LaunchArgumentController {
         if (JSON.stringify(this._catalog) === previousSignature)
             return;
         this._catalogVersion += 1;
-        this._logger.info(`catalog updated from ${paths.length} changed file(s)`);
+        this._logger.info(`catalog updated from ${listPath.length} changed file(s)`);
         if (LaunchArgumentUtil.adoptKnownCustomArguments(this._selection, this._catalog, this._makeOptions()))
             this._scheduleFlush();
         this._notifyView();
@@ -565,13 +565,13 @@ class LaunchArgumentController {
      */
     _syncFromSettings() {
         const setting = this._writer.read();
-        const settingSignature = makeSignatureInternal(setting.argumentList, setting.environments);
-        const composedSignature = makeSignatureInternal(this._composeCommandLine().argumentList, LaunchArgumentUtil.composeEnvironment(this._selection));
+        const settingSignature = makeSignatureInternal(setting.listArgument, setting.listEnvironment);
+        const composedSignature = makeSignatureInternal(this._composeCommandLine().listArgument, LaunchArgumentUtil.composeEnvironment(this._selection));
         this._lastWrittenSignature = settingSignature;
         if (settingSignature === composedSignature)
             return false;
         this._logger.info('cmake.debugConfig differs from the saved selection - importing it');
-        this._selection = LaunchArgumentUtil.importCommandLine(setting.argumentList, setting.environments, this._catalog, this._selection, this._makeOptions());
+        this._selection = LaunchArgumentUtil.importCommandLine(setting.listArgument, setting.listEnvironment, this._catalog, this._selection, this._makeOptions());
         this._scheduleFlush();
         return true;
     }
@@ -586,11 +586,11 @@ class LaunchArgumentController {
         if (this._writer.isAffectedBy(event) === false)
             return;
         const setting = this._writer.read();
-        const signature = makeSignatureInternal(setting.argumentList, setting.environments);
+        const signature = makeSignatureInternal(setting.listArgument, setting.listEnvironment);
         if (signature === this._lastWrittenSignature)
             return;
         this._logger.info('cmake.debugConfig changed outside this view - importing it');
-        this._selection = LaunchArgumentUtil.importCommandLine(setting.argumentList, setting.environments, this._catalog, this._selection, this._makeOptions());
+        this._selection = LaunchArgumentUtil.importCommandLine(setting.listArgument, setting.listEnvironment, this._catalog, this._selection, this._makeOptions());
         this._lastWrittenSignature = signature;
         this._scheduleFlush();
         this._notifyView();
@@ -599,14 +599,14 @@ class LaunchArgumentController {
     /** @brief 설정 · 상태 파일 쓰기 본체입니다. `flush` 의 사슬 안에서만 부릅니다. */
     async _writeNow() {
         const composed = this._composeCommandLine();
-        const environments = LaunchArgumentUtil.composeEnvironment(this._selection);
-        const signature = makeSignatureInternal(composed.argumentList, environments);
+        const listEnvironment = LaunchArgumentUtil.composeEnvironment(this._selection);
+        const signature = makeSignatureInternal(composed.listArgument, listEnvironment);
         if (signature !== this._lastWrittenSignature) {
             const previousSignature = this._lastWrittenSignature;
             this._lastWrittenSignature = signature;   // 쓰는 도중에 오는 변경 이벤트를 메아리로 알아보게 먼저 바꾼다
             try {
-                await this._writer.write(composed.argumentList, environments);
-                this._logger.info(`cmake.debugConfig.args = ${JSON.stringify(composed.argumentList)}`);
+                await this._writer.write(composed.listArgument, listEnvironment);
+                this._logger.info(`cmake.debugConfig.args = ${JSON.stringify(composed.listArgument)}`);
                 if (this._writeError !== '') {
                     this._writeError = '';
                     this._notifyView();
@@ -648,14 +648,14 @@ class LaunchArgumentController {
      */
     getPresetList() {
         const options = this._makeOptions();
-        const presetList = [];
+        const listPreset = [];
         for (const preset of this._store.getPresetList()) {
-            const argumentList = LaunchArgumentUtil.composeCommandLine(this._catalog, preset.selection, options).argumentList;
-            presetList.push({ name: preset.name, bShared: false, description: '', createdAt: preset.createdAt, argumentCount: argumentList.length, shellText: LaunchArgumentUtil.makeShellCommandLine(argumentList) });
+            const listArgument = LaunchArgumentUtil.composeCommandLine(this._catalog, preset.selection, options).listArgument;
+            listPreset.push({ name: preset.name, bShared: false, description: '', createdAt: preset.createdAt, argumentCount: listArgument.length, shellText: LaunchArgumentUtil.makeShellCommandLine(listArgument) });
         }
-        for (const preset of this._profile.presetList)
-            presetList.push({ name: preset.name, bShared: true, description: preset.description, createdAt: '', argumentCount: preset.argumentList.length, shellText: LaunchArgumentUtil.makeShellCommandLine(preset.argumentList) });
-        return presetList;
+        for (const preset of this._profile.listPreset)
+            listPreset.push({ name: preset.name, bShared: true, description: preset.description, createdAt: '', argumentCount: preset.listArgument.length, shellText: LaunchArgumentUtil.makeShellCommandLine(preset.listArgument) });
+        return listPreset;
     }
 
     /** @brief 지금 선택을 이름 붙여 내 프리셋으로 둡니다(같은 이름은 덮어쓴다). @return 두었으면 true, 이름이 비었으면 false 입니다. */
@@ -677,12 +677,12 @@ class LaunchArgumentController {
      */
     loadPresetByName(name, bShared) {
         if (bShared) {
-            const preset = this._profile.presetList.find((item) => item.name === name);
+            const preset = this._profile.listPreset.find((item) => item.name === name);
             if (preset === undefined)
                 return false;
             const selectionOff = LaunchArgumentUtil.cloneSelection(this._selection);
             SelectionEdit.findSelectionEdit('disableAll')(selectionOff);
-            this._selection = LaunchArgumentUtil.importCommandLine(preset.argumentList, preset.environments, this._catalog, selectionOff, this._makeOptions());
+            this._selection = LaunchArgumentUtil.importCommandLine(preset.listArgument, preset.listEnvironment, this._catalog, selectionOff, this._makeOptions());
         } else {
             const selection = this._store.findPreset(name);
             if (selection === null)

@@ -85,34 +85,34 @@ class ContentRootsGenerator(CodeGenerator):
 COOK_CONTRACT_TAG = "CookContract"
 
 
-def _emit_macro(macro_name: str, row_list: list[str]) -> str:
+def _emit_macro(macro_name: str, list_row: list[str]) -> str:
     """`#define NAME( X ) \\` 와 줄마다 `X( ... )` 를 이어 붙인 X-macro 정의를 만듭니다."""
     lines = [f"#define {macro_name}( X ) \\"]
-    for row_index, row in enumerate(row_list):
-        continuation = " \\" if row_index + 1 < len(row_list) else ""
+    for row_index, row in enumerate(list_row):
+        continuation = " \\" if row_index + 1 < len(list_row) else ""
         lines.append(f"    X( {row} ){continuation}")
     return "\n".join(lines)
 
 
 def _make_header_text(spec: CookContractConfig) -> str:
     """생성 헤더의 전체 글입니다."""
-    backend_rows = [
+    list_backend_row = [
         ", ".join(
             [backend.name, f'"{backend.shader_folder}"', backend.command_line_argument, f'"{backend.command_line_name}"',
              f'"{backend.module_name}"']
         )
-        for backend in spec.backend_list
+        for backend in spec.list_backend
     ]
-    backend_order_text = "\n\n".join(_emit_macro(f"SW_RHI_BACKEND_ORDER_{platform}", list(name_list)) for platform, name_list in spec.backend_order_by_platform.items())
-    backend_order_text += "\n\n" + "\n\n".join(_emit_macro(f"SW_RHI_SCENARIO_BACKENDS_{platform}", list(name_list)) for platform, name_list in spec.scenario_backends_by_platform.items())
-    platform_default_text = "\n".join(f"#define SW_RHI_PLATFORM_DEFAULT_BACKEND_{platform} {name}" for platform, name in spec.default_backend_by_platform.items())
-    exclusion_rows = [f"{target}, {group}" for target, groups in spec.excluded_type_by_target.items() for group in groups]
-    unit_limit_rows = [f"{backend.name}, {backend.stage_texture_unit_limit}" for backend in spec.backend_list if backend.stage_texture_unit_limit is not None]
+    backend_order_text = "\n\n".join(_emit_macro(f"SW_RHI_BACKEND_ORDER_{platform}", list(list_name)) for platform, list_name in spec.map_backend_order_by_platform.items())
+    backend_order_text += "\n\n" + "\n\n".join(_emit_macro(f"SW_RHI_SCENARIO_BACKENDS_{platform}", list(list_name)) for platform, list_name in spec.map_scenario_backends_by_platform.items())
+    platform_default_text = "\n".join(f"#define SW_RHI_PLATFORM_DEFAULT_BACKEND_{platform} {name}" for platform, name in spec.map_default_backend_by_platform.items())
+    list_exclusion_row = [f"{target}, {group}" for target, list_group in spec.map_excluded_type_by_target.items() for group in list_group]
+    list_unit_limit_row = [f"{backend.name}, {backend.stage_texture_unit_limit}" for backend in spec.list_backend if backend.stage_texture_unit_limit is not None]
     unit_limit_define_text = "\n".join(f"#define SW_STAGE_TEXTURE_UNIT_LIMIT_{backend.name} {backend.stage_texture_unit_limit}"
-                                    for backend in spec.backend_list if backend.stage_texture_unit_limit is not None)
-    storage_limit_rows = [f"{backend.name}, {backend.stage_storage_buffer_limit}" for backend in spec.backend_list if backend.stage_storage_buffer_limit is not None]
+                                    for backend in spec.list_backend if backend.stage_texture_unit_limit is not None)
+    list_storage_limit_row = [f"{backend.name}, {backend.stage_storage_buffer_limit}" for backend in spec.list_backend if backend.stage_storage_buffer_limit is not None]
     storage_limit_define_text = "\n".join(f"#define SW_STAGE_STORAGE_BUFFER_LIMIT_{backend.name} {backend.stage_storage_buffer_limit}"
-                                       for backend in spec.backend_list if backend.stage_storage_buffer_limit is not None)
+                                       for backend in spec.list_backend if backend.stage_storage_buffer_limit is not None)
     return make_generated_header(__file__, COOK_CONTRACT_CONFIG_RELATIVE, f"""//
 // 쿠킹 표 둘의 C++ 쪽 표현이다. 엔진의 쿠커(PackCooker · ShaderCooker)가 이것을 읽는다.
 
@@ -123,7 +123,7 @@ def _make_header_text(spec: CookContractConfig) -> str:
  *          CommandLineArgument = CommandLineArgument 열거자, CommandLineName = 명령줄 플래그 · 쿠커가 받는 백엔드마다 하나뿐인 이름(소문자 문자열),
  *          Module = 장치 모듈 이름(문자열). 뒤에 열이 늘 수 있으니 쓰는 쪽은 쓰는 열 뒤를 `...` 로 받는다.
  */
-{_emit_macro("SW_RHI_BACKEND_TABLE", backend_rows)}
+{_emit_macro("SW_RHI_BACKEND_TABLE", list_backend_row)}
 
 /** @brief 명령줄 · 설정이 백엔드를 고르지 않았을 때 쓰는 RHIBackend 열거자입니다. */
 #define SW_RHI_BACKEND_DEFAULT {spec.default_backend.name}
@@ -138,7 +138,7 @@ def _make_header_text(spec: CookContractConfig) -> str:
  * @brief 셰이더 단계 하나가 쓸 수 있는 텍스처 단위 수입니다(`stage_texture_unit_limit`). X( Backend, Limit ) — 한도가 null 인 백엔드(텍스처가 고정 칸이 아니다)는 줄이 없습니다.
  * @details 쿠킹의 계약 검사(`ShaderBindingValidator`)가 넘는 바이너리를 오류로 세고, GL 장치 초기화가 이보다 작은 드라이버를 거절합니다.
  */
-{_emit_macro("SW_STAGE_TEXTURE_UNIT_LIMIT_TABLE", unit_limit_rows)}
+{_emit_macro("SW_STAGE_TEXTURE_UNIT_LIMIT_TABLE", list_unit_limit_row)}
 
 // 같은 값의 대상별 상수입니다(`SW_STAGE_TEXTURE_UNIT_LIMIT_<Backend>`) — 장치 검사(shaderslot::gl::kFragmentTextureUnitBudget)가 constexpr 로 읽습니다.
 {unit_limit_define_text}
@@ -147,7 +147,7 @@ def _make_header_text(spec: CookContractConfig) -> str:
  * @brief 셰이더 단계 하나가 선언해도 되는 저장 버퍼 수입니다(`stage_storage_buffer_limit`). X( Backend, Limit ) — 한도가 null 인 백엔드는 줄이 없습니다.
  * @details 컴파일러가 그 형식에 `SW_STAGE_STORAGE_BUFFER_LIMIT` 로 넣고(셰이더가 이 값으로 칸을 뺀다), WebGPU 장치가 어댑터 한도와 대조합니다.
  */
-{_emit_macro("SW_STAGE_STORAGE_BUFFER_LIMIT_TABLE", storage_limit_rows)}
+{_emit_macro("SW_STAGE_STORAGE_BUFFER_LIMIT_TABLE", list_storage_limit_row)}
 
 // 같은 값의 대상별 상수입니다(`SW_STAGE_STORAGE_BUFFER_LIMIT_<Backend>`) — 장치 검사(shaderslot::wgpu::kStageStorageBufferBudget)가 constexpr 로 읽습니다.
 {storage_limit_define_text}
@@ -157,7 +157,7 @@ def _make_header_text(spec: CookContractConfig) -> str:
  * @details X( Target, Group ) — Target = 빌드 타깃 이름(`Server`), Group = 엔진 에셋 종류의 제외 묶음 이름(`AssetTypeDesc::_excludeGroup`).
  *          어느 파일이 그 묶음인지는 종류 표(`AssetTypeRegistry::findExcludeGroup`)가 접미사로 정한다.
  */
-{_emit_macro("SW_TARGET_EXCLUDED_GROUP_TABLE", exclusion_rows)}
+{_emit_macro("SW_TARGET_EXCLUDED_GROUP_TABLE", list_exclusion_row)}
 
 /**
  * @brief 빌드 타깃 이름 전부입니다(CMake `SW_TARGET_TYPE`). X( Target ).
@@ -169,19 +169,19 @@ def _make_header_text(spec: CookContractConfig) -> str:
 
 def _make_cmake_text(spec: CookContractConfig) -> str:
     """CMake 가 include 하는 백엔드 표 — `SW_RHI_BACKEND_NAMES` 와 이름마다 `SW_RHI_BACKEND_<이름>_<칸>`(cmake/Modules/Build/RhiBackends.cmake 가 쓴다)."""
-    line_list = [make_generated_cmake_banner(__file__, COOK_CONTRACT_CONFIG_RELATIVE),
-                f"set(SW_RHI_BACKEND_NAMES {' '.join(backend.name for backend in spec.backend_list)})"]
-    for backend in spec.backend_list:
+    list_line = [make_generated_cmake_banner(__file__, COOK_CONTRACT_CONFIG_RELATIVE),
+                f"set(SW_RHI_BACKEND_NAMES {' '.join(backend.name for backend in spec.list_backend)})"]
+    for backend in spec.list_backend:
         prefix = f"SW_RHI_BACKEND_{backend.name}"
-        line_list += [f"set({prefix}_MODULE {backend.module_name})",
+        list_line += [f"set({prefix}_MODULE {backend.module_name})",
                      f"set({prefix}_SOURCE_FOLDER {backend.source_folder})",
                      f"set({prefix}_GRAPHICS_LIBS {backend.graphics_libs})",
                      f"set({prefix}_SHIPPING_DEFINE {backend.shipping_define})",
                      f"set({prefix}_COMMAND_LINE_NAME {backend.command_line_name})"]
     # 검증 체인(`-scenario-backends=all`)이 플랫폼마다 띄우는 백엔드 — 체인의 ctest 슬롯 수는 이 길이다(표 전체로 세면 WebGPU 몫 슬롯을 비워 둔다).
-    for platform, name_list in spec.scenario_backends_by_platform.items():
-        line_list.append(f"set(SW_RHI_SCENARIO_BACKENDS_{platform} {' '.join(name_list)})")
-    return "\n".join(line_list) + "\n"
+    for platform, list_name in spec.map_scenario_backends_by_platform.items():
+        list_line.append(f"set(SW_RHI_SCENARIO_BACKENDS_{platform} {' '.join(list_name)})")
+    return "\n".join(list_line) + "\n"
 
 
 def generate_cook_contract(header_path: Path, cmake_path: Path) -> None:
@@ -293,36 +293,36 @@ def _validate_code(code: int) -> int:
 def load_rows(path: Path) -> list[tuple[str, int, str]]:
     """(name, code, label) 줄 목록입니다. 겹침 · 범위 밖 · 예약된 코드 · 0 이 Passed 가 아닌 표는 오류로 멈춘다. 줄 읽기는 스크립트가 쓰는 `read_exit_codes` 하나다."""
     try:
-        row_list = [(name, _validate_code(code), label) for name, code, label in read_exit_codes(path=path)]
+        list_row = [(name, _validate_code(code), label) for name, code, label in read_exit_codes(path=path)]
         reserved = {_validate_code(row["code"]): str(row["reason"]) for row in require_config(path)["reserved_codes"]}
     except (ConfigError, OSError, KeyError, TypeError, ValueError) as exception:
         raise GeneratorError(CONFIG_RELATIVE, f"칸이 없거나 꼴이 틀렸다({exception!r})") from exception
     for column, category in ((0, "name"), (1, "code"), (2, "label")):
-        value_list = [row[column] for row in row_list]
-        if len(set(value_list)) != len(value_list):
+        list_value = [row[column] for row in list_row]
+        if len(set(list_value)) != len(list_value):
             raise GeneratorError(CONFIG_RELATIVE, f"exit_codes 에 {category} 가 겹친다")
-    if any(not name.isidentifier() for name, _, _ in row_list):
+    if any(not name.isidentifier() for name, _, _ in list_row):
         raise GeneratorError(CONFIG_RELATIVE, "name 은 모두 C++ 식별자여야 한다")
-    for name, code, _ in row_list:
+    for name, code, _ in list_row:
         if code in reserved:
             raise GeneratorError(CONFIG_RELATIVE, f"{name} 이 예약 코드 {code}({reserved[code]})를 쓴다")
         if (code == 0) != (name == "Passed"):
             raise GeneratorError(CONFIG_RELATIVE, f"code 0 은 Passed 만 쓴다({name} = {code})")
-    if not any(code == 0 for _, code, _ in row_list):
+    if not any(code == 0 for _, code, _ in list_row):
         raise GeneratorError(CONFIG_RELATIVE, "Passed = 0 이 없다")
-    return row_list
+    return list_row
 
 
-def make_exit_codes_header(row_list: list[tuple[str, int, str]]) -> str:
-    enumerators = "\n".join(f"        {name} = {code}," for name, code, _ in row_list)
-    cases = "\n".join(f'            case {code}:\n                return "{label}";' for _, code, label in row_list)
+def make_exit_codes_header(list_row: list[tuple[str, int, str]]) -> str:
+    list_enumerator = "\n".join(f"        {name} = {code}," for name, code, _ in list_row)
+    list_case = "\n".join(f'            case {code}:\n                return "{label}";' for _, code, label in list_row)
     return make_generated_header(__file__, CONFIG_RELATIVE, f"""
 namespace sw
 {{
     /** @brief App 이 밖으로 내는 프로세스 종료 코드입니다. 값은 {CONFIG_RELATIVE} 에만 쓴다. */
     enum class ProcessExitCode : int
     {{
-{enumerators}
+{list_enumerator}
     }};
 
     /** @brief 종료 코드의 이름(요약 줄 · 보고)입니다. 표에 없는 코드면 nullptr 입니다. */
@@ -330,7 +330,7 @@ namespace sw
     {{
         switch ( exitCode )
         {{
-{cases}
+{list_case}
             default:
                 return nullptr;
         }}
@@ -339,16 +339,16 @@ namespace sw
 """)
 
 
-def make_exit_codes_cmake_text(row_list: list[tuple[str, int, str]]) -> str:
-    line_list = [make_generated_cmake_banner(__file__, CONFIG_RELATIVE)]
-    line_list += [f"set(SW_EXIT_CODE_{name} {code})" for name, code, _ in row_list]
-    return "\n".join(line_list) + "\n"
+def make_exit_codes_cmake_text(list_row: list[tuple[str, int, str]]) -> str:
+    list_line = [make_generated_cmake_banner(__file__, CONFIG_RELATIVE)]
+    list_line += [f"set(SW_EXIT_CODE_{name} {code})" for name, code, _ in list_row]
+    return "\n".join(list_line) + "\n"
 
 
 def _generate_process_exit_codes(header_path: Path, cmake_path: Path) -> None:
-    row_list = load_rows(get_project_root() / CONFIG_RELATIVE)
-    write_generated_file(header_path, make_exit_codes_header(row_list), tag=EXIT_CODES_TAG)
-    write_generated_file(cmake_path, make_exit_codes_cmake_text(row_list), tag=EXIT_CODES_TAG)
+    list_row = load_rows(get_project_root() / CONFIG_RELATIVE)
+    write_generated_file(header_path, make_exit_codes_header(list_row), tag=EXIT_CODES_TAG)
+    write_generated_file(cmake_path, make_exit_codes_cmake_text(list_row), tag=EXIT_CODES_TAG)
 
 
 class ProcessExitCodesGenerator(CodeGenerator):
@@ -364,8 +364,8 @@ class ProcessExitCodesGenerator(CodeGenerator):
 REPORT_KEYS_TAG = "AutomationReportKeys"
 
 
-def make_report_keys_header(key_list: list[str]) -> str:
-    body = "\n".join(f'    inline constexpr const char* {to_constant_name(key)} = "{key}";' for key in key_list)
+def make_report_keys_header(list_key: list[str]) -> str:
+    body = "\n".join(f'    inline constexpr const char* {to_constant_name(key)} = "{key}";' for key in list_key)
     return make_generated_header(__file__, REPORT_KEYS_PATH.as_posix(), f"""
 namespace sw::AutomationReportKey
 {{
@@ -396,12 +396,12 @@ MEMBER_HEADER_FOLDER = "ScriptReadMembers"
 MEMBER_PREFIX = "_"   # 데이터 칸 이름의 앞 글자. 상수 이름에는 넣지 않는다(`_derivedData` → `kDerivedData`)
 
 
-def make_keys_header_text(key_map: dict[str, list[str]]) -> str:
-    blocks = []
-    for group, names in key_map.items():
+def make_keys_header_text(map_key: dict[str, list[str]]) -> str:
+    list_block = []
+    for group, names in map_key.items():
         body = "\n".join(f'    inline constexpr const char* {to_constant_name(name.lstrip(MEMBER_PREFIX))} = "{name}";' for name in names)
-        blocks.append(f"namespace sw::{group}\n{{\n{body}\n}} // namespace sw::{group}\n")
-    return make_generated_header(__file__, SCRIPT_KEYS_PATH.as_posix(), "\n" + "\n".join(blocks))
+        list_block.append(f"namespace sw::{group}\n{{\n{body}\n}} // namespace sw::{group}\n")
+    return make_generated_header(__file__, SCRIPT_KEYS_PATH.as_posix(), "\n" + "\n".join(list_block))
 
 
 def get_member_header_name(header: str) -> str:
@@ -437,9 +437,9 @@ namespace sw::ScriptReadMember
 
 class ScriptReadKeysGenerator(CodeGenerator):
     def generate(self, header_dir: Path, table_dir: Path) -> None:
-        key_map, header_map = read_script_read_keys()
-        write_generated_file(header_dir / "ScriptReadKeys.gen.h", make_keys_header_text(key_map), tag=SCRIPT_READ_KEYS_TAG)
-        for header, row in header_map.items():
+        map_key, map_header = read_script_read_keys()
+        write_generated_file(header_dir / "ScriptReadKeys.gen.h", make_keys_header_text(map_key), tag=SCRIPT_READ_KEYS_TAG)
+        for header, row in map_header.items():
             write_generated_file(header_dir / MEMBER_HEADER_FOLDER / get_member_header_name(header), make_members_header_text(header, row), tag=SCRIPT_READ_KEYS_TAG)
 
 
@@ -597,15 +597,15 @@ def require_script_limits(sections: dict, project_root: Path) -> None:
 
 
 def make_time_limits_header(sections: dict) -> str:
-    line_list: list[str] = []
+    list_line: list[str] = []
     for section in HEADER_SECTIONS:
-        line_list.append(f"    // {section}")
+        list_line.append(f"    // {section}")
         for key, value in sections[section].items():
             if isinstance(value, int):
-                line_list.append(f"    inline constexpr uint32 {to_time_limit_constant_name(key)} = {value}u;")
+                list_line.append(f"    inline constexpr uint32 {to_time_limit_constant_name(key)} = {value}u;")
             else:
-                line_list.append(f"    inline constexpr float64 {to_time_limit_constant_name(key)} = {value!r};")
-    body = "\n".join(line_list)
+                list_line.append(f"    inline constexpr float64 {to_time_limit_constant_name(key)} = {value!r};")
+    body = "\n".join(list_line)
     return make_generated_header(__file__, f"{TIME_LIMITS_PATH.as_posix()} (`_scenario` · `_devTools`)", f"""#include "Core/Base/TypeAliases.h"
 
 namespace sw::TimeLimitConfig
@@ -643,17 +643,17 @@ THEME_HEADER_NAME = "EditorThemeKeys.gen.h"
 NAME_SHAPE = re.compile(r"[A-Za-z0-9_.]+")   # C++ 문자열 리터럴에 그대로 넣는 글자
 
 
-def _require_names(source: Path, name_list: list[str]) -> list[str]:
+def _require_names(source: Path, list_name: list[str]) -> list[str]:
     """이름 목록을 그대로 돌려준다. 비었거나, 겹치거나, 리터럴에 그대로 못 넣는 글자가 있으면 멈춘다."""
-    if not name_list:
+    if not list_name:
         raise GeneratorError(source, "이름이 하나도 없다")
-    bad_list = [name for name in name_list if NAME_SHAPE.fullmatch(name) is None]
-    if bad_list:
-        raise GeneratorError(source, f"이름 {', '.join(map(repr, bad_list))} 에 영문자 · 숫자 · `_` · `.` 밖의 글자가 있다")
-    duplicates = sorted({name for name in name_list if name_list.count(name) > 1})
-    if duplicates:
-        raise GeneratorError(source, f"이름이 겹친다: {', '.join(duplicates)}")
-    return name_list
+    list_bad = [name for name in list_name if NAME_SHAPE.fullmatch(name) is None]
+    if list_bad:
+        raise GeneratorError(source, f"이름 {', '.join(map(repr, list_bad))} 에 영문자 · 숫자 · `_` · `.` 밖의 글자가 있다")
+    list_duplicate = sorted({name for name in list_name if list_name.count(name) > 1})
+    if list_duplicate:
+        raise GeneratorError(source, f"이름이 겹친다: {', '.join(list_duplicate)}")
+    return list_name
 
 
 def read_icon_names(path: Path) -> list[str]:
@@ -671,21 +671,21 @@ def read_theme_keys(folder: Path) -> tuple[Path, list[str], list[str]]:
 
     바탕 벌은 하나여야 한다. 둘이면 키 하나를 더할 때 두 파일을 고쳐야 하고, 한쪽만 고친 키가 코드 목록에 들어간다.
     """
-    root_list = [(path, theme) for path in sorted(folder.glob(f"*{THEME_SUFFIX}")) if CONFIG_BASE_KEY not in (theme := require_config(path))]
-    if len(root_list) != 1:
-        raise GeneratorError(folder, f"바탕 벌(`{CONFIG_BASE_KEY}` 가 없는 `*{THEME_SUFFIX}`)이 {len(root_list)} 개다 — 하나만 두고 다른 벌은 `{CONFIG_BASE_KEY}` 로 물려받는다")
-    path, theme = root_list[0]
+    list_root = [(path, theme) for path in sorted(folder.glob(f"*{THEME_SUFFIX}")) if CONFIG_BASE_KEY not in (theme := require_config(path))]
+    if len(list_root) != 1:
+        raise GeneratorError(folder, f"바탕 벌(`{CONFIG_BASE_KEY}` 가 없는 `*{THEME_SUFFIX}`)이 {len(list_root)} 개다 — 하나만 두고 다른 벌은 `{CONFIG_BASE_KEY}` 로 물려받는다")
+    path, theme = list_root[0]
     return path, _require_names(path, list(require_value(theme, "_color", dict, path))), _require_names(path, list(require_value(theme, "_metric", dict, path)))
 
 
-def _make_list_struct(struct_name: str, name_list: list[str]) -> str:
-    rows = "\n".join(f'            "{name}",' for name in name_list)
+def _make_list_struct(struct_name: str, list_name: list[str]) -> str:
+    rows = "\n".join(f'            "{name}",' for name in list_name)
     return f"    struct {struct_name}\n    {{\n        static constexpr const char* kNames[] = {{\n{rows}\n        }};\n    }};\n"
 
 
 def make_checked_names_header(source: Path, maps: dict[str, list[str]]) -> str:
     """이름 목록 구조체(`<구조체 이름>::kNames`)들을 담은 헤더 글. @p source 는 이름을 읽은 파일이다."""
-    body = "\n".join(_make_list_struct(struct_name, name_list) for struct_name, name_list in maps.items())
+    body = "\n".join(_make_list_struct(struct_name, list_name) for struct_name, list_name in maps.items())
     return make_generated_header(__file__, describe_path(source), f"\nnamespace sw::editor\n{{\n{body}}} // namespace sw::editor\n")
 
 
@@ -693,9 +693,9 @@ def make_editor_checked_names_headers(root: Path) -> dict[str, str]:
     """저장소 @p root 의 에디터 콘텐츠에서 지은 생성 헤더(파일 이름 → 글)."""
     layout = load_content_layout(root)
     icon_path = root / layout.make_content_path(ICON_TABLE_ID)
-    theme_path, colors, metrics = read_theme_keys(root / layout.make_content_path(THEME_FOLDER_ID))
+    theme_path, list_color, list_metric = read_theme_keys(root / layout.make_content_path(THEME_FOLDER_ID))
     return {ICON_HEADER_NAME: make_checked_names_header(icon_path, {"EditorIconNameList": read_icon_names(icon_path)}),
-            THEME_HEADER_NAME: make_checked_names_header(theme_path, {"EditorThemeColorKeyList": colors, "EditorThemeMetricKeyList": metrics})}
+            THEME_HEADER_NAME: make_checked_names_header(theme_path, {"EditorThemeColorKeyList": list_color, "EditorThemeMetricKeyList": list_metric})}
 
 
 class EditorCheckedNamesGenerator(CodeGenerator):
@@ -718,7 +718,7 @@ NAME_PART_SHAPE = re.compile(r"[A-Za-z][A-Za-z0-9]*")   # `.` · `_` 사이 마�
 
 
 class InputActionTable(NamedTuple):
-    id_map: str        # 입력 맵의 에셋 id
+    map_id: str        # 입력 맵의 에셋 id
     struct_name: str   # 생성 구조체 이름. 헤더는 `<이름>.gen.h`
     prefix: str        # 그 맵의 액션 이름이 모두 갖는 앞부분. 상수 이름에서는 뗀다(`UI.Accept` → `kAccept`)
 
@@ -751,9 +751,9 @@ def _parse_xml(path: Path) -> ElementTree.Element:
 def read_input_map_names(path: Path) -> tuple[list[str], list[str]]:
     """입력 맵 @p path 의 액션 이름(적힌 차례)과 레이어 이름(처음 나온 차례, 한 번씩). 레이어는 `<layer name>` 과 액션 · 바인딩의 `layer` 속성이 적는다."""
     root = _parse_xml(path)
-    actions = _require_names(path, [element.get("name", "") for element in root.iter("action")])
-    layer_list = [element.get("name", "") if element.tag == "layer" else element.get("layer") for element in root.iter()]
-    return actions, _require_names(path, list(dict.fromkeys(layer for layer in layer_list if layer is not None)))
+    list_action = _require_names(path, [element.get("name", "") for element in root.iter("action")])
+    list_layer = [element.get("name", "") if element.tag == "layer" else element.get("layer") for element in root.iter()]
+    return list_action, _require_names(path, list(dict.fromkeys(layer for layer in list_layer if layer is not None)))
 
 
 def _to_pascal_name(source: Path, name: str) -> str:
@@ -764,36 +764,36 @@ def _to_pascal_name(source: Path, name: str) -> str:
     return "".join(part[0].upper() + part[1:] for part in list_part)
 
 
-def _make_name_rows(source: Path, name_list: list[str], prefix: str = "") -> list[tuple[str, str]]:
+def _make_name_rows(source: Path, list_name: list[str], prefix: str = "") -> list[tuple[str, str]]:
     """(C++ 이름, 데이터 이름) 줄. @p prefix 가 없는 이름과 C++ 이름이 겹치는 이름(`Camera.Look` · `CameraLook`, 대소문자만 다른 이름)은 멈춘다."""
-    bad_list = [name for name in name_list if not name.startswith(prefix) or name == prefix]
-    if bad_list:
-        raise GeneratorError(source, f"이름 {', '.join(map(repr, bad_list))} 이 `{prefix}` 로 시작하지 않는다 — 이 맵의 액션은 그 접두어를 갖는다")
-    row_list = [(_to_pascal_name(source, name[len(prefix):]), name) for name in name_list]
-    clashes = sorted(name for identifier, name in row_list if sum(identifier == other for other, _ in row_list) > 1)
-    if clashes:
-        raise GeneratorError(source, f"C++ 이름이 겹친다: {', '.join(clashes)}")
-    return row_list
+    list_bad = [name for name in list_name if not name.startswith(prefix) or name == prefix]
+    if list_bad:
+        raise GeneratorError(source, f"이름 {', '.join(map(repr, list_bad))} 이 `{prefix}` 로 시작하지 않는다 — 이 맵의 액션은 그 접두어를 갖는다")
+    list_row = [(_to_pascal_name(source, name[len(prefix):]), name) for name in list_name]
+    list_clash = sorted(name for identifier, name in list_row if sum(identifier == other for other, _ in list_row) > 1)
+    if list_clash:
+        raise GeneratorError(source, f"C++ 이름이 겹친다: {', '.join(list_clash)}")
+    return list_row
 
 
-def make_input_action_names_header(source: Path, table: InputActionTable, actions: list[str], layer_list: list[str]) -> str:
+def make_input_action_names_header(source: Path, table: InputActionTable, list_action: list[str], list_layer: list[str]) -> str:
     """입력 맵 하나의 액션 · 레이어 상수 구조체를 담은 헤더 글. @p source 는 그 맵 파일이다."""
-    def lines(indent: str, row_list: list[tuple[str, str]]) -> str:
-        return "\n".join(f'{indent}static constexpr utf8 k{identifier}[] = "{name}";' for identifier, name in row_list)
+    def lines(indent: str, list_row: list[tuple[str, str]]) -> str:
+        return "\n".join(f'{indent}static constexpr utf8 k{identifier}[] = "{name}";' for identifier, name in list_row)
 
     return make_generated_header(__file__, describe_path(source), f"""#include "Core/Base/TypeAliases.h"
 
 namespace sw
 {{
-    /** @brief 입력 맵 `{table.id_map}` 의 액션 이름입니다. 액션을 더하거나 이름을 바꾸는 곳은 그 맵 파일 하나입니다. */
+    /** @brief 입력 맵 `{table.map_id}` 의 액션 이름입니다. 액션을 더하거나 이름을 바꾸는 곳은 그 맵 파일 하나입니다. */
     struct {table.struct_name}
     {{
-{lines("        ", _make_name_rows(source, actions, table.prefix))}
+{lines("        ", _make_name_rows(source, list_action, table.prefix))}
 
         /** @brief 그 맵의 레이어 이름입니다. */
         struct Layer
         {{
-{lines("            ", _make_name_rows(source, layer_list))}
+{lines("            ", _make_name_rows(source, list_layer))}
         }};
     }};
 }} // namespace sw
@@ -802,35 +802,35 @@ namespace sw
 
 def read_command_input_actions(folder: Path) -> set[str]:
     """명령 표시 파일 폴더 @p folder 의 명령들이 적은 입력 액션 이름(`_inputAction`, 빈 글은 "없음")."""
-    path_list = sorted(folder.glob(f"*{EDITOR_COMMAND_SUFFIX}"))
-    if not path_list:
+    list_path = sorted(folder.glob(f"*{EDITOR_COMMAND_SUFFIX}"))
+    if not list_path:
         raise GeneratorError(folder, f"명령 표시 파일(`*{EDITOR_COMMAND_SUFFIX}`)이 없다")
-    return {action for path in path_list for element in _parse_xml(path).iter("EditorCommandInfo") if (action := element.get("_inputAction", ""))}
+    return {action for path in list_path for element in _parse_xml(path).iter("EditorCommandInfo") if (action := element.get("_inputAction", ""))}
 
 
-def make_editor_input_actions_header(source: Path, code_actions: list[str]) -> str:
+def make_editor_input_actions_header(source: Path, list_code_action: list[str]) -> str:
     """에디터 코드 액션의 목록 매크로를 담은 헤더 글. 줄은 이름 차례다 — 번호가 붙은 액션(`viewport.bookmark1` … `9`)이 이어져야 열거자 덧셈으로 칸을 고른다."""
-    if not code_actions:
+    if not list_code_action:
         raise GeneratorError(source, "명령의 액션이 아닌 액션이 하나도 없다")
-    row_list = [f'{identifier}, "{name}"' for identifier, name in _make_name_rows(source, sorted(code_actions))]
+    list_row = [f'{identifier}, "{name}"' for identifier, name in _make_name_rows(source, sorted(list_code_action))]
     return make_generated_header(__file__, f"{describe_path(source)} (명령의 액션은 `{EDITOR_COMMAND_FOLDER_ID}` 의 `*{EDITOR_COMMAND_SUFFIX}`)", f"""
 /** @brief 코드가 열거자로 읽는 에디터 입력 액션입니다. X( Enumerator, Name ) — Name 은 에디터 입력 맵의 액션 이름이고, 맵에 액션을 더하면 줄이 생깁니다. */
-{_emit_macro("SW_EDITOR_INPUT_ACTION_LIST", row_list)}
+{_emit_macro("SW_EDITOR_INPUT_ACTION_LIST", list_row)}
 """)
 
 
 def make_input_action_names_headers(root: Path) -> dict[str, str]:
     """저장소 @p root 의 입력 맵에서 지은 생성 헤더(파일 이름 → 글)."""
     layout = load_content_layout(root)
-    header_map: dict[str, str] = {}
+    map_header: dict[str, str] = {}
     for table in INPUT_ACTION_TABLES:
-        path = root / layout.make_content_path(table.id_map)
-        header_map[f"{table.struct_name}.gen.h"] = make_input_action_names_header(path, table, *read_input_map_names(path))
+        path = root / layout.make_content_path(table.map_id)
+        map_header[f"{table.struct_name}.gen.h"] = make_input_action_names_header(path, table, *read_input_map_names(path))
     editor_path = root / layout.make_content_path(EDITOR_INPUT_MAP_ID)
     command_actions = read_command_input_actions(root / layout.make_content_path(EDITOR_COMMAND_FOLDER_ID))
-    header_map[EDITOR_INPUT_ACTIONS_HEADER_NAME] = make_editor_input_actions_header(
+    map_header[EDITOR_INPUT_ACTIONS_HEADER_NAME] = make_editor_input_actions_header(
         editor_path, [action for action in read_input_map_names(editor_path)[0] if action not in command_actions])
-    return header_map
+    return map_header
 
 
 class InputActionNamesGenerator(CodeGenerator):

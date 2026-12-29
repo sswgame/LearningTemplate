@@ -39,45 +39,45 @@ function makeOffDescriptionInternal(typeText, entry) {
  */
 function makeEntryPickList(pickContext) {
     const { catalog, selection, profile, options, buildContext } = pickContext;
-    const onList = [];
-    const offList = [];
-    const appendPick = (pick) => (pick.bEnabled ? onList : offList).push({ ...pick, text: pick.label, label: pick.bEnabled ? `$(check) ${pick.label}` : pick.label });
+    const listOn = [];
+    const listOff = [];
+    const appendPick = (pick) => (pick.bEnabled ? listOn : listOff).push({ ...pick, text: pick.label, label: pick.bEnabled ? `$(check) ${pick.label}` : pick.label });
 
-    for (const group of catalog.exclusiveGroups) {
-        const chosenName = selection.exclusiveChoiceMap.get(group.id);
-        const chosen = chosenName === undefined ? undefined : catalog.argumentList.find((argument) => argument.name === chosenName && argument.group === group.id);
+    for (const group of catalog.listExclusiveGroup) {
+        const chosenName = selection.mapExclusiveChoice.get(group.id);
+        const chosen = chosenName === undefined ? undefined : catalog.listArgument.find((argument) => argument.name === chosenName && argument.group === group.id);
         const offText = group.defaultLabel === '' ? '지정 안 함' : `지정 안 함 · ${kDefaultText} ${group.defaultLabel}`;
         appendPick({
             entryType: EntryType.ExclusiveGroup, name: group.id, label: group.label, bEnabled: chosen !== undefined,
-            description: chosen === undefined ? offText : makeFlagText(chosen.spellings[0], options.commandLine), detail: '',
+            description: chosen === undefined ? offText : makeFlagText(chosen.listSpelling[0], options.commandLine), detail: '',
         });
     }
-    for (const argument of catalog.argumentList) {
+    for (const argument of catalog.listArgument) {
         if (argument.group !== kGeneralGroup)
             continue;
-        const state = selection.argumentMap.get(argument.name);
+        const state = selection.mapArgument.get(argument.name);
         const bEnabled = state !== undefined && state.bEnabled;
         const bFlag = argument.valueType === ValueType.Boolean;
         let description = bFlag ? '플래그' : makeOffDescriptionInternal(argument.valueType, argument);
         if (bEnabled)
             description = bFlag ? '' : `= ${state.value}`;
-        appendPick({ entryType: EntryType.Argument, name: argument.name, label: makeFlagText(argument.spellings[0], options.commandLine), bEnabled, description, detail: argument.description });
+        appendPick({ entryType: EntryType.Argument, name: argument.name, label: makeFlagText(argument.listSpelling[0], options.commandLine), bEnabled, description, detail: argument.description });
     }
-    const variableNameSet = new Set();
-    for (const variable of catalog.globalVariables) {
-        const state = selection.globalVariableMap.get(variable.name);
+    const uniqueVariableName = new Set();
+    for (const variable of catalog.listGlobalVariable) {
+        const state = selection.mapGlobalVariable.get(variable.name);
         const bEnabled = state !== undefined && state.bEnabled;
         const note = computeGlobalVariableNote(variable, profile, buildContext, selection, catalog);
-        if (variableNameSet.has(variable.name) || (note !== null && note.bHidden && bEnabled === false))
+        if (uniqueVariableName.has(variable.name) || (note !== null && note.bHidden && bEnabled === false))
             continue;
-        variableNameSet.add(variable.name);
+        uniqueVariableName.add(variable.name);
         appendPick({
             entryType: EntryType.GlobalVariable, name: variable.name, label: makeFlagText(variable.name, options.commandLine), bEnabled,
             description: bEnabled ? `= ${state.value}` : makeOffDescriptionInternal(variable.typeName, variable),
             detail: note === null ? variable.description : `${variable.description} — ${note.text}`,
         });
     }
-    return onList.concat(offList);
+    return listOn.concat(listOff);
 }
 
 /**
@@ -86,69 +86,69 @@ function makeEntryPickList(pickContext) {
  */
 function makeExclusiveChoicePickList(pickContext, groupId) {
     const { catalog, selection, options } = pickContext;
-    const group = catalog.exclusiveGroups.find((item) => item.id === groupId);
-    const chosenName = selection.exclusiveChoiceMap.get(groupId);
-    const picks = [{ name: '', label: '(지정 안 함)', description: group === undefined || group.defaultLabel === '' ? '' : `${kDefaultText} ${group.defaultLabel}` }];
-    for (const argument of catalog.argumentList) {
+    const group = catalog.listExclusiveGroup.find((item) => item.id === groupId);
+    const chosenName = selection.mapExclusiveChoice.get(groupId);
+    const listPick = [{ name: '', label: '(지정 안 함)', description: group === undefined || group.defaultLabel === '' ? '' : `${kDefaultText} ${group.defaultLabel}` }];
+    for (const argument of catalog.listArgument) {
         if (argument.group === groupId)
-            picks.push({ name: argument.name, label: argument.label, description: [makeFlagText(argument.spellings[0], options.commandLine)].concat(argument.name === chosenName ? [kCurrentText] : []).join(' · ') });
+            listPick.push({ name: argument.name, label: argument.label, description: [makeFlagText(argument.listSpelling[0], options.commandLine)].concat(argument.name === chosenName ? [kCurrentText] : []).join(' · ') });
     }
-    return picks;
+    return listPick;
 }
 
 /**
  * @brief 항목 하나의 값 고르기 목록을 만듭니다.
  * @param entry 카탈로그 항목(전역 변수 · 인자)입니다.
  * @param state 선택의 그 항목 `{ bEnabled, value }`, 아직 없으면 undefined 입니다.
- * @param recentValues 그 항목의 최근 값(`RecentValue`, 앞이 최근)입니다.
- * @param candidateList 값 출처(`ValueSource`)의 후보입니다. 없으면 빈 목록입니다.
+ * @param listRecentValue 그 항목의 최근 값(`RecentValue`, 앞이 최근)입니다.
+ * @param listCandidate 값 출처(`ValueSource`)의 후보입니다. 없으면 빈 목록입니다.
  * @return `[{ action, value, label, description }]` — 지금 값, 최근 값, 후보(열거자 · true/false · 파일), 기본값 순이고 켜져 있으면 끝에 "빼기" 가 붙습니다.
  */
-function makeValuePickList(entry, state, recentValues, candidateList) {
+function makeValuePickList(entry, state, listRecentValue, listCandidate) {
     const currentValue = state === undefined ? '' : state.value;
-    let valueList = candidateList;
+    let listValue = listCandidate;
     if (entry.valueType === ValueType.Boolean)
-        valueList = ['true', 'false'];
-    else if (entry.valueType === ValueType.Enum && entry.enumeratorList.length > 0)
-        valueList = entry.enumeratorList;
-    const valueSet = new Set();
-    const recentValueSet = new Set(recentValues);
-    const picks = [];
+        listValue = ['true', 'false'];
+    else if (entry.valueType === ValueType.Enum && entry.listEnumerator.length > 0)
+        listValue = entry.listEnumerator;
+    const uniqueValue = new Set();
+    const uniqueRecentValue = new Set(listRecentValue);
+    const listPick = [];
     const appendValue = (value) => {
-        if (value === '' || valueSet.has(value))
+        if (value === '' || uniqueValue.has(value))
             return;
-        valueSet.add(value);
-        const marks = [];
+        uniqueValue.add(value);
+        const listMark = [];
         if (state !== undefined && value === currentValue)
-            marks.push(kCurrentText);
-        if (recentValueSet.has(value))
-            marks.push(kRecentText);
+            listMark.push(kCurrentText);
+        if (uniqueRecentValue.has(value))
+            listMark.push(kRecentText);
         if (value === entry.defaultText)
-            marks.push(kDefaultText);
-        picks.push({ action: PickAction.Set, value, label: value, description: marks.join(' · ') });
+            listMark.push(kDefaultText);
+        listPick.push({ action: PickAction.Set, value, label: value, description: listMark.join(' · ') });
     };
     appendValue(currentValue);
-    for (const value of recentValues)
+    for (const value of listRecentValue)
         appendValue(value);
-    for (const value of valueList)
+    for (const value of listValue)
         appendValue(value);
     appendValue(entry.defaultText);
     if (state !== undefined && state.bEnabled)
-        picks.push({ action: PickAction.Disable, value: '', label: '$(close) 명령줄에서 빼기', description: '값은 기억합니다' });
-    return picks;
+        listPick.push({ action: PickAction.Disable, value: '', label: '$(close) 명령줄에서 빼기', description: '값은 기억합니다' });
+    return listPick;
 }
 
 /**
  * @brief 값 여럿을 한 인자로 넘기는 항목의 고르기 목록입니다(여러 개 고르기).
- * @param currentValues 지금 값의 낱값들입니다. 후보에 없는 것(지워진 파일 · 손으로 적은 경로)도 골라진 채로 남깁니다.
+ * @param listCurrentValue 지금 값의 낱값들입니다. 후보에 없는 것(지워진 파일 · 손으로 적은 경로)도 골라진 채로 남깁니다.
  * @return `[{ value, label, description, bPicked }]` — 골라진 것이 먼저입니다.
  */
-function makeMultiValuePickList(candidateList, currentValues) {
-    const candidateSet = new Set(candidateList);
-    const currentSet = new Set(currentValues);
-    const pickedList = currentValues.map((value) => ({ value, label: value, description: candidateSet.has(value) ? '' : kMissingFileText, bPicked: true }));
-    const restList = candidateList.filter((value) => currentSet.has(value) === false).map((value) => ({ value, label: value, description: '', bPicked: false }));
-    return pickedList.concat(restList);
+function makeMultiValuePickList(listCandidate, listCurrentValue) {
+    const uniqueCandidate = new Set(listCandidate);
+    const uniqueCurrent = new Set(listCurrentValue);
+    const listPicked = listCurrentValue.map((value) => ({ value, label: value, description: uniqueCandidate.has(value) ? '' : kMissingFileText, bPicked: true }));
+    const listRest = listCandidate.filter((value) => uniqueCurrent.has(value) === false).map((value) => ({ value, label: value, description: '', bPicked: false }));
+    return listPicked.concat(listRest);
 }
 
 /** @brief 목록에 없는 값을 손으로 쳐서 쓸 수 있는 항목인지 묻습니다. bool 은 둘 중에서만 고릅니다. */
@@ -170,17 +170,17 @@ function isTypedValueFirst(entry, bHasValueSource) {
  * @return 문제 글, 쓸 수 있으면 빈 글입니다.
  */
 function validateTypedValue(entry, text) {
-    const checked = validateValue(entry.valueType, text, entry.enumeratorList);
+    const checked = validateValue(entry.valueType, text, entry.listEnumerator);
     return checked.bValid ? '' : checked.message;
 }
 
 /**
  * @brief 프리셋 고르기 목록입니다.
- * @param presetList `LaunchArgumentController.getPresetList` 의 결과입니다.
+ * @param listPreset `LaunchArgumentController.getPresetList` 의 결과입니다.
  * @return `[{ name, bShared, label, description, detail }]` — 둘째 줄은 불러오면 넘어갈 명령줄입니다.
  */
-function makePresetPickList(presetList) {
-    return presetList.map((preset) => ({
+function makePresetPickList(listPreset) {
+    return listPreset.map((preset) => ({
         name: preset.name,
         bShared: preset.bShared,
         label: preset.name,
