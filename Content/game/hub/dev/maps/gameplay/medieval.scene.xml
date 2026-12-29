@@ -90,10 +90,6 @@
 							<item>med_breastplate</item>
 							<item>med_surcoat</item>
 						</_listOutfit>
-						<_listCombo>
-							<CommandMoveDef _id="jab" _command="1" />
-							<CommandMoveDef _id="heavy" _command="2" _damageScale="2" />
-						</_listCombo>
 					</MedievalDemoComponent>
 				</_listComponent>
 			</GameObject>

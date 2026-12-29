@@ -17,35 +17,20 @@ SW_TEST_FILE_BEGIN( TestCommandMoveRunner )
 
 namespace
 {
-    constexpr const utf8* kCommandFrameXML = R"(<MoveCatalog>
-  <Move id="strike" recovery="15"><Cancel moves="rush,awaken,swap"/></Move>
-  <Move id="rush" recovery="20"/>
-  <Move id="awaken"/>
-  <Move id="swap"/>
+    constexpr const utf8* kCommandMoveXML = R"(<MoveCatalog>
+  <Move id="strike" recovery="15" command="1"><Cancel moves="rush,awaken,swap"/></Move>
+  <Move id="rush" recovery="20" command="f,f+1"/>
+  <Move id="awaken" command="1+2" effect="Awaken"/>
+  <Move id="swap" command="3" effect="SwapWeapon"/>
 </MoveCatalog>)";
 
     struct CommandMoveTestUtil
     {
-        /** @brief 러너에 기술과 그 프레임 표를 겁니다. */
-        [[nodiscard]] static bool setMoves( sw::CommandMoveRunner& outRunner, const sw::vector<sw::CommandMoveDef>& listMove )
+        /** @brief 기술 표 @p pXML 을 읽어 러너에 겁니다. */
+        [[nodiscard]] static bool setMoves( sw::CommandMoveRunner& outRunner, const utf8* pXML = kCommandMoveXML )
         {
-            sw::MoveCatalog frames;
-            return frames.loadFromDetachedText( kCommandFrameXML, "CommandMoveRunnerTest" ) && outRunner.setMoves( listMove, frames );
-        }
-
-        static sw::vector<sw::CommandMoveDef> makeMoves()
-        {
-            sw::CommandMoveDef strike;
-            strike._id      = sw::hashed_string( "strike" );
-            strike._command = "1";
-            sw::CommandMoveDef rush;
-            rush._id      = sw::hashed_string( "rush" );
-            rush._command = "f,f+1";
-            sw::CommandMoveDef awaken;
-            awaken._id      = sw::hashed_string( "awaken" );
-            awaken._command = "1+2";
-            awaken._effect  = sw::CommandMoveEffect::Awaken;
-            return { strike, rush, awaken };
+            sw::MoveCatalog moves;
+            return moves.loadFromDetachedText( pXML, "CommandMoveRunnerTest" ) && outRunner.setMoves( moves );
         }
 
         static sw::InputFrame makeFrame( uint8 direction, uint16 buttons = 0 )
@@ -62,7 +47,7 @@ namespace
 SW_TEST_CASE( CommandMoveRunnerTest, RushCancelsStrikeRecovery )
 {
     sw::CommandMoveRunner runner;
-    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, CommandMoveTestUtil::makeMoves() ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner ) );
 
     const sw::optional<int32> strike = runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     SW_REQUIRE_TRUE( strike.has_value() );
@@ -83,7 +68,7 @@ SW_TEST_CASE( CommandMoveRunnerTest, RushCancelsStrikeRecovery )
 SW_TEST_CASE( CommandMoveRunnerTest, ButtonsOneStepApartCountAsTogether )
 {
     sw::CommandMoveRunner runner;
-    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, CommandMoveTestUtil::makeMoves() ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner ) );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     const sw::optional<int32> awaken = runner.step( CommandMoveTestUtil::makeFrame( 5, 2 ), 1 );
     SW_REQUIRE_TRUE( awaken.has_value() );
@@ -93,15 +78,8 @@ SW_TEST_CASE( CommandMoveRunnerTest, ButtonsOneStepApartCountAsTogether )
 /** @brief [CommandMoveRunnerTest] 무기 교체는 후딜 캔슬 목록에 든 평타의 후딜만 끊는다 */
 SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
 {
-    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
-    sw::CommandMoveDef             swap;
-    swap._id      = sw::hashed_string( "swap" );
-    swap._command = "3";
-    swap._effect  = sw::CommandMoveEffect::SwapWeapon;
-    listMove.push_back( swap );
-
     sw::CommandMoveRunner runner;
-    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, listMove ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner ) );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5, 1 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
@@ -126,21 +104,22 @@ SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
 SW_TEST_CASE( CommandMoveRunnerTest, UnreadableCommandRejectsTheList )
 {
     SW_EXPECT_LOG( "CommandMove.BadCommand" );
-    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
-    listMove[1]._command                    = "zz";
     sw::CommandMoveRunner runner;
-    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, listMove ) );
+    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, R"(<MoveCatalog><Move id="strike" command="1"/><Move id="rush" command="zz"/></MoveCatalog>)" ) );
     SW_EXPECT_FALSE( runner.hasMoves() );
 }
 
-/** @brief [CommandMoveRunnerTest] 기술 표에 없는 커맨드 기술이 있으면 목록 전체를 거절한다 */
-SW_TEST_CASE( CommandMoveRunnerTest, MoveMissingFromTheTableRejectsTheList )
+/** @brief [CommandMoveRunnerTest] 커맨드를 적은 기술만 커맨드로 나가고, 하나도 없는 표는 거절한다 */
+SW_TEST_CASE( CommandMoveRunnerTest, OnlyMovesWithACommandAreBound )
 {
-    SW_EXPECT_LOG( "CommandMove.UnknownMove" );
-    sw::vector<sw::CommandMoveDef> listMove = CommandMoveTestUtil::makeMoves();
-    listMove[1]._id                         = sw::hashed_string( "nothing" );
     sw::CommandMoveRunner runner;
-    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, listMove ) );
+    SW_REQUIRE_TRUE( CommandMoveTestUtil::setMoves( runner, R"(<MoveCatalog><Move id="combo"/><Move id="rush" command="f,f+1" damageScale="2"/></MoveCatalog>)" ) );
+    SW_REQUIRE_TRUE( runner.getMoveCount() == 1 );
+    SW_EXPECT_TRUE( runner.getMove( 0 )._id == sw::hashed_string( "rush" ) );
+    SW_EXPECT_NEAR( 2.0f, runner.getMove( 0 )._damageScale, 0.001f );
+
+    SW_EXPECT_LOG( "CommandMove.NoMoves" );
+    SW_EXPECT_FALSE( CommandMoveTestUtil::setMoves( runner, R"(<MoveCatalog><Move id="combo"/></MoveCatalog>)" ) );
     SW_EXPECT_FALSE( runner.hasMoves() );
 }
 

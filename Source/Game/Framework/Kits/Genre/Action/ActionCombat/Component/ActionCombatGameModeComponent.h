@@ -104,7 +104,7 @@ namespace sw
         void applyResult( const ActionCombatRoomFrameResult& result );
         /** @brief 씬의 룸 설정 · 자리와 스폰 목록(입구 · 홀 · 보스)을 @p room 에 겁니다. 시작과 상태 복원이 같은 룸을 세운다. */
         void configureRoom( ActionCombatRoom& room ) const;
-        /** @brief 커맨드 기술이 있으면 기술 표를 받아 러너에 겁니다(없으면 비운다). 시작과 상태 복원이 함께 쓴다. */
+        /** @brief 기술 표를 적었으면 그 커맨드 기술을 러너에 겁니다(안 적었으면 비운다). 시작과 상태 복원이 함께 쓴다. */
         [[nodiscard]] bool bindCommandMoves();
 
     private:
@@ -116,9 +116,7 @@ namespace sw
         vector<MonsterSpawnDef> _listBossSpawn{};
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
-        PROPERTY( Category = "Player", DisplayName = "Command Moves", Tooltip = "Attacks by command with recovery cancel windows; empty keeps the single cooldown attack" )
-        vector<CommandMoveDef> _listCommandMove{};
-        PROPERTY( Category = "Player", DisplayName = "Move Data", Tooltip = "Move table holding the frames and cancel windows of the command moves (required when command moves are written)" )
+        PROPERTY( Category = "Player", DisplayName = "Move Data", Tooltip = "Move table whose moves with a command are the attacks by command (recovery cancel windows); empty keeps the single cooldown attack" )
         AssetRef<MoveCatalog> _moveDataPath;
         PROPERTY( Category = "Player", DisplayName = "Weapon Damage Scales", Tooltip = "Damage multiplier per weapon; a swap move cycles them" )
         vector<float32> _listWeaponDamageScale{};

@@ -129,8 +129,8 @@ namespace sw
 
     bool MoveCatalog::loadMove( const XMLNode& node, ValidationContext& context )
     {
-        // 적지 않은 칸은 MoveFrameData 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 높이는 그 기술을 넣지 않는 오류다(자르지 않는다).
-        auto [move, bValid] = XMLFields::readProperties<MoveFrameData>( node, context );
+        // 적지 않은 칸은 CommandMoveDef 의 초기값이다. 깨진 값 · 범위 밖 값 · 모르는 높이는 그 기술을 넣지 않는 오류다(자르지 않는다).
+        auto [move, bValid] = XMLFields::readProperties<CommandMoveDef>( node, context );
         if ( move._id.empty() )
             return false;
         bValid = move.readChildren( node, context ) && bValid;

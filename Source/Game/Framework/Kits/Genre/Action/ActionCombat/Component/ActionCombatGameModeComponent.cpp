@@ -63,24 +63,27 @@ namespace sw
         _moveTimer.reset();
         _pendingButtons = 0;
         _weaponIndex    = 0;
-        for ( const CommandMoveDef& move : _listCommandMove )
-        {
-            const bool bNoSecondWeapon = move._effect == CommandMoveEffect::SwapWeapon && _listWeaponDamageScale.size() < 2;
-            if ( bNoSecondWeapon )
-            {
-                SW_LOG_ERROR_ID( "ActionCombat.NoWeaponToSwap", "[ActionCombat] move '%#' swaps weapons but Weapon Damage Scales has fewer than 2 entries", move._id.c_str() );
-                return false;
-            }
-        }
         return bindCommandMoves();
     }
 
     bool ActionCombatGameModeComponent::bindCommandMoves()
     {
         _moveRunner = CommandMoveRunner{};
-        if ( _listCommandMove.empty() )
+        if ( _moveDataPath.empty() )
             return true;
-        return loadRequired( _moveDataPath, _pMoves ) && _moveRunner.setMoves( _listCommandMove, *_pMoves );
+        if ( loadRequired( _moveDataPath, _pMoves ) == false || _moveRunner.setMoves( *_pMoves ) == false )
+            return false;
+        for ( int32 index = 0; index < _moveRunner.getMoveCount(); ++index )
+        {
+            const CommandMoveDef& move            = _moveRunner.getMove( index );
+            const bool            bNoSecondWeapon = move._effect == CommandMoveEffect::SwapWeapon && _listWeaponDamageScale.size() < 2;
+            if ( bNoSecondWeapon )
+            {
+                SW_LOG_ERROR_ID( "ActionCombat.NoWeaponToSwap", "[ActionCombat] move '%#' swaps weapons but Weapon Damage Scales has fewer than 2 entries", move._id.c_str() );
+                return false;
+            }
+        }
+        return true;
     }
 
     void ActionCombatGameModeComponent::onGameStarted()
