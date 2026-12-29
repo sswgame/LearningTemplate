@@ -28,11 +28,6 @@ namespace sw
         static InventoryCommandResult evaluateEvolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID ) { return ItemWorkshop::evaluateEvolve( bag, equipment, equipSlot, bagSlot, targetID ); }
     };
 
-    /** @struct EquipmentTestAccess @brief `Equipment` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EquipmentTestAccess
-    {
-        static EquipResult unequip( Equipment& self, const hashed_string& slot, vector<InventorySlot>& outListRemoved ) { return self.unequip( slot, outListRemoved ); }
-    };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestItemWorkshop )
@@ -421,7 +416,8 @@ SW_TEST_CASE( ItemWorkshopTest, TagTierEffectsFollowTheWornTagCount )
     SW_REQUIRE_EQUAL( size_t( 2 ), listEffect.size() ); // 채운 단계가 모두 걸린다
     SW_EXPECT_TRUE( listEffect[1]._effectID == hashed_string( "GE_Blaze" ) );
 
-    SW_REQUIRE_TRUE( EquipmentTestAccess::unequip( equipment, hashed_string( "Head" ), listRemoved ) == EquipResult::Ok );
+    Inventory bag{ items, 1 };
+    SW_REQUIRE_TRUE( equipment.unequipToInventory( hashed_string( "Head" ), bag ) );
     equipment.collectWornEffects( listEffect );
     SW_REQUIRE_EQUAL( size_t( 1 ), listEffect.size() );
     SW_EXPECT_TRUE( listEffect[0]._effectID == hashed_string( "GE_Spark" ) );

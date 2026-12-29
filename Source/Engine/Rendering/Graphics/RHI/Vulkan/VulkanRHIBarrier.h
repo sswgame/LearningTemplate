@@ -18,14 +18,18 @@
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHITrackedState.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 #include <utility>
 #include <vulkan/vulkan.h>
 
 namespace sw
 {
     /** @brief Vulkan 배리어의 단계 · 접근 표와 단계 쌍 묶음입니다. */
+    REFLECT( DevOnly )
     struct VulkanRHIBarrier
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 한 쓰임이 자원을 만지는 단계와 접근입니다. 뒤 쪽(dst)은 둘 다, 앞 쪽(src)은 단계와 그중 쓰기 접근만 쓴다. */
         struct Use
         {
@@ -294,8 +298,6 @@ namespace sw
             }
 
         private:
-            friend struct StagePairBatchTestAccess; ///< 테스트만 비공개 멤버를 본다
-
             struct Entry
             {
                 const void*          _pResource;
@@ -354,8 +356,6 @@ namespace sw
         }
 
     private:
-        friend struct VulkanRHIBarrierTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief release · acquire 가 함께 쓰는 꼴입니다. 둘이 같은 레이아웃 · 패밀리 · 범위(이미지 전체)를 적게 한 곳에서 짓는다. */
         static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily, const Transition& transition )
         {
@@ -366,7 +366,8 @@ namespace sw
         }
 
         /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 nullptr 이다(부르는 쪽이 멈춘다). */
-        [[nodiscard]] static const Use* findImageUse( uint32 layout )
+        [[nodiscard]] FUNCTION( DevOnly )
+        static const Use* findImageUse( uint32 layout )
         {
             for ( const ImageUseRow& row : kArrImageUse )
             {

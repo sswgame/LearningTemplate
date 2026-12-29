@@ -258,13 +258,6 @@ namespace sw
         /** @brief 프레임 경계에서 정리가 남긴 옛 판을 놓습니다(`WeakInternFollowerList::collectRetired`). */
         size_t collectRetired() { return _pFollowers->collectRetired(); }
 
-        /** @brief 살아 있는 판 수입니다(옛 판 포함 — 사슬 정리를 테스트가 본다). */
-        size_t countVersions() const
-        {
-            ScopedLock<mutex> lock{ _pState->_mutex };
-            return _pState->_mapVersion.size();
-        }
-
         /**
          * @brief 그 키의 값을 나눠 받습니다. 처음이면 @p create 로 짓습니다(잠금 밖). 지을 수 없으면(nullptr) nullptr 이고 표에 남기지 않습니다.
          * @details 워커에서 불러도 됩니다(잠급니다).
@@ -289,17 +282,11 @@ namespace sw
             _pState->_mapValue.erase( key );
         }
 
-        /** @brief 살아 있는 항목 수입니다. */
+        /** @brief 살아 있는 항목 수입니다. 놓인 값은 칸 주인의 소멸자가 제 칸을 지우므로 칸 수가 곧 산 값의 수다. */
         size_t countLive() const
         {
             ScopedLock<mutex> lock{ _pState->_mutex };
-            size_t            liveCount{ 0 };
-            for ( const auto& [key, value] : _pState->_mapValue )
-            {
-                if ( value.expired() == false )
-                    ++liveCount;
-            }
-            return liveCount;
+            return _pState->_mapValue.size();
         }
 
         /**
@@ -342,8 +329,6 @@ namespace sw
         }
 
     private:
-        friend struct WeakInternTableTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief @p value 를 감싼 칸 주인을 짓고 판 표에 올린 뒤 나눠 줄 별칭 포인터를 만듭니다. 잠금 안에서 부른다. */
         shared_ptr<ValueType> createLive( const KeyType& key, shared_ptr<ValueType> value ) const SW_REQUIRES_LOCK( _pState->_mutex )
         {
@@ -354,13 +339,6 @@ namespace sw
             pOwner->_pSelf      = live;
             pOwner->_pFollowers = _pFollowers;
             return live;
-        }
-
-        /** @brief 칸 수입니다(만료 칸 포함). 놓인 값은 삭제자가 지우므로 `countLive` 와 같아야 합니다 — 테스트가 봅니다. */
-        size_t countSlots() const
-        {
-            ScopedLock<mutex> lock{ _pState->_mutex };
-            return _pState->_mapValue.size();
         }
 
     private:

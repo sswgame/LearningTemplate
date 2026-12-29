@@ -120,8 +120,6 @@ namespace sw
         void continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }
 
     private:
-        friend struct EquipmentTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         [[nodiscard]] optional<int32> findSlotIndex( const hashed_string& slot ) const;
         /** @brief 능력치를 주는 슬롯의 정의입니다. 비었거나 숨김이거나 모르는 아이템이면 nullptr 입니다(`computeStats` · `sumStat` 이 함께 쓴다). */
         const ItemDef* findStatDef( const EquipmentSlot& slot ) const;

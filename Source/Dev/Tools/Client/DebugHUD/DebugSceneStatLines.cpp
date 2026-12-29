@@ -252,10 +252,10 @@ namespace sw
         }
     }
 
-#if defined( SW_DO_CHECKS )
-    void DebugSceneStatLines::collectLevelDrawCosts( const vector<SceneDrawRecord>& listDraw, const vector<uint32>& listLevel, uint32 levelCount, vector<DebugLevelDrawCost>& outListCost )
+    void DebugSceneStatLines::collectLevelDrawCosts( [[maybe_unused]] const vector<SceneDrawRecord>& listDraw, [[maybe_unused]] const vector<uint32>& listLevel, [[maybe_unused]] uint32 levelCount, vector<DebugLevelDrawCost>& outListCost )
     {
         outListCost.clear();
+#if defined( SW_DO_CHECKS )
         outListCost.resize( levelCount );
         vector<vector<uint64>> listBatchKey;
         listBatchKey.resize( levelCount );
@@ -272,8 +272,8 @@ namespace sw
             VectorUtil::sortUnique( listBatchKey[level] );
             outListCost[level]._drawCount = static_cast<uint32>( listBatchKey[level].size() );
         }
-    }
 #endif
+    }
 
     void DebugSceneStatLines::writeLevelCosts( DebugHUDSectionWriter& writer, Scene& scene, const vector<string>& listSubLevelName, [[maybe_unused]] bool bMergeAcrossMaterials )
     {

@@ -133,8 +133,6 @@ namespace sw
         }
 
     private:
-        friend struct NetMessageChannelTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 등록 한 줄의 역할입니다. 번호는 역할마다 따로다(메시지 종류 · 씬 오브젝트 타입). */
         ENUM()
         enum class EntryRole : uint8

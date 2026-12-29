@@ -11,6 +11,7 @@
 #include "Core/CoreFwd.h"
 
 #include "Foundation/Compression/CompressionCodecType.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <type_traits>
 
@@ -32,12 +33,14 @@ namespace sw
 
     /**
      * @brief 바이너리 아카이브를 읽고 씁니다. 리플렉션 직렬화는 선택입니다.
-     * @details 한 값 읽기(`readString` · `readCount` · `readVarUint` …)는 값을 돌려준다(`[[nodiscard]]`, 실패면 0 · 빈 값) — 출력 인자 꼴은 반환 `bool` 을 버리면 실패를
+     * @details 한 값 읽기(`readString` · `readCount` …)는 값을 돌려준다(`[[nodiscard]]`, 실패면 0 · 빈 값) — 출력 인자 꼴은 반환 `bool` 을 버리면 실패를
      *          잃었고 실패 때 출력 칸이 옛 값으로 남았다. 실패는 끈적한 `isError()` 하나로 본다(`ByteReader::hasFailed` · 언리얼 `FArchive::IsError` 와 같은 자리).
      */
+    REFLECT( DevOnly )
     class SW_API Archive
     {
     public:
+        REFLECT_BODY( DevOnly );
         /// @brief 매직 값과 버전을 담은 헤더입니다.
         struct Header
         {
@@ -60,7 +63,7 @@ namespace sw
         Archive();
         /**
          * @brief 비밀(저장소 레코드 · 비밀 칸을 품은 본문)을 쓰는 빈 쓰기 아카이브입니다. 버퍼가 늘 때 옛 블록을 지우고 놓고(`SecretBuffer::grow`), 비우거나 사라질 때 지운다.
-         * @details 비밀 쓰개 `BitWriter::makeSecret` 와 같은 자리다. 지우는 길은 바이트를 버퍼에 직접 쓰는 곳(`writeBytes` · 수 연산자 · `writeVarUint` · `writeVarInt`)이다.
+         * @details 비밀 쓰개 `BitWriter::makeSecret` 와 같은 자리다. 지우는 길은 바이트를 버퍼에 직접 쓰는 곳(`writeBytes` · 수 연산자)이다.
          *          객체 쓰기(`serializeObject` · `BinarySerializer::serialize( …, Archive& )`)는 임시 버퍼를 지우는 블록(`BinarySerializer::serializeForArchive`)으로 고르고, 압축은 거절한다.
          */
         [[nodiscard]] static Archive makeSecret();
@@ -240,28 +243,7 @@ namespace sw
         /** @brief 값을 바이트 그대로 읽어 옵니다. */
         Archive& operator>>( float4x4& outData );
 
-        // ------------------------------------------------------------------------------
-        // 1) 가변 길이 정수 (VarInt / ZigZag) 스트리밍
-        // ------------------------------------------------------------------------------
-        // 부호가 다른 형식은 받지 않는다(`BitWriter::writeVarUint` 와 같은 규칙).
-        template <typename T, std::enable_if_t<std::is_signed_v<T> || std::is_same_v<T, bool>, int> = 0>
-        void writeVarUint( T value ) = delete;
-        template <typename T, std::enable_if_t<std::is_unsigned_v<T>, int> = 0>
-        void writeVarInt( T value ) = delete;
-
     private:
-        friend struct ArchiveTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /**
-         * @brief LEB128 인코딩된 부호 없는 정수를 @p T(uint64 · uint32)로 읽습니다. 실패면 0 이고 `isError()` 가 섭니다(`readVarInt` 도 같다).
-         * @details T 를 넘으면 잘라 읽지 않고 실패이며 읽기 자리를 되돌립니다(잘라 읽으면 깨진 아카이브가 거부되는 대신 엉뚱하게 읽힌다).
-         */
-        template <typename T = uint64>
-        [[nodiscard]] T readVarUint();
-        /** @brief ZigZag + LEB128 인코딩된 부호 있는 정수를 @p T(int64 · int32)로 읽습니다. T 범위 밖이면 실패입니다. */
-        template <typename T = int64>
-        [[nodiscard]] T readVarInt();
-
         /**
          * @brief `operator>>` 가 쓰는 읽기입니다 — 실패는 끈적한 오류 상태(`isError`)에 남고 값은 건드리지 않는다.
          * @details 부른 쪽이 읽기를 마친 뒤 `isError` 를 본다(iostream 과 같은 관용). 연산자마다 결과를 검사하면 체인(`arch >> a >> b`)을 쓸 수 없다.
@@ -288,15 +270,17 @@ namespace sw
          *          코덱 바이트가 섹션 앞에 있어 읽는 쪽은 옵션 없이 풀지를 안다 — 쓰기와 읽기의 압축 설정이 어긋날 수 없다.
          *          아카이브는 세이브 · 스냅샷 · 네트워크가 함께 쓰므로 저장 목적(`SerializeContext::getPurpose`)은 늘 부르는 쪽이 정합니다.
          */
-        [[nodiscard]] bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params,
-                                            const SerializeContext& context );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool serializeObject( const void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeWriteParams& params,
+                              const SerializeContext& context );
 
         /**
          * @brief 형식 @p format 의 섹션 하나에서 객체를 역직렬화합니다. 읽기 모드는 @p params 입니다.
          * @details 버전 읽기(`SerializeReadParams::versioned`)는 판이 정확히 같을 때만 읽고(이관하지 않는다), 다른 판은 읽기 전에 거절해 @p pInstance 를 건드리지 않는다
          *          (`Schema.VersionMismatch` 로그가 판을 적는다).
          */
-        [[nodiscard]] bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeReadParams& params, const SerializeContext& context );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool deserializeObject( void* pInstance, const TypeInfo& typeInfo, SerializeFormat format, const SerializeReadParams& params, const SerializeContext& context );
 
     private:
         vector<uint8> _bytes;
@@ -311,14 +295,4 @@ namespace sw
         uint8                  _bSecret   : 1; ///< `makeSecret` 으로 만든 쓰기 아카이브
         [[maybe_unused]] uint8 _reserved  : 5;
     };
-
-    // 받는 형식마다 몸통이 .cpp 에 있다(32 비트 판은 범위 밖이면 읽기 자리를 되돌린다). 다른 형식은 몸통이 없어 컴파일에서 걸린다.
-    template <>
-    uint64 Archive::readVarUint<uint64>();
-    template <>
-    uint32 Archive::readVarUint<uint32>();
-    template <>
-    int64 Archive::readVarInt<int64>();
-    template <>
-    int32 Archive::readVarInt<int32>();
 } // namespace sw

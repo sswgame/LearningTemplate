@@ -49,7 +49,7 @@ namespace sw
 
         /**
          * @brief "이 줄의 워커가 지금 아무것도 읽지 않는다" 는 증표입니다. 이 줄의 `complete` · `clear` 만 만듭니다(줄의 종류마다 다른 타입 — 격자 줄의 증표로 내비메시를 바꾸지 못한다).
-         * @details 질의가 읽는 데이터를 바꾸는 함수가 이 증표를 받으면, 수확(기다림)을 건너뛰고 바꾸는 코드는 컴파일되지 않습니다 — 물리 읽기 구간과 같은 형식(`WorkerIdleKey`)입니다.
+         * @details 질의가 읽는 데이터를 바꾸는 함수가 이 증표를 받으면, 수확(기다림)을 건너뛰고 바꾸는 코드는 컴파일되지 않습니다(`WorkerIdleKey`).
          */
         using IdleToken = WorkerIdleKey<PathRequestQueue>;
 

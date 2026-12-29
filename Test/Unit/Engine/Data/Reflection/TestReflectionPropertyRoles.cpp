@@ -40,15 +40,6 @@ namespace sw
         static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex ) { return ReflectBuiltinTraitTable::hasStateHandHandler( builtinIndex ); }
     };
 
-    /** @struct ContainerWrapperOfTestAccess @brief `ContainerWrapperOf` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct ContainerWrapperOfTestAccess
-    {
-        template <typename TWrapper>
-        static constexpr bool matchesTable( const ContainerCategory category, const bool bState, const bool bFixed )
-        {
-            return ContainerWrapperOf<TWrapper>::matchesTable( category, bState, bFixed );
-        }
-    };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
@@ -73,12 +64,12 @@ namespace
     using SetWrapperT    = sw::SetWrapper<sw::set<int32>>;
     using ArrayWrapperT  = sw::ArrayWrapper<int32[4]>;
     using MapWrapperT    = sw::MapWrapper<sw::map<int32, int32>>;
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<VectorWrapperT>( sw::ContainerCategory::Sequence, true, false ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<SetWrapperT>( sw::ContainerCategory::Sequence, false, false ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<ArrayWrapperT>( sw::ContainerCategory::Sequence, true, true ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<MapWrapperT>( sw::ContainerCategory::Map, false, false ) );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<SetWrapperT>( sw::ContainerCategory::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
-    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<VectorWrapperT>( sw::ContainerCategory::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::getChecked<sw::ContainerCategory::Sequence, true, false>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::getChecked<sw::ContainerCategory::Sequence, false, false>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<ArrayWrapperT>::getChecked<sw::ContainerCategory::Sequence, true, true>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<MapWrapperT>::getChecked<sw::ContainerCategory::Map, false, false>() != nullptr );
+    static_assert( sw::ContainerWrapperOf<SetWrapperT>::kStateCarried == false, "집합에 State 를 달면 `getChecked` 가 컴파일을 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::kCategory != sw::ContainerCategory::Map, "시퀀스 래퍼를 Map 이라 적으면 `getChecked` 가 컴파일을 멈춰야 한다" );
 } // namespace
 
 /**

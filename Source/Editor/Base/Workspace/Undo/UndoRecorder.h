@@ -45,8 +45,6 @@ namespace sw::editor
          *          적용한 뒤에만 편집 단계를 그 명령 앞 · 뒤 번호로 옮긴다. 콜백 안에서 미저장을 물으면 옮기기 전 상태의 답이다.
          */
         void push( string_view label, const Delegate<bool()>& undo, const Delegate<bool()>& redo, uint64 heldBytes );
-        /** @brief 방금 올린 명령이 맨 위면 되돌리고 다시 하기에서도 지웁니다. 편집을 거절해 없던 일로 할 때 씁니다. */
-        void cancelLast();
         /** @brief 이 기록기가 올린 명령을 스택에서 모두 빼고 쥔 구간을 놓습니다(다른 기록기의 명령은 남는다). */
         void clear();
         /** @brief 명령이 올라가는 스택입니다. 되돌리기 · 다시 하기는 이 스택에만 있다(기록기에 두면 스택을 나눠 쓸 때 남의 맨 위 명령을 되돌린다). */
@@ -109,7 +107,6 @@ namespace sw::editor
         Delegate<void( string_view )>             _pushBefore;
         InteractionDelegate                       _readInteraction;
         string                                    _heldLabel;     ///< 쥔 구간의 되돌리기 이름(구간의 마지막 편집)
-        uint64                                    _lastVersion;   ///< 방금 올린 명령의 판 번호(`CommandStack::getVersion`). 없으면 0 이다(명령의 번호는 1 부터)
         uint64                                    _editStep;      ///< `getEditStep`
         uint64                                    _savedEditStep; ///< 저장 지점의 편집 단계 번호
         uint64                                    _nextEditStep;  ///< 다음 편집에 매길 번호(늘기만 한다)

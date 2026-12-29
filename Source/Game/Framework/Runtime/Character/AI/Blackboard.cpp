@@ -110,7 +110,6 @@ namespace sw
 
     Blackboard::Blackboard()
         : _listEntry{}
-        , _revision{ 0 }
     {
     }
 
@@ -169,7 +168,6 @@ namespace sw
             return nullptr;
         Entry& entry       = _listEntry[*index];
         entry._value._type = entry._type;
-        ++_revision;
         return &entry._value;
     }
 
@@ -181,7 +179,6 @@ namespace sw
         if ( value._type == BlackboardValueType::None )
             return;
         value = BlackboardValue{};
-        ++_revision;
     }
 
     bool BlackboardValue::isSet() const
@@ -195,7 +192,6 @@ namespace sw
         {
             entry._value = BlackboardValue{};
         }
-        ++_revision;
     }
 
     void Blackboard::shiftWorldOrigin( const float3& delta )
@@ -248,7 +244,6 @@ namespace sw
         {
             _listEntry[*findIndexByName( saved._key )]._value = saved._value;
         }
-        ++_revision;
     }
 
     optional<uint32> Blackboard::findIndexByName( const hashed_string& name ) const
@@ -298,7 +293,6 @@ namespace sw
             return false;
         }
         pEntry->_value._type = pEntry->_type;
-        ++_revision;
         return true;
     }
 
@@ -316,7 +310,6 @@ namespace sw
         if ( source._type == BlackboardValueType::None )
             return false;
         _listEntry[*toIndex]._value = source;
-        ++_revision;
         return true;
     }
 

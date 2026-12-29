@@ -31,12 +31,6 @@
 
 namespace sw
 {
-    /** @struct GimmickTestAccess @brief `Gimmick` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct GimmickTestAccess
-    {
-        static float32 getFloatState( const Gimmick& self, int32 node, int32 slot ) { return self.getFloatState( node, slot ); }
-    };
-
     /** @struct GimmickNodeContextTestAccess @brief `GimmickNodeContext` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct GimmickNodeContextTestAccess
     {
@@ -583,10 +577,10 @@ SW_TEST_CASE( GimmickTest, ImpulsesLastOneStep )
     fixture._circuit.addTriggerImpulse( fixture._trigger, 2.0f );
     fixture._circuit.addTriggerImpulse( fixture._trigger, 3.0f );
     fixture._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 0 ), 1e-5f );
+    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getActuatorValue( fixture._trigger ), 1e-5f );
     fixture._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 0 ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 9 ), 1e-5f ); // 없는 칸
+    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getActuatorValue( fixture._trigger ), 1e-5f );
+    SW_EXPECT_EQUAL( 0, fixture._circuit.getIntState( fixture._trigger, 9 ) ); // 없는 칸
     SW_EXPECT_EQUAL( 0, fixture._circuit.getIntState( fixture._trigger, 0 ) );
 }
 

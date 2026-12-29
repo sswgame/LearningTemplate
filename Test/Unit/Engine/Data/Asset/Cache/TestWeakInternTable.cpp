@@ -7,19 +7,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 
-namespace sw
-{
-    /** @struct WeakInternTableTestAccess @brief `WeakInternTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct WeakInternTableTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) countSlots( Object& self, Args&&... args )
-        {
-            return self.countSlots( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestWeakInternTable )
 
 // WeakInternTableTest — 키 → 약한 참조 표(공유 에셋 표 · 코드로 짓는 값 표가 쓴다): 놓인 값은 삭제자가 자기 칸을 지워 만료 칸이 쌓이지 않고,
@@ -60,9 +47,8 @@ SW_TEST_CASE( WeakInternTableTest, InsertIsNotQuadratic )
     SW_EXPECT_TRUE( watch.getElapsed().toMilliseconds() < 2'000 );
 
     SW_EXPECT_EQUAL( size_t( kKeyCount ), table.countLive() );
-    SW_EXPECT_EQUAL( size_t( kKeyCount ), sw::WeakInternTableTestAccess::countSlots( table ) );
     listHeld.clear();
-    SW_EXPECT_EQUAL( size_t( 0 ), sw::WeakInternTableTestAccess::countSlots( table ) ); // 놓인 값이 자기 칸을 지웠다 — 걷을 만료 칸이 없다
+    SW_EXPECT_EQUAL( size_t( 0 ), table.countLive() ); // 놓인 값이 자기 칸을 지웠다 — 걷을 만료 칸이 없다
 }
 
 /**
@@ -77,9 +63,9 @@ SW_TEST_CASE( WeakInternTableTest, ChurningKeysLeaveNoSlots )
         { return sw::make_shared<FakeValue>( FakeValue{ k } ); } );
         SW_REQUIRE_TRUE( pValue != nullptr );
         SW_EXPECT_EQUAL( key, pValue->_id );
-        SW_EXPECT_EQUAL( size_t( 1 ), sw::WeakInternTableTestAccess::countSlots( table ) );
+        SW_EXPECT_EQUAL( size_t( 1 ), table.countLive() );
     }
-    SW_EXPECT_EQUAL( size_t( 0 ), sw::WeakInternTableTestAccess::countSlots( table ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), table.countLive() );
 }
 
 /**
@@ -107,7 +93,7 @@ SW_TEST_CASE( WeakInternTableTest, DetachedOldValueKeepsNewSlot )
     SW_EXPECT_TRUE( pOld.get() != pNew.get() );
     pOld.reset();
     SW_EXPECT_TRUE( table.findLive( 3 ).get() == pNew.get() );
-    SW_EXPECT_EQUAL( size_t( 1 ), sw::WeakInternTableTestAccess::countSlots( table ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), table.countLive() );
 }
 
 /**
@@ -126,9 +112,9 @@ SW_TEST_CASE( WeakInternTableTest, ReleaseOutlivesTableAndNests )
     sw::WeakInternTable<int32, ChainValue> chainTable{ sw::MemoryTag::Asset };
     sw::shared_ptr<ChainValue>             pHead = chainTable.insertOrGetLive( 1, sw::make_shared<ChainValue>() );
     pHead->_pNext                                = chainTable.insertOrGetLive( 2, sw::make_shared<ChainValue>() );
-    SW_EXPECT_EQUAL( size_t( 2 ), sw::WeakInternTableTestAccess::countSlots( chainTable ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), chainTable.countLive() );
     pHead.reset(); // 1 의 칸 주인이 잠금을 푼 뒤 값을 지우고, 그 값이 2 를 놓는다
-    SW_EXPECT_EQUAL( size_t( 0 ), sw::WeakInternTableTestAccess::countSlots( chainTable ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), chainTable.countLive() );
 }
 
 /**

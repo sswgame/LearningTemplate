@@ -8,7 +8,6 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h"
-#include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -612,81 +611,5 @@ namespace sw
         if ( bRead == false )
             _bError = SW_TRUE;
         return bRead;
-    }
-
-    template <>
-    uint64 Archive::readVarUint<uint64>()
-    {
-        uint64     value        = 0;
-        const bool bNoBytesLeft = getData() == nullptr || _offset >= _dataSize;
-        if ( _bError == SW_TRUE || bNoBytesLeft ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
-        {
-            _bError = SW_TRUE;
-            return 0;
-        }
-        size_t inoutOffset = static_cast<size_t>( _offset );
-        if ( VarIntUtil::decodeVarUint64( getData(), static_cast<size_t>( _dataSize ), inoutOffset, value ) == false )
-        {
-            _bError = SW_TRUE;
-            return 0;
-        }
-        _offset = inoutOffset;
-        return value;
-    }
-
-    template <>
-    uint32 Archive::readVarUint<uint32>()
-    {
-        // 범위 밖을 조용히 자르지 않는다. 자르면 망가진 아카이브가 거부되는 대신 엉뚱하게 읽힌다(0x1'0000'0000+n 이 n 이 되어
-        // 개수 · 번호 검사를 통과한다). 되감을 오프셋이 있으므로 읽기 전 자리를 기억해 둔다.
-        const uint64 startOffset = _offset;
-        const uint64 value64     = readVarUint<uint64>();
-        if ( _bError == SW_TRUE )
-            return 0;
-        const optional<uint32> value = WriteLimits::narrowLength<uint32>( value64 );
-        if ( value.has_value() == false )
-        {
-            _offset = startOffset;
-            _bError = SW_TRUE;
-            return 0;
-        }
-        return *value;
-    }
-
-    template <>
-    int64 Archive::readVarInt<int64>()
-    {
-        int64      value        = 0;
-        const bool bNoBytesLeft = getData() == nullptr || _offset >= _dataSize;
-        if ( _bError == SW_TRUE || bNoBytesLeft ) // 실패는 끈적하다 — 실패 뒤의 읽기도 0 이다(`ByteReader` 와 같다)
-        {
-            _bError = SW_TRUE;
-            return 0;
-        }
-        size_t inoutOffset = static_cast<size_t>( _offset );
-        if ( VarIntUtil::decodeVarInt64( getData(), static_cast<size_t>( _dataSize ), inoutOffset, value ) == false )
-        {
-            _bError = SW_TRUE;
-            return 0;
-        }
-        _offset = inoutOffset;
-        return value;
-    }
-
-    template <>
-    int32 Archive::readVarInt<int32>()
-    {
-        const uint64 startOffset = _offset;
-        const int64  value64     = readVarInt<int64>();
-        if ( _bError == SW_TRUE )
-            return 0;
-        int32 value = 0;
-        if ( VarIntUtil::narrowToInt32( value64, value ) == false )
-        {
-            _offset = startOffset;
-            _bError = SW_TRUE;
-            return 0;
-        }
-        return value;
     }
 } // namespace sw

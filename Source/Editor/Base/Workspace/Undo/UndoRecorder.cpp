@@ -20,7 +20,6 @@ namespace sw::editor
         , _pushBefore{}
         , _readInteraction{}
         , _heldLabel{}
-        , _lastVersion{ 0 }
         , _editStep{ 0 }
         , _savedEditStep{ 0 }
         , _nextEditStep{ 1 }
@@ -42,26 +41,24 @@ namespace sw::editor
         CommandStack::Command command;
         command._label = string{ label };
         // 감싼 델리게이트(64 B)는 인라인 버퍼(40 B)에 들지 않으므로 공유 상태로 붙잡는다.
-        command._undo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pUndo = make_shared<const Delegate<bool()>>( undo ), stepBefore]()
+        command._undo = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pUndo = make_shared<const Delegate<bool()>>( undo ), stepBefore]()
         {
             if ( ( *pUndo )() == false )
                 return false; // 문서는 그대로다 — 편집 단계도 그대로 둔다
             _editStep = stepBefore;
             return true;
         } ),
-                                                              *_pOwner, heldBytes ); // 명령이 쥔 바이트는 한 번만 센다
-        command._redo              = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pRedo = make_shared<const Delegate<bool()>>( redo ), stepAfter]()
+                                                 *_pOwner, heldBytes ); // 명령이 쥔 바이트는 한 번만 센다
+        command._redo = UndoStep::makeTransient( SW_DELEGATE_LAMBDA( Delegate<bool()>, [this, pRedo = make_shared<const Delegate<bool()>>( redo ), stepAfter]()
         {
             if ( ( *pRedo )() == false )
                 return false;
             _editStep = stepAfter;
             return true;
         } ),
-                                                              *_pOwner, 0u );
-        const uint64 versionBefore = _stack.getVersion();
+                                                 *_pOwner, 0u );
         _stack.push( std::move( command ) );
-        _lastVersion = _stack.getVersion() != versionBefore ? _stack.getVersion() : 0; // 스택이 버렸거나 거래 안에 쌓았으면 거둘 명령이 없다(`cancelLast`)
-        _editStep    = stepAfter;                                                      // 스택이 명령을 버렸어도 모델은 고쳐졌다
+        _editStep = stepAfter; // 스택이 명령을 버렸어도 모델은 고쳐졌다
     }
 
     void UndoRecorder::markUnsaved()
@@ -75,16 +72,6 @@ namespace sw::editor
         unique_ptr<UndoStepOwner> pReleased = std::move( _pOwner );
         _pOwner                             = make_unique<UndoStepOwner>();
         pReleased.reset(); // 앞 주인이 사라지며 그 명령이 스택에서 빠진다(다른 기록기의 명령은 남는다)
-        _lastVersion = 0;
-    }
-
-    void UndoRecorder::cancelLast()
-    {
-        const bool bUndone = _lastVersion != 0 && _stack.getVersion() == _lastVersion && _stack.undo();
-        if ( bUndone == false )
-            return;
-        _stack.discardRedo();
-        _lastVersion = 0;
     }
 
     void UndoRecorder::bindEdit( Delegate<void()> captureBefore, Delegate<void( string_view )> pushBefore, InteractionDelegate readInteraction )

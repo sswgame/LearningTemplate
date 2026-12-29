@@ -50,11 +50,6 @@ namespace sw
         static int32 getCapacityTicks( const ControlIntentHistory& self ) { return self._capacityTicks; }
     };
 
-    /** @struct BlackboardTestAccess @brief `Blackboard` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct BlackboardTestAccess
-    {
-        static uint32 getRevision( const Blackboard& self ) { return self._revision; }
-    };
 } // namespace sw
 
 SW_TEST_FILE_BEGIN( TestControlSystem )
@@ -713,13 +708,11 @@ SW_TEST_CASE( ControlSystemTest, AIPositionsFollowTheWorldOrigin )
     blackboard.declare( ControlTestUtil::kGoalKey, ControlTestUtil::kDistanceKey );
     blackboard.set( ControlTestUtil::kGoalKey, float3{ 1010.0f, 2.0f, 5.0f } );
     blackboard.set( ControlTestUtil::kDistanceKey, 7.0f );
-    const uint32 revision = BlackboardTestAccess::getRevision( blackboard );
 
     manager.notifyWorldOriginShifted( float3{ -1000.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( ( pAI->getDestination() == float3{ 10.0f, 2.0f, 5.0f } ) );
     SW_EXPECT_TRUE( ( blackboard.get( ControlTestUtil::kGoalKey ) == sw::optional<float3>( float3{ 10.0f, 2.0f, 5.0f } ) ) );
     SW_EXPECT_TRUE( blackboard.get( ControlTestUtil::kDistanceKey ) == sw::optional<float32>( 7.0f ) );
-    SW_EXPECT_EQUAL( revision, BlackboardTestAccess::getRevision( blackboard ) );
 }
 
 /** @brief [ControlSystemTest] 풀(`PrefabPool`)에 돌려준 폰은 자동 빙의가 세운 AI 조종자를 놓고(조종자는 지워진다) 쉬는 동안 쥐이지 않다가, 다시 꺼내면 갓 스폰한 폰처럼 다시 빙의된다 */

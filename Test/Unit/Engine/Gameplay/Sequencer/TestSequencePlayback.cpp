@@ -43,13 +43,6 @@ namespace sw
         static void play( TweenComponent& self, const TweenDesc& desc ) { self.play( desc ); }
     };
 
-    /** @struct SequencePlayerTestAccess @brief `SequencePlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct SequencePlayerTestAccess
-    {
-        static int32 getPlaybackStart( const SequencePlayer& self ) { return self._rangeStart; }
-        static int32 getPlaybackEnd( const SequencePlayer& self ) { return self._rangeEnd; }
-    };
-
     /** @struct SequencePlaybackHistoryTestAccess @brief `SequencePlaybackHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SequencePlaybackHistoryTestAccess
     {
@@ -692,8 +685,10 @@ SW_TEST_CASE( SequencePlaybackTest, PlaybackRangeLimitsThePlayback )
     SW_REQUIRE_EQUAL( size_t( 1 ), listFired.size() );
     SW_EXPECT_EQUAL( 5, listFired[0] );
     player.setAsset( asset ); // 에셋을 다시 주면 전체 범위다
-    SW_EXPECT_EQUAL( 0, SequencePlayerTestAccess::getPlaybackStart( player ) );
-    SW_EXPECT_EQUAL( 10, SequencePlayerTestAccess::getPlaybackEnd( player ) );
+    player.play();
+    SW_EXPECT_EQUAL( 0, player.getCurrentFrame() );
+    player.play( PlayDirection::Reverse ); // 역방향은 범위 끝에서 튼다
+    SW_EXPECT_EQUAL( 10, player.getCurrentFrame() );
 }
 
 /** @brief [SequencePlaybackTest] 끝으로 건너뛰기는 점프다 — 구간이 없어 사이 이벤트를 쏘지 않고, 끝 프레임에 멈춘다(역방향이면 처음 프레임) */

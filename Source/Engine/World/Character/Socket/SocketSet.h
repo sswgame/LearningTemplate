@@ -292,8 +292,6 @@ namespace sw
         }
 
     private:
-        friend struct SocketSetTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         void readRoot( const XMLNode& root, const SocketTypeTable& types, CharacterDataReader& reader );
         /** @brief 글 입구와 에셋 입구가 찾은 루트를 읽습니다. 펼치기 전 글 @p text 의 `_base` 를 들고, 뼈 검사(@p pBones 가 있으면)를 읽개에 더한다. */
         void readLoaded( const XMLNode& root, string_view text, const SocketTypeTable& types, const CharacterBoneArray* pBones, CharacterDataReader& reader );

@@ -26,6 +26,7 @@
 #include "Engine/System/Config/IConfig.h"
 
 #include "Foundation/Reflection/ReflectionFwd.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <type_traits>
 #include <utility>
@@ -136,9 +137,11 @@ namespace sw
      *          묶어야 해서, 값이 읽히기 전부터 자리(`getHostEngineConfig` · `getHostGameConfig`)가 있고 읽으면 그 자리에 담긴다 — 다시 읽기도 제자리라
      *          주소는 이 표가 사는 동안 바뀌지 않는다. 정적 사본(`setActive`)을 따로 두지 않으므로 표가 둘이면 설정도 둘이다.
      */
+    REFLECT( DevOnly )
     class SW_API ConfigSubsystem : public Subsystem
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Config", MemoryTag::EngineMisc );
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 설정 감시 · 프로젝트 설정 창이 찾는다(게임 모듈은 볼 이유가 없다)
@@ -272,7 +275,11 @@ namespace sw
         template <typename T>
         [[nodiscard]] static expected<T> readConfig( const ConfigFileID<T>& file )
         {
-            return readConfigAt<T>( resolveProjectPath( file.getPath() ), file.getPath(), file.getSection() );
+            const expected<string> text = readSectionText( resolveProjectPath( file.getPath() ), file.getPath(), file.getSection() );
+            if ( text.has_value() == false )
+                return unexpected( text.error() );
+            const string label = makeSourceLabel( file.getPath(), file.getSection() );
+            return parseConfig<T>( *text, label.c_str() );
         }
         /** @brief 설정 자리의 표시 글입니다 — 섹션이 없으면 @p pPath, 있으면 `경로:섹션`(`readConfig` 의 오류 대상 · 로그 출처). */
         [[nodiscard]] static string makeSourceLabel( const utf8* pPath, const utf8* pSection );
@@ -338,8 +345,6 @@ namespace sw
         [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outListKey );
 
     private:
-        friend struct ConfigSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 형식 없는 검사 함수 자리(`validateConfig` · `reportConfigValidation`)에 넘길 @p T 의 `validate` 입니다. */
         template <typename T>
         static void callValidate( const void* pConfig, ValidationContext& context )
@@ -348,10 +353,11 @@ namespace sw
         }
 
         /**
-         * @brief 설정 파일 @p path 를 `_base` 사슬까지 합쳐 읽습니다(`readConfigAt`, `readConfigText`). @p pSection 이 있으면 합친 글의 맨 위 키 값만 JSON 글로 돌려줍니다.
+         * @brief 설정 파일 @p path 를 `_base` 사슬까지 합쳐 읽습니다(`readConfig`, `readConfigText`). @p pSection 이 있으면 합친 글의 맨 위 키 값만 JSON 글로 돌려줍니다.
          * @return 파일 · 섹션이 없으면 `NotFound`(로그 없음), 읽거나 바탕을 합치지 못하면 `ExternalFailure`, JSON 이 아니거나 섹션이 객체가 아니면 `InvalidArgument` 입니다. 오류 대상은 @p pPathLabel 이다.
          */
-        [[nodiscard]] static expected<string> readSectionText( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection );
+        [[nodiscard]] FUNCTION( DevOnly )
+        static expected<string> readSectionText( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection );
         /**
          * @brief @p source 의 층(바탕 → 덮어쓰기 → 품질 단계)을 합친 글을 @p outJSON 에 씁니다. @p outLabel 은 오류 표시용 출처입니다.
          * @return 디스크 바탕이 없으면 `Missing`(로그 없음), 읽거나 합치지 못하면 `Invalid`(오류를 남겼다)입니다. 구운 출처는 `Missing` 이 없다.
@@ -504,6 +510,7 @@ namespace sw
         /**
          * @brief 호스트 엔진 설정을 @p source 에서 읽고 그 출처를 기억합니다(`applyRenderQuality` 가 같은 출처에 단계만 바꿔 다시 읽는다). 결과는 `loadHostConfig` 와 같습니다.
          */
+        FUNCTION( DevOnly )
         EngineConfig* loadEngineConfig( const ConfigSource& source );
         /**
          * @brief 품질 단계를 @p tierName 으로 바꿔 엔진 설정의 `_render` 만 제자리에서 덮고 `onConfigReloaded` 를 알립니다(언리얼 `ScalabilityQuality` 즉시 적용 자리).
@@ -512,7 +519,8 @@ namespace sw
          *          읽지 못하면(없는 단계 · 모르는 키 — 오류를 남겼다) 이전 값과 이전 단계를 그대로 둔다. 디스크 출처면 파일 다시 읽기도 새 단계로 합친다.
          * @return 반영했거나 이미 그 단계면 true, `loadEngineConfig` 전이거나 읽지 못했으면 false 입니다.
          */
-        [[nodiscard]] bool applyRenderQuality( const string& tierName );
+        [[nodiscard]] FUNCTION( DevOnly )
+        bool applyRenderQuality( const string& tierName );
 
         /**
          * @brief 설정 하나를 JSON 본문에서 엄격하게(`readConfigJSON`) 읽어 등록합니다. 틀리면 테이블을 바꾸지 않습니다.
@@ -568,28 +576,18 @@ namespace sw
             return loadConfigFromDetachedText<T>( jsonString, label.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
         }
 
-        /** @brief 디스크 경로를 받는 `readConfig` 입니다(테스트). @p pPathLabel 은 오류 대상 · 로그에 적을 경로 글입니다. */
-        template <typename T>
-        [[nodiscard]] static expected<T> readConfigAt( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection )
-        {
-            const expected<string> text = readSectionText( path, pPathLabel, pSection );
-            if ( text.has_value() == false )
-                return unexpected( text.error() );
-            const string label = makeSourceLabel( pPathLabel, pSection );
-            return parseConfig<T>( *text, label.c_str() );
-        }
-
     private:
         unordered_map<uint32, unique_ptr<IConfig>> _mapConfig;
-        unique_ptr<IConfig>                        _pEngineSlot;               ///< 호스트 엔진 설정의 객체 - 읽기 전까지 여기 있고 읽은 뒤 `_mapConfig` 가 쥔다
-        unique_ptr<IConfig>                        _pGameSlot;                 ///< 호스트 게임 프리셋의 객체 - `_pEngineSlot` 과 같다
-        EngineConfig*                              _pHostEngineConfig;         ///< `_pEngineSlot` 의 객체 주소 - 표를 옮겨도 같다
-        GameConfig*                                _pHostGameConfig;           ///< `_pGameSlot` 의 객체 주소
-        unordered_map<uint32, HotReloadType>       _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
-        unique_ptr<ConfigSource>                   _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
-        optional<uint64>                           _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 번호 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
-        Subscription                               _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)
-        ConfigReloadedDelegate                     _onConfigReloaded;
-        ConfigWriteFenceDelegate                   _writeFence; ///< 덮기 전 울타리(`setWriteFence`) — 없으면(테스트 · 렌더 없는 호스트) 바로 덮는다
+        unique_ptr<IConfig>                        _pEngineSlot;       ///< 호스트 엔진 설정의 객체 - 읽기 전까지 여기 있고 읽은 뒤 `_mapConfig` 가 쥔다
+        unique_ptr<IConfig>                        _pGameSlot;         ///< 호스트 게임 프리셋의 객체 - `_pEngineSlot` 과 같다
+        EngineConfig*                              _pHostEngineConfig; ///< `_pEngineSlot` 의 객체 주소 - 표를 옮겨도 같다
+        GameConfig*                                _pHostGameConfig;   ///< `_pGameSlot` 의 객체 주소
+        PROPERTY( NoSave )
+        unordered_map<uint32, HotReloadType> _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
+        unique_ptr<ConfigSource>             _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
+        optional<uint64>                     _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 번호 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
+        Subscription                         _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)
+        ConfigReloadedDelegate               _onConfigReloaded;
+        ConfigWriteFenceDelegate             _writeFence; ///< 덮기 전 울타리(`setWriteFence`) — 없으면(테스트 · 렌더 없는 호스트) 바로 덮는다
     };
 } // namespace sw

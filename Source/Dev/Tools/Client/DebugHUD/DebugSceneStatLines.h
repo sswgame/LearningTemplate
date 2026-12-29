@@ -10,6 +10,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     class DebugHUDSectionWriter;
@@ -51,8 +53,10 @@ namespace sw
     };
 
     /** @struct DebugSceneStatLines @brief 파일 머리말 참고. 게임 스레드에서 부릅니다. */
+    REFLECT( DevOnly )
     struct SW_DEV_TOOLS_API DebugSceneStatLines
     {
+        REFLECT_BODY( DevOnly );
         /** @brief 오브젝트 · 컴포넌트 수입니다. `objects`(기본으로 켜짐)와 `levels` 섹션이 함께 씁니다. */
         static const DebugSceneObjectCount& countObjects( const SceneIterationKey& key, const GameObjectManager& manager );
         /** @brief 광원 · 그림자를 내는 광원 수와, @p pStats 가 있으면 이름에 `Shadow` 가 든 패스 · 드로우 수를 적습니다. */
@@ -79,11 +83,8 @@ namespace sw
         static void writeLevelCosts( DebugHUDSectionWriter& writer, Scene& scene, const vector<string>& listSubLevelName, bool bMergeAcrossMaterials );
 
     private:
-        friend struct DebugSceneStatLinesTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-#if defined( SW_DO_CHECKS )
-        /** @brief 드로우 @p listDraw 를 레벨(`listLevel[i]` = i 번째 드로우의 레벨 번호)마다 셉니다(@p levelCount 칸). */
+        /** @brief 드로우 @p listDraw 를 레벨(`listLevel[i]` = i 번째 드로우의 레벨 번호)마다 셉니다(@p levelCount 칸). 드로우 기록이 없는 구성(SW_DO_CHECKS 꺼짐)에서는 빈 목록입니다. */
+        FUNCTION( DevOnly )
         static void collectLevelDrawCosts( const vector<SceneDrawRecord>& listDraw, const vector<uint32>& listLevel, uint32 levelCount, vector<DebugLevelDrawCost>& outListCost );
-#endif
     };
 } // namespace sw

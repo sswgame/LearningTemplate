@@ -207,8 +207,6 @@ namespace sw
         void collectKeys( vector<hashed_string>& outListKey ) const;
 
     private:
-        friend struct BlackboardTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 선언 하나입니다. 값의 종류(`_value._type`)는 두지 않았으면 `None`, 두면 `_type` 다. */
         struct Entry
         {
@@ -240,6 +238,5 @@ namespace sw
 
     private:
         vector<Entry> _listEntry; ///< 선언 차례. 키가 수십 개 이하라 해시 비교로 훑는 쪽이 해시 표보다 싸고, 값을 두고 지울 때 할당이 없다
-        uint32        _revision;
     };
 } // namespace sw

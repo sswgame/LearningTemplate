@@ -19,6 +19,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Panels/Asset/Catalog/Model/CatalogFileSessionTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw::editor
 {
@@ -32,7 +33,9 @@ namespace sw::editor
     /** @struct CatalogFileListTestAccess @brief `CatalogFileList` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct CatalogFileListTestAccess
     {
-        static uint32 getGroupRebuildCount( const CatalogFileList& self ) { return self._groupRebuildCount; }
+        static constexpr const utf8* kGroupRebuildCountField = "_groupRebuildCount";
+
+        static uint32 getGroupRebuildCount( const CatalogFileList& self ) { return test::ReflectedFieldRead::read<uint32>( self, kGroupRebuildCountField ); }
     };
 
     /** @struct CatalogDocumentTestAccess @brief `CatalogDocument` 의 비공개 함수와 값을 테스트에 엽니다. */

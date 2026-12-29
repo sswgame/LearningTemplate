@@ -38,7 +38,7 @@ namespace sw
         uint32 _maxCommandCount; ///< 명령 수 한도(1 이상)
         uint64 _maxBytes;        ///< 쥔 바이트 한도(1 이상 — 명령 이름 · 인자 · 코드 단계가 쥔 자료)
 
-        /** @brief 되돌리지 않는 초안 문서(고친 글을 만들고 버리는 사본)의 스택 한도입니다. 편집 거절(`UndoRecorder::cancelLast`)은 맨 위 명령 하나만 보므로 하나를 남긴다. */
+        /** @brief 되돌리지 않는 초안 문서(고친 글을 만들고 버리는 사본)의 스택 한도입니다. 한도는 1 이상이라 하나를 남긴다. */
         static UndoBufferLimit makeDraft() { return UndoBufferLimit{ 1, ~uint64{ 0 } }; }
     };
 
@@ -174,8 +174,6 @@ namespace sw
         bool undo();
         /** @brief 취소한 명령을 다시 실행합니다. 할 것이 없거나 실행 중이거나 편집이 열려 있으면 거절하고 false 입니다. 단계가 적용하지 못하면 `undo` 와 같이 위치를 두고 false 입니다. */
         bool redo();
-        /** @brief 지금 위치 뒤의 명령(다시 하기)을 버립니다 — 편집을 거절해 되돌린 단계를 없던 일로 한다(`UndoRecorder::cancelLast`). 실행 중이면 아무것도 하지 않는다. */
-        void discardRedo();
         /** @brief 스택을 비웁니다. 비운 자리가 저장 지점이다(문서를 새로 읽거나 다시 만든 자리). 알림 처리기와 보관해 둔 내역(`suspendHistory`)은 그대로입니다. */
         void clear();
         /**

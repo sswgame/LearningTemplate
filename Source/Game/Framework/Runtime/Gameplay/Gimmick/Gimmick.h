@@ -192,8 +192,6 @@ namespace sw
         float32 getStepTime() const { return _stepTime; }
 
     private:
-        friend struct GimmickTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         /** @brief 노드 하나의 실행 정보입니다. */
         struct NodeInstance
         {
@@ -238,8 +236,7 @@ namespace sw
         /** @brief 저장 노드 하나를 이 회로의 @p nodeIndex 노드에 옮깁니다. 종류와 슬롯 수는 부르는 쪽이 이미 대조했습니다. */
         void writeNode( size_t nodeIndex, const GimmickNodeState& state );
         /** @brief 같은 회로가 쓴 상태(노드 순서가 같음)를 그대로 옮깁니다. `resetToInitial` 과 `loadState` 가 씁니다. */
-        void    copyState( const GimmickState& state );
-        float32 getFloatState( int32 node, int32 slot ) const;
+        void copyState( const GimmickState& state );
 
     private:
         vector<NodeInstance>                                     _listNode;

@@ -11,8 +11,7 @@
  *          Box2D 구현이 거절 스텁을 들 일이 없다. 상속은 한 줄(`IPhysicsScene3D` → `IPhysicsScene<PhysicsDimension3D>`)이라 vtable 은 하나다.
  *
  *          스레드. 씬 하나는 한 스레드(게임 스레드)에서 다룬다. `step` 안에서만 백엔드가 작업을 나눠 돌린다. step 중에 다른 스레드가 바디를
- *          만들거나 지우면 안 된다. 스텝 밖에서 워커가 읽기만 함께 할 때는 `ScenePhysicsSubsystem::openReadScope` 의 읽기 창(`const IPhysicsScene*`)을 쓰고,
- *          닫아 받은 증표(`WorkerIdleKey`)가 스텝을 연다. const 함수는 씬을 고치지 않으므로 여러 워커가 함께 불러도 된다.
+ *          만들거나 지우면 안 된다. const 함수는 씬을 고치지 않으므로 스텝 밖에서는 여러 워커가 함께 불러도 된다(부르는 쪽이 다음 스텝 전에 워커를 기다린다).
  *
  *          핸들. 무효 핸들이나 지워진 핸들을 받은 함수는 아무것도 하지 않고 false, 0, 기본값을 반환한다(세대가 다르면 지워진 핸들이다).
  *

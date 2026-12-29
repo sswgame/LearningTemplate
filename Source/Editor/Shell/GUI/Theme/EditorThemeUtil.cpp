@@ -426,26 +426,6 @@ namespace sw::editor
             ImGui::TextColored( EditorThemeUtilInternal::toImVec4( SW_THEME_COLOR( "Base", "TextMuted" ) ), "%s", pText );
     }
 
-    ScopedEditorStyle EditorThemeUtil::pushAccentButton( float32 alpha )
-    {
-        const Color& accent = SW_THEME_COLOR( "Base", "Accent" );
-        return ScopedEditorStyle{
-            {       ImGuiCol_Button, accent.scaleAlpha( 0.70f * alpha )},
-            {ImGuiCol_ButtonHovered, accent.scaleAlpha( 0.90f * alpha )},
-            { ImGuiCol_ButtonActive,         accent.scaleAlpha( alpha )}
-        };
-    }
-
-    ScopedEditorStyle EditorThemeUtil::pushAccentHeader( float32 alpha )
-    {
-        const Color& accent = SW_THEME_COLOR( "Base", "Accent" );
-        return ScopedEditorStyle{
-            {       ImGuiCol_Header, accent.scaleAlpha( 0.70f * alpha )},
-            {ImGuiCol_HeaderHovered, accent.scaleAlpha( 0.85f * alpha )},
-            { ImGuiCol_HeaderActive,         accent.scaleAlpha( alpha )}
-        };
-    }
-
     void EditorThemeUtil::drawThemePreferencesDialog( bool* pOpen )
     {
         if ( pOpen != nullptr && *pOpen == false )

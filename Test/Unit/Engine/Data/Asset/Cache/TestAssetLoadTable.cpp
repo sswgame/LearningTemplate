@@ -13,19 +13,6 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 
-namespace sw
-{
-    /** @struct AssetLoadTableTestAccess @brief `AssetLoadTable` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct AssetLoadTableTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) countVersions( Object& self, Args&&... args )
-        {
-            return self.countVersions( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw
-
 SW_TEST_FILE_BEGIN( TestAssetLoadTable )
 
 // AssetLoadTableTest — 경로로 나눠 주는 에셋 표(스켈레톤 · 클립 · 리그 · 캐릭터 데이터가 쓴다): 같은 경로는 같은 객체, 마지막 사용자가 놓으면 사라짐,
@@ -275,20 +262,23 @@ SW_TEST_CASE( AssetLoadTableTest, ReloadsCollapseToOneVersion )
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/d.clip", &loadFake, first ) );
     const sw::SharedAssetRef<FakeAsset> ref{ first, table.findVersion( first.get() ) };
     const sw::SharedAssetRef<FakeAsset> copy      = ref; // 복사도 목록에 오른다
-    const sw::weak_ptr<const FakeAsset> weakFirst = first;
     first.reset();
+    sw::vector<sw::weak_ptr<const FakeAsset>> listOldVersion;
     for ( int32 i = 0; i < 5; ++i )
     {
+        listOldVersion.push_back( ref.snapshot() );
         SW_REQUIRE_TRUE( table.reloadShared( "game/x/d.clip", &loadFake ) );
         SW_EXPECT_EQUAL( uint32( 2 ), table.followRefs() ); // 다시 읽은 직후 — 참조 둘을 옮긴다
         SW_EXPECT_EQUAL( 2 + i, ref->_generation );
     }
-    SW_EXPECT_FALSE( weakFirst.expired() ); // 옮기며 놓은 옛 판은 프레임 경계 두 번까지 남는다
-    SW_EXPECT_TRUE( sw::AssetLoadTableTestAccess::countVersions( table ) > size_t( 1 ) );
+    SW_EXPECT_FALSE( listOldVersion.front().expired() ); // 옮기며 놓은 옛 판은 프레임 경계 두 번까지 남는다
     (void)table.collectRetired();
     (void)table.collectRetired();
-    SW_EXPECT_TRUE( weakFirst.expired() );
-    SW_EXPECT_EQUAL( size_t( 1 ), sw::AssetLoadTableTestAccess::countVersions( table ) );
+    for ( const sw::weak_ptr<const FakeAsset>& oldVersion : listOldVersion )
+    {
+        SW_EXPECT_TRUE( oldVersion.expired() ); // 최신 판만 남는다
+    }
+    SW_EXPECT_EQUAL( size_t( 1 ), table.countLive() );
     SW_EXPECT_EQUAL( 6, ref->_generation );
     SW_EXPECT_EQUAL( 6, copy->_generation );
     SW_EXPECT_EQUAL( uint32( 0 ), table.followRefs() ); // 이미 최신이다
@@ -303,14 +293,17 @@ SW_TEST_CASE( AssetLoadTableTest, RefReleaseAndBorrow )
     sw::AssetLoadTable<sw::SharedAssetLoadPolicy<FakeAsset>> table{ sw::MemoryTag::Asset };
     sw::shared_ptr<const FakeAsset>                          first;
     SW_REQUIRE_TRUE( table.loadAndIntern( "game/x/e.clip", &loadFake, first ) );
-    sw::SharedAssetRef<FakeAsset> ref{ first, table.findVersion( first.get() ) };
+    sw::SharedAssetRef<FakeAsset>       ref{ first, table.findVersion( first.get() ) };
+    const sw::weak_ptr<const FakeAsset> oldVersion = first;
     first.reset();
     SW_REQUIRE_TRUE( table.reloadShared( "game/x/e.clip", &loadFake ) );
+    const sw::weak_ptr<const FakeAsset> latestVersion = ref.snapshot();
     ref.reset();
     (void)table.collectRetired();
     (void)table.collectRetired();
     SW_EXPECT_EQUAL( size_t( 0 ), table.countLive() );
-    SW_EXPECT_EQUAL( size_t( 0 ), sw::AssetLoadTableTestAccess::countVersions( table ) );
+    SW_EXPECT_TRUE( oldVersion.expired() );
+    SW_EXPECT_TRUE( latestVersion.expired() );
 
     const FakeAsset                     local{ 42 };
     const sw::SharedAssetRef<FakeAsset> borrowed = sw::SharedAssetRefTestAccess::borrow( &local );

@@ -149,11 +149,6 @@ namespace sw
         const vector<Slot>& getSlots() const { return _listSlot; }
 
     private:
-        friend struct SimulationViewSyncTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        bool hasPending() const { return _listPending.empty() == false; }
-
-    private:
         vector<Slot>   _listSlot;
         vector<size_t> _listPending; ///< 틱 뒤에 맞출 슬롯(틱이 쌓는다)
         uint32         _generation{ 0 };

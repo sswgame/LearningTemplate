@@ -18,7 +18,7 @@ namespace sw
         template <typename T>
         static SharedAssetRef<T> borrow( const T* pAsset )
         {
-            return SharedAssetRef<T>::borrow( pAsset );
+            return SharedAssetRef<T>{ shared_ptr<const T>{ shared_ptr<const T>{}, pAsset }, nullptr }; // 소유하지 않는 별칭과 판 없음 — `shareLive` 가 캐시 밖 객체에 주는 참조와 같다
         }
     };
 } // namespace sw

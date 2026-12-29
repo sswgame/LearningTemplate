@@ -17,6 +17,8 @@
 #include "Engine/Diagnostics/Profiling/IProfilerBackend.h"
 #include "Engine/Diagnostics/Profiling/ProfileScopeID.h" // `SW_PROFILER_BACKEND_COMPILED` 의 정의
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     struct TaskProfileHook;
@@ -28,9 +30,11 @@ namespace sw
      *          나중에 물어봅니다. 그래서 지점 저장소도 엔진 서비스가 아니라 이 모듈(Engine.dll)의 정적 저장소이고, 이름 풀
      *          (`HashedStringPool`, 엔진 종료 때 내린다)에 기대지 않습니다.
      */
+    REFLECT( DevOnly )
     class SW_API ProfilerBackend
     {
     public:
+        REFLECT_BODY( DevOnly );
         /** @brief 등록할 수 있는 계측 지점 수입니다. 넘으면 그 지점은 외부 출력에 나가지 않습니다(측정이 실행을 막지 않는다). */
         static constexpr uint32 kMaxZoneSite = 1024;
         /** @brief 지점 · 그래프 이름 문자열을 복사해 두는 저장소 크기(바이트)입니다. */
@@ -49,8 +53,6 @@ namespace sw
 
         /** @brief 활성 출력입니다. 없으면 nullptr 입니다. 어느 스레드에서나 부를 수 있습니다. */
         static IProfilerBackend* getActiveBackend();
-        /** @brief 활성 출력을 잠깐 떼어 두는 범위입니다. 범위가 끝날 때 칸이 비어 있어야 한다. */
-        using ActiveBackendSuspension = ObserverSlot<IProfilerBackend>::Suspension;
 
         /**
          * @brief 계측 지점 하나를 등록하고 프로세스 수명 주소를 돌려줍니다. 같은 (이름 · 파일 · 줄)이면 같은 주소입니다.
@@ -62,13 +64,8 @@ namespace sw
         static const utf8* internName( const utf8* pName );
 
     private:
-        friend struct ProfilerBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
-
-        /** @brief 걸린 활성 출력을 범위 동안 떼어 둡니다(테스트가 출력 없는 경로를 볼 때). 연 쪽의 토큰은 그대로 둔다. */
-        [[nodiscard]] static ActiveBackendSuspension suspendActiveBackend();
-#if SW_PROFILER_BACKEND_COMPILED
-        /** @brief 출력을 켤 때(`startBackend`) `TaskProfileHook::bind` 에 꽂는 훅입니다(테스트가 같은 것을 꽂는다). 태스크 · 스테이지 이름이 구간 이름이 됩니다. */
+        /** @brief 출력을 켤 때(`startBackend`) `TaskProfileHook::bind` 에 꽂는 훅입니다. 태스크 · 스테이지 이름이 구간 이름이 됩니다. 이 빌드에 외부 출력이 없으면(Shipping) nullptr 입니다. */
+        FUNCTION( DevOnly )
         static const TaskProfileHook* getTaskProfileHook();
-#endif
     };
 } // namespace sw

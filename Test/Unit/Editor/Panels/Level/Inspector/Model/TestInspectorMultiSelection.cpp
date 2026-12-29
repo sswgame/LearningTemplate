@@ -19,19 +19,6 @@
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
-namespace sw::editor
-{
-    /** @struct InspectorMixedScanTestAccess @brief `InspectorMixedScan` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct InspectorMixedScanTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) step( Object& self, Args&&... args )
-        {
-            return self.step( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw::editor
-
 SW_TEST_FILE_BEGIN( TestInspectorMultiSelection )
 
 // InspectorMultiSelectionTest — 여러 오브젝트를 고른 인스펙터의 활성 칸 · 공통 아닌 컴포넌트 수 · 혼합 판정. 씬 밖의 지역 매니저로 본다.
@@ -54,6 +41,36 @@ namespace
             sw::editor::InspectorMixedScan scan;
             return scan.updateActiveState( listObject );
         }
+    };
+
+    /** @brief 카메라 우선순위로 채운 @p count 칸짜리 목록입니다. 1 번 칸과 마지막 칸만 제 카메라이고 나머지는 0 번과 같은 카메라라, 두 칸만 다르게 만들 수 있다. */
+    struct InspectorMixedScanFixture
+    {
+        sw::GameObjectManager       _manager;
+        sw::CameraComponent*        _pNear;
+        sw::CameraComponent*        _pLast;
+        const sw::PropertyInfo*     _pPriority;
+        sw::vector<sw::Component*>  _listComponent;
+        int32                       _basePriority;
+        sw::editor::InspectorMixedScan _scan;
+
+        explicit InspectorMixedScanFixture( uint32 count )
+            : _manager{}
+            , _pNear{ spawnCamera( "Near" ) }
+            , _pLast{ spawnCamera( "Last" ) }
+            , _pPriority{ sw::CameraComponent::StaticType()->findProperty( sw::hashed_string( "_priority" ) ) }
+            , _listComponent{}
+            , _basePriority{ _pNear->getPriority() }
+            , _scan{}
+        {
+            _listComponent.assign( count, spawnCamera( "First" ) );
+            _listComponent[1]         = _pNear;
+            _listComponent[count - 1] = _pLast;
+        }
+
+        sw::CameraComponent* spawnCamera( const utf8* pName ) { return InspectorMultiSelectionTestInternal::spawn( _manager, pName, true )->addComponent<sw::CameraComponent>(); }
+        void                 setDifferent( sw::CameraComponent* pCamera, bool bDifferent ) const { pCamera->setPriority( _basePriority + ( bDifferent ? 1 : 0 ) ); }
+        bool                 step( uint32 valuesPerStep ) { return _scan.updateMixedValues( *_pPriority, _listComponent, valuesPerStep ); }
     };
 } // namespace
 
@@ -232,29 +249,25 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
  */
 SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRound )
 {
-    constexpr uint32  kStep  = 64;
-    constexpr uint32  kCount = kStep * 4;
-    sw::vector<int32> listValue( kCount, 0 );
-    const auto        isDifferent = [&listValue]( uint32 index )
-    { return listValue[index] != listValue[0]; };
+    constexpr uint32          kStep = 64;
+    InspectorMixedScanFixture fixture{ kStep * 4 };
+    SW_REQUIRE_NOT_NULL( fixture._pPriority );
+    SW_EXPECT_FALSE( fixture.step( kStep ) );
 
-    sw::editor::InspectorMixedScan scan;
-    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent ) );
-
-    listValue[kCount - 1] = 1;
+    fixture.setDifferent( fixture._pLast, true );
     bool bMixed{ false };
     for ( uint32 stepIndex = 0; stepIndex < 4 && bMixed == false; ++stepIndex )
     {
-        bMixed = sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent );
+        bMixed = fixture.step( kStep );
     }
     SW_EXPECT_TRUE( bMixed );
 
     // 달랐던 값이 같아져도 다른 값이 남아 있으면 혼합이다
-    listValue[1]          = 1;
-    listValue[kCount - 1] = 0;
-    SW_EXPECT_TRUE( sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent ) );
-    listValue[1] = 0;
-    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent ) );
+    fixture.setDifferent( fixture._pNear, true );
+    fixture.setDifferent( fixture._pLast, false );
+    SW_EXPECT_TRUE( fixture.step( kStep ) );
+    fixture.setDifferent( fixture._pNear, false );
+    SW_EXPECT_FALSE( fixture.step( kStep ) );
 }
 
 /**
@@ -268,17 +281,13 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanSharesTheFrameBudgetInDeterm
     SW_EXPECT_EQUAL( Scan::kValuesPerFrame / 8, Scan::computeValuesPerStep( 8 ) );
     SW_EXPECT_EQUAL( Scan::kMinValuesPerStep, Scan::computeValuesPerStep( Scan::kValuesPerFrame ) );
 
-    const uint32      valuesPerStep = Scan::computeValuesPerStep( 8 );
-    const uint32      count         = valuesPerStep * 2 + 1; // 0 번을 뺀 값이 두 조각이다
-    sw::vector<int32> listValue( count, 0 );
-    const auto        isDifferent = [&listValue]( uint32 index )
-    { return listValue[index] != listValue[0]; };
-
-    Scan scan;
-    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, count, valuesPerStep, isDifferent ) ); // 처음은 전부 본다
-    listValue[count - 1] = 1;
-    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, count, valuesPerStep, isDifferent ) ); // 첫 조각에는 없다
-    SW_EXPECT_TRUE( sw::editor::InspectorMixedScanTestAccess::step( scan, count, valuesPerStep, isDifferent ) );
+    const uint32              valuesPerStep = Scan::computeValuesPerStep( 8 );
+    InspectorMixedScanFixture fixture{ valuesPerStep * 2 + 1 }; // 0 번을 뺀 값이 두 조각이다
+    SW_REQUIRE_NOT_NULL( fixture._pPriority );
+    SW_EXPECT_FALSE( fixture.step( valuesPerStep ) ); // 처음은 전부 본다
+    fixture.setDifferent( fixture._pLast, true );
+    SW_EXPECT_FALSE( fixture.step( valuesPerStep ) ); // 첫 조각에는 없다
+    SW_EXPECT_TRUE( fixture.step( valuesPerStep ) );
 }
 
 SW_TEST_FILE_END()

@@ -9,25 +9,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
 
-namespace sw::editor
-{
-    /** @struct EditorExtensionAutoRegisterTestAccess @brief `EditorExtensionAutoRegister` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct EditorExtensionAutoRegisterTestAccess
-    {
-        template <typename Object, typename... Args>
-        static decltype( auto ) getRegistration( Object& self, Args&&... args )
-        {
-            return self.getRegistration( std::forward<Args>( args )... );
-        }
-
-        template <typename Object, typename... Args>
-        static decltype( auto ) isRegistered( Object& self, Args&&... args )
-        {
-            return self.isRegistered( std::forward<Args>( args )... );
-        }
-    };
-} // namespace sw::editor
-
 SW_TEST_FILE_BEGIN( TestEditorExtensionRegistration )
 
 using namespace sw;
@@ -38,6 +19,7 @@ namespace
     struct EditorExtensionRegistrationTestInternal
     {
         static constexpr const utf8* kEntryID = "zztest.extensionautoregister";
+        static constexpr const utf8* kLabel   = "ZzTest/ExtensionAutoRegister";
 
         // 종류는 그리기 함수 페이지다. 값 섹션이면 떼기 직전 훅(`onDetaching`)이 환경설정 파일에 쓰러 간다.
         using AutoRegister = EditorExtensionAutoRegister<EditorPreferencesRegistration>;
@@ -45,11 +27,12 @@ namespace
 
         static void drawPage() {}
 
-        static EditorPreferencesRegistration makeRegistration()
+        /** @brief 표시 이름 @p pLabel 로 어느 등록자의 줄인지 가른다(id 는 같다). */
+        static EditorPreferencesRegistration makeRegistration( const utf8* pLabel = kLabel )
         {
             return EditorPreferencesRegistration{
                 { kEntryID, 1000000 },
-                "ZzTest/ExtensionAutoRegister",
+                pLabel,
                 &EditorPreferencesPageNone::getType,
                 nullptr,
                 nullptr,
@@ -75,18 +58,16 @@ SW_TEST_CASE( EditorExtensionAutoRegister, AttachHoldsAndDetachReleases )
     const test::ScopedChainHead<ModuleObjectAutoRegister> guard{ ModuleObjectAutoRegister::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     const Internal::EmptyLocator                       locator;
     Internal::AutoRegister                                autoRegister{ Internal::makeRegistration() };
-    SW_EXPECT_FALSE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
+    SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) ); // 만들기만 하면 오르지 않는다
 
     autoRegister.attach( locator );
-    SW_EXPECT_TRUE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
-    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &EditorExtensionAutoRegisterTestAccess::getRegistration( autoRegister ) );
+    const EditorPreferencesRegistration* const pAttached = Internal::Registry::find( Internal::kEntryID );
+    SW_EXPECT_NOT_NULL( pAttached );
     autoRegister.attach( locator );
-    SW_EXPECT_TRUE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
-    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &EditorExtensionAutoRegisterTestAccess::getRegistration( autoRegister ) );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == pAttached );
 
     const uint32 removalGeneration = Internal::Registry::getRemovalGeneration();
     autoRegister.detach( locator );
-    SW_EXPECT_FALSE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
     SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
     SW_EXPECT_TRUE( Internal::Registry::getRemovalGeneration() != removalGeneration ); // 떼기 안에서 빠져야 그 차례의 ObjectsDetached 알림이 본다
     autoRegister.detach( locator );
@@ -101,15 +82,16 @@ SW_TEST_CASE( EditorExtensionAutoRegister, RefusedDuplicateLeavesFirstEntry )
     const test::ScopedChainHead<ModuleObjectAutoRegister> guard{ ModuleObjectAutoRegister::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     const Internal::EmptyLocator                       locator;
     Internal::AutoRegister                                first{ Internal::makeRegistration() };
-    Internal::AutoRegister                                second{ Internal::makeRegistration() };
+    Internal::AutoRegister                                second{ Internal::makeRegistration( "ZzTest/ExtensionAutoRegisterSecond" ) };
 
     first.attach( locator );
     second.attach( locator ); // 겹친 id 라 거절된다
-    SW_EXPECT_TRUE( EditorExtensionAutoRegisterTestAccess::isRegistered( first ) );
-    SW_EXPECT_FALSE( EditorExtensionAutoRegisterTestAccess::isRegistered( second ) );
+    const EditorPreferencesRegistration* const pRegistered = Internal::Registry::find( Internal::kEntryID );
+    SW_REQUIRE_NOT_NULL( pRegistered );
+    SW_EXPECT_TRUE( string_view( pRegistered->_pLabel ) == Internal::kLabel );
 
     second.detach( locator );
-    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &EditorExtensionAutoRegisterTestAccess::getRegistration( first ) );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == pRegistered );
     first.detach( locator );
     SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
 }
