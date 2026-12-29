@@ -27,6 +27,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"
@@ -181,7 +182,7 @@ namespace sw
         /** @brief 감시 값 `Camera.FrameObject` 입니다. 이번 프레임에 화면을 그리는 게임 카메라의 오브젝트 이름입니다(시퀀서 컷이 덮으면 컷 카메라). 카메라가 없으면 값이 없습니다. */
         [[nodiscard]] bool tryGetFrameCameraObject( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->findFrameCamera() : nullptr;
+            const CameraComponent* pCamera = query._pManager != nullptr ? query._pManager->getViews().findPrimaryCamera() : nullptr;
             const GameObject*      pOwner  = pCamera != nullptr ? &pCamera->getOwner() : nullptr;
             if ( pOwner == nullptr )
             {
@@ -218,7 +219,7 @@ namespace sw
                 outValue.setText( "no active scene" );
                 return false;
             }
-            outValue.setNumber( static_cast<float64>( query._pManager->getFrameViewCount() ) );
+            outValue.setNumber( static_cast<float64>( query._pManager->getViews().getCount() ) );
             return true;
         }
         /** @brief 감시 값 `Camera.PendingViewObject` 입니다. 뷰 목록의 곧 볼 카메라(컷 프리롤 — 스트리밍 원점에 더해진다) 오브젝트 이름이고, 없으면 `none` 입니다. */
@@ -229,7 +230,7 @@ namespace sw
                 outValue.setText( "no active scene" );
                 return false;
             }
-            const CameraComponent* pCamera = query._pManager->getPendingViewCamera();
+            const CameraComponent* pCamera = query._pManager->getViews().findPendingCamera();
             outValue.setText( pCamera != nullptr ? pCamera->getOwner().getName().c_str() : "none" );
             return true;
         }

@@ -11,6 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 
@@ -40,10 +41,10 @@ namespace sw
             [[nodiscard]] static bool collectDerivedBodies( const GameObjectManager& manager, const Component& spawner, vector<SpawnedChildState>& outListBody, vector<uint64>* pObjectIDRecord )
             {
                 outListBody.clear();
-                manager.collectRestoredDerivedStates( spawner, outListBody );
+                manager.getSpawnedChildren().collectRestoredStates( spawner.getHandle(), outListBody );
                 const size_t               restoredCount = outListBody.size();
                 vector<SpawnedChildRecord> listRecord;
-                manager.collectDerivedSpawnsOf( spawner, listRecord );
+                manager.getSpawnedChildren().collectOf( spawner.getHandle(), listRecord );
                 for ( const SpawnedChildRecord& record : listRecord )
                 {
                     bool bRestored = false;
@@ -220,10 +221,10 @@ namespace sw
             if ( pComponent == nullptr || pComponent->isTransient() )
                 continue;         // 파생 컴포넌트는 상태가 아니다
             componentKey.clear(); // 실을 기록이 처음 나올 때 한 번 만든다
-            // 파생이 없는 주인(대부분)은 장부 잠금 하나로 거른다 — `hasDerivedStateOf` 가 거짓이면 두 모으기(읽은 상태 · 산 기록)가 모두 비어 있다.
+            // 파생이 없는 주인(대부분)은 장부 잠금 하나로 거른다 — `SpawnedChildRegistry::hasStateOf` 가 거짓이면 두 모으기(읽은 상태 · 산 기록)가 모두 비어 있다.
             listBody.clear();
             bool bBodiesCaptured = true;
-            if ( pManager != nullptr && pManager->hasDerivedStateOf( *pComponent ) )
+            if ( pManager != nullptr && pManager->getSpawnedChildren().hasStateOf( pComponent->getHandle() ) )
                 bBodiesCaptured = ComponentStateCodecInternal::collectDerivedBodies( *pManager, *pComponent, listBody, pObjectIDRecord );
             if ( bBodiesCaptured && listBody.empty() == false )
                 bBodiesCaptured = ComponentStateCodecInternal::writeDerivedBodies( listBody, stateBytes );

@@ -22,6 +22,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
@@ -148,7 +149,7 @@ namespace sw
         if ( _bUpdateEnabled == false )
             return;
         const ScenePhysicsSubsystem& physics = _manager.getSubsystem<ScenePhysicsSubsystem>();
-        updateScene( deltaTime.count(), _manager.findFrameCamera(), physics.findScene3D(), physics.findScene2D() );
+        updateScene( deltaTime.count(), _manager.getViews().findPrimaryCamera(), physics.findScene3D(), physics.findScene2D() );
     }
 
     void SceneAudioSubsystem::updateScene( float32 deltaSeconds, const CameraComponent* pCamera, const IPhysicsScene3D* pScene3D, const IPhysicsScene2D* pScene2D )
@@ -266,12 +267,13 @@ namespace sw
         if ( listenerMask == 0 )
         {
             // 씬의 뷰 목록이 없으면(화면을 모으지 않는 테스트 · 서버) 받은 카메라 하나를 쓴다. 곧 볼 카메라(프리롤)는 목록에 없다.
-            const uint32 viewCount   = _manager.getFrameViewCount();
-            const uint32 cameraCount = MathUtil::min( MathUtil::max( viewCount, 1u ), AudioEngine::kMaxListenerCount );
+            const SceneViewSet& views       = _manager.getViews();
+            const uint32        viewCount   = views.getCount();
+            const uint32        cameraCount = MathUtil::min( MathUtil::max( viewCount, 1u ), AudioEngine::kMaxListenerCount );
             _listCameraPosition.resize( cameraCount );
             for ( uint32 cameraIndex = 0; cameraIndex < cameraCount; ++cameraIndex )
             {
-                const CameraComponent* const pView = viewCount == 0 ? pCamera : _manager.getFrameView( cameraIndex );
+                const CameraComponent* const pView = viewCount == 0 ? pCamera : views.findCamera( cameraIndex );
                 if ( pView == nullptr )
                     continue;
                 AudioListenerState state;

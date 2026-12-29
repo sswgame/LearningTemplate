@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -294,7 +295,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
     const CharacterAppearanceComponent* const pRestoredAppearance = pRestored != nullptr ? pRestored->getComponent<CharacterAppearanceComponent>() : nullptr;
     SW_REQUIRE_NOT_NULL( pRestoredAppearance );
     vector<SpawnedChildRecord> listDerived;
-    manager.collectDerivedSpawns( listDerived );
+    manager.getSpawnedChildren().collectAll( listDerived );
     VectorUtil::removeIf( listDerived, [pRestoredAppearance]( const SpawnedChildRecord& record )
     { return record._spawner != pRestoredAppearance->getHandle(); } );
     VectorUtil::sort( listDerived, []( const SpawnedChildRecord& lhs, const SpawnedChildRecord& rhs )

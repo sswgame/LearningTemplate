@@ -43,7 +43,7 @@ namespace sw
          * @brief 곧 볼 시점(대기 뷰)입니다. 컷이나 뷰 타깃 전환 몇 초 전에 등록해, 그 시점에서 보일 것을 미리 준비하게 합니다.
          * @details 언리얼 Sequencer 의 preroll 과 스트리밍 소스(`AddViewLocation`)에 해당한다. 애니메이션 LOD 는 매니저가 프레임마다 그 카메라를 대기 뷰로 넣는다
          *          (`AnimationSubsystem::setPendingLODView`), 메시 LOD 도 같다(`MeshLODSubsystem::setPendingView`). 씬 · 지형 스트리밍은 뷰 목록의 대기 카메라
-         *          (`GameObjectManager::setPendingViewCamera`)를 원점에 더한다.
+         *          (`SceneViewSet::setPendingCamera`)를 원점에 더한다.
          */
         struct PendingView
         {

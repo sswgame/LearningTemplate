@@ -20,7 +20,7 @@ namespace sw
     struct SW_API EnvironmentUtil
     {
         /**
-         * @brief @p manager 가 이번 갱신의 틱 전에 떠 둔 시점의 위치를 구합니다(`GameObjectManager::tryGetViewPose`). 카메라가 없었으면 false 를 반환합니다.
+         * @brief @p manager 가 이번 갱신의 틱 전에 떠 둔 시점의 위치를 구합니다(`SceneViewSet::tryGetPose`). 카메라가 없었으면 false 를 반환합니다.
          * @details 지난 프레임에 적용된 트랜스폼이다. LOD, 바람, 거리 페이드에는 충분하다.
          */
         [[nodiscard]] static bool tryGetViewPosition( const GameObjectManager& manager, float3& outPosition );

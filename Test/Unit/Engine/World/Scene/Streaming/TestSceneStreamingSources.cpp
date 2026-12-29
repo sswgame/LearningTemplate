@@ -7,6 +7,7 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
@@ -253,13 +254,13 @@ SW_TEST_CASE( SceneStreamingSourcesTest, FrameViewsListScreenRectCameras )
     arrCamera[2]->setRenderOutput( screenRect );
     arrCamera[2]->setPriority( 5 );
 
-    manager.collectFrameViews( arrCamera[0] );
-    SW_REQUIRE_EQUAL( 3u, manager.getFrameViewCount() ); // arrCamera[3] 은 주 시점 출력이라 빠진다
-    SW_EXPECT_TRUE( manager.getFrameView( 0 ) == arrCamera[0] );
-    SW_EXPECT_TRUE( manager.getFrameView( 1 ) == arrCamera[2] );
-    SW_EXPECT_TRUE( manager.getFrameView( 2 ) == arrCamera[1] );
-    manager.collectFrameViews( nullptr );
-    SW_EXPECT_EQUAL( 0u, manager.getFrameViewCount() );
+    manager.getViews().collect( arrCamera[0] );
+    SW_REQUIRE_EQUAL( 3u, manager.getViews().getCount() ); // arrCamera[3] 은 주 시점 출력이라 빠진다
+    SW_EXPECT_TRUE( manager.getViews().findCamera( 0 ) == arrCamera[0] );
+    SW_EXPECT_TRUE( manager.getViews().findCamera( 1 ) == arrCamera[2] );
+    SW_EXPECT_TRUE( manager.getViews().findCamera( 2 ) == arrCamera[1] );
+    manager.getViews().collect( nullptr );
+    SW_EXPECT_EQUAL( 0u, manager.getViews().getCount() );
 
     SceneStreamingSubsystem& streaming  = manager.getSubsystem<SceneStreamingSubsystem>();
     const float3             arrListView[2] = { float3{ 5.0f, 0.0f, 5.0f }, float3{ 35.0f, 0.0f, 5.0f } };

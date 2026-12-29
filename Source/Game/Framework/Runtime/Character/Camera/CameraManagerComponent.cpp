@@ -14,6 +14,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
@@ -264,7 +265,7 @@ namespace sw
             return;
         }
         // 뷰 목록(스트리밍 원점)은 화면 비를 몰라도 자리만으로 미리 올린다. LOD 뷰는 투영이 있어야 한다.
-        pManager->setPendingViewCamera( pPendingCamera );
+        pManager->getViews().setPendingCamera( pPendingCamera );
         _bPendingLODViewSet = SW_TRUE;
         if ( drawnAspect <= 0.0f )
         {
@@ -289,6 +290,6 @@ namespace sw
             return;
         pManager->getSubsystem<AnimationSubsystem>().clearPendingLODView();
         pManager->getSubsystem<MeshLODSubsystem>().clearPendingView();
-        pManager->setPendingViewCamera( nullptr );
+        pManager->getViews().setPendingCamera( nullptr );
     }
 } // namespace sw

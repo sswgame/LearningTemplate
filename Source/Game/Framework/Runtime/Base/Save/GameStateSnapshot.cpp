@@ -21,6 +21,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
@@ -217,7 +218,7 @@ namespace sw
             }
 
             /**
-             * @brief 적힌 파생(`GameObjectManager::collectDerivedSpawns`) 모두에 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)를 매겨 @p outListDerived 에 채웁니다(먼저 비운다).
+             * @brief 적힌 파생(`SpawnedChildRegistry::collectAll`) 모두에 (주인 오브젝트, 세운 컴포넌트의 차례, 차례 열쇠)를 매겨 @p outListDerived 에 채웁니다(먼저 비운다).
              * @details 바디 유무로 거르지 않는다. 물리 말고도 내비 군중 · 애니메이션이 씬 서브시스템 상태를 오브젝트 id 로 싣는다(아레나 유닛 몸은 바디 없이 군중 에이전트를 든다).
              *          자리 열쇠라 복원이 다시 세우지 않은 효과는 짝이 없을 뿐 다른 파생의 짝을 밀지 않는다. 결과는 `SpawnedChildID::lessSlot` 차례다.
              */
@@ -225,7 +226,7 @@ namespace sw
             {
                 outListDerived.clear();
                 vector<SpawnedChildRecord> listRecord;
-                manager.collectDerivedSpawns( listRecord );
+                manager.getSpawnedChildren().collectAll( listRecord );
                 for ( const SpawnedChildRecord& record : listRecord )
                 {
                     const GameObject* const pDerived = manager.resolveGameObject( record._object );
@@ -479,7 +480,7 @@ namespace sw
                 if ( pType == nullptr )
                     continue;
                 // 코덱이 없어도 파생을 세운 주인이면 그 몸들의 상태를 싣는다(`ComponentStateCodec::captureObject`).
-                bStateful           = bStateful || pManager->hasDerivedStateOf( *pComponent );
+                bStateful           = bStateful || pManager->getSpawnedChildren().hasStateOf( pComponent->getHandle() );
                 const auto inserted = mapHasCodec.try_emplace( pType, uint8{ SW_FALSE } );
                 if ( inserted.second )
                 {

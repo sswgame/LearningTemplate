@@ -33,6 +33,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
@@ -1799,20 +1800,21 @@ namespace sw
     {
         updateOriginRebase();
         // 시야를 따라가는 서비스(오디오 리스너)는 씬을 모른다 — 이번 프레임의 화면 뷰 목록을 매니저에 둔다.
-        _objectManager->collectFrameViews( getActiveGameCamera() );
+        SceneViewSet& views = _objectManager->getViews();
+        views.collect( getActiveGameCamera() );
         // 스트리밍 원점은 지난 프레임 끝의 뷰 자리들이다(분할 화면 · PiP 둘레도 올라 있다) — 셀은 프레임 끝(`DestroyPost`)에 오르내린다. 바깥 원점(서버의 접속자)을 쓰면 넣지 않는다.
         SceneStreamingSubsystem& streaming = _objectManager->getSubsystem<SceneStreamingSubsystem>();
         if ( streaming.hasStreamingCells() && streaming.usesExternalSources() == false )
         {
             small_vector<float3, 4> listPosition;
-            for ( uint32 index = 0; index < _objectManager->getFrameViewCount(); ++index )
+            for ( uint32 index = 0; index < views.getCount(); ++index )
             {
-                const CameraComponent* pCamera = _objectManager->getFrameView( index );
+                const CameraComponent* pCamera = views.findCamera( index );
                 if ( pCamera != nullptr )
                     listPosition.push_back( pCamera->getWorldPosition() );
             }
             // 곧 볼 카메라(시퀀서의 다음 컷) 둘레도 컷 전에 올린다. 화면 뷰가 하나도 없으면 더하지 않는다(지난 원점을 쓴다).
-            const CameraComponent* const pPending = _objectManager->getPendingViewCamera();
+            const CameraComponent* const pPending = views.findPendingCamera();
             if ( pPending != nullptr && listPosition.empty() == false )
                 listPosition.push_back( pPending->getWorldPosition() );
             if ( listPosition.empty() == false )

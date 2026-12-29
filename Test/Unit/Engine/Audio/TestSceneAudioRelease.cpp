@@ -17,6 +17,7 @@
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SceneViewSet.h"
 #include "Engine/World/Object/GameObject/Subsystem/ScenePreviewPolicy.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
@@ -214,7 +215,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
     screenRect._target = CameraOutputTarget::ScreenRect;
     arrCamera[1]->setRenderOutput( screenRect );
     manager.flushSceneTransforms();
-    manager.collectFrameViews( arrCamera[0] );
+    manager.getViews().collect( arrCamera[0] );
 
     SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, arrCamera[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
@@ -223,7 +224,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
 
     screenRect._target = CameraOutputTarget::MainView;
     arrCamera[1]->setRenderOutput( screenRect );
-    manager.collectFrameViews( arrCamera[0] );
+    manager.getViews().collect( arrCamera[0] );
     SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, arrCamera[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 1 ) == float3{} ) );

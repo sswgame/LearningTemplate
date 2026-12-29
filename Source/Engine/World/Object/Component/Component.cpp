@@ -17,6 +17,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 #include "Engine/World/Object/GameObject/SpawnedChildKey.h"
+#include "Engine/World/Object/GameObject/SpawnedChildRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickRegistry.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
@@ -677,6 +678,6 @@ namespace sw
     bool Component::hasRestoredDerivedState( SpawnedChildKey key ) const
     {
         const GameObjectManager* const pManager = findOwnerManagerUnchecked();
-        return pManager != nullptr && pManager->hasRestoredDerivedState( *this, key );
+        return pManager != nullptr && pManager->getSpawnedChildren().hasRestoredState( getHandle(), key );
     }
 } // namespace sw
