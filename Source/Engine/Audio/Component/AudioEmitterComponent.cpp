@@ -18,19 +18,14 @@ namespace sw
         , _bStopOnEndPlay{ SW_TRUE }
         , _bOcclusion{ SW_TRUE }
         , _bHeardThroughLink{ SW_FALSE }
-        , _sceneAudioSubscription{}
     {
-    }
-
-    void AudioEmitterComponent::onRegister( GameObjectManager& manager )
-    {
-        SceneComponent::onRegister( manager );
-        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudioSubsystem>().addEmitter( this );
     }
 
     void AudioEmitterComponent::onUnregister( GameObjectManager& manager )
     {
-        _sceneAudioSubscription.reset();
+        AudioEngine* const pEngine = manager.getSubsystem<sw::SceneAudioSubsystem>().findAudioEngine();
+        if ( pEngine != nullptr )
+            pEngine->removeEmitter( getEmitterID() );
         SceneComponent::onUnregister( manager );
     }
 

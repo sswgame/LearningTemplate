@@ -61,7 +61,6 @@ namespace sw
         , _pendingCrowdState{}
         , _crowdAgentID{ NavCrowdAgentID{} }
         , _pendingCrowdSlot{ NavCrowdAgentID{} }
-        , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _crowdIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _teleport{}
         , _writtenTransformVersion{ 0 }
@@ -88,12 +87,12 @@ namespace sw
     {
         Component::onRegister( manager );
         _pSceneNavigation = &manager.getSubsystem<SceneNavigationSubsystem>();
-        _navRegistration  = _pSceneNavigation->registerAgent( this );
+        _pSceneNavigation->onAgentRegistered( *this );
     }
 
     void NavMeshAgentComponent::onUnregister( GameObjectManager& manager )
     {
-        _navRegistration.reset();
+        manager.getSubsystem<SceneNavigationSubsystem>().releaseAgent( this );
         _pSceneNavigation = nullptr;
         Component::onUnregister( manager );
     }

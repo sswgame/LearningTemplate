@@ -8,7 +8,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/World/Navigation/NavMeshGeometry.h"
@@ -35,6 +34,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( NavMeshObstacleComponent ); ///< 내비게이션이 레지스트리에서 찾는다
 
         explicit NavMeshObstacleComponent( GameObject& owner );
         ~NavMeshObstacleComponent() override = default;
@@ -52,7 +52,6 @@ namespace sw
         void          setCenter( const float3& center );
 
     protected:
-        void onRegister( GameObjectManager& manager ) override;
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
@@ -86,8 +85,6 @@ namespace sw
         PROPERTY( NoSave )
         float32 _carvedYaw;
         PROPERTY( NoSave )
-        uint32       _navIndex;
-        Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         PROPERTY( NoSave )
         uint32 _seenTransformVersion; ///< `_volume` 을 만든 때의 월드 변경 번호(`SceneComponent::getWorldTransformVersion`)
         PROPERTY( NoSave )

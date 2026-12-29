@@ -7,7 +7,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioMath.h"
@@ -29,6 +28,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( AudioEmitterComponent ); ///< 씬 오디오가 레지스트리에서 찾는다
 
         /** @brief 지난 프레임에 엔진에 넣은 자리입니다(속도 = 차이 / 시간). 아직 넣은 적이 없으면 비어 있습니다. `SceneAudioSubsystem` 만 씁니다. */
         PROPERTY( NoSave )
@@ -73,9 +73,7 @@ namespace sw
     protected:
         /** @brief 이 컴포넌트가 쓰는 엔진입니다(씬 오디오가 정한다). 없으면 nullptr 입니다. */
         AudioEngine* findAudioEngine() const;
-        /** @brief 씬 오디오에 등록합니다. */
-        void onRegister( GameObjectManager& manager ) override;
-        /** @brief 씬 오디오에서 뺍니다. 이 자리의 소리는 마지막 자리에서 끝까지 갑니다(`_bStopOnEndPlay` 면 끝날 때 멈춤). */
+        /** @brief 엔진의 에미터를 지웁니다. 이 자리의 소리는 마지막 자리에서 끝까지 갑니다(`_bStopOnEndPlay` 면 끝날 때 멈춤). */
         void onUnregister( GameObjectManager& manager ) override;
         /**
          * @brief 주인이 계층에서 꺼지면 이 자리의 소리를 바로 멈추고, 다시 켜지면 `_bPlayOnBeginPlay` 일 때 `_event` 를 다시 냅니다(시작한 뒤만).
@@ -97,7 +95,5 @@ namespace sw
         uint8 _bOcclusion : 1;
         PROPERTY( NoSave, ReadOnly )
         uint8 _bHeardThroughLink : 1;
-        /** @brief 씬 오디오 등록 구독입니다(`onRegister` 가 받고 `onUnregister` 가 놓는다 — 놓으면 엔진의 에미터도 지운다). */
-        Subscription _sceneAudioSubscription;
     };
 } // namespace sw

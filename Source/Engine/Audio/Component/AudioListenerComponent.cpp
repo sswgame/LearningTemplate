@@ -2,10 +2,6 @@
 
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 
-#include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
-
 namespace sw
 {
     AudioListenerComponent::AudioListenerComponent( GameObject& owner )
@@ -13,20 +9,7 @@ namespace sw
         , _lastState{}
         , _seenTransformVersion{ 0 }
         , _bHasLastState{ SW_FALSE }
-        , _sceneAudioSubscription{}
     {
-    }
-
-    void AudioListenerComponent::onRegister( GameObjectManager& manager )
-    {
-        SceneComponent::onRegister( manager );
-        _sceneAudioSubscription = manager.getSubsystem<sw::SceneAudioSubsystem>().registerListenerComponent( this );
-    }
-
-    void AudioListenerComponent::onUnregister( GameObjectManager& manager )
-    {
-        _sceneAudioSubscription.reset();
-        SceneComponent::onUnregister( manager );
     }
 
     AudioListenerState AudioListenerComponent::makeListenerState( bool bPoseUnchanged ) const

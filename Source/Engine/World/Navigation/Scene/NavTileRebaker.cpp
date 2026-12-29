@@ -16,6 +16,8 @@
 #include "Engine/World/Navigation/NavMeshSettings.h"
 #include "Engine/World/Navigation/Scene/NavGeometryCollector.h"
 #include "Engine/World/Navigation/Scene/NavMeshState.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
 namespace sw
 {
@@ -66,11 +68,11 @@ namespace sw
         return count;
     }
 
-    void NavTileRebaker::collectObstacleVolumes( const vector<NavMeshObstacleComponent*>& listObstacle, vector<NavConvexVolume>& outListVolume )
+    void NavTileRebaker::collectObstacleVolumes( const ComponentRegistry& registry, vector<NavConvexVolume>& outListVolume )
     {
         // 뚫린 장애물의 부피는 `updateObstacles` 가 만들어 둔 것이다(컴포넌트의 `_volume`). 베이크 워커가 읽는 사본이라 베낀다.
         outListVolume.clear();
-        for ( const NavMeshObstacleComponent* pObstacle : listObstacle )
+        for ( const NavMeshObstacleComponent* pObstacle : registry.getAll<NavMeshObstacleComponent>() )
         {
             if ( pObstacle->_bCarved == SW_TRUE && pObstacle->_volume._listPoint.empty() == false )
                 outListVolume.push_back( pObstacle->_volume );
@@ -123,9 +125,9 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::addCarvedObstaclesToCache( NavMeshState& runtime, const vector<NavMeshObstacleComponent*>& listObstacle )
+    void NavTileRebaker::addCarvedObstaclesToCache( NavMeshState& runtime, const ComponentRegistry& registry )
     {
-        for ( const NavMeshObstacleComponent* pObstacle : listObstacle )
+        for ( const NavMeshObstacleComponent* pObstacle : registry.getAll<NavMeshObstacleComponent>() )
         {
             NavCacheObstacleDesc desc;
             if ( pObstacle->_bCarved == SW_FALSE || pObstacle->tryMakeCacheObstacle( desc ) == false )
@@ -134,10 +136,10 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::updateObstacles( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle, float32 moveThreshold )
+    void NavTileRebaker::updateObstacles( const vector<unique_ptr<NavMeshState>>& listRuntime, const ComponentRegistry& registry, float32 moveThreshold )
     {
         using Internal = NavTileRebakerInternal;
-        for ( NavMeshObstacleComponent* pObstacle : listObstacle )
+        for ( NavMeshObstacleComponent* pObstacle : registry.getAll<NavMeshObstacleComponent>() )
         {
             if ( NavMeshState::isLive( *pObstacle ) == false )
             {
@@ -185,9 +187,8 @@ namespace sw
         }
     }
 
-    void NavTileRebaker::processDirtyAreas( const vector<unique_ptr<NavMeshState>>& listRuntime, const vector<NavMeshObstacleComponent*>& listObstacle,
-                                            GameObjectManager& manager, const NavMeshSettings& settings, const vector<INavGeometrySource*>& listSource,
-                                            NavPendingMeshPolicy arrival )
+    void NavTileRebaker::processDirtyAreas( const vector<unique_ptr<NavMeshState>>& listRuntime, GameObjectManager& manager, const NavMeshSettings& settings,
+                                            const vector<INavGeometrySource*>& listSource, NavPendingMeshPolicy arrival )
     {
         vector<AABB> listArea;
         _dirtyLock.lock();
@@ -210,7 +211,7 @@ namespace sw
         {
             // 덧칠 부피는 다시 베이크 종류만 든다 — 캐시 종류는 장애물을 캐시로 받고 덧칠 부피를 받지 않는다(`INavMesh::bakeTile`).
             shared_ptr<vector<NavConvexVolume>> pVolume = make_shared<vector<NavConvexVolume>>();
-            collectObstacleVolumes( listObstacle, *pVolume );
+            collectObstacleVolumes( manager.getComponentRegistry(), *pVolume );
             for ( const unique_ptr<NavMeshState>& pRuntime : listRuntime )
             {
                 if ( pRuntime->usesObstacleCache() == false )

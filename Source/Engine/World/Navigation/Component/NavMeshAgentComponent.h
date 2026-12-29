@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -73,6 +72,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( NavMeshAgentComponent ); ///< 내비게이션이 레지스트리에서 찾는다
 
         explicit NavMeshAgentComponent( GameObject& owner );
         ~NavMeshAgentComponent() override = default;
@@ -218,8 +218,6 @@ namespace sw
         PROPERTY( NoSave )
         NavCrowdAgentID _pendingCrowdSlot; ///< 키 복원이 준 기록 쪽 군중 슬롯. 다음 갱신이 이 슬롯에 다시 넣는다(`NavAgentCrowdSync::syncAgentIntoCrowd`)
         PROPERTY( NoSave )
-        uint32       _navIndex;        ///< `SceneNavigationSubsystem` 의 목록 자리
-        Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
         PROPERTY( NoSave )
         uint32 _crowdIndex; ///< 든 군중(에이전트 종류) 자리
         PROPERTY( NoSave )

@@ -48,7 +48,6 @@ namespace sw
     NavMeshLinkComponent::NavMeshLinkComponent( GameObject& owner )
         : Component{ owner }
         , _reportedBounds{ AABB::empty() }
-        , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _bEnabledDirty{ SW_FALSE }
         , _bBidirectional{ SW_TRUE }
         , _bLinkEnabled{ SW_TRUE }
@@ -59,7 +58,6 @@ namespace sw
     void NavMeshLinkComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
-        _navRegistration = manager.getSubsystem<SceneNavigationSubsystem>().registerLink( this );
         // 플레이 중에 생긴 링크는 그 위치의 타일을 다시 베이크해야 포함된다(내비메시가 아직 없으면 알림은 버려진다).
         invalidateLinkArea();
     }
@@ -69,7 +67,6 @@ namespace sw
         SceneNavigationSubsystem& navigation = manager.getSubsystem<SceneNavigationSubsystem>();
         if ( _reportedBounds.isValid() )
             navigation.invalidateArea( _reportedBounds, true );
-        _navRegistration.reset();
         Component::onUnregister( manager );
     }
 

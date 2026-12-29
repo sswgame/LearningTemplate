@@ -61,7 +61,6 @@ namespace sw
         , _carvedBounds{}
         , _carvedPosition{}
         , _carvedYaw{ 0.0f }
-        , _navIndex{ SceneNavigationSubsystem::kNotRegistered }
         , _seenTransformVersion{ 0 }
         , _bCarved{ SW_FALSE }
         , _bShapeDirty{ SW_FALSE }
@@ -69,15 +68,9 @@ namespace sw
     {
     }
 
-    void NavMeshObstacleComponent::onRegister( GameObjectManager& manager )
-    {
-        Component::onRegister( manager );
-        _navRegistration = manager.getSubsystem<SceneNavigationSubsystem>().registerObstacle( this );
-    }
-
     void NavMeshObstacleComponent::onUnregister( GameObjectManager& manager )
     {
-        _navRegistration.reset();
+        manager.getSubsystem<SceneNavigationSubsystem>().onObstacleUnregistered( *this );
         Component::onUnregister( manager );
     }
 
