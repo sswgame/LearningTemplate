@@ -107,7 +107,7 @@ namespace sw
         , _bIsPendingDestroy{ false }
         , _bRenderHidden{ false }
         , _managerIndex{ constant::InvalidIndex::kUint32 }
-        , _componentStore{}
+        , _pPrimaryScene{ nullptr }
         , _pEvents{}
         , _tickState{}
         , _bKeptWhenParentDestroyed{ SW_FALSE }
@@ -552,7 +552,15 @@ namespace sw
 
     SceneComponent* GameObject::getPrimarySceneComponent() const
     {
-        return _componentStore.findPrimaryScene( _listComponent );
+        Component* pCached = _pPrimaryScene.load( std::memory_order_relaxed );
+        if ( pCached != nullptr && pCached->isPendingDestroy() == false )
+            return static_cast<SceneComponent*>( pCached );
+
+        // 캐시가 비었거나 죽었다. 살아 있는 첫 씬 컴포넌트를 목록에서 찾아 기록한다(리플렉션 캐스트 없이 플래그 비트로 찾는다).
+        Component* const pFound = findFirstComponent<Component>( []( Component* pComp )
+        { return pComp->isSceneComponent() ? pComp : nullptr; } );
+        _pPrimaryScene.store( pFound, std::memory_order_relaxed );
+        return static_cast<SceneComponent*>( pFound );
     }
 
     optional<float3> GameObject::findWorldPosition() const
@@ -612,14 +620,14 @@ namespace sw
         if ( typeName.empty() )
             return nullptr;
         // 타입이 먼저다. 이름은 타입이 아니다. 같은 이름의 타입이 없을 때만 컴포넌트 이름을 본다.
-        Component* const pTyped = ComponentStore::findFirstLive<Component>( _listComponent, [&typeName]( Component* pComp )
+        Component* const pTyped = findFirstComponent<Component>( [&typeName]( Component* pComp )
         {
             const TypeInfo* pTypeInfo = pComp->getTypeInfo();
             return pTypeInfo != nullptr && pTypeInfo->_name == typeName ? pComp : nullptr;
         } );
         if ( pTyped != nullptr )
             return pTyped;
-        return ComponentStore::findFirstLive<Component>( _listComponent, [&typeName]( Component* pComp )
+        return findFirstComponent<Component>( [&typeName]( Component* pComp )
         { return pComp->getComponentName() == typeName ? pComp : nullptr; } );
     }
 
@@ -633,89 +641,47 @@ namespace sw
         return _pOwnerManager != nullptr && _pOwnerManager->isComponentDestroyDeferred();
     }
 
-    GameObject::ComponentStore::Slot GameObject::allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
+    void* GameObject::allocateComponentStorage( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment, ComponentPoolEntry*& outPoolEntry )
     {
+        outPoolEntry = nullptr;
         if ( _pOwnerManager == nullptr )
-            return ComponentStore::Slot{};
+            return nullptr;
         if ( _bBeingDestroyed )
         {
             SW_LOG_ERROR_ID( "GameObject.CannotAddComponentWhile", "Cannot add component '%#' to '%#' while it is being destroyed", pTypeInfo != nullptr ? pTypeInfo->_name.c_str() : "?", getName().c_str() );
-            return ComponentStore::Slot{};
+            return nullptr;
         }
-        return ComponentStore::allocateSlot( *_pOwnerManager, pTypeInfo, typeSize, alignment );
-    }
-
-    void GameObject::attachCreatedComponent( Component* pComp, const ComponentStore::AttachParams& params )
-    {
-        _componentStore.attach( *this, *_pOwnerManager, _listComponent, pComp, params );
-        // 틱에 참여하는 컴포넌트만 이 오브젝트의 틱 항목을 다시 만들게 한다. 메시와 태그 같은 것은 틱과 무관하다.
-        if ( pComp->hasTickJobs() )
-            markTickOrderDirty();
-    }
-
-    GameObject::ComponentStore::ComponentStore()
-        : _pPrimaryScene{ nullptr }
-    {
-    }
-
-    SceneComponent* GameObject::ComponentStore::findPrimaryScene( const ComponentList& listComponent ) const
-    {
-        Component* pCached = _pPrimaryScene.load( std::memory_order_relaxed );
-        if ( pCached != nullptr && pCached->isPendingDestroy() == false )
-            return static_cast<SceneComponent*>( pCached );
-
-        // 캐시가 비었거나 죽었다. 살아 있는 첫 씬 컴포넌트를 목록에서 찾아 기록한다(리플렉션 캐스트 없이 플래그 비트로 찾는다).
-        Component* const pFound = findFirstLive<Component>( listComponent, []( Component* pComp )
-        { return pComp->isSceneComponent() ? pComp : nullptr; } );
-        _pPrimaryScene.store( pFound, std::memory_order_relaxed );
-        return static_cast<SceneComponent*>( pFound );
-    }
-
-    GameObject::ComponentStore::Slot GameObject::ComponentStore::allocateSlot( GameObjectManager& manager, const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
-    {
-        Slot slot{};
         // 타입마다 항목(풀과 버킷) 하나다. 파괴가 그 풀로 돌아간다(`Component::_pPoolEntry`). 항목을 만들 수 없는 타입(리플렉션 없음)은 힙에서 잡는다.
         if ( pTypeInfo != nullptr )
         {
-            slot._pPoolEntry = manager.getOrCreateComponentPoolEntry( pTypeInfo, typeSize, alignment );
-            if ( slot._pPoolEntry != nullptr )
-                slot._pMemory = slot._pPoolEntry->_pool.allocate();
+            ComponentPoolEntry* const pPoolEntry = _pOwnerManager->getOrCreateComponentPoolEntry( pTypeInfo, typeSize, alignment );
+            void* const               pMemory    = pPoolEntry != nullptr ? pPoolEntry->_pool.allocate() : nullptr;
+            if ( pMemory != nullptr )
+            {
+                outPoolEntry = pPoolEntry;
+                return pMemory;
+            }
         }
-        if ( slot._pMemory == nullptr )
-        {
-            // 힙 길도 정렬을 지킨다(`Memory::free` 하나로 푼다)
-            slot._pPoolEntry = nullptr;
-            slot._pMemory    = Memory::allocateAligned( typeSize, alignment );
-        }
-        return slot;
+        return Memory::allocateAligned( typeSize, alignment ); // 힙 길도 정렬을 지킨다(`Memory::free` 하나로 푼다)
     }
 
-    void GameObject::ComponentStore::attach( GameObject& owner, GameObjectManager& manager, ComponentList& inoutListComponent, Component* pComp, const AttachParams& params )
+    void GameObject::attachCreatedComponent( Component* pComp, const TypeInfo* pTypeInfo, bool bFreezeLocalID )
     {
         // id 는 매니저의 번호 공간(`ObjectIDAllocatorSubsystem` — 엔진의 씬들이 나눠 쓴다)이 준다. 상태를 되돌리는 로드 중이면 원래 ID 를 복원하고 공간을 그 뒤로 민다.
         // 다른 일(이름 · 등록)보다 먼저여야 그 안에서 잡는 핸들(서브틱 등)도 이 ID 로 잡힌다.
+        GameObjectManager&          manager                = *_pOwnerManager;
         uint64                      restoredComponentID    = 0;
-        const TypeInfo* const       pTypeInfo              = params._pTypeInfo;
         const hashed_string         typeFullyQualifiedName = pTypeInfo != nullptr ? pTypeInfo->_fullyQualifiedName : hashed_string{};
         ObjectIDAllocatorSubsystem& idSpace                = manager.getObjectIDAllocator();
-        pComp->_componentID                                = takeRestoredComponentID( &owner, typeFullyQualifiedName, restoredComponentID ) ? idSpace.reserveComponentID( restoredComponentID ) : idSpace.allocateComponentID();
-
-        // 주 틱의 기본은 "onTick 을 오버라이드했는가"다(유니티의 Update). 오버라이드한 타입은 생성자의 값(기본은 켜짐, 끄면 꺼짐)을 그대로 둔다.
-        if ( params._bOverridesTick == false )
-            pComp->_bCanEverTick = SW_FALSE;
-        pComp->_tickGroup    = params._tickGroup;
-        pComp->_tickInterval = params._tickInterval;
-        pComp->_pPoolEntry   = params._pPoolEntry;
-        pComp->_pTypeInfo    = pTypeInfo; // 타입은 여기서 한 번 정해진다. 이름(아래)은 타입과 무관하다
-
-        const hashed_string typeKey = pTypeInfo != nullptr ? pTypeInfo->_name : hashed_string{};
-        pComp->setComponentName( typeKey );
+        pComp->_componentID                                = takeRestoredComponentID( this, typeFullyQualifiedName, restoredComponentID ) ? idSpace.reserveComponentID( restoredComponentID ) : idSpace.allocateComponentID();
+        pComp->_pTypeInfo                                  = pTypeInfo; // 타입은 여기서 한 번 정해진다. 이름(아래)은 타입과 무관하다
+        pComp->setComponentName( pTypeInfo != nullptr ? pTypeInfo->_name : hashed_string{} );
 
         // 삭제 예정 오브젝트에 붙으면 삭제 예정으로 시작한다(목록 · 버킷에 넣기 전에). "삭제 예정 오브젝트의 컴포넌트는 삭제 예정" 이라
         // 순회가 컴포넌트만 본다(`isPendingDestroy` 설명). 오브젝트를 파괴할 때 함께 해체되므로 지연 파괴 목록에는 넣지 않는다.
-        if ( owner.isPendingDestroy() )
+        if ( isPendingDestroy() )
             pComp->markPendingDestroy();
-        inoutListComponent.push_back( pComp );
+        _listComponent.push_back( pComp );
         // 오브젝트 목록에 넣는 바로 그 시점에 매니저의 타입별 목록(버킷)에도 넣는다. `onRegister` 안에서 씬을 찾는 코드가 둘 중 어느 순회로든 같은 답을 받는다.
         manager.registerTypedComponent( pComp );
         manager.notifyStructureChanged();
@@ -733,64 +699,17 @@ namespace sw
         if ( bAttachUnderPrimary )
         {
             if ( static_cast<SceneComponent*>( pComp )->attachToComponent( static_cast<SceneComponent*>( pPrimary ) ) == false )
-                SW_LOG_WARNING_ID( "GameObject.SecondSceneComponentCould", "'%#': a second scene component could not be put under the primary - it stays a root", owner.getName().c_str() );
+                SW_LOG_WARNING_ID( "GameObject.SecondSceneComponentCould", "'%#': a second scene component could not be put under the primary - it stays a root", getName().c_str() );
         }
         // 월드가 플레이 중이면 다음 틱 단계에서 onBeginPlay 를 부른다. 여기서 부르지 않는다. 부르는 쪽(`addComponent` 뒤의 설정,
         // 이름으로 붙이는 역직렬화의 PROPERTY 채우기)이 아직 끝나지 않았다.
         if ( manager.hasBegunPlay() )
             manager.queueBeginPlay( pComp->getHandle() );
-        if ( params._bFreezeLocalID )
+        if ( bFreezeLocalID )
             ComponentStableKey::freezeLocalID( pComp );
-    }
-
-    bool GameObject::ComponentStore::remove( ComponentList& inoutListComponent, const Component* pComp )
-    {
-        // 순서를 지키며 뺀다(swap-remove 금지). 목록 순서에는 의미가 있다. primary 는 "살아 있는 첫 SceneComponent", `getComponent<T>` 는
-        // 첫 일치, id 를 적지 않은 컴포넌트의 지역 id(`ComponentStableKey`)는 같은 이름 안의 순번에서 정한다. 살아 있는 동안은 primary 캐시가 가려 주지만 저장했다 다시 읽으면
-        // 바뀐 순서가 그대로 굳는다. 목록은 대개 네 개 이하다.
-        if ( VectorUtil::removeSingle( inoutListComponent, pComp ) == 0 )
-            return false;
-        if ( _pPrimaryScene.load( std::memory_order_relaxed ) == pComp )
-            _pPrimaryScene.store( nullptr, std::memory_order_relaxed );
-        return true;
-    }
-
-    ComponentList GameObject::ComponentStore::takeAll( ComponentList& inoutListComponent )
-    {
-        // 인라인 슬롯 네 개를 그대로 복사한다. 힙을 쓰지 않는다(다섯 개 이상일 때만 쓴다).
-        ComponentList listOwned( inoutListComponent.begin(), inoutListComponent.end() );
-        inoutListComponent.clear();
-        _pPrimaryScene.store( nullptr, std::memory_order_relaxed );
-        return listOwned;
-    }
-
-    bool GameObject::ComponentStore::swapWithNeighbor( ComponentList& inoutListComponent, const Component* pComp, int32 direction ) const
-    {
-        const optional<size_t> found = VectorUtil::findIndex( inoutListComponent, pComp );
-        if ( found.has_value() == false )
-            return false;
-        const size_t index        = *found;
-        const size_t target       = direction < 0 ? index - 1 : index + 1;
-        const bool   bBeforeFirst = direction < 0 && index == 0;
-        if ( bBeforeFirst || target >= inoutListComponent.size() )
-            return false;
-        const Component* pPrimary = findPrimaryScene( inoutListComponent );
-        if ( inoutListComponent[index] == pPrimary || inoutListComponent[target] == pPrimary )
-            return false;
-        std::swap( inoutListComponent[index], inoutListComponent[target] );
-        return true;
-    }
-
-    void GameObject::ComponentStore::destroy( GameObjectManager* pManager, Component* pComp )
-    {
-        if ( pManager != nullptr )
-        {
-            pManager->destroyComponentInstance( pComp );
-            return;
-        }
-        // 매니저 없이 만든 오브젝트다(레지스트리에 등록된 적이 없다). 해제 콜백만 부르고 힙으로 반환한다.
-        pComp->onDestroy();
-        Memory::destroy( pComp );
+        // 틱에 참여하는 컴포넌트만 이 오브젝트의 틱 항목을 다시 만들게 한다. 메시와 태그 같은 것은 틱과 무관하다.
+        if ( pComp->hasTickJobs() )
+            markTickOrderDirty();
     }
 
     GameObject::ScopedComponentIDRestore::ScopedComponentIDRestore( const StateLoadKey& /*key*/, const GameObject* pTarget, const ObjectIdentity* pIdentity )
@@ -836,7 +755,10 @@ namespace sw
             return;
         }
 
-        const ComponentList listOwned = _componentStore.takeAll( _listComponent );
+        // 해체 콜백이 목록을 보기 전에 비운다. 인라인 슬롯 네 개를 그대로 복사하므로 힙을 쓰지 않는다(다섯 개 이상일 때만 쓴다).
+        const ComponentList listOwned( _listComponent.begin(), _listComponent.end() );
+        _listComponent.clear();
+        _pPrimaryScene.store( nullptr, std::memory_order_relaxed );
         // 파괴 뒤에는 물을 수 없으니 지금 확인한다. 틱에 참여하던 것이 하나라도 있었을 때만 틱 항목을 다시 만든다.
         bool bTickJobs = false;
         for ( Component* pComp : listOwned )
@@ -852,7 +774,7 @@ namespace sw
         for ( Component* pComp : listOwned )
         {
             if ( pComp != nullptr )
-                ComponentStore::destroy( _pOwnerManager, pComp );
+                _pOwnerManager->destroyComponentInstance( pComp ); // 목록에 든 것은 매니저가 있을 때만 붙었다(`addComponent`)
         }
         if ( _pOwnerManager != nullptr )
             _pOwnerManager->notifyStructureChanged();
@@ -885,7 +807,20 @@ namespace sw
         if ( bInvalidMoveRequest )
             return false;
         ComponentStableKey::freezeLocalIDs( *this ); // 순서가 바뀌면 순번이 바뀐다 — 지역 id 를 먼저 굳힌다
-        return _componentStore.swapWithNeighbor( _listComponent, pComp, direction );
+
+        const optional<size_t> found = VectorUtil::findIndex( _listComponent, pComp );
+        if ( found.has_value() == false )
+            return false;
+        const size_t index        = *found;
+        const size_t target       = direction < 0 ? index - 1 : index + 1;
+        const bool   bBeforeFirst = direction < 0 && index == 0;
+        if ( bBeforeFirst || target >= _listComponent.size() )
+            return false;
+        const Component* pPrimary = getPrimarySceneComponent();
+        if ( _listComponent[index] == pPrimary || _listComponent[target] == pPrimary )
+            return false;
+        std::swap( _listComponent[index], _listComponent[target] );
+        return true;
     }
 
     bool GameObject::removeComponent( Component* pComp )
@@ -909,18 +844,22 @@ namespace sw
 
         // 빠지면 뒤 형제의 순번이 당겨진다 — id 가 아직 없는 형제의 지역 id 를 먼저 굳힌다(감사 A-2). 틱 중(위)에는 표시만 하므로 목록이 그대로다.
         ComponentStableKey::freezeLocalIDs( *this );
-        if ( _componentStore.remove( _listComponent, pComp ) == false )
+        // 순서를 지키며 뺀다(swap-remove 금지). 목록 순서에는 의미가 있다. primary 는 "살아 있는 첫 SceneComponent", `getComponent<T>` 는
+        // 첫 일치, id 를 적지 않은 컴포넌트의 지역 id(`ComponentStableKey`)는 같은 이름 안의 순번에서 정한다. 살아 있는 동안은 primary 캐시가 가려 주지만 저장했다 다시 읽으면
+        // 바뀐 순서가 그대로 굳는다. 목록은 대개 네 개 이하다.
+        if ( VectorUtil::removeSingle( _listComponent, pComp ) == 0 )
         {
             SW_LOG_ERROR_ID( "GameObject.FailedRemoveComponentActor", "Failed to remove component '%#' from actor list.", pComp->getComponentName().c_str() );
             return false;
         }
+        if ( _pPrimaryScene.load( std::memory_order_relaxed ) == pComp )
+            _pPrimaryScene.store( nullptr, std::memory_order_relaxed );
         // 씬 컴포넌트면 primary 였을 수 있다. 캐시로 판단하지 않는다. 지연 제거(틱 중)는 컴포넌트를 삭제 대기로 남기고, 그 사이
         // `getPrimarySceneComponent` 가 캐시를 다음 씬 컴포넌트로 옮겨 둘 수 있다(그러면 캐시로는 primary 였는지 알 수 없다).
         const bool bWasScene = pComp->isSceneComponent();
 
-        ComponentStore::destroy( _pOwnerManager, pComp );
-        if ( _pOwnerManager != nullptr )
-            _pOwnerManager->notifyStructureChanged();
+        _pOwnerManager->destroyComponentInstance( pComp ); // 목록에 든 것은 매니저가 있을 때만 붙었다(`addComponent`)
+        _pOwnerManager->notifyStructureChanged();
         if ( bTickJobs )
             markTickOrderDirty();
         // primary 가 바뀌면 부모(primary 의 부모)도 바뀐다. 값이 그대로면 재계산은 O(1) 로 끝난다.

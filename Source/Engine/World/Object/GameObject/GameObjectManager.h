@@ -831,7 +831,7 @@ namespace sw
 
     private:
         /**
-         * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다: `onUnregister`(정확히 한 번) → `onDestroy` → 소유자 끊기 → 소멸 → 풀 · 힙 반납. `GameObject::ComponentStore::destroy` 만 부릅니다.
+         * @brief 목록에서 이미 뺀 컴포넌트를 해체합니다: `onUnregister`(정확히 한 번) → `onDestroy` → 소유자 끊기 → 소멸 → 풀 · 힙 반납. 컴포넌트를 목록에서 뺀 `GameObject` 만 부릅니다.
          * @details 컴포넌트 해체는 이 함수 하나를 지납니다. 목록에서 빼는 일은 `GameObject::removeComponent` · `clearComponents` 가 합니다.
          */
         void destroyComponentInstance( Component* pComp );

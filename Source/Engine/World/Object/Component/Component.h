@@ -802,7 +802,7 @@ namespace sw
         PROPERTY( NoSave )
         atomic<bool> _bIsPendingDestroy; ///< 삭제 예정 표시
         PROPERTY( NoSave )
-        TickGroup _tickGroup; ///< 주 틱의 그룹이다. 붙을 때 형식의 `kTickGroup` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
+        TickGroup _tickGroup; ///< 주 틱의 그룹이다. 붙을 때 형식의 `kTickGroup` 을 한 번 적는다(`GameObject::addComponentWithLocalID`)
         PROPERTY( NoSave )
         uint8 _bCanEverTick : 1;
         PROPERTY( NoSave )
@@ -826,7 +826,7 @@ namespace sw
         PROPERTY( NoSave )
         SubTickTable _subTicks; ///< 서브틱 · 틱 선행 조건 · 실행 마스크
         PROPERTY( NoSave )
-        Duration _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::attachCreatedComponent`)
+        Duration _tickInterval; ///< 주 틱의 주기다. 붙을 때 형식의 `kTickInterval` 을 한 번 적는다(`GameObject::addComponentWithLocalID`)
 
     public:
         /// @brief 저작 글의 칸 이름입니다(`GameObject::kNameKey` 와 같은 쓰임).
