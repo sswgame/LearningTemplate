@@ -33,7 +33,7 @@ namespace sw
 
     void CameraRegistry::setCutCamera( Subscription& inoutClaim, CameraComponent* pCamera )
     {
-        const uint64 id = _cutSubscriptions.findIssued( inoutClaim );
+        const uint64 id = _cutSubscriptionTarget.findKey( inoutClaim );
         if ( id == 0 )
         {
             uint64 issuedID = 0;
@@ -42,7 +42,7 @@ namespace sw
                 issuedID = ++_lastCutClaimID;
                 _listCutClaim.push_back( CutClaim{ issuedID, pCamera } );
             }
-            inoutClaim = _cutSubscriptions.issue( issuedID );
+            inoutClaim = _cutSubscriptionTarget.makeSubscription( issuedID );
             return;
         }
         scoped_lock<mutex> lock{ _mutex };

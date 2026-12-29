@@ -11,7 +11,7 @@ namespace sw
     {
 #if defined( SW_DO_CHECKS )
         /** @brief 걸린 잠금 관찰자(교착 검출기)입니다. 잠금마다 acquire 읽기 하나입니다. */
-        ObserverSlot<const LockHook> s_lockObserverSlot{};
+        Subscription::Target<const LockHook, Subscription::Capacity::Single> s_lockObserverTarget{};
 
         /** @brief 이 스레드가 쥔 잠금 하나입니다. */
         struct HeldLock
@@ -86,19 +86,19 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    mutex::LockObserverSubscription mutex::registerLockObserver( const LockHook* pObserver )
+    Subscription mutex::registerLockObserver( const LockHook* pObserver )
     {
-        return s_lockObserverSlot.bind( pObserver );
+        return s_lockObserverTarget.bind( pObserver );
     }
 
     mutex::LockObserverSuspension mutex::suspendLockObserver()
     {
-        return LockObserverSuspension{ s_lockObserverSlot };
+        return LockObserverSuspension{ s_lockObserverTarget };
     }
 
     const LockHook* mutex::getLockHook()
     {
-        return s_lockObserverSlot.get();
+        return s_lockObserverTarget.get();
     }
 
     void mutex::enableLockTracking()

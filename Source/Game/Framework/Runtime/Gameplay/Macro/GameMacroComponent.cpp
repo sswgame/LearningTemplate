@@ -75,7 +75,7 @@ namespace sw
         : Component{ owner }
         , _bHasTarget{ SW_FALSE }
         , _pendingSeconds{ 0.0f }
-        , _weakRefSource{}
+        , _subscriptionTarget{}
     {
         setCanEverTick( true );
     }

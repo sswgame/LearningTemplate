@@ -41,7 +41,7 @@ namespace sw
         , _previousTarget{}
         , _pendingView{}
         , _pendingViewID{ 0 }
-        , _pendingViewSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CameraManagerComponent::releasePendingView, this ) }
+        , _pendingViewSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &CameraManagerComponent::releasePendingView, this ) }
         , _blender{}
         , _impulseListener{}
         , _shakeSubscription{}
@@ -119,10 +119,10 @@ namespace sw
 
     Subscription CameraManagerComponent::setPendingView( const PendingView& view )
     {
-        _pendingViewSubscriptions.detach( _pendingViewID ); // 앞 예고는 갈음됐다
+        _pendingViewSubscriptionTarget.detach( _pendingViewID ); // 앞 예고는 갈음됐다
         ++_pendingViewID;
         _pendingView = view;
-        return _pendingViewSubscriptions.issue( _pendingViewID );
+        return _pendingViewSubscriptionTarget.makeSubscription( _pendingViewID );
     }
 
     void CameraManagerComponent::releasePendingView( uint64 id )

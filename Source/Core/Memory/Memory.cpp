@@ -4,6 +4,7 @@
 
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/ScopedRealtimeSection.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/MemoryBackend.h"
 
@@ -45,7 +46,7 @@ namespace sw
     namespace
     {
         /** @brief 걸린 할당 기록기(`MemoryProfiler`)입니다. 할당마다 acquire 읽기 하나입니다. */
-        ObserverSlot<AllocationTracker> s_allocationTrackerSlot{};
+        Subscription::Target<AllocationTracker, Subscription::Capacity::Single> s_allocationTrackerTarget{};
         /**
          * @brief 마지막으로 나눠 준 기록기 번호입니다(`AllocationTracker` 생성자). 0 은 "세지 않음" 이라 1 부터 나눈다.
          * @details `IDAllocator<..., AtomicMonotonic>` 을 쓰지 않는다. 할당기는 Core 층 2 이고 IDAllocator.h 는 Container 층 3 이다. 그 헤더의 Reuse 판이
@@ -60,7 +61,7 @@ namespace sw
 
 #if !defined( SW_SHIPPING )
         /** @brief 걸린 할당 관찰자입니다. 할당마다 acquire 읽기 하나입니다. */
-        ObserverSlot<const Memory::AllocationHook> s_allocationObserverSlot{};
+        Subscription::Target<const Memory::AllocationHook, Subscription::Capacity::Single> s_allocationObserverTarget{};
         /** @brief 이 스레드의 sw 할당 횟수입니다(`Memory::getThreadAllocationCount`). 헤더를 쓰는 길에서 스레드 지역 증가 하나입니다. */
         thread_local uint64 t_allocationCount{ 0 };
         /** @brief 이 스레드가 태그마다 잡은 바이트 − 놓은 바이트입니다(`Memory::getThreadLiveBytes`). */
@@ -87,7 +88,7 @@ namespace sw
                 ++t_allocationCount;
                 t_arrLiveBytes[static_cast<size_t>( tag )] += static_cast<int64>( size );
 
-                AllocationTracker* pTracker = s_allocationTrackerSlot.get();
+                AllocationTracker* pTracker = s_allocationTrackerTarget.get();
                 if ( pTracker != nullptr )
                 {
                     const AllocationRecord record = pTracker->recordAllocation( pUserPtr, size, pHeader->_tag );
@@ -99,7 +100,7 @@ namespace sw
                     }
                 }
 
-                const Memory::AllocationHook* pObserver = s_allocationObserverSlot.get();
+                const Memory::AllocationHook* pObserver = s_allocationObserverTarget.get();
                 if ( pObserver != nullptr )
                 {
                     pHeader->_bObserved = SW_TRUE;
@@ -143,7 +144,7 @@ namespace sw
                 // 센 블록을 센 기록기에만 알린다. 기록기가 떨어졌거나 다른 기록기로 바뀌었으면 알릴 곳이 없다.
                 if ( pHeader->_trackerID != 0 )
                 {
-                    AllocationTracker* pTracker = s_allocationTrackerSlot.get();
+                    AllocationTracker* pTracker = s_allocationTrackerTarget.get();
                     if ( pTracker != nullptr && pTracker->getTrackerID() == pHeader->_trackerID )
                         pTracker->recordFree( pUserPtr, pHeader->_size, pHeader->_tag, AllocationRecord{ pHeader->_hash, true, pHeader->_windowRound } );
                 }
@@ -151,7 +152,7 @@ namespace sw
                 // 관찰 중에 할당된 블록만 알린다. 관찰자가 그 사이 떨어졌으면 알릴 곳이 없다.
                 if ( pHeader->_bObserved == SW_TRUE )
                 {
-                    const Memory::AllocationHook* pObserver = s_allocationObserverSlot.get();
+                    const Memory::AllocationHook* pObserver = s_allocationObserverTarget.get();
                     if ( pObserver != nullptr )
                         pObserver->_pOnFree( pUserPtr, pHeader->_tag );
                 }
@@ -303,12 +304,12 @@ namespace sw
         return MemoryBackend::isInCRTHeap();
     }
 
-    Memory::AllocationObserverSubscription Memory::registerAllocationObserver( [[maybe_unused]] const AllocationHook* pObserver )
+    Subscription Memory::registerAllocationObserver( [[maybe_unused]] const AllocationHook* pObserver )
     {
 #if defined( SW_SHIPPING )
         return {}; // 배포본은 블록 헤더가 없어 알릴 길이 없다
 #else
-        return s_allocationObserverSlot.bind( pObserver );
+        return s_allocationObserverTarget.bind( pObserver );
 #endif
     }
 
@@ -371,9 +372,9 @@ namespace sw
     {
     }
 
-    Memory::AllocationTrackerSubscription Memory::registerAllocationTracker( AllocationTracker* pTracker )
+    Subscription Memory::registerAllocationTracker( AllocationTracker* pTracker )
     {
-        return s_allocationTrackerSlot.tryBind( pTracker );
+        return s_allocationTrackerTarget.tryBind( pTracker );
     }
 
     ScopedAllocationMeter::ScopedAllocationMeter()

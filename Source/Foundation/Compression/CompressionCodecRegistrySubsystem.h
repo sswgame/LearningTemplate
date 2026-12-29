@@ -4,12 +4,12 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
@@ -45,10 +45,8 @@ namespace sw
         CompressionCodecRegistrySubsystem( const CompressionCodecRegistrySubsystem& )            = delete;
         CompressionCodecRegistrySubsystem& operator=( const CompressionCodecRegistrySubsystem& ) = delete;
 
-        /** @brief 활성 레지스트리 등록 토큰입니다. 토큰이 사라지면 슬롯이 아직 그 레지스트리일 때만 빕니다. */
-        using ActiveSubscription = ObserverSlot<CompressionCodecRegistrySubsystem>::Subscription;
         /** @brief 걸린 활성 레지스트리를 범위 동안 떼어 두는 값입니다. */
-        using ScopedActiveSuspension = ObserverSlot<CompressionCodecRegistrySubsystem>::Suspension;
+        using ScopedActiveSuspension = Subscription::Target<CompressionCodecRegistrySubsystem, Subscription::Capacity::Single>::Suspension;
 
         /**
          * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`bindActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
@@ -76,16 +74,16 @@ namespace sw
     private:
         /** @brief 등록 구독 @p id 가 풀렸습니다. 그 타입의 지금 등록이 이 구독이면 거둡니다. */
         void releaseSubscription( uint64 id );
-        /** @brief 활성 레지스트리 슬롯입니다. 테스트가 걸린 레지스트리를 범위 동안 떼어 둘 때(`ScopedActiveSuspension`) 받는다. */
+        /** @brief 활성 레지스트리를 거는 대상입니다. 테스트가 걸린 레지스트리를 범위 동안 떼어 둘 때(`ScopedActiveSuspension`) 받는다. */
         FUNCTION( TestCallable )
-        static ObserverSlot<CompressionCodecRegistrySubsystem>& getActiveSlot();
+        static Subscription::Target<CompressionCodecRegistrySubsystem, Subscription::Capacity::Single>& getActiveTarget();
         /**
-         * @brief 이 프로세스에서 쓸 레지스트리를 슬롯에 겁니다. 소유는 거는 쪽에 있고 토큰을 레지스트리보다 먼저 놓는다. 슬롯을 읽는 것은 `findCodec` 뿐입니다.
-         * @note 슬롯의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 슬롯을 봅니다.
-         * @details 슬롯은 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 토큰입니다(예전 setter 는 앞 값을 말없이 덮고 nullptr 로 되돌리는 짝을 부르는 쪽이 맞췄다).
+         * @brief 이 프로세스에서 쓸 레지스트리를 겁니다. 소유는 거는 쪽에 있고 구독을 레지스트리보다 먼저 놓는다. 걸린 것을 읽는 것은 `findCodec` 뿐입니다.
+         * @note 대상의 실체는 `Engine.dll`(Core · Foundation 오브젝트가 들어갑니다)에 하나뿐이라, 로드되는 모듈들도 같은 것을 봅니다.
+         * @details 레지스트리는 하나라 이미 걸려 있으면 이중 등록 단언이고 빈 구독입니다(예전 setter 는 앞 값을 말없이 덮고 nullptr 로 되돌리는 짝을 부르는 쪽이 맞췄다).
          */
         [[nodiscard]] FUNCTION( TestCallable )
-        static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
+        static Subscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
 
     private:
         /** @brief `registerCodec` 으로 건 타입 하나의 지금 등록입니다. */
@@ -99,9 +97,9 @@ namespace sw
         mutable mutex                                             _mutex;
         unordered_map<CompressionCodecType, CodecEntry> _mapCodec SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _ownerIDAllocator                     SW_GUARDED_BY( _mutex );
-        ActiveSubscription                                        _activeSubscription; ///< 서브시스템으로 설 때 건 활성 슬롯 등록
+        Subscription                                              _activeSubscription; ///< 서브시스템으로 설 때 건 활성 레지스트리 구독
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CompressionCodecRegistrySubsystem::releaseSubscription, this ) };
+        Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &CompressionCodecRegistrySubsystem::releaseSubscription, this ) };
 
         SW_SUBSYSTEM_SLOT( CompressionCodecRegistrySubsystem, Required, GameVisible );
     };

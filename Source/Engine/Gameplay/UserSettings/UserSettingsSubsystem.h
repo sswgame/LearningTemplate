@@ -13,7 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -396,7 +396,7 @@ namespace sw
 
     private:
         /** @brief 키 바인딩 대상 맵 등록의 구독입니다. 풀리면 `releaseKeyBindingInputMap` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<const InputMap*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const InputMap*>::ReleaseFunction, &UserSettingsSubsystem::releaseKeyBindingInputMap, this ) };
+        Subscription::Target<const InputMap> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<const InputMap>::ReleaseFunction, &UserSettingsSubsystem::releaseKeyBindingInputMap, this ) };
 
         SW_SUBSYSTEM_SLOT( UserSettingsSubsystem, Required, GameVisible );
     };

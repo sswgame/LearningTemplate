@@ -458,15 +458,7 @@ namespace sw
                         return written;
                     break;
                 }
-                // 정규 타입은 닫기 래퍼(`SubscriptionSourceOf<MulticastDelegateImpl<F>>`)라 함수 타입은 한 겹 안쪽 인자다.
-                CXType canonical = clang_getCanonicalType( fieldType );
-                for ( int32 depth = 0; depth < 2; ++depth )
-                {
-                    canonical = clang_Type_getTemplateArgumentAsType( canonical, 0 );
-                    if ( canonical.kind == CXType_FunctionProto )
-                        break;
-                }
-                return canonical;
+                return clang_Type_getTemplateArgumentAsType( clang_getCanonicalType( fieldType ), 0 );
             }
 
             /** @brief @p type 이 싣고 되살릴 값을 드는 형식인지 봅니다. 포인터 · 참조 · const 값 · `typeidentity::kArrNonStateType` 은 아니다. 배열은 원소로 본다. */

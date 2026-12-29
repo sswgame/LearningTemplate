@@ -1,14 +1,14 @@
 /**
  * @file TestDelegateBench.cpp
- * @brief 방송(`MulticastDelegate` · `LockedMulticastDelegate`)의 걸기 · 방송 · 풀기 비용입니다. 시간 문턱은 두지 않고 값을 로그(`DelegateBenchTest.MulticastCost`)로 남긴다.
+ * @brief 방송(`MulticastDelegate` · `MulticastDelegate<…, mutex>`)의 걸기 · 방송 · 풀기 비용입니다. 시간 문턱은 두지 않고 값을 로그(`DelegateBenchTest.MulticastCost`)로 남긴다.
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=DelegateBenchTest.*` 5 번, 줄마다 중앙값.
  *          풀기는 건 차례대로 하고, 풀 때마다 방송을 한 번 끼운 값을 따로 잰다. 잠금 있는 쪽은 목록이 바뀐 뒤 첫 방송이 사본을 다시 지으므로 둘의 차이가 그 비용이다.
  */
 #include "pch.h"
 
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
@@ -105,7 +105,7 @@ SW_TEST_CASE( DelegateBenchTest, MulticastCost, ._pTags = "bench", ._pDisabledRe
 {
     using Internal = DelegateBenchInternal;
     Internal::measureMulticast<MulticastDelegate<void( uint32 )>>( "unlocked" );
-    Internal::measureMulticast<LockedMulticastDelegate<void( uint32 )>>( "locked" );
+    Internal::measureMulticast<MulticastDelegate<void( uint32 ), mutex>>( "locked" );
 }
 
 SW_TEST_FILE_END()

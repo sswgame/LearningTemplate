@@ -11,8 +11,8 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/WeakRef.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/WeakRef.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/UI/Interface/UIViewModel.h"

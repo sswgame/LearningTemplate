@@ -1,8 +1,8 @@
 // 단언 대화상자 — 대화상자 자리에 테스트 함수를 걸어 세 가지 답(이번만 · 늘 무시 · 멈춤)과 단언 가로채기가 먼저인지를 본다(Debug 의 멈추는 단언에만 있다).
 #include "pch.h"
 
+#include "Core/Base/LowLevelObserverUtil.h"
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/ScopedRollback.h"
 
 #include "Framework/ScopedAssertCapture.h"
@@ -54,7 +54,7 @@ namespace
     /** @brief 테스트가 건 대화상자를 끝에 뗀다 — `--test` 실행은 대화상자가 없으므로(App 은 대화형 에디터 실행에서만 건다) 떼면 처음 상태다. */
     struct ScopedAssertDialogForTest
     {
-        internal::AssertDialogSubscription _registration; ///< 범위가 끝나면 대화상자를 뗀다
+        Subscription _registration; ///< 범위가 끝나면 대화상자를 뗀다
 
         explicit ScopedAssertDialogForTest( internal::AssertDialogFunction pfnDialog )
             : _registration{ internal::LowLevelObserverUtil::registerAssertDialog( pfnDialog ) }
@@ -114,7 +114,8 @@ SW_TEST_CASE( AssertDialogTest, HiddenDialogBreaksWithoutAsking )
 {
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerIgnoreOnce );
     internal::AssertUtil::setAssertDialogParams( false, true );
-    const ScopeExit restoreParams{ []() { internal::AssertUtil::setAssertDialogParams( true, true ); } }; // 기본값(둘 다 켬) — 다른 케이스가 기본 설정을 본다
+    const ScopeExit restoreParams{ []()
+    { internal::AssertUtil::setAssertDialogParams( true, true ); } }; // 기본값(둘 다 켬) — 다른 케이스가 기본 설정을 본다
     SW_EXPECT_FALSE( internal::AssertUtil::isAssertDialogShown() );
     SW_EXPECT_TRUE( internal::AssertUtil::shouldBreakOnAssert( "false", nullptr, sw::source_location::current() ) );
     SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::s_callCount );
@@ -126,7 +127,8 @@ SW_TEST_CASE( AssertDialogTest, IgnoreAlwaysRespectsRememberOptionAndClear )
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerIgnoreAlways );
     {
         internal::AssertUtil::setAssertDialogParams( true, false );
-        const ScopeExit restoreParams{ []() { internal::AssertUtil::setAssertDialogParams( true, true ); } }; // 기본값(둘 다 켬) — 다른 케이스가 기본 설정을 본다
+        const ScopeExit restoreParams{ []()
+        { internal::AssertUtil::setAssertDialogParams( true, true ); } }; // 기본값(둘 다 켬) — 다른 케이스가 기본 설정을 본다
         AssertDialogTestInternal::failAtOneSite( false );
         AssertDialogTestInternal::failAtOneSite( false );
         SW_EXPECT_EQUAL( 2u, AssertDialogTestInternal::s_callCount );
@@ -149,7 +151,7 @@ SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
         {
             test::ScopedAssertCapture capture;
             SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
-            const internal::AssertDialogSubscription second = internal::LowLevelObserverUtil::registerAssertDialog( &AssertDialogTestInternal::answerBreak );
+            const Subscription second = internal::LowLevelObserverUtil::registerAssertDialog( &AssertDialogTestInternal::answerBreak );
             SW_EXPECT_FALSE( second.isActive() );
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         }
@@ -169,7 +171,6 @@ SW_TEST_CASE( AssertDialogTest, NestedAssertInsideTheDialogDoesNotDeadlock )
     SW_EXPECT_TRUE( AssertDialogTestInternal::s_bNestedAnswer );
     SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::s_callCount );
 }
-
 
 #endif
 SW_TEST_FILE_END()

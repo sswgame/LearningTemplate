@@ -2,11 +2,11 @@
 // 진짜 경합(다른 스레드가 동시에 들어옴)은 여기서 볼 수 없다 — 보고 뒤 디버거로 멈추기(`SW_DEBUG_BREAK`) 때문이다. 경합이 아니어야 할 꼴이 경합으로 잡히면 그 자리에서 멈춰 사례가 진다. 배포 구성은 추적이 없어 모두 그냥 지난다.
 #include "pch.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/RaceDetectContext.h"
-#include "Core/Concurrency/scoped_lock.h"
-#include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/map.h"
@@ -87,7 +87,7 @@ SW_TEST_CASE( DataRaceDetectorTest, OwnerIsReleasedSoAnotherThreadCanEnter )
 
     atomic<uint32> otherThreadDone{ 0 };
     thread         other( ThreadTestAccess::getKey(), "TestWorker", [&context, &otherThreadDone]()
-            {
+    {
         context.enterWrite();
         context.exitWrite();
         context.enterRead();
@@ -151,7 +151,7 @@ SW_TEST_CASE( DataRaceDetectorTest, CopyStartsUnowned )
 
     atomic<uint32> otherThreadDone{ 0 };
     thread         other( ThreadTestAccess::getKey(), "TestWorker", [&copied, &otherThreadDone]()
-            {
+    {
         copied.enterWrite();
         copied.exitWrite();
         otherThreadDone.store( 1 );
@@ -215,7 +215,7 @@ namespace
         {
             TContainer target;
             thread     copyThread( ThreadTestAccess::getKey(), "TestWorker", [&target, &source]()
-                    {
+            {
                 target = source;
             } );
             while ( latch._entered.load( std::memory_order_acquire ) == 0 )
@@ -281,12 +281,12 @@ SW_TEST_CASE( DataRaceDetectorTest, SecondReportFunctionBindAsserts )
     {
         const sw::RaceDetectContext::ReportFunctionSuspension hostSuspension = RaceDetectContextTestAccess::suspendReportFunction();
         SW_EXPECT_TRUE( RaceDetectContextTestAccess::getReportFunction() == nullptr );
-        sw::RaceDetectContext::ReportFunctionSubscription registration = sw::RaceDetectContext::registerReportFunction( &ignoreDataRaceReportForTest );
+        sw::Subscription registration = sw::RaceDetectContext::registerReportFunction( &ignoreDataRaceReportForTest );
         SW_EXPECT_TRUE( registration.isActive() );
         {
             sw::test::ScopedAssertCapture capture;
             SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
-            const sw::RaceDetectContext::ReportFunctionSubscription second = sw::RaceDetectContext::registerReportFunction( &ignoreDataRaceReportForTestOther );
+            const sw::Subscription second = sw::RaceDetectContext::registerReportFunction( &ignoreDataRaceReportForTestOther );
             SW_EXPECT_FALSE( second.isActive() );
             if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
                 SW_EXPECT_EQUAL( 1u, capture.getCount() );
@@ -307,10 +307,10 @@ SW_TEST_CASE( DataRaceDetectorTest, HostReporterLogsTheMessageCountsAndCallStack
     SW_EXPECT_LOG( "DataRaceDetector.ContextReadersWriters" );
     SW_EXPECT_LOG( "DataRaceDetector.StackFrame" );
 
-    mutex          lineMutex;
-    vector<string> listLine;
-    Subscription   subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &listLine]( const LogEntry& entry )
-      {
+    mutex                   lineMutex;
+    vector<string>          listLine;
+    Subscription            subscription = Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( LogWrittenDelegate, [&lineMutex, &listLine]( const LogEntry& entry )
+    {
         scoped_lock<mutex> lock{ lineMutex };
         listLine.push_back( entry._message );
     } ) );

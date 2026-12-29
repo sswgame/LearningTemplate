@@ -305,7 +305,7 @@ namespace sw
             {
                 slotAt( ordinal ) = TextureSlot{ propName }; // 빈 칸도 자리를 가진다 — 인스턴스가 이 서수로 덮어쓴다
                 // 텍스처가 붙지 않은 필드는 머티리얼 데이터에 kInvalidDescriptorIndex 로 실려 셰이더로 간다.
-                if ( IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get() )
+                if ( IShaderResourceSink* const pSink = IShaderResourceSink::getTarget().get() )
                     pSink->onShaderTextureIndex( *pRHI, RHITextureSRVIndex{}, hashed_string( _desc._name.c_str() ), propName, 0 );
                 continue;
             }

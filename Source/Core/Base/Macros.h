@@ -426,7 +426,7 @@ namespace sw
          * @brief 단언 매크로(`SW_ASSERT` · `SW_CHECK_INDEX` · `SW_LOW_LEVEL_ASSERT` · `SW_LOG_ASSERT`)가 부르는 실패 보고 · 가로채기 · 대화상자입니다. 정의는 `Core/Base/Macros.cpp` 에 있다.
          * @details 가로채기는 테스트가 단언 경로를 지나가게 할 때만 쓴다. 검사 구성의 단언은 멈추므로(`SW_DEBUG_BREAK`) 단언이 걸리는 입력을 테스트하면 프로세스가 죽는다. 가로채기를 건 동안은
          *          멈추지 않고 개수만 센다(유니티의 `LogAssert.Expect`, 언리얼 자동화의 기대 오류와 같은 역할). 대화상자는 대화형 에디터 실행에서만 App 이 설치한다(언리얼의 ensure 대화상자).
-         *          설치되지 않았으면(자동 실행, 테스트, 에디터 없는 실행) 단언은 그대로 멈춘다. 대화상자를 거는 함수(등록 토큰)는 `Core/Base/ObserverSlot.h` 의 `LowLevelObserverUtil` 이다.
+         *          설치되지 않았으면(자동 실행, 테스트, 에디터 없는 실행) 단언은 그대로 멈춘다. 대화상자를 거는 함수(등록 토큰)는 `Core/Base/LowLevelObserverUtil.h` 의 `LowLevelObserverUtil` 이다.
          */
         struct AssertUtil
         {

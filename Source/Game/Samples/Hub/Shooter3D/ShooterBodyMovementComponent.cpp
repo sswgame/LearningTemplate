@@ -24,7 +24,7 @@ namespace sw
         , _bOnGround{ SW_TRUE }
         , _bNetDriven{ SW_FALSE }
         , _reserved{ 0 }
-        , _suspensionCounter{}
+        , _suspensionTarget{}
     {
     }
 

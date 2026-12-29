@@ -24,7 +24,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( bool, gv_shaderHotReload, build::kDebug, "Build the shader hot reload recompiler (Ctrl+F8). On by default in Debug only; scenarios turn it on in Release" );
 
     ShaderHotReloadSubsystem::ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem,
-                                                        ShaderCompileRetrySubscription compileRetryRegistration )
+                                                        Subscription compileRetryRegistration )
         : _shaderRecompiler{ nullptr }
         , _pRendererReload{ sw::make_shared<RendererReloadSignal>() }
         , _keptPreviousSubscription{}

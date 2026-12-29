@@ -172,7 +172,7 @@ namespace sw
         return _breadcrumbRing.addWithoutWaiting( text );
     }
 
-    CrashHandler::ExtraTextSubscription CrashHandler::registerExtraTextWriter( const CrashExtraTextSource* pSource )
+    Subscription CrashHandler::registerExtraTextWriter( const CrashExtraTextSource* pSource )
     {
         // 뒤에 건 쪽이 주인이다(옛 구독은 비교 교환이라 새 묶음을 지우지 않는다).
         return _extraText.rebind( pSource );

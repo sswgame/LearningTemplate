@@ -23,7 +23,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
@@ -81,7 +80,7 @@ namespace sw
          * @brief 답을 받는 주인의 몫을 엽니다. 주인이 멤버로 들고, 놓으면(소멸 · `reset`) 그 몫으로 맡긴 기다리는 요청의 완료를 모두 지웁니다.
          * @details 요청 자체는 캐시에서 이미 실행됐을 수 있다 — 답만 버린다. 라우터가 먼저 내려가면(`shutdown`) 몫은 무효가 된다.
          */
-        [[nodiscard]] Subscription createReplySubscription() { return _subscriptions.issue( _subscriptionIDAllocator.allocate() ); }
+        [[nodiscard]] Subscription createReplySubscription() { return _subscriptionTarget.makeSubscription( _subscriptionIDAllocator.allocate() ); }
         /**
          * @brief @p channel 을 구독하고 그 구독을 돌려줍니다. 구독이 사라지면 빠지고, 채널의 마지막 구독자면 앞의 구독도 닫습니다.
          * @details 초기화 전이거나 델리게이트가 비었으면 오류를 남기고 빈 구독을 돌려줍니다(예전에는 0 을 조용히 돌려줬다).
@@ -89,7 +88,7 @@ namespace sw
         [[nodiscard]] Subscription subscribe( string_view channel, const MessageDelegate& onMessage );
 
         /** @brief 주인 몫 @p owner 로 맡겨 답을 기다리는 요청 수입니다. */
-        int32        getPendingCount( const Subscription& owner ) const { return _replies.getOpenCountOf( _subscriptions.findIssued( owner ) ); }
+        int32        getPendingCount( const Subscription& owner ) const { return _replies.getOpenCountOf( _subscriptionTarget.findKey( owner ) ); }
         ICacheStore* getStore() const { return _pStore; }
 
     private:
@@ -115,6 +114,6 @@ namespace sw
         ICacheStore*                            _pStore;
         IDAllocator<uint64>                     _subscriptionIDAllocator;
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &CacheStoreRouter::releaseSubscription, this ) };
+        Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &CacheStoreRouter::releaseSubscription, this ) };
     };
 } // namespace sw

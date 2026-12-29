@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/WeakRef.h"
+#include "Core/Memory/WeakRef.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
@@ -36,7 +36,7 @@ namespace sw
         /** @brief 사용한 쪽 @p user 의 외형 컴포넌트입니다. 오브젝트가 사라졌거나 외형이 없으면 nullptr 입니다. */
         CharacterAppearanceComponent* findAppearance( GameObjectHandle user ) const;
         /** @brief 화면이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
-        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+        Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
 
     private:
         /** @brief 상호작용 완료 — 화면을 엽니다. 이미 열려 있으면 아무것도 하지 않습니다. */
@@ -49,6 +49,6 @@ namespace sw
         PROPERTY( NoSave )
         UIOwnedScreen _screen;
         PROPERTY( NoSave )
-        WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다
+        Subscription::Target<> _subscriptionTarget; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다
     };
 } // namespace sw

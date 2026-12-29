@@ -193,8 +193,8 @@ namespace sw
         /** @brief 창구에 건 객체와 그 구독입니다. 첫 구조 버퍼보다 앞서야 해 모듈이 올라올 때(main 전) 걸고, 모듈이 내려가면 비웁니다. */
         struct BoundBindlessIndexValidationLayer
         {
-            BindlessIndexValidationLayer            _layer;
-            IShaderResourceSink::Slot::Subscription _subscription{ IShaderResourceSink::getSlot().bind( &_layer ) };
+            BindlessIndexValidationLayer _layer;
+            Subscription                 _subscription{ IShaderResourceSink::getTarget().bind( &_layer ) };
         };
         BoundBindlessIndexValidationLayer s_boundLayer;
     } // namespace

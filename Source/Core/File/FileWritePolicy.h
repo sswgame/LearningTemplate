@@ -1,14 +1,14 @@
 /**
  * @file FileWritePolicy.h
  * @brief 파일을 바꾸는 입구가 모두 지나는 쓰기 정책(쓰기 게이트 · 새 이름 규칙 · 체크아웃 규칙)입니다. 세 규칙 모두 구독 토큰으로 겁니다.
- * @details 규칙마다 `ObserverSlot` 칸 하나라 둘째 등록은 단언이고, 토큰이 사라질 때 칸이 아직 자기 값일 때만 걷는다. 앞 주인이 뒤 주인의 규칙을 지울 수 없다.
+ * @details 규칙마다 하나만 받는 구독 대상(`Subscription::Target`)이라 둘째 등록은 단언이고, 구독이 사라지면 자기 규칙만 걷는다. 앞 주인이 뒤 주인의 규칙을 지울 수 없다.
  *          언리얼 `IPlatformFile` 래퍼 층과 같은 자리다(래퍼를 풀어도 남의 래퍼를 지우지 못한다). 디스크 I/O 는 `FileUtil` 이 하고, 그 입구가 이 정책을 묻는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/expected.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Path/AbsolutePath.h"
 
 namespace sw
@@ -38,14 +38,8 @@ namespace sw
         using WriteFilterSignature = expected<void>( const FileWriteTarget& target );
         /** @brief 이 자리의 읽기 전용 파일이 "체크아웃하지 않음"(버전 관리 잠금, git LFS lockable 은 잠그기 전까지 읽기 전용)이면 true 인 규칙입니다. */
         using CheckoutRuleSignature = bool( string_view path );
-        /** @brief 새 이름 규칙의 등록 토큰입니다. 토큰이 사라지면 규칙을 걷습니다. */
-        using RuleSubscription = ObserverSlot<RuleSignature>::Subscription;
-        /** @brief 쓰기 게이트의 등록 토큰입니다. */
-        using WriteFilterSubscription = ObserverSlot<build::PresentInDev<WriteFilterSignature>>::Subscription;
-        /** @brief 체크아웃 규칙의 등록 토큰입니다. */
-        using CheckoutRuleSubscription = ObserverSlot<CheckoutRuleSignature>::Subscription;
         /** @brief 걸린 체크아웃 규칙을 잠깐 떼어 두는 범위입니다(테스트가 호스트 규칙을 비우고 자기 규칙을 걸 때). */
-        using CheckoutRuleSuspension = ObserverSlot<CheckoutRuleSignature>::Suspension;
+        using CheckoutRuleSuspension = Subscription::Target<CheckoutRuleSignature, Subscription::Capacity::Single>::Suspension;
 
         /**
          * @brief 쓰기 게이트를 겁니다. 시나리오가 `scratch/` 밖의 추적 파일을 바꾸는 것을 막는 데 쓴다. 거절된 쓰기는 이유를 오류로 남기고 그 입구의 결과가 `AccessDenied` 입니다(원본은 그대로).
@@ -54,18 +48,18 @@ namespace sw
          *          이미 있는 폴더의 `ensureFolderExists` 는 바꾸는 것이 없어 보지 않는다. 속성 · 시각만 바꾸는 `setWritable` · `setFileWriteTime` 도 내용이 그대로라 보지 않는다.
          *          게이트는 `FileWriteTarget::open` 안에서만 불린다. 입구는 판정을 받은 그 값의 폴더 핸들로 쓰므로 판정과 쓰기가 갈라지지 않는다.
          */
-        [[nodiscard]] static WriteFilterSubscription registerWriteFilter( WriteFilterSignature* pFilter );
+        [[nodiscard]] static Subscription registerWriteFilter( WriteFilterSignature* pFilter );
         /**
          * @brief 새로 만드는 자리의 이름 규칙을 겁니다(있는 파일을 덮어쓰거나 지우는 것은 보지 않는다). 쓰기 게이트와 따로 선다.
          * @details 콘텐츠 트리(`Content/`)의 새 파일은 소문자다. 엔진의 `AssetPaths` 가 건다(Core 는 콘텐츠 루트를 모른다). 쓰기 경로 하나가 막으므로 이름을 접지 않고 이은
          *          새 입구도 대문자 파일을 만들지 못한다.
          */
-        [[nodiscard]] static RuleSubscription registerCreateRule( RuleSignature* pRule );
+        [[nodiscard]] static Subscription registerCreateRule( RuleSignature* pRule );
         /**
          * @brief 체크아웃 규칙을 겁니다. 버전 관리 트리를 아는 엔진의 `AssetPaths` 가 건다.
          * @details 규칙 밖의 읽기 전용(복사로 속성이 따라온 사본 · git 개체 · 작업 폴더)은 정리가 지워야 하는 파일이라, 지우기를 모든 읽기 전용에서 막지 않고 규칙 안에서만 막는다.
          */
-        [[nodiscard]] static CheckoutRuleSubscription registerCheckoutRule( CheckoutRuleSignature* pRule );
+        [[nodiscard]] static Subscription registerCheckoutRule( CheckoutRuleSignature* pRule );
 
         /**
          * @brief 게이트가 @p target 을 바꾸는 것을 허락하는지, 체크아웃하지 않은 파일이 아닌지(폴더면 그 아래), 새 자리면 이름 규칙에 맞는지 봅니다.

@@ -4,7 +4,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
@@ -16,6 +15,7 @@
 
 namespace sw
 {
+    class Subscription;
     /**
      * @brief `AllocationTracker::recordAllocation` 의 결과입니다. 할당기는 이 값을 블록 헤더에 적고, 해제 때 세었던 블록만 기록기에 돌려줍니다.
      * @details 기록기는 추적을 끈 동안 · 자기 안에서 잡힌 블록을 세지 않습니다. "세었는가" 를 할당 때 정해 블록에 남겨야 해제가
@@ -208,24 +208,19 @@ namespace sw
         /** @brief 이 구성의 블록이 C 런타임 힙에서 오는지입니다(힙 백엔드가 crt). 거짓이면 CRT 의 집계 · 누수 검사에 이 블록이 들지 않습니다. */
         static bool isInCRTHeap();
 
-        /** @brief 할당 관찰자 등록 토큰입니다. 토큰이 사라지면 관찰자를 뗍니다. */
-        using AllocationObserverSubscription = ObserverSlot<const AllocationHook>::Subscription;
-        /** @brief 할당 기록기 등록 토큰입니다. 토큰이 사라지면 기록기를 뗍니다. */
-        using AllocationTrackerSubscription = ObserverSlot<AllocationTracker>::Subscription;
-
         /**
          * @brief 할당 · 해제를 밖(외부 프로파일러)에 알리는 관찰자를 겁니다. 배포본은 블록 헤더가 없어 알리지 않습니다.
          * @details 관찰자가 걸린 동안 할당된 블록에만 표시를 남기고, 그 블록의 해제만 알립니다 — 관찰자를 걸기 전에 잡은 블록의 해제를
          *          알리면 받는 쪽(Tracy)은 짝 없는 해제로 기록을 멈춥니다. 관찰자는 하나이고 이미 걸려 있으면 이중 등록 단언입니다(덮어쓰지 않는다).
          *          @p pObserver 는 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static AllocationObserverSubscription registerAllocationObserver( const AllocationHook* pObserver );
+        [[nodiscard]] static Subscription registerAllocationObserver( const AllocationHook* pObserver );
 
         /**
-         * @brief 할당 기록기를 겁니다. 먼저 건 기록기가 주인이라 이미 걸려 있으면 빈 토큰입니다(`isActive()` 가 false — 엔진 기록기가 걸린 뒤 테스트의 지역 기록기).
+         * @brief 할당 기록기를 겁니다. 먼저 건 기록기가 주인이라 이미 걸려 있으면 빈 구독입니다(`isActive()` 가 false — 엔진 기록기가 걸린 뒤 테스트의 지역 기록기).
          * @param pTracker 돌려준 토큰이 사라질 때까지 살아 있어야 합니다.
          */
-        [[nodiscard]] static AllocationTrackerSubscription registerAllocationTracker( AllocationTracker* pTracker );
+        [[nodiscard]] static Subscription registerAllocationTracker( AllocationTracker* pTracker );
 
         /**
          * @brief 이 스레드가 태그 @p tag 로 잡은 바이트에서 그 태그의 블록을 놓은 바이트를 뺀 값입니다(다른 스레드가 잡은 블록을 놓으면 줄어 음수일 수 있다). 배포본은 블록 헤더가 없어 늘 0 입니다.
@@ -237,6 +232,8 @@ namespace sw
         static void setCurrentMemoryTag( MemoryTag tag );
         /** @brief 현재 스레드의 할당 태그를 반환합니다. 태그를 주지 않은 할당이 이 태그로 분류됩니다. */
         static MemoryTag getCurrentMemoryTag();
+        /** @brief 구독한 때 담아 둔 @p tag 를 부를 때 걸 태그로 바꿉니다. 태그 없이 구독했으면(Unknown) 부르는 스레드의 태그를 그대로 씁니다. */
+        [[nodiscard]] static MemoryTag resolveSubscriberMemoryTag( MemoryTag tag ) { return tag != MemoryTag::Unknown ? tag : getCurrentMemoryTag(); }
 
         /** @brief 태그의 이름입니다. 범위 밖 값은 "Invalid" 입니다. 프로파일러 없이도 읽는다(외부 프로파일러 · 예산 표 · 패널). */
         [[nodiscard]] static constexpr const utf8* getMemoryTagName( MemoryTag tag )

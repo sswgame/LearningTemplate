@@ -15,7 +15,8 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -850,6 +851,6 @@ namespace sw
 
     private:
         /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::subscribe` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<IAnimationLODClient*> _lodClientSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IAnimationLODClient*>::ReleaseFunction, &AnimationSubsystem::releaseLODClient, this ) };
+        Subscription::Target<IAnimationLODClient> _lodClientSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<IAnimationLODClient>::ReleaseFunction, &AnimationSubsystem::releaseLODClient, this ) };
     };
 } // namespace sw

@@ -7,8 +7,8 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Duration.h"
 
@@ -29,9 +29,9 @@ namespace sw
 
     /**
      * @brief 카메라 흔들림 요청을 듣는 쪽의 목록입니다. `add` 가 돌려주는 구독이 등록을 소유합니다.
-     * @details 공용 스레드 안전 멀티캐스트(`LockedMulticastDelegate`)다 — 알림 처리기(워커)가 방송하고 카메라 매니저(게임 스레드)가 등록 · 해제한다. 방송은 잠금 밖의
+     * @details 공용 스레드 안전 멀티캐스트(`MulticastDelegate<…, mutex>`)다 — 알림 처리기(워커)가 방송하고 카메라 매니저(게임 스레드)가 등록 · 해제한다. 방송은 잠금 밖의
      *          불변 사본으로 부르고 해제는 앞선 방송이 끝날 때까지 기다리므로, 풀린 듣는 쪽이 불리는 일과 듣는 쪽 안의 재진입(등록 · 해제 · 방송)이 형식으로 안전하다.
      *          손으로 짠 재진입 잠금 · 번호 카운터 · 전달 깊이 목록을 대신한다.
      */
-    using CameraShakeChannel = LockedMulticastDelegate<void( const CameraShakeRequest& )>;
+    using CameraShakeChannel = MulticastDelegate<void( const CameraShakeRequest& ), mutex>;
 } // namespace sw

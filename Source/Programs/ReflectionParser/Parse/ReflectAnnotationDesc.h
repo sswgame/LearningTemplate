@@ -138,7 +138,7 @@ namespace sw
          * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )`)을 묻지 않는다
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorInternal::hasStateValue`).
          */
-        inline constexpr const utf8* kArrNonStateType[] = { kSubscription, kSubscriptionList, kDelegate, kMulticastDelegate,
+        inline constexpr const utf8* kArrNonStateType[] = { kSubscription, kSubscriptionTarget, kDelegate, kMulticastDelegate,
                                                             kSharedAssetRef, kSharedAssetBinding, kAssetHandle, kBoundAssetRef, kAssetReloadWatch,
                                                             kConsumerToken, kMaterialCacheHandle, kPhysicsCommandSlot, kAnimationPhaseTaskLink,
                                                             kDevCounter, kIdentityToken, kThreadRole, kMutex, kWeakPointer, "std::weak_ptr" };

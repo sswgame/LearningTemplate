@@ -2,7 +2,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Core/Base/ObserverSlot.h"
+#include "Core/Base/LowLevelObserverUtil.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
@@ -17,7 +17,7 @@ namespace sw
     namespace
     {
         /** @brief 프로세스 전역 활성 로그 백엔드 칸입니다(`Logger::registerGlobalBackend`). 상수 초기화된다. */
-        ObserverSlot<ILogBackend> s_globalBackend{};
+        Subscription::Target<ILogBackend, Subscription::Capacity::Single> s_globalBackend{};
 
         /**
          * @brief 백엔드가 서기 전에 남은 줄 하나입니다(기동 초기 — 명령줄이 로거보다 먼저 선다). 백엔드가 등록되면 넘긴다(`Logger::registerGlobalBackend`).
@@ -72,7 +72,7 @@ namespace sw
         }
 
         /// @brief 기동 때 건 보고자의 등록이다. 칸이 상수 초기화돼 정적 초기화 순서를 타지 않고, 프로세스가 끝날 때 토큰이 떼어 낸다(그 뒤 보고는 stderr).
-        internal::LowLevelReporterSubscription s_lowLevelReporterRegistration = internal::LowLevelObserverUtil::registerLowLevelReporter( &forwardLowLevelReport );
+        Subscription s_lowLevelReporterRegistration = internal::LowLevelObserverUtil::registerLowLevelReporter( &forwardLowLevelReport );
     } // namespace
 
     void Logger::flushGlobalForCrash()
@@ -204,15 +204,15 @@ namespace sw
         return pBackend->registerLogWrittenListener( listener );
     }
 
-    Logger::GlobalBackendSubscription Logger::registerGlobalBackend( ILogBackend* pBackend )
+    Subscription Logger::registerGlobalBackend( ILogBackend* pBackend )
     {
         if ( pBackend == nullptr )
             return {};
         // 백엔드가 서기 전에 쌓인 줄을 남은 순서대로 넘긴다 — 로그 파일에 기동 첫 줄부터 남는다. 쌓인 줄을 다 넘긴 뒤에야 백엔드를 세우므로 새 줄이 앞지르지 않는다.
         // 넘기는 일은 잠금 밖에서 한다(잎 잠금).
-        vector<BacklogLine>       listTaken;
-        uint32                    droppedCount = 0;
-        GlobalBackendSubscription subscription;
+        vector<BacklogLine> listTaken;
+        uint32              droppedCount = 0;
+        Subscription        subscription;
         for ( ;; )
         {
             {

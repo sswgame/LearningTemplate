@@ -180,8 +180,8 @@ namespace sw
         , _pPeers{ nullptr }
         , _pRouter{ nullptr }
         , _clock{ DeterministicRunUtil::getRunClock() } // 클라이언트의 호출은 프레임마다 온다 — 배속 실행에서 벽시계로 재면 정상 호출이 상한에 걸린다
-        , _sessionSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
-        , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
+        , _sessionSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &RemoteCallServer::releaseSessionTarget, this ) }
+        , _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &RemoteCallServer::releaseTarget, this ) }
     {
     }
 
@@ -249,7 +249,7 @@ namespace sw
         if ( _targets.validateRemoteCallContract( type, FunctionNetRole::Server ) == false )
             return Subscription{};
         _targets._mapTarget[targetID] = RemoteCallTargets::Target{ &type, pInstance, ownerConnectionID };
-        return _targetSubscriptions.issue( RemoteCallCodec::toRegistrationID( targetID ) );
+        return _subscriptionTarget.makeSubscription( RemoteCallCodec::toRegistrationID( targetID ) );
     }
 
     void RemoteCallServer::releaseTarget( uint64 registrationID )
@@ -268,7 +268,7 @@ namespace sw
         if ( _targets.validateRemoteCallContract( type, FunctionNetRole::Server ) == false )
             return Subscription{};
         _mapSession[connectionID] = RemoteCallTargets::Target{ &type, pInstance, connectionID };
-        return _sessionSubscriptions.issue( RemoteCallCodec::toRegistrationID( static_cast<uint32>( connectionID ) ) );
+        return _sessionSubscriptionTarget.makeSubscription( RemoteCallCodec::toRegistrationID( static_cast<uint32>( connectionID ) ) );
     }
 
     void RemoteCallServer::releaseSessionTarget( uint64 registrationID )
@@ -417,7 +417,7 @@ namespace sw
     void RemoteCallServer::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
         _mapSession.erase( connectionID );
-        _sessionSubscriptions.detach( RemoteCallCodec::toRegistrationID( static_cast<uint32>( connectionID ) ) ); // 같은 슬롯의 다음 연결을 옛 구독이 내리지 않게
+        _sessionSubscriptionTarget.detach( RemoteCallCodec::toRegistrationID( static_cast<uint32>( connectionID ) ) ); // 같은 슬롯의 다음 연결을 옛 구독이 내리지 않게
         _mapCallBucket.erase( connectionID );
         _mapRejectBucket.erase( connectionID );
         _mapFunctionCallBucket.erase( connectionID ); // 연결마다 표가 따로라 다른 연결의 칸을 훑지 않는다
@@ -428,7 +428,7 @@ namespace sw
                 ++iter;
                 continue;
             }
-            _targetSubscriptions.detach( RemoteCallCodec::toRegistrationID( iter->first ) ); // 같은 번호의 다음 대상을 옛 구독이 내리지 않게
+            _subscriptionTarget.detach( RemoteCallCodec::toRegistrationID( iter->first ) ); // 같은 번호의 다음 대상을 옛 구독이 내리지 않게
             iter = _targets._mapTarget.erase( iter );
         }
     }

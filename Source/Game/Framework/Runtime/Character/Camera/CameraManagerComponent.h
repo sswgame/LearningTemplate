@@ -8,7 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -141,8 +141,8 @@ namespace sw
         PROPERTY( NoSave )
         PendingView _pendingView;
         PROPERTY( NoSave )
-        uint64             _pendingViewID; ///< 지금 대기 뷰의 구독 id
-        SubscriptionList<> _pendingViewSubscriptions;
+        uint64                       _pendingViewID; ///< 지금 대기 뷰의 구독 id
+        Subscription::Target<uint64> _pendingViewSubscriptionTarget;
         PROPERTY( NoSave )
         CameraPoseBlender _blender;
         PROPERTY( NoSave )

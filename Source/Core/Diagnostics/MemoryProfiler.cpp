@@ -128,9 +128,9 @@ namespace sw
             }
 
             /** @brief 기준선 창의 기록 수준 질의입니다(`registerLeakBaselineDetailQuery`). 없으면 `TagTotals` 다. */
-            static inline ObserverSlot<build::PresentInDev<LeakBaselineDetailQuerySignature>> s_leakBaselineDetailQuery{};
+            static inline Subscription::Target<build::PresentInDev<LeakBaselineDetailQuerySignature>, Subscription::Capacity::Single> s_leakBaselineDetailQuery{};
             /** @brief 종료 보고의 합계를 받는 칸입니다(`registerShutdownLeakReceiver`). */
-            static inline ObserverSlot<build::PresentInDev<optional<uint64>>> s_shutdownLeakReceiver{};
+            static inline Subscription::Target<build::PresentInDev<optional<uint64>>, Subscription::Capacity::Single> s_shutdownLeakReceiver{};
 
             /** @brief 이 스레드에만 있는 변수입니다. 그 주소가 살아 있는 스레드 사이에서 겹치지 않아 스레드 식별 값으로 쓴다. */
             static inline thread_local uint8 t_threadMarker = 0;
@@ -288,12 +288,12 @@ namespace sw
 #endif
     }
 
-    MemoryProfiler::LeakBaselineDetailQuerySubscription MemoryProfiler::registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
+    Subscription MemoryProfiler::registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query )
     {
         return MemoryProfilerInternal::s_leakBaselineDetailQuery.bind( query );
     }
 
-    MemoryProfiler::ShutdownLeakSubscription MemoryProfiler::registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes )
+    Subscription MemoryProfiler::registerShutdownLeakReceiver( optional<uint64>* pOutLeakedBytes )
     {
         return MemoryProfilerInternal::s_shutdownLeakReceiver.bind( pOutLeakedBytes );
     }

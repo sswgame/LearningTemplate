@@ -250,13 +250,13 @@ namespace sw
         AssetTagSet exchange( const AssetTagSet& tags );
 
     private:
-        AssetComposition&                                              _composition;
-        mutable mutex                                                  _mutex;
-        AssetTagSet _storedTags                                        SW_GUARDED_BY( _mutex ); ///< 넣어 둔 태그(`set*` · `exchange`)
-        vector<Contribution> _listContribution                         SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
-        AssetTagSet _tags                                              SW_GUARDED_BY( _mutex ); ///< 켜진 태그 — 위 둘의 합집합
-        IDAllocator<uint64> _contributionIDAllocator                   SW_GUARDED_BY( _mutex );
-        unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _pSubscriptions; ///< 더한 몫의 구독 목록(`SubscriptionList<>`). 맨 끝 — 먼저 닫혀 진행 중인 해제를 기다린 뒤 위 멤버가 사라진다
+        AssetComposition&                            _composition;
+        mutable mutex                                _mutex;
+        AssetTagSet _storedTags                      SW_GUARDED_BY( _mutex ); ///< 넣어 둔 태그(`set*` · `exchange`)
+        vector<Contribution> _listContribution       SW_GUARDED_BY( _mutex ); ///< 더한 몫(`addAxisValues`)
+        AssetTagSet _tags                            SW_GUARDED_BY( _mutex ); ///< 켜진 태그 — 위 둘의 합집합
+        IDAllocator<uint64> _contributionIDAllocator SW_GUARDED_BY( _mutex );
+        Subscription::Target<uint64>                 _subscriptionTarget; ///< 더한 몫의 구독 목록(`Subscription::Target<uint64>`). 맨 끝 — 먼저 닫혀 진행 중인 해제를 기다린 뒤 위 멤버가 사라진다
 
         SW_SUBSYSTEM_SLOT( AssetTags, Required, GameVisible );
     };

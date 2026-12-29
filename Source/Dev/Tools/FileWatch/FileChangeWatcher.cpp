@@ -362,7 +362,7 @@ namespace sw
         const uint64 id         = entry._id;
         _listWatch.push_back( std::move( entry ) );
         SW_LOG_TRACE_ID( "FileChangeWatcher.RegisteredWatch", "Registered watch %# (ext count %#)", normalizedFolder.str(), static_cast<uint32>( listExtension.size() ) );
-        return _subscriptions.issue( id );
+        return _subscriptionTarget.makeSubscription( id );
     }
 
     bool FileChangeWatcher::ensurePolicy()

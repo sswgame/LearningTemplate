@@ -56,7 +56,7 @@ namespace sw
         watch->_onChanged = onChanged;
         const uint64 id   = watch->_id;
         _listWatch.push_back( std::move( watch ) );
-        return _subscriptions.issue( id );
+        return _subscriptionTarget.makeSubscription( id );
     }
 
     void ContentFolderWatcher::update()

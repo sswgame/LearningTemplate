@@ -89,7 +89,7 @@ namespace sw
         if ( bNeedsSRV )
             _srv = pDevice->registerBindlessBufferSRV( _buffer );
         // 구조 버퍼를 만드는 길은 여기 하나다 — 원소 크기를 여기서 알리면 어떤 이름으로 걸어도 받는 쪽이 셰이더 선언과 견줄 수 있다.
-        IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get();
+        IShaderResourceSink* const pSink = IShaderResourceSink::getTarget().get();
         if ( pSink != nullptr && _srv != kInvalidDescriptorIndex )
             pSink->onStructuredViewCreated( *pDevice, _srv, elementSize );
         if ( bNeedsUAV )
@@ -268,7 +268,7 @@ namespace sw
         // 뷰를 먼저 놓는다. 버퍼를 먼저 지우면 레지스트리에 죽은 핸들을 가리키는 항목이 남는다.
         if ( _srv != kInvalidDescriptorIndex )
         {
-            if ( IShaderResourceSink* const pSink = IShaderResourceSink::getSlot().get() )
+            if ( IShaderResourceSink* const pSink = IShaderResourceSink::getTarget().get() )
                 pSink->onStructuredViewReleased( *pDevice, _srv );
             pDevice->unregisterBindlessResource( _srv );
         }

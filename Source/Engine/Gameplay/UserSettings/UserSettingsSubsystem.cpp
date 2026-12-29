@@ -92,7 +92,7 @@ namespace sw
             if ( def._type == UserSettingType::KeyBinding && inputMap.hasAction( def._action ) )
                 (void)applyToTarget( settingIndex, _listState[settingIndex]._committedValue, true ); // 못 넣은 키는 핸들러가 경고한다 — 값은 저장된 그대로다
         }
-        return _subscriptions.issue( &inputMap );
+        return _subscriptionTarget.makeSubscription( &inputMap );
     }
 
     void UserSettingsSubsystem::releaseKeyBindingInputMap( const InputMap* pInputMap )

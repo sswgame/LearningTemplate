@@ -170,7 +170,7 @@ namespace sw
         , _meshContentID{}
         , _listRequirement{}
         , _listUserBone{}
-        , _requirementSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &BoneLODMasks::releaseRequirement, this ) }
+        , _requirementSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &BoneLODMasks::releaseRequirement, this ) }
         , _requirementIDAllocator{}
         , _bRequirementDirty{ SW_TRUE }
         , _reserved{ 0 }
@@ -220,7 +220,7 @@ namespace sw
         const uint64 id = _requirementIDAllocator.allocate();
         _listRequirement.push_back( Requirement{ id, std::move( listBone ) } );
         _bRequirementDirty = SW_TRUE;
-        return _requirementSubscriptions.issue( id );
+        return _requirementSubscriptionTarget.makeSubscription( id );
     }
 
     void BoneLODMasks::releaseRequirement( uint64 id )
@@ -261,7 +261,7 @@ namespace sw
         , _listDependency{}
         , _listTask{}
         , _phaseTaskIDAllocator{}
-        , _phaseTaskSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalMeshComponent::unregisterAnimationPhaseTask, this ) }
+        , _phaseTaskSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &SkeletalMeshComponent::unregisterAnimationPhaseTask, this ) }
         , _listLeaderBone{}
         , _leader{}
         , _leaderMapSkeletonID{}
@@ -716,7 +716,7 @@ namespace sw
         const uint64 registrationID = _phaseTaskIDAllocator.allocate();
         _listTask.emplace_back( table, pOwner, registrationID );
         _bPoseDirty = SW_TRUE;
-        return _phaseTaskSubscriptions.issue( registrationID );
+        return _phaseTaskSubscriptionTarget.makeSubscription( registrationID );
     }
 
     void SkeletalMeshComponent::unregisterAnimationPhaseTask( uint64 registrationID )

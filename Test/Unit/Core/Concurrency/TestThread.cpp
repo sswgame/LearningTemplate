@@ -2,10 +2,10 @@
 // 소멸 · 이동 대입이 정지를 요청하고 합류하는지, 정지 토큰을 첫 · 마지막 인자로 넘기는지.
 #include "pch.h"
 
-#include "Core/Concurrency/scoped_lock.h"
-#include "Core/Concurrency/StopToken.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/StopToken.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -43,8 +43,8 @@ namespace
         struct Event
         {
             thread::id _threadID;
-            void*           _pKey{ nullptr };
-            utf8            _type{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
+            void*      _pKey{ nullptr };
+            utf8       _type{ 0 }; ///< 'T' 시도 · 'A' 획득 · 'R' 해제
         };
 
         /** @brief `mutex` 에 거는 함수 표입니다. 합류만 보므로 공유 잠금 사건은 버린다(`record`). */
@@ -78,7 +78,8 @@ namespace
     /** @brief @p bFlag 가 서거나 @p timeoutMilliseconds 가 지날 때까지 기다립니다. 섰으면 true 입니다. */
     bool waitForThreadTestFlag( const atomic<bool>& bFlag, int64 timeoutMilliseconds )
     {
-        return test::TestRunner::waitUntil( [&bFlag]() { return bFlag.load(); }, Duration::fromMilliseconds( timeoutMilliseconds ) );
+        return test::TestRunner::waitUntil( [&bFlag]()
+        { return bFlag.load(); }, Duration::fromMilliseconds( timeoutMilliseconds ) );
     }
 
     /** @brief 멤버 함수가 정지 토큰을 마지막 인자로 받는 소유자입니다(`thread( &X::run, this, … )`). */
@@ -109,11 +110,11 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     // 그동안의 합류 사건은 엔진 검출기가 못 본다. `mutex` 는 잠금 추적을 켠 실행(`-deadlock-detection`)에서만 알리므로 보통은 드문 스레드 시작 · 끝뿐이다.
     const mutex::LockObserverSuspension hostObserverSuspension = mutex::suspendLockObserver();
     RecordingLockObserver               observer;
-    mutex::LockObserverSubscription     registration = mutex::registerLockObserver( &observer._observer );
+    Subscription                        registration = mutex::registerLockObserver( &observer._observer );
     SW_REQUIRE_TRUE( mutex::getLockHook() == &observer._observer );
 
     thread::id workerID;
-    thread          worker{ ThreadTestAccess::getKey(), "TestWorker", [&workerID]()
+    thread     worker{ ThreadTestAccess::getKey(), "TestWorker", [&workerID]()
     { workerID = ThreadUtil::getCurrentThreadID(); } };
     worker.join();
     registration.reset();
@@ -132,8 +133,8 @@ SW_TEST_CASE( ThreadTest, JoinIsAWaitOnTheThreadsJoinKey )
     SW_REQUIRE_NOT_NULL( pKey );
     SW_EXPECT_TRUE( ( reinterpret_cast<uintptr_t>( pKey ) & 1 ) == 1 ); // 홀수 — 정렬된 mutex 주소와 겹치지 않는다
 
-    string          types;
-    uint32          workerEventCount = 0;
+    string     types;
+    uint32     workerEventCount = 0;
     thread::id lastThreadID;
     for ( const RecordingLockObserver::Event& event : listAll )
     {
@@ -177,7 +178,8 @@ SW_TEST_CASE( ThreadTest, JoinWhileHoldingALockTheThreadWaitsForIsADeadlock )
     {
         detector.recordLockAttempt( pHeldLock, LockMode::Exclusive ); // 합류하는 쪽이 쥔 락을 기다린다
         bWorkerWaiting.store( true );
-        (void)test::TestRunner::waitUntil( [&capture]() { return capture.getCount() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 시한이 지나도 합류하는 쪽의 단언 검사가 잡는다
+        (void)test::TestRunner::waitUntil( [&capture]()
+        { return capture.getCount() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 시한이 지나도 합류하는 쪽의 단언 검사가 잡는다
     } };
     const bool bWaiting = waitForThreadTestFlag( bWorkerWaiting, 5000 );
     SW_EXPECT_TRUE( bWaiting );
@@ -246,7 +248,8 @@ SW_TEST_CASE( ThreadTest, MemberFunctionTakesTheStopTokenAsLastArgument )
     StopTokenLastArgumentOwner owner;
     {
         thread worker{ ThreadTestAccess::getKey(), "TestWorker", &StopTokenLastArgumentOwner::run, &owner, 7 };
-        (void)test::TestRunner::waitUntil( [&owner]() { return owner._loopCount.load() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 판정은 아래 단언이다
+        (void)test::TestRunner::waitUntil( [&owner]()
+        { return owner._loopCount.load() != 0; }, Duration::fromMilliseconds( 5000 ) ); // 판정은 아래 단언이다
     }
     SW_EXPECT_EQUAL( 7, owner._seenValue.load() );
     SW_EXPECT_TRUE( owner._loopCount.load() >= 1 );
@@ -269,7 +272,7 @@ SW_TEST_CASE( ThreadTest, JoinUnderTheLoaderLockAssertsAndDetaches )
     // 뗀 스레드는 이 함수보다 오래 살 수 있다 — 플래그는 스레드와 나눠 갖는다.
     const shared_ptr<atomic<bool>> pStarted = make_shared<atomic<bool>>( false );
     const shared_ptr<atomic<bool>> pRelease = make_shared<atomic<bool>>( false );
-    thread                              worker{ ThreadTestAccess::getKey(), "TestWorker", [pStarted, pRelease]()
+    thread                         worker{ ThreadTestAccess::getKey(), "TestWorker", [pStarted, pRelease]()
     {
         pStarted->store( true );
         while ( pRelease->load() == false )
@@ -334,10 +337,10 @@ SW_TEST_CASE( ThreadTest, StartsWithTheCreatorsMemoryTag )
     {
         const ScopedMemoryTag ownerTag{ MemoryTag::Audio };
         sw::thread            worker( ThreadTestAccess::getKey(), "TagOuter", [&outer, &inner]()
-                   {
+        {
             outer = Memory::getCurrentMemoryTag();
             sw::thread nested( ThreadTestAccess::getKey(), "TagInner", [&inner]()
-                               { inner = Memory::getCurrentMemoryTag(); } );
+            { inner = Memory::getCurrentMemoryTag(); } );
             nested.join();
         } );
         worker.join();

@@ -32,7 +32,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/IClock.h"
 
@@ -298,12 +298,12 @@ namespace sw
         unordered_map<uint32, uint32>                           _mapFunctionRate;       ///< 함수 번호 → 데이터에 적은 초당 상한
         Desc                                                    _config;
         PROPERTY( NoSave )
-        RemoteCallStats         _stats;
-        NetMessageWriter        _messageWriter;
-        INetPeers*              _pPeers;
-        const NetMessageRouter* _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
-        ClockReference          _clock;
-        SubscriptionList<>      _sessionSubscriptions; ///< 세션 대상의 구독
-        SubscriptionList<>      _targetSubscriptions;  ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        RemoteCallStats              _stats;
+        NetMessageWriter             _messageWriter;
+        INetPeers*                   _pPeers;
+        const NetMessageRouter*      _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
+        ClockReference               _clock;
+        Subscription::Target<uint64> _sessionSubscriptionTarget; ///< 세션 대상의 구독
+        Subscription::Target<uint64> _subscriptionTarget;        ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

@@ -13,7 +13,8 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/WeakRef.h"
+#include "Core/Delegate/Subscription.h"
+#include "Core/Memory/WeakRef.h"
 #include "Core/Time/Duration.h"
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatClient.h"
@@ -52,21 +53,21 @@ namespace sw
         Duration                 getRetryAfter() const { return _retryAfter; }
         uint64                   getRevision() const { return _revision; }
         /** @brief 화면이 이 모델을 약하게 빌리는 출처입니다(`WeakRef`) — 모델이 화면보다 먼저 사라져도 화면이 사라진 모델을 부르지 않는다. */
-        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
+        Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
 
     private:
         void appendMessage( ChatMessage&& message );
         void onSendReply( const OnlineResult<ChatSendReply>& reply );
 
     private:
-        deque<ChatMessage>  _listLine;
-        ConsumerToken       _consumerToken;
-        vector<ChatMessage> _listPolled;
-        ChatClient*         _pClient;
-        uint32              _accountRevision; ///< 마지막으로 본 `ChatClient::getAccountRevision`
-        uint64              _revision;
-        Duration            _retryAfter;
-        ChatServiceResult   _lastResult;
-        WeakRefSource       _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다
+        deque<ChatMessage>     _listLine;
+        ConsumerToken          _consumerToken;
+        vector<ChatMessage>    _listPolled;
+        ChatClient*            _pClient;
+        uint32                 _accountRevision; ///< 마지막으로 본 `ChatClient::getAccountRevision`
+        uint64                 _revision;
+        Duration               _retryAfter;
+        ChatServiceResult      _lastResult;
+        Subscription::Target<> _subscriptionTarget; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다
     };
 } // namespace sw

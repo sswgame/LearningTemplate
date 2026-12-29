@@ -9,6 +9,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
@@ -118,8 +119,8 @@ namespace sw
         DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};   ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
 
         // --- 콘텐츠 소스 ---
-        DiskContentFileSource                  _diskFileSource{}; ///< 데스크톱의 기본 소스
-        ObserverSlot<const IContentFileSource> _fileSourceSlot{}; ///< 건 소스(`setFileSource`). 읽기 스레드가 잠금 없이 읽는다
+        DiskContentFileSource                                                          _diskFileSource{};   ///< 데스크톱의 기본 소스
+        Subscription::Target<const IContentFileSource, Subscription::Capacity::Single> _fileSourceTarget{}; ///< 건 소스(`setFileSource`). 읽기 스레드가 잠금 없이 읽는다
 
         // --- 쿠킹 세션 ---
         atomic<int32> _cookSessionDepth{ 0 }; ///< 열린 `CookSession` 수(`openCookSession`)
@@ -130,8 +131,8 @@ namespace sw
         unordered_map<string, uint64> _mapChangedKeyToRevision SW_GUARDED_BY( _readContextMutex ){}; ///< 문맥 키 → 마지막으로 바뀐 번호
 
         // --- 쓰기 정책 ---
-        FileWritePolicy::RuleSubscription         _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
-        FileWritePolicy::CheckoutRuleSubscription _checkoutRuleSubscription{}; ///< 콘텐츠 트리의 읽기 전용은 체크아웃하지 않은 파일(`initialize` 가 건다)
+        Subscription _createRuleSubscription{};   ///< 콘텐츠 트리의 새 이름은 소문자(`initialize` 가 건다, 이 객체와 함께 걷힌다)
+        Subscription _checkoutRuleSubscription{}; ///< 콘텐츠 트리의 읽기 전용은 체크아웃하지 않은 파일(`initialize` 가 건다)
     };
 
     namespace
@@ -1229,7 +1230,7 @@ namespace sw
 
     const IContentFileSource& AssetPaths::getFileSource() const
     {
-        const IContentFileSource* const pSource = _pState->_fileSourceSlot.get();
+        const IContentFileSource* const pSource = _pState->_fileSourceTarget.get();
         if ( pSource != nullptr )
             return *pSource;
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
@@ -1243,9 +1244,9 @@ namespace sw
 #endif
     }
 
-    AssetPaths::FileSourceSubscription AssetPaths::setFileSource( const IContentFileSource* pSource )
+    Subscription AssetPaths::setFileSource( const IContentFileSource* pSource )
     {
-        return _pState->_fileSourceSlot.bind( pSource );
+        return _pState->_fileSourceTarget.bind( pSource );
     }
 
     DiskDomainUnmountedEvent& AssetPaths::onDiskDomainUnmounted()

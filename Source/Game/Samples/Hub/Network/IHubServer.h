@@ -17,8 +17,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/WeakRef.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Memory/WeakRef.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/WorldOrigin.h"

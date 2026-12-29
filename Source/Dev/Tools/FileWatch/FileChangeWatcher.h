@@ -15,7 +15,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Path/PathKey.h"
@@ -158,6 +158,6 @@ namespace sw
         PROPERTY( NoSave )
         TaskGroupHandle _scanTaskGroup; ///< 이 창구가 낸 훑기 잡
         /** @brief 이 객체가 내준 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &FileChangeWatcher::releaseWatch, this ) };
+        Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &FileChangeWatcher::releaseWatch, this ) };
     };
 } // namespace sw

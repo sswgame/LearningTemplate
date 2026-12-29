@@ -1,14 +1,14 @@
 /**
  * @file IShaderResourceSink.h
  * @brief 셰이더에 넘기는 bindless 번호와 구조 버퍼의 원소 크기를 알리는 창구입니다. 런타임은 알리기만 하고 받는 쪽이 무엇을 하는지 모른다.
- * @details 받는 쪽은 하나이고 개발 모듈이 기동 때 건다. 걸리지 않았으면 알리지 않는다. 배포 구성은 칸이 빈 형식이라(`build::PresentInDev`) `get()` 이 컴파일 때 nullptr 이고
+ * @details 받는 쪽은 하나이고 개발 모듈이 기동 때 건다. 걸리지 않았으면 알리지 않는다. 배포 구성은 대상이 빈 형식이라(`build::PresentInDev`) `get()` 이 컴파일 때 nullptr 이고
  *          알리는 분기가 모두 접힌다. 병렬 기록 스레드에서 동시에 알린다 — 받는 쪽은 스레드 안전해야 한다. 모든 호출이 인터페이스를 하나 더 타지 않게 RHI 전체를
  *          감싸지 않고 이 알림만 둔다.
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
-#include "Core/Base/ObserverSlot.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/RHIDescriptorIndex.h"
@@ -24,10 +24,10 @@ namespace sw
     class IShaderResourceSink
     {
     public:
-        using Slot = ObserverSlot<build::PresentInDev<IShaderResourceSink>>;
+        using Target = Subscription::Target<build::PresentInDev<IShaderResourceSink>, Subscription::Capacity::Single>;
 
-        /** @brief 받는 쪽을 거는 칸입니다. 처음은 비어 있고, 이미 걸려 있으면 `bind` 가 단언한다. */
-        static Slot& getSlot() { return s_slot; }
+        /** @brief 받는 쪽을 거는 대상입니다. 처음은 비어 있고, 이미 걸려 있으면 `bind` 가 단언한다. */
+        static Target& getTarget() { return s_target; }
 
         virtual ~IShaderResourceSink() = default;
 
@@ -47,6 +47,6 @@ namespace sw
         virtual void onShaderElementSize( const IRHIDevice& device, RHIBufferSRVIndex buffer, uint32 shaderElementSize, const hashed_string& passName, const hashed_string& fieldName ) = 0;
 
     private:
-        static SW_API Slot s_slot;
+        static SW_API Target s_target;
     };
 } // namespace sw

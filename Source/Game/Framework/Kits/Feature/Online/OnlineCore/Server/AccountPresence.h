@@ -16,7 +16,6 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
@@ -62,7 +61,7 @@ namespace sw
         AccountPresence& operator=( const AccountPresence& ) = delete;
 
         /** @brief 찾기 주인의 몫을 엽니다. 주인이 멤버로 들고, 놓으면(소멸 · `reset`) 그 몫으로 맡긴 찾기의 델리게이트가 불리지 않습니다. */
-        [[nodiscard]] Subscription createFindSubscription() { return _subscriptions.issue( _findOwnerIDAllocator.allocate() ); }
+        [[nodiscard]] Subscription createFindSubscription() { return _subscriptionTarget.makeSubscription( _findOwnerIDAllocator.allocate() ); }
         /**
          * @brief 접속한 계정을 표시 이름(대소문자 무시)으로 찾습니다. 0 이 아닌 요청 id 를 돌려주며, 결과는 @p onFound 로 한 번 옵니다.
          * @details @p owner 가 이 인터페이스가 연 살아 있는 몫이 아니면 맡지 않고 0 입니다.
@@ -103,7 +102,7 @@ namespace sw
         virtual bool relayRemotePush( const OnlinePushRelay& relay ) = 0;
 
     protected:
-        /** @brief 구독 @p id 가 풀렸습니다 — 구현이 그 등록을 지운다(`_subscriptions` 가 부른다). */
+        /** @brief 구독 @p id 가 풀렸습니다 — 구현이 그 등록을 지운다(`_subscriptionTarget` 이 부른다). */
         virtual void releaseSubscription( uint64 id ) = 0;
 
     private:
@@ -111,6 +110,6 @@ namespace sw
 
     protected:
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &AccountPresence::releaseSubscription, this ) };
+        Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &AccountPresence::releaseSubscription, this ) };
     };
 } // namespace sw

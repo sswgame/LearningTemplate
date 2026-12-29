@@ -13,7 +13,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -106,7 +106,7 @@ namespace sw
             : _listClaim{}
             , _onReleased{ std::move( onReleased ) }
             , _lastID{ 0 }
-            , _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &InputClaimList::release, this ) }
+            , _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &InputClaimList::release, this ) }
         {
         }
 
@@ -114,12 +114,12 @@ namespace sw
         [[nodiscard]] Subscription add( TValue value )
         {
             _listClaim.push_back( Claim{ std::move( value ), ++_lastID } );
-            return _subscriptions.issue( _lastID );
+            return _subscriptionTarget.makeSubscription( _lastID );
         }
         /** @brief 값을 모두 비우고 낸 구독을 무효로 합니다. 알리지 않습니다. */
         void clear()
         {
-            _subscriptions.detachAll();
+            _subscriptionTarget.detachAll();
             _listClaim.clear();
         }
         /** @brief 쥔 것이 없으면 true 입니다. */
@@ -151,10 +151,10 @@ namespace sw
         }
 
     private:
-        vector<Claim>      _listClaim;
-        Delegate<void()>   _onReleased;
-        uint64             _lastID;
-        SubscriptionList<> _subscriptions; ///< 맨 끝 — 다른 멤버보다 먼저 닫힌다
+        vector<Claim>                _listClaim;
+        Delegate<void()>             _onReleased;
+        uint64                       _lastID;
+        Subscription::Target<uint64> _subscriptionTarget; ///< 맨 끝 — 다른 멤버보다 먼저 닫힌다
     };
 
     /**
@@ -181,10 +181,10 @@ namespace sw
         void refresh();
 
     private:
-        uint32             _arrClaimCount[kEnumCount<InputKeyboardFocus>]; ///< 주인마다 쥔 구독 수
-        Delegate<void()>   _onChanged;
-        InputKeyboardFocus _focus;
-        SubscriptionList<> _subscriptions; ///< 맨 끝 — 다른 멤버보다 먼저 닫힌다
+        uint32                       _arrClaimCount[kEnumCount<InputKeyboardFocus>]; ///< 주인마다 쥔 구독 수
+        Delegate<void()>             _onChanged;
+        InputKeyboardFocus           _focus;
+        Subscription::Target<uint64> _subscriptionTarget; ///< 맨 끝 — 다른 멤버보다 먼저 닫힌다
     };
 
     /**
@@ -196,7 +196,7 @@ namespace sw
     {
     public:
         /** @param onReleased 붙임의 구독이 풀리면 그 번호로 부릅니다. 받는 쪽이 `findIndex` · `popFrom` 으로 뗍니다. */
-        explicit VirtualInputStack( SubscriptionList<>::ReleaseFunction onReleased );
+        explicit VirtualInputStack( Subscription::Target<uint64>::ReleaseFunction onReleased );
 
         /** @brief @p source 를 맨 위에 쌓습니다. 이미 붙어 있으면 아무것도 하지 않고 false 입니다. */
         [[nodiscard]] bool push( IVirtualInputSource& source, VirtualInputMode mode );
@@ -239,9 +239,9 @@ namespace sw
         };
 
     private:
-        vector<Attachment> _listAttachment;
-        uint64             _lastID;        ///< 마지막으로 내준 번호입니다(0 은 없음)
-        SubscriptionList<> _subscriptions; ///< 맨 끝 — 다른 멤버보다 먼저 닫힌다
+        vector<Attachment>           _listAttachment;
+        uint64                       _lastID;             ///< 마지막으로 내준 번호입니다(0 은 없음)
+        Subscription::Target<uint64> _subscriptionTarget; ///< 맨 끝 — 다른 멤버보다 먼저 닫힌다
     };
 
     /**

@@ -3,6 +3,7 @@
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 
 #include "Core/Base/atomic.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -21,8 +22,8 @@ namespace sw
         , _worldTimeShareCount{ 0 }
         , _unscaledDeltaSeconds{ -1.0f }
         , _stepHandler{}
-        , _pauseSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &GameTimeScaleSubsystem::releasePauseRequest, this ) }
-        , _worldTimeShareSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &GameTimeScaleSubsystem::releaseWorldTimeShare, this ) }
+        , _pauseSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &GameTimeScaleSubsystem::releasePauseRequest, this ) }
+        , _worldTimeShareSubscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &GameTimeScaleSubsystem::releaseWorldTimeShare, this ) }
     {
     }
 
@@ -54,7 +55,7 @@ namespace sw
     Subscription GameTimeScaleSubsystem::addPauseRequest( GamePauseReason reason )
     {
         _arrPauseRequestCount[static_cast<uint32>( reason )].fetch_add( 1, std::memory_order_relaxed );
-        return _pauseSubscriptions.issue( static_cast<uint64>( reason ) );
+        return _pauseSubscriptionTarget.makeSubscription( static_cast<uint64>( reason ) );
     }
 
     void GameTimeScaleSubsystem::releasePauseRequest( uint64 reason )
@@ -78,7 +79,7 @@ namespace sw
     Subscription GameTimeScaleSubsystem::shareWorldTime()
     {
         _worldTimeShareCount.fetch_add( 1, std::memory_order_relaxed );
-        return _worldTimeShareSubscriptions.issue( 0 );
+        return _worldTimeShareSubscriptionTarget.makeSubscription( 0 );
     }
 
     void GameTimeScaleSubsystem::releaseWorldTimeShare( [[maybe_unused]] uint64 unusedID )

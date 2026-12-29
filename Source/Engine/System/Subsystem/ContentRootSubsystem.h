@@ -52,7 +52,7 @@ namespace sw
         AssetPaths             _assetPaths;       ///< 경로 상태 전부 — 이 프로세스의 엔진에서 하나다
         AssetTags              _assetTags;        ///< 에셋 조건 태그
         /** @brief 뗀 디스크 도메인의 합성 기록을 지우는 구독입니다. 경로(콘텐츠 층)는 합성 기록(직렬화 층)을 모르므로 둘을 가진 이 객체가 잇는다. 두 객체보다 늦게 서고 먼저 걷힌다. */
-        Subscription                       _domainUnmountedSubscription;
-        AssetPaths::FileSourceSubscription _fileSourceSubscription; ///< 호스트의 콘텐츠 소스를 건 구독. `_assetPaths` 보다 먼저 걷힌다
+        Subscription _domainUnmountedSubscription;
+        Subscription _fileSourceSubscription; ///< 호스트의 콘텐츠 소스를 건 구독. `_assetPaths` 보다 먼저 걷힌다
     };
 } // namespace sw

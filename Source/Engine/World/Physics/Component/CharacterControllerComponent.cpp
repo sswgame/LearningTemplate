@@ -53,7 +53,7 @@ namespace sw
         , _bInnerBody{ SW_TRUE }
         , _bGrounded{ SW_FALSE }
         , _reserved{ 0 }
-        , _suspensionCounter{}
+        , _suspensionTarget{}
     {
     }
 

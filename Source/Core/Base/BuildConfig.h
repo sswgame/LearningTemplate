@@ -43,8 +43,8 @@ namespace sw::build
     /**
      * @struct AbsentInShipping
      * @brief 배포에 없는 것의 자리입니다(`PresentInDev` 가 배포에서 고릅니다). 상태가 없고 무엇으로든 지어진다.
-     * @details 개발 도구만 거는 칸 · 목록 · 대리자 · 값은 호출처에 조건 갈래를 두지 않고 형식으로 뺀다. 칸 · 목록 · 대리자(`ObserverSlot` · `RegistrationSlot` · `RegistrationList` ·
-     *          `Delegate`)는 원소 형식에 씌우고(`ObserverSlot<build::PresentInDev<T>>`), 값 멤버는 통째로 씌운다(`build::PresentInDev<T*>`). 각 틀은 이 표지를 받는 특수화를 자기 헤더에 두어
+     * @details 개발 도구만 거는 칸 · 목록 · 대리자 · 값은 호출처에 조건 갈래를 두지 않고 형식으로 뺀다. 칸 · 목록 · 대리자(`Subscription::Target` · `RegistrationList` ·
+     *          `Delegate`)는 원소 형식에 씌우고(`Subscription::Target<build::PresentInDev<T>, Subscription::Capacity::Single>`), 값 멤버는 통째로 씌운다(`build::PresentInDev<T*>`). 각 틀은 이 표지를 받는 특수화를 자기 헤더에 두어
      *          저장 없는 빈 것이 되고, `get` · `isBound` 가 컴파일 때 nullptr · false 라 부르는 갈래가 사라진다(언리얼 `ENABLE_RHI_VALIDATION` 자리).
      */
     template <typename T>

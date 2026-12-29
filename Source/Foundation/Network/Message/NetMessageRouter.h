@@ -12,7 +12,8 @@
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
@@ -429,6 +430,6 @@ namespace sw
         uint32           _sessionSerial;        ///< 지금 세션의 번호(`closeSession` 이 올린다)
         uint8            _bWireVersionsChanged; ///< 등록이 바뀌었다 — 다음 `poll` 이 상대 모두에게 알리고 들고 있는 상대 판과 견준다
         /** @brief 이 객체가 내준 처리기 등록 구독입니다. 풀리면 `releaseHandler` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<INetMessageHandler*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<INetMessageHandler*>::ReleaseFunction, &NetMessageRouter::releaseHandler, this ) };
+        Subscription::Target<INetMessageHandler> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<INetMessageHandler>::ReleaseFunction, &NetMessageRouter::releaseHandler, this ) };
     };
 } // namespace sw

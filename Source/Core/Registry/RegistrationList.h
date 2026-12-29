@@ -17,8 +17,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/StaticAutoRegister.h"
@@ -225,11 +225,11 @@ namespace sw
      *          잠금은 들지 않습니다. 여러 스레드가 만지는 레지스트리(카메라 · 빛 · 모듈 언로드 리스너)는 자기 잠금 안에서 부릅니다 — 그 잠금이
      *          "가장 안쪽" 이라는 각자의 규칙을 그대로 지키게 하려는 것입니다.
      *
-     *          구독으로 올리기(`subscribe`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `SubscriptionList<T*>`). 구독이 풀리면 생성자로 받은 해제 함수가
+     *          구독으로 올리기(`subscribe`): 등록을 소유하는 구독을 목록이 낸다(안에 든 `Subscription::Target<T>`). 구독이 풀리면 생성자로 받은 해제 함수가
      *          그 항목으로 불린다 — 목록은 잠금이 없으므로 빼기(`remove`)와 뒷정리(카메라 일련번호 · 컷 카메라, 리로드 함수 표)는 주인이 자기 잠금 안에서 한다.
      *          주인마다 두던 "구독 id → 주소" 되돌리기 · 목록 여럿의 id 를 한 해제 함수로 가르기를 대신한다(언리얼 `FDelegateHandle` 짝 대신 소유 구독 하나).
      *          목록이 사라지거나 비워지면(`clear`) 남은 구독은 무효가 된다. 항목 수가 많고 슬롯 인덱스로 O(1) 빼기를 하는 레지스트리(프리미티브 ·
-     *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `SubscriptionList<T*>` 를 직접 든다.
+     *          틱 · 콜라이더)는 이 구조가 아닙니다 — 그 주인은 `Subscription::Target<T>` 를 직접 든다.
      * @tparam kDuplicatePolicy 겹친 이름을 `addOrLogError` · `subscribe` 가 어떻게 다루는지입니다. `add` 는 늘 `DuplicateName` 을 돌려준다(부른 쪽이 직접 다룬다).
      */
     template <typename T, DuplicateNamePolicy kDuplicatePolicy>
@@ -239,7 +239,7 @@ namespace sw
         /** @brief 목록 저장소의 할당 태그입니다 — 올리는 쪽(모듈 · 기능)의 태그가 아니라 엔진 서비스의 몫이다. */
         static constexpr MemoryTag kMemoryTag = MemoryTag::EngineMisc;
         /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 주인의 함수입니다. 주인이 자기 잠금 안에서 `remove` 하고 뒷정리한다. */
-        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
+        using ReleaseFunction = typename Subscription::Target<T>::ReleaseFunction;
 
         /**
          * @brief 등록 순서 · 이름 선택인 빈 목록입니다.
@@ -299,7 +299,7 @@ namespace sw
             , _removalGeneration{ 0 }
             , _bRequireName{ bRequireName }
             , _listOwned{}
-            , _subscriptions{ onRelease.isBound() ? onRelease : SW_DELEGATE_METHOD( ReleaseFunction, &RegistrationList::removeReleased, this ) }
+            , _subscriptionTarget{ onRelease.isBound() ? onRelease : SW_DELEGATE_METHOD( ReleaseFunction, &RegistrationList::removeReleased, this ) }
         {
         }
 
@@ -331,7 +331,7 @@ namespace sw
             T* const pRaw = pItem.get();
             if ( addOwnedLogged( std::move( pItem ), pWhat, name, order ) != RegistrationResult::Added )
                 return {};
-            return _subscriptions.issue( pRaw );
+            return _subscriptionTarget.makeSubscription( pRaw );
         }
 
         /**
@@ -348,7 +348,7 @@ namespace sw
             if ( result != RegistrationResult::Added )
                 return {};
             keepOwned( std::move( pItem ) );
-            return _subscriptions.issue( pRaw );
+            return _subscriptionTarget.makeSubscription( pRaw );
         }
 
     private:
@@ -486,13 +486,13 @@ namespace sw
         {
             if ( addOrLogError( pItem, pWhat, name, order ) != RegistrationResult::Added )
                 return {};
-            return _subscriptions.issue( pItem );
+            return _subscriptionTarget.makeSubscription( pItem );
         }
 
         /** @brief 모두 제거합니다(그림자도). 저장소와 소유한 항목도 해제합니다. `subscribe` 의 구독은 무효가 됩니다(해제 함수는 부르지 않는다). */
         void clear()
         {
-            _subscriptions.detachAll();
+            _subscriptionTarget.detachAll();
             _listOwned         = vector<internal::RegistrationOwnedItem>{};
             _listItem          = vector<T*>{};
             _listKey           = vector<EntryKey>{};
@@ -768,7 +768,7 @@ namespace sw
         uint8                                   _bRequireName : 1;  ///< 이름 없는 등록을 거절하는지
         vector<internal::RegistrationOwnedItem> _listOwned;         ///< 목록이 소유한 항목(`addOwnedLogged` · `addOverride`). 순서 없음
         /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<T*> _subscriptions;
+        Subscription::Target<T> _subscriptionTarget;
     };
 
     /** @brief 배포에 없는 개발 목록(`RegistrationList<build::PresentInDev<T>>`)입니다. 저장 · 전역 열거가 없고 늘 비었다(`build::AbsentInShipping`). */
@@ -815,7 +815,7 @@ namespace sw
     {
     public:
         /** @brief `subscribe` 의 구독이 풀렸을 때 부르는 함수입니다(이 목록이 잠금을 잡고 뺀다). */
-        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
+        using ReleaseFunction = typename Subscription::Target<T>::ReleaseFunction;
 
         /** @brief 인자는 `RegistrationList` 생성자 인자(목록 이름 · 순서 · 대소문자)입니다. */
         template <typename... TArgs>
@@ -823,7 +823,7 @@ namespace sw
             : LockedRegistrationListBase{}
             , _mutex{}
             , _list{ std::forward<TArgs>( args )... }
-            , _subscriptions{ SW_DELEGATE_METHOD( ReleaseFunction, &LockedRegistrationList::removeReleased, this ) }
+            , _subscriptionTarget{ SW_DELEGATE_METHOD( ReleaseFunction, &LockedRegistrationList::removeReleased, this ) }
         {
         }
 
@@ -860,7 +860,7 @@ namespace sw
         {
             if ( addOrLogError( pItem, pWhat, name, order ) != RegistrationResult::Added )
                 return {};
-            return _subscriptions.issue( pItem ); // 잠금 밖이다 — 그 사이 다른 스레드가 뺐으면 이 구독의 빼기는 할 일이 없다
+            return _subscriptionTarget.makeSubscription( pItem ); // 잠금 밖이다 — 그 사이 다른 스레드가 뺐으면 이 구독의 빼기는 할 일이 없다
         }
         /** @brief 잠금을 잡고 `RegistrationList::contains` 를 봅니다. */
         bool contains( const T* pItem ) const
@@ -917,7 +917,7 @@ namespace sw
         mutable mutex                         _mutex;
         RegistrationList<T, kDuplicatePolicy> _list;
         /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
-        SubscriptionList<T*> _subscriptions;
+        Subscription::Target<T> _subscriptionTarget;
     };
 
     /**
@@ -932,7 +932,7 @@ namespace sw
     {
     public:
         /** @brief `subscribe` 의 구독이 풀렸을 때 그 항목으로 부르는 주인의 함수입니다. 잠금은 풀려 있어 주인이 `withLock` 으로 빼고 거절 목록을 다시 올린다. */
-        using ReleaseFunction = typename SubscriptionList<T*>::ReleaseFunction;
+        using ReleaseFunction = typename Subscription::Target<T>::ReleaseFunction;
 
         /**
          * @param onRelease 구독이 풀리면 부르는 주인의 함수입니다.
@@ -944,7 +944,7 @@ namespace sw
             : _mutex{}
             , _list{ std::forward<TArgs>( args )... }
             , _listRejected{ pRejectedListName }
-            , _subscriptions{ onRelease }
+            , _subscriptionTarget{ onRelease }
         {
         }
 
@@ -963,7 +963,7 @@ namespace sw
                     return {};
                 add( _list, _listRejected );
             }
-            return _subscriptions.issue( pItem ); // 잠금 밖이다 — 해제 함수가 잠금을 잡는다
+            return _subscriptionTarget.makeSubscription( pItem ); // 잠금 밖이다 — 해제 함수가 잠금을 잡는다
         }
 
         LockedRegistrationListWithRejected( const LockedRegistrationListWithRejected& )            = delete;
@@ -997,7 +997,7 @@ namespace sw
         RegistrationList<T> _list;
         RegistrationList<T> _listRejected;
         /** @brief `subscribe` 가 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
-        SubscriptionList<T*> _subscriptions;
+        Subscription::Target<T> _subscriptionTarget;
     };
 } // namespace sw
 

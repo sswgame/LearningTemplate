@@ -463,7 +463,7 @@ namespace sw
             pChannel = &added;
         }
         pChannel->_pProvider = pProvider;
-        return _subscriptions.issue( pProvider );
+        return _subscriptionTarget.makeSubscription( pProvider );
     }
 
     void StateHashHistorySubsystem::releaseProvider( const IStateHashProvider* pProvider )

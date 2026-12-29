@@ -11,16 +11,16 @@ namespace sw
     namespace
     {
         /** @brief 프로세스에 하나인 쓰기 정책 칸 묶음입니다. 모두 상수 초기화된다(정적 초기화 중의 쓰기도 읽는다). */
-        struct FileWritePolicySlots
+        struct FileWritePolicyTargets
         {
-            ObserverSlot<build::PresentInDev<FileWritePolicy::WriteFilterSignature>> _writeFilter{};  ///< `registerWriteFilter`
-            ObserverSlot<FileWritePolicy::RuleSignature>                             _createRule{};   ///< `registerCreateRule`
-            ObserverSlot<FileWritePolicy::CheckoutRuleSignature>                     _checkoutRule{}; ///< `registerCheckoutRule`
+            Subscription::Target<build::PresentInDev<FileWritePolicy::WriteFilterSignature>, Subscription::Capacity::Single> _writeFilter{};  ///< `registerWriteFilter`
+            Subscription::Target<FileWritePolicy::RuleSignature, Subscription::Capacity::Single>                             _createRule{};   ///< `registerCreateRule`
+            Subscription::Target<FileWritePolicy::CheckoutRuleSignature, Subscription::Capacity::Single>                     _checkoutRule{}; ///< `registerCheckoutRule`
         };
 
         struct FileWritePolicyInternal
         {
-            static inline FileWritePolicySlots s_policySlots{};
+            static inline FileWritePolicyTargets s_policyTargets{};
 
             /** @brief @p path 에 체크아웃하지 않은 파일이 있으면 경로와 이유를 오류로 남기고 true 입니다. */
             [[nodiscard]] static bool rejectNotOpenForEdit( const AbsolutePath& path )
@@ -36,7 +36,7 @@ namespace sw
             static expected<void> validateCreateAllowed( const AbsolutePath& path )
             {
                 // 이름 규칙은 새로 생기는 자리만 본다. 있는 파일을 덮어쓰거나 지우는 것은 이름을 만들지 않는다.
-                FileWritePolicy::RuleSignature* const pRule = FileWritePolicyInternal::s_policySlots._createRule.get();
+                FileWritePolicy::RuleSignature* const pRule = FileWritePolicyInternal::s_policyTargets._createRule.get();
                 if ( pRule == nullptr || FileUtil::exists( path ) )
                     return {};
                 const expected<void> evaluation = pRule( path.str() );
@@ -48,30 +48,30 @@ namespace sw
         };
     } // namespace
 
-    FileWritePolicy::WriteFilterSubscription FileWritePolicy::registerWriteFilter( WriteFilterSignature* pFilter )
+    Subscription FileWritePolicy::registerWriteFilter( WriteFilterSignature* pFilter )
     {
-        return FileWritePolicyInternal::s_policySlots._writeFilter.bind( pFilter );
+        return FileWritePolicyInternal::s_policyTargets._writeFilter.bind( pFilter );
     }
 
-    FileWritePolicy::RuleSubscription FileWritePolicy::registerCreateRule( RuleSignature* pRule )
+    Subscription FileWritePolicy::registerCreateRule( RuleSignature* pRule )
     {
-        return FileWritePolicyInternal::s_policySlots._createRule.bind( pRule );
+        return FileWritePolicyInternal::s_policyTargets._createRule.bind( pRule );
     }
 
-    FileWritePolicy::CheckoutRuleSubscription FileWritePolicy::registerCheckoutRule( CheckoutRuleSignature* pRule )
+    Subscription FileWritePolicy::registerCheckoutRule( CheckoutRuleSignature* pRule )
     {
-        return FileWritePolicyInternal::s_policySlots._checkoutRule.bind( pRule );
+        return FileWritePolicyInternal::s_policyTargets._checkoutRule.bind( pRule );
     }
 
     FileWritePolicy::CheckoutRuleSuspension FileWritePolicy::suspendCheckoutRule()
     {
-        return CheckoutRuleSuspension{ FileWritePolicyInternal::s_policySlots._checkoutRule };
+        return CheckoutRuleSuspension{ FileWritePolicyInternal::s_policyTargets._checkoutRule };
     }
 
     expected<void> FileWritePolicy::validateWriteAllowed( const FileWriteTarget& target )
     {
         const AbsolutePath&         path    = target.getPath();
-        WriteFilterSignature* const pFilter = FileWritePolicyInternal::s_policySlots._writeFilter.get();
+        WriteFilterSignature* const pFilter = FileWritePolicyInternal::s_policyTargets._writeFilter.get();
         if ( pFilter != nullptr )
         {
             const expected<void> evaluation = pFilter( target );
@@ -88,7 +88,7 @@ namespace sw
 
     optional<AbsolutePath> FileWritePolicy::findNotOpenForEdit( const AbsolutePath& path )
     {
-        CheckoutRuleSignature* const   pRule = FileWritePolicyInternal::s_policySlots._checkoutRule.get();
+        CheckoutRuleSignature* const   pRule = FileWritePolicyInternal::s_policyTargets._checkoutRule.get();
         PlatformFileSystem::FileStatus status;
         const bool                     bNothingToCheck = pRule == nullptr || path.empty();
         if ( bNothingToCheck || PlatformFileSystem::queryStatus( path.str(), status ) == false )

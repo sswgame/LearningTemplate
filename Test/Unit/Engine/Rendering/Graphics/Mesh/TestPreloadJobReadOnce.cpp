@@ -118,9 +118,9 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFileName ), bytes ).has_value() );
     const string path = test::ScopedScratchDomain::makeID( kFileName ).str();
 
-    AssetPaths&                              paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
-    const CountingContentFileSource          counter{ paths.getFileSource(), kFileName };
-    const AssetPaths::FileSourceSubscription bind = paths.setFileSource( &counter );
+    AssetPaths&                     paths = engine::EngineScopeUtil::getSubsystem<AssetPaths>();
+    const CountingContentFileSource counter{ paths.getFileSource(), kFileName };
+    const Subscription              bind = paths.setFileSource( &counter );
 
     AssetStreamingQueueSubsystem queue;
     {

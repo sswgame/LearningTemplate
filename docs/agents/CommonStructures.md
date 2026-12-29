@@ -75,7 +75,7 @@
 | 원소 주소가 안 바뀌는 청크 배열 | `PagedArray`(번호로 쓰면 `PagedArrayIndexed`, 끝에 붙이면 `PagedArraySequence`) | Core/Container/PagedArray.h | 손 청크 표 |
 | 버퍼 안 연속 구간 내주기 · 기준값(펜스 · 프레임)에 닿으면 놓기 | `SpanAllocator`(`allocate` · `free` · `freeDeferred`), `RetireList<TItem>`(`push` · `takeReady`) | Engine/Rendering/Graphics/Core/SpanAllocator.h · RetireList.h | 손 빈 구간 목록, `(프레임, 항목)` 목록 훑기 |
 | 주소 재사용에 속지 않는 객체 정체성 | `IdentityToken`(`make`, 원본이 사는 동안만 쓰는 키는 `getKey`) | Core/Container/IdentityToken.h | 정적 원자 번호 발급기, 맨 포인터 키 |
-| 대상이 먼저 사라질 수 있는 빌림 | `WeakRef<T>` + 대상의 `WeakRefSource`(`get` 이 널이면 사라졌다) | Core/Delegate/WeakRef.h | 맨 포인터 + "살아 있나" 깃발 |
+| 대상이 먼저 사라질 수 있는 빌림 | `WeakRef<T>` + 대상의 `WeakRefSource`(`get` 이 널이면 사라졌다) | Core/Memory/WeakRef.h | 맨 포인터 + "살아 있나" 깃발 |
 | 비트플래그 열거 | `ENUM( Flags )` + `EnumUtil::hasFlag` · `hasAnyFlag` · `setFlag` · `clearFlag` | Core/Base/EnumUtil.h | 정수로 캐스트한 `&` · `\|`, 열거마다 연산자 |
 | 비트 · 바이트 만들기, 실수 ↔ 비트 | `BitUtil`(`bit` · `packBytes` · `getByte` · `floatToBits`) | Core/Math/BitUtil.h | 손 시프트 · 마스크 |
 | 각 칸의 단위 | `Radians`(`fromDegrees` · `fromRadians`, 꺼낼 때 `radians()` · `degrees()`, 데이터 · 인스펙터는 도) | Core/Math/Radians.h | `float32` 각을 읽은 뒤 `* kDegreeToRadian` |
@@ -218,8 +218,8 @@
 | 등록 줄 거절 판정과 사유 로그 | `RegistrationUtil::validate` · `validateUnnamed` | Core/Registry/StaticAutoRegister.h | 손 조건, 로그 없는 `return false`, 손 `isNullOrEmpty` 조건 · `RegistrationUtil::reportRejected` |
 | 다른 스레드가 쓰는 값 한 벌을 찢기지 않게 읽기 | `SeqlockCell<T, SeqlockWriters>`(읽기 `readRetrying`, 처음부터 값이 있는 칸을 기본값 없이 받으면 `readWaiting`, 마지막 값이 남아야 하는 여러 쓰기는 `writeRetrying`, 버려도 되는 캐시만 `tryWrite`) | Core/Concurrency/SeqlockCell.h | 칸마다 원자 읽기, 손 `tryRead` 재시도, 쓰기 결과 버리기(`[[maybe_unused]]`) |
 | 믿을 수 없는 쪽(네트워크 · 파일)이 쌓는 큐 | `LockedSwapQueue<T, 용량>`. `tryPush`(차면 false). 같은 대상의 갱신을 하나로 접을 때는 큐를 훑지 않고 키 → 자리 표를 곁에 둔다(`FractureNetworkSync::queueDriveTarget`) | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 |
-| 관찰자 칸 하나 · 구독자 여럿 | `ObserverSlot`(잠금 없이 읽는 층 0) · `Delegate` 멤버(같은 스레드, 주인 하나 — `register…` 가 `isBound` 를 단언하고 `unregister…` 로 뗀다) · `SubscriptionList` | Core/Base/ObserverSlot.h · Core/Delegate/Delegate.h · Core/Delegate/SubscriptionList.h | 손 콜백 · 구독 목록 |
-| 런타임이 하는 일을 개발 모듈에 알리기(검증 · 계측) | 중립 인터페이스 하나 + `ObserverSlot<build::PresentInDev<T>>`(배포는 빈 칸) | Core/Base/ObserverSlot.h · 보기 Engine/Rendering/Graphics/RHI/IShaderResourceSink.h | 런타임 안 `#if !SW_SHIPPING`, 런타임에 판정 · 기록 두기, 구현을 겹겹이 감싸기 |
+| 관찰자 칸 하나 · 구독자 여럿 | `ObserverSlot`(잠금 없이 읽는 층 0) · `Delegate` 멤버(같은 스레드, 주인 하나 — `register…` 가 `isBound` 를 단언하고 `unregister…` 로 뗀다) · `SubscriptionList` | Core/Base/LowLevelObserverUtil.h · Core/Delegate/Delegate.h · Core/Delegate/SubscriptionList.h | 손 콜백 · 구독 목록 |
+| 런타임이 하는 일을 개발 모듈에 알리기(검증 · 계측) | 중립 인터페이스 하나 + `ObserverSlot<build::PresentInDev<T>>`(배포는 빈 칸) | Core/Base/LowLevelObserverUtil.h · 보기 Engine/Rendering/Graphics/RHI/IShaderResourceSink.h | 런타임 안 `#if !SW_SHIPPING`, 런타임에 판정 · 기록 두기, 구현을 겹겹이 감싸기 |
 | 프로세스 안 주제 발행 · 구독(구독자마다 큐) | `MessageBroker<TMessage>`(잎 잠금). `registerSubscriber` · `deliver` · `takeMessages` | Core/Event/MessageBroker.h | 손 `Inbox` 맵 |
 | 스플래시 창 세움 알림 · 리눅스 그리기 상태 | `SplashStartupHandshake`, 리눅스 `LinuxSplashFrame::capture` · `PaintState::capture`. `markReady` · `markFailed` · `waitUntilReported`, 리눅스 `LinuxSplashChannel::PaintState` | Engine/Platform/Window/SplashStartupHandshake.h · Engine/Platform/Window/Linux/LinuxSplashThread.h | 백엔드마다 조건 변수 · 깃발 |
 | 틱 · 콜백 구간이 미룬 일 | `DeferredDelegateQueue`: `GameObjectManager::deferStructuralChange` · `deferHierarchyChange` · `executeOrDeferPostTickOnScene`, 틱 안 `TickContext::deferPostTickOnScene`. 항목은 `Callback` · `ComponentCallback` · `ObjectCallback` · `SceneCallback` variant | Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h | 람다에 매니저 · 핸들 캡처(인라인 40 B 초과), 값 사본 캡처(`shared_ptr<const T>` 로), `isBound` 사슬 |

@@ -3,8 +3,8 @@
 #include "pch.h"
 
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/Futex.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/vector.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
@@ -125,7 +125,7 @@ namespace
         sw::vector<sw::pair<uint32, uint32>> list() const
         {
             sw::vector<sw::pair<uint32, uint32>> listCall;
-            const uint32                          count = sw::MathUtil::min( _count.load(), kCapacity );
+            const uint32                         count = sw::MathUtil::min( _count.load(), kCapacity );
             for ( uint32 index = 0; index < count; ++index )
             {
                 const uint64 packed = _arrCall[index].load();
@@ -181,7 +181,8 @@ namespace
     /** @brief @p type 구간이 열릴 때까지 이 스레드를 붙듭니다. 시한은 멈춘 실행을 잡는 그물일 뿐이고, 판정은 부르는 쪽이 `isZoneStarted` 로 한다. */
     void waitUntilZoneStarted( sw::TaskProfileHook::ZoneType type )
     {
-        (void)sw::test::TestRunner::waitUntil( [type]() { return isZoneStarted( type ); }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [type]()
+        { return isZoneStarted( type ); }, kWaitTimeout );
     }
 
     /** @brief 큐 용량을 넘겨 넣는 탐침의 상태입니다. 자식은 넣은 차례 번호를 들고 돌며, 우선순위 큐(High · Low)는 FIFO 라 그 차례대로 돌아야 한다. */
@@ -234,9 +235,9 @@ namespace
             if ( level + 1 < kDepth )
             {
                 DeepNestedWaitTestState* pTestState = this;
-                sw::TaskGroupHandle  taskGroup  = _pManager->createTaskGroup();
-                sw::TaskHandle       next   = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState, level]()
-                        { pTestState->runLevel( level + 1 ); } ) );
+                sw::TaskGroupHandle      taskGroup  = _pManager->createTaskGroup();
+                sw::TaskHandle           next       = _pManager->emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState, level]()
+                { pTestState->runLevel( level + 1 ); } ) );
                 taskGroup.addTask( next );
                 next.submit();
                 _pManager->waitTaskGroup( taskGroup, "TaskManagerTest" );
@@ -299,7 +300,7 @@ SW_TEST_CASE( TaskManagerTest, WaitAllWithDeadlineStopsWhileTasksRemain )
 
     sw::atomic<uint32> latch{ 0 };
     sw::TaskHandle     handle = manager.emplaceTask( "HeldByLatch", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&latch]()
-        {
+    {
         while ( latch.load( std::memory_order_acquire ) == 0 )
         {
             sw::Futex::wait( latch, 0 );
@@ -434,7 +435,8 @@ SW_TEST_CASE( TaskManagerTest, IsCompletedWaitsForTheBodyAndItsChildren )
     SW_EXPECT_FALSE( parent.isCompleted() );
     parent.submit();
 
-    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&bParentBodyDone]() { return bParentBodyDone.load( std::memory_order_acquire ); }, kWaitTimeout ) );
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&bParentBodyDone]()
+    { return bParentBodyDone.load( std::memory_order_acquire ); }, kWaitTimeout ) );
     SW_EXPECT_FALSE( parent.isCompleted() );
 
     bReleaseChild.store( true, std::memory_order_release );
@@ -640,9 +642,9 @@ SW_TEST_CASE( TaskManagerTest, SubmittedTaskWaitingOnAPrerequisiteIsNotAddedOrSu
     sw::atomic<bool> bPrerequisiteDone{ false };
     sw::atomic<bool> bRanBeforePrerequisite{ false };
     sw::TaskHandle   prerequisite = manager.emplaceTask( "Prerequisite", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bPrerequisiteDone]()
-      { bPrerequisiteDone.store( true ); } ) );
+    { bPrerequisiteDone.store( true ); } ) );
     sw::TaskHandle   follower     = manager.emplaceTask( "Follower", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
-          { bRanBeforePrerequisite.store( bPrerequisiteDone.load() == false ); } ) );
+    { bRanBeforePrerequisite.store( bPrerequisiteDone.load() == false ); } ) );
     SW_REQUIRE_TRUE( prerequisite.runBefore( follower ) );
     follower.submit(); // 선행이 남아 큐에 들어가지 않는다
 
@@ -697,12 +699,12 @@ SW_TEST_CASE( TaskManagerTest, WorkerWaitingOnATaskGroupWakesForJobSubmittedLate
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
     sw::TaskGroupHandle taskGroup = manager.createTaskGroup();
-    sw::TaskHandle      inner = manager.emplaceTask( "GroupInner", sw::TaskDelegate{} );
+    sw::TaskHandle      inner     = manager.emplaceTask( "GroupInner", sw::TaskDelegate{} );
     taskGroup.addTask( inner );
     sw::atomic<bool> bWaiting{ false };
     sw::atomic<bool> bOuterDone{ false };
     sw::TaskHandle   outer = manager.emplaceTask( "GroupOuter", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
-      {
+    {
         bWaiting.store( true );
         manager.waitTaskGroup( taskGroup, "TaskManagerTest" );
         bOuterDone.store( true );
@@ -766,7 +768,7 @@ SW_TEST_CASE( TaskManagerTest, CancelledTaskDoesNotRunAndStillCompletes )
 
     sw::atomic<bool> bRan{ false };
     sw::TaskHandle   handle = manager.emplaceTask( "Cancelled", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bRan]()
-      {
+    {
         bRan.store( true, std::memory_order_release );
     } ) );
 
@@ -975,7 +977,7 @@ SW_TEST_CASE( TaskManagerTest, HandlesOutlivingTheManagerKeepTheirNodes )
     SW_EXPECT_TRUE_MSG( sw::TaskHandleTestAccess::getPriority( task ) == sw::Priority::High, "매니저가 사라진 뒤 핸들의 노드를 읽을 수 없습니다" );
     const uint64 heldCount     = pMemory->getLiveAllocationCount();
     task                       = sw::TaskHandle{};
-    taskGroup                      = sw::TaskGroupHandle{};
+    taskGroup                  = sw::TaskGroupHandle{};
     const uint64 releasedCount = pMemory->getLiveAllocationCount();
     pMemory->setTrackingEnabled( bWasTracking );
 
@@ -1004,7 +1006,7 @@ SW_TEST_CASE( TaskManagerTest, MainThreadTaskWakesParkedMainThread )
     sw::TaskGroupHandle taskGroup = manager.createTaskGroup( "ParkedMainGroup" ); // 이름이 있어야 대기 구간 훅이 불린다
 
     s_startedZoneTypeMask.store( 0, std::memory_order_relaxed );
-    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
     sw::TaskHandle worker = manager.emplaceTask( "LateMainSpawner", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &taskGroup, &bMainTaskRan, &bMainTaskRanOnMain]()
     {
@@ -1100,9 +1102,9 @@ SW_TEST_CASE( TaskManagerTest, RunParallelJoinDoesNotHelpLowPriorityTasks )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( 2 ) );
 
-    sw::atomic<uint32>                 lowOnJoiningThreadCount{ 0 };
-    sw::atomic<bool>                   bJoining{ false };
-    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    sw::atomic<uint32>     lowOnJoiningThreadCount{ 0 };
+    sw::atomic<bool>       bJoining{ false };
+    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
     for ( uint32 round = 0; round < kRoundCount; ++round )
     {
         sw::atomic<bool> bLowSubmitted{ false };
@@ -1157,13 +1159,13 @@ SW_TEST_CASE( TaskManagerTest, JoinTaskGroupLeavesLowTasksWhenWorkersAreBusy )
     sw::atomic<uint32> lowOnMainCount{ 0 };
     sw::atomic<uint32> lowRunCount{ 0 };
 
-    sw::TaskGroupHandle taskGroup   = manager.createTaskGroup();
-    sw::TaskHandle      blocker = manager.emplaceTask( "JoinBlocker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
-         {
+    sw::TaskGroupHandle taskGroup = manager.createTaskGroup();
+    sw::TaskHandle      blocker   = manager.emplaceTask( "JoinBlocker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
+    {
         bBlockerStarted.store( true );
         // 시한이 지나면 그만둔다 — 아래 단언이 진다.
         if ( sw::test::TestRunner::waitUntil( [&bJoining]()
-             { return bJoining.load(); } ) )
+        { return bJoining.load(); } ) )
             sw::MonotonicClock::sleep( sw::Duration::fromMilliseconds( 20 ) );
     } ) );
     taskGroup.addTask( blocker );
@@ -1282,7 +1284,7 @@ SW_TEST_CASE( TaskManagerTest, SuccessorAddedAfterCompletionStillRuns )
 
     sw::atomic<int32> ranCount{ 0 };
     sw::TaskHandle    late = manager.emplaceTask( "Late", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
-       {
+    {
         ranCount.fetch_add( 1 );
     } ) );
     SW_REQUIRE_TRUE( first.runBefore( late ) );
@@ -1330,7 +1332,7 @@ SW_TEST_CASE( TaskManagerTest, AbandonedTasksDoNotBlockWaitAll )
             ranCount.fetch_add( 100 );
         } ) );
         sw::TaskHandle follower  = manager.emplaceTask( "Follower", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
-         {
+        {
             ranCount.fetch_add( 1 );
         } ) );
         SW_REQUIRE_TRUE( abandoned.runBefore( follower ) );
@@ -1516,7 +1518,7 @@ SW_TEST_CASE( TaskManagerTest, CycleCheckVisitsEachNodeOnceOnOverlappingDiamonds
     sw::atomic<int32>          ranCount{ 0 };
     sw::vector<sw::TaskHandle> listTask;
     const sw::TaskDelegate     countRun = SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&ranCount]()
-        {
+    {
         ranCount.fetch_add( 1 );
     } );
 
@@ -1617,7 +1619,7 @@ SW_TEST_CASE( TaskManagerTest, OppositeEdgesAddedConcurrentlyNeverBothSucceed )
             sw::atomic<bool>  bGo{ false };
             sw::atomic<int32> linkedCount{ 0 };
             sw::thread        otherSide( sw::ThreadTestAccess::getKey(), "TestWorker", [&]()
-                   {
+            {
                 while ( bGo.load( std::memory_order_acquire ) == false )
                 {
                     sw::ThreadUtil::yield();
@@ -1661,7 +1663,7 @@ SW_TEST_CASE( TaskManagerTest, ParentCannotRunBeforeItsOwnDescendant )
         const auto parentBody = [&]()
         {
             sw::TaskHandle child   = manager.emplaceTask( "Child", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
-              {
+            {
                 ranCount.fetch_add( 1 );
             } ) );
             sw::TaskHandle sibling = manager.emplaceTask( "Sibling", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
@@ -1687,7 +1689,8 @@ SW_TEST_CASE( TaskManagerTest, ParentCannotRunBeforeItsOwnDescendant )
             child.submit();
             host.submit();
         };
-        parent = manager.emplaceTask( "Parent", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&parentBody]() { parentBody(); } ) );
+        parent = manager.emplaceTask( "Parent", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&parentBody]()
+        { parentBody(); } ) );
         parent.submit();
         manager.waitAll( "TaskManagerTest" );
         SW_EXPECT_TRUE_MSG( manager.getActiveTaskCount() == 0, "부모 → 자식 간선이 걸려 waitAll 이 멈췄습니다" );
@@ -1787,11 +1790,11 @@ SW_TEST_CASE( TaskManagerTest, DependencyAcrossManagersIsRejected )
 
     sw::atomic<int32> ranCount{ 0 };
     sw::TaskHandle    firstTask  = firstManager.emplaceTask( "First", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
-        { ranCount.fetch_add( 1 ); } ) );
+    { ranCount.fetch_add( 1 ); } ) );
     sw::TaskHandle    secondTask = secondManager.emplaceTask( "Second", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
-       { ranCount.fetch_add( 1 ); } ) );
+    { ranCount.fetch_add( 1 ); } ) );
     sw::TaskHandle    sameTask   = firstManager.emplaceTask( "Same", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&]()
-         { ranCount.fetch_add( 1 ); } ) );
+    { ranCount.fetch_add( 1 ); } ) );
     {
         SW_EXPECT_LOG( "Task.DependencyCrossPool" ); // dependencies across task managers must be rejected
         SW_EXPECT_FALSE( firstTask.runBefore( secondTask ) );
@@ -1905,7 +1908,7 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
     {
         const sw::ScopedMemoryTag textureScope{ sw::MemoryTag::Texture };
         task  = manager.emplaceTask( "TagTask", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&taskRunCount, &taskWrongTagCount]()
-         {
+        {
             if ( sw::Memory::getCurrentMemoryTag() != sw::MemoryTag::Texture )
                 taskWrongTagCount.fetch_add( 1, std::memory_order_relaxed );
             taskRunCount.fetch_add( 1, std::memory_order_relaxed );
@@ -1930,9 +1933,9 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
     SW_EXPECT_EQUAL( static_cast<int32>( kCount ), groupRunCount.load() );
     SW_EXPECT_EQUAL( 0, groupWrongTagCount.load() );
 
-    sw::atomic<int32>     stackRunCount{ 0 };
-    sw::atomic<int32>     stackWrongTagCount{ 0 };
-    sw::atomic<int32>     workerChunkCount{ 0 };
+    sw::atomic<int32>    stackRunCount{ 0 };
+    sw::atomic<int32>    stackWrongTagCount{ 0 };
+    sw::atomic<int32>    workerChunkCount{ 0 };
     const sw::thread::id callerID = sw::ThreadUtil::getCurrentThreadID();
     {
         const sw::ScopedMemoryTag materialScope{ sw::MemoryTag::Material };
@@ -1941,7 +1944,8 @@ SW_TEST_CASE( TaskManagerTest, TaskInheritsCreatorMemoryTag )
             if ( sw::ThreadUtil::getCurrentThreadID() == callerID )
             {
                 // 워커가 청크 하나를 실행할 때까지 호출 스레드를 붙든다 — 청크가 모두 호출 스레드에서 돌면 상속을 보지 못한다.
-                (void)sw::test::TestRunner::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
+                (void)sw::test::TestRunner::waitUntil( [&workerChunkCount]()
+                { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
             }
             else
             {
@@ -2051,7 +2055,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    constexpr uint32                      kCount = 4000;
+    constexpr uint32                     kCount = 4000;
     sw::vector<sw::pair<uint32, uint32>> listExpected;
     for ( uint32 done = 0, chunk = 1; done < kCount; chunk *= 2 )
     {
@@ -2060,8 +2064,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostKeepsVeryLightJobsSerial )
         done = end;
     }
 
-    CostCallRecorder  recorder;
-    CostCallRecorder* pRecorder = &recorder;
+    CostCallRecorder    recorder;
+    CostCallRecorder*   pRecorder = &recorder;
     const SteppingClock clock{ 1 };
     sw::TaskSubsystem::parallelFor( &manager, kCount, sw::ParallelSchedule::byCost( clock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
     {
@@ -2080,8 +2084,8 @@ SW_TEST_CASE( TaskManagerTest, RunParallelByCostSplitsWhenClockSaysCostly )
     sw::TaskSubsystem manager;
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
-    CostCallRecorder  recorder;
-    CostCallRecorder* pRecorder = &recorder;
+    CostCallRecorder    recorder;
+    CostCallRecorder*   pRecorder = &recorder;
     const SteppingClock clock{ 5000 };
     sw::TaskSubsystem::parallelFor( &manager, 4000, sw::ParallelSchedule::byCost( clock ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [pRecorder]( uint32 start, uint32 end )
     {
@@ -2115,13 +2119,15 @@ SW_TEST_CASE( TaskManagerTest, DescribeUnfinishedTaskNamesTheRunningTask )
     sw::atomic<bool> bStarted{ false };
     sw::atomic<bool> bRelease{ false };
     sw::TaskHandle   handle = manager.emplaceTask( "StuckProbe", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bStarted, &bRelease]()
-      {
+    {
         bStarted.store( true, std::memory_order_release );
-        (void)sw::test::TestRunner::waitUntil( [&bRelease]() { return bRelease.load( std::memory_order_acquire ); }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [&bRelease]()
+        { return bRelease.load( std::memory_order_acquire ); }, kWaitTimeout );
     } ) );
     handle.submit();
 
-    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bStarted]() { return bStarted.load( std::memory_order_acquire ); }, kWaitTimeout ) );
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bStarted]()
+    { return bStarted.load( std::memory_order_acquire ); }, kWaitTimeout ) );
     SW_EXPECT_TRUE( manager.describeUnfinishedTask() == "StuckProbe" );
 
     bRelease.store( true, std::memory_order_release );
@@ -2191,7 +2197,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
     sw::atomic<bool> bWorkerHeld{ false };
     sw::atomic<bool> bReleaseWorker{ false };
     sw::TaskHandle   holder = manager.emplaceTask( "HoldWorker", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bWorkerHeld, &bReleaseWorker]()
-      {
+    {
         bWorkerHeld.store( true, std::memory_order_release );
         while ( bReleaseWorker.load( std::memory_order_acquire ) == false )
         {
@@ -2206,7 +2212,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelDoesNotWaitForUnclaimedTickets )
 
     sw::atomic<bool> bQueuedTaskRan{ false };
     sw::TaskHandle   queued = manager.emplaceTask( "QueuedAhead", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&bQueuedTaskRan]()
-      {
+    {
         bQueuedTaskRan.store( true, std::memory_order_release );
     } ) );
     queued.submit(); // 티켓보다 앞에 선다
@@ -2261,9 +2267,9 @@ SW_TEST_CASE( TaskManagerTest, RunParallelInHighTaskDoesNotNestItsOwnTickets )
     sw::atomic<int32>  maxDepth{ 0 };
     sw::atomic<bool>   bHighDone{ false };
     sw::TaskHandle     high = manager.emplaceTask( "HighParallel", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &coveredCount, &depth, &maxDepth, &bHighDone]()
-        {
+    {
         sw::TaskSubsystem::parallelFor( &manager, 1024, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&coveredCount, &depth, &maxDepth]( uint32 start, uint32 end )
-            {
+        {
             // 남은 워커는 하나라 본문은 이 스레드에서만 돈다 — 동시에 둘이면 겹친 것이다.
             const int32 now = depth.fetch_add( 1, std::memory_order_acq_rel ) + 1;
             if ( now > maxDepth.load( std::memory_order_relaxed ) )
@@ -2355,7 +2361,7 @@ SW_TEST_CASE( TaskManagerTest, RunParallelIntoFillsEverySlotWithItsOwnIndex )
  */
 SW_TEST_CASE( TaskManagerTest, ParallelForWithoutPoolRunsWholeRangeOnCaller )
 {
-    constexpr uint32                      kCount = 100;
+    constexpr uint32                     kCount = 100;
     sw::vector<sw::pair<uint32, uint32>> listCall;
     sw::TaskSubsystem::parallelFor( nullptr, kCount, sw::ParallelSchedule::byCost(), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&listCall]( uint32 start, uint32 end )
     { listCall.emplace_back( start, end ); } ) );
@@ -2439,9 +2445,9 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
     (void)manager.takeWaitStats();
 
     s_startedZoneTypeMask.store( 0, std::memory_order_relaxed );
-    const sw::TaskProfileHook::Binding probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
+    const sw::Subscription probe = sw::TaskProfileHook::bind( &kZoneStartProbe );
 
-    sw::atomic<int32>     workerChunkCount{ 0 };
+    sw::atomic<int32>    workerChunkCount{ 0 };
     const sw::thread::id callerID = sw::ThreadUtil::getCurrentThreadID();
     sw::TaskSubsystem::parallelFor( &manager, 64, sw::ParallelSchedule::serialBelow( 1 ), SW_DELEGATE_LAMBDA( sw::ParallelBlockDelegate, [&workerChunkCount, callerID]( uint32, uint32 )
     {
@@ -2453,7 +2459,8 @@ SW_TEST_CASE( TaskManagerTest, JoinWaitIsCountedAndTakeResetsTheStats )
             return;
         }
         // 호출 스레드 청크는 워커가 청크 하나를 잡을 때까지 붙든다 — 호출 스레드가 모든 청크를 혼자 돌면 기다릴 남의 청크가 없다.
-        (void)sw::test::TestRunner::waitUntil( [&workerChunkCount]() { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [&workerChunkCount]()
+        { return workerChunkCount.load( std::memory_order_acquire ) != 0; }, kWaitTimeout );
     } ) );
 
     const sw::TaskSubsystem::WaitStats stats = manager.takeWaitStats();
@@ -2525,13 +2532,13 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
     SW_REQUIRE_TRUE( manager.initialize( 1 ) );
 
     QueueOverflowTestState  testState;
-    QueueOverflowTestState* pTestState   = &testState;
-    sw::TaskHandle      producer = manager.emplaceTask( "QueueOverflowProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pTestState]()
-         {
+    QueueOverflowTestState* pTestState = &testState;
+    sw::TaskHandle          producer   = manager.emplaceTask( "QueueOverflowProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, pTestState]()
+    {
         for ( int32 index = 0; index < QueueOverflowTestState::kHighCount; ++index )
         {
             sw::TaskHandle high = manager.emplaceTask( "OverflowHigh", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState, index]()
-                 {
+            {
                 if ( pTestState->_highNext.fetch_add( 1, std::memory_order_relaxed ) != index )
                     pTestState->_highOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
                 pTestState->finishOne();
@@ -2542,7 +2549,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
         for ( int32 index = 0; index < QueueOverflowTestState::kLowCount; ++index )
         {
             sw::TaskHandle low = manager.emplaceTask( "OverflowLow", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState, index]()
-                 {
+            {
                 if ( pTestState->_lowNext.fetch_add( 1, std::memory_order_relaxed ) != index )
                     pTestState->_lowOutOfOrderCount.fetch_add( 1, std::memory_order_relaxed );
                 pTestState->finishOne();
@@ -2553,7 +2560,7 @@ SW_TEST_CASE( TaskManagerTest, WorkerSubmittingPastQueueCapacityFinishesInOrder 
         for ( int32 index = 0; index < QueueOverflowTestState::kNormalCount; ++index )
         {
             sw::TaskHandle normal = manager.emplaceTask( "OverflowNormal", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState]()
-                 {
+            {
                 pTestState->_normalRanCount.fetch_add( 1, std::memory_order_relaxed );
                 pTestState->finishOne();
             } ) );
@@ -2682,19 +2689,20 @@ SW_TEST_CASE( TaskManagerTest, OtherWorkersStealEveryItemFromABusyWorkerDeque )
     sw::atomic<int32> ranCount{ 0 };
     sw::atomic<int32> ranOnProducerCount{ 0 };
     sw::TaskHandle    producer = manager.emplaceTask( "StealProducer", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount]()
-       {
+    {
         const uint32 producerSlot = manager.getOrCreateCurrentThreadScratchSlot();
         for ( int32 index = 0; index < kItemCount; ++index )
         {
             sw::TaskHandle item = manager.emplaceTask( "StealItem", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [&manager, &ranCount, &ranOnProducerCount, producerSlot]()
-               {
+            {
                 if ( manager.getOrCreateCurrentThreadScratchSlot() == producerSlot )
                     ranOnProducerCount.fetch_add( 1, std::memory_order_relaxed );
                 ranCount.fetch_add( 1, std::memory_order_release );
             } ) );
             item.submit();
         }
-        (void)sw::test::TestRunner::waitUntil( [&ranCount]() { return ranCount.load( std::memory_order_acquire ) >= kItemCount; }, kWaitTimeout );
+        (void)sw::test::TestRunner::waitUntil( [&ranCount]()
+        { return ranCount.load( std::memory_order_acquire ) >= kItemCount; }, kWaitTimeout );
     } ) );
     producer.submit();
 
@@ -2715,11 +2723,11 @@ SW_TEST_CASE( TaskManagerTest, DeepNestedWaitStaysWithinTheHelpDepthLimit )
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     DeepNestedWaitTestState  testState;
-    DeepNestedWaitTestState* pTestState   = &testState;
-    testState._pManager               = &manager;
-    sw::TaskGroupHandle rootGroup = manager.createTaskGroup();
-    sw::TaskHandle      root      = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState]()
-              { pTestState->runLevel( 0 ); } ) );
+    DeepNestedWaitTestState* pTestState = &testState;
+    testState._pManager                 = &manager;
+    sw::TaskGroupHandle rootGroup       = manager.createTaskGroup();
+    sw::TaskHandle      root            = manager.emplaceTask( "DeepNestedWait", SW_DELEGATE_LAMBDA( sw::TaskDelegate, [pTestState]()
+    { pTestState->runLevel( 0 ); } ) );
     rootGroup.addTask( root );
     root.submit();
     manager.waitTaskGroup( rootGroup, "TaskManagerTest" );
@@ -2858,7 +2866,7 @@ SW_TEST_CASE( TaskManagerTest, DeepChildChainCompletesWithoutRecursingPerAncesto
     SW_REQUIRE_TRUE( manager.initialize( kWorkerCount ) );
 
     DeepChildChainTestState testState;
-    testState._pManager     = &manager;
+    testState._pManager = &manager;
     sw::TaskHandle root = manager.emplaceTask( "DeepChildChain", SW_DELEGATE_METHOD( sw::TaskDelegate, &DeepChildChainTestState::runLink, &testState ) );
     root.submit();
     manager.waitAll( "TaskManagerTest" );

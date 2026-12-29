@@ -14,8 +14,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
-#include "Core/Delegate/SubscriptionList.h"
 #include "Core/Event/EventBuffer.h"
 
 namespace sw
@@ -54,7 +54,7 @@ namespace sw
                 outSubscriberID                 = _subscriberIDAllocator.allocate();
                 _mapSubscriber[outSubscriberID] = Subscriber{};
             }
-            return _subscriptions.issue( outSubscriberID );
+            return _subscriptionTarget.makeSubscription( outSubscriberID );
         }
 
         void subscribe( uint64 subscriberID, string_view topic )
@@ -158,6 +158,6 @@ namespace sw
         IDAllocator<uint64> _subscriberIDAllocator                SW_GUARDED_BY( _mutex );
         DevCounter                                                _droppedMessageCount; ///< 상한에서 버린 메시지 수(개발 구성)
         /** @brief 이 객체가 내준 구독입니다(믹스인 상속 대신 합성). 풀리면 `releaseSubscription` 이 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */
-        SubscriptionList<> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &MessageBroker::releaseSubscription, this ) };
+        Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &MessageBroker::releaseSubscription, this ) };
     };
 } // namespace sw

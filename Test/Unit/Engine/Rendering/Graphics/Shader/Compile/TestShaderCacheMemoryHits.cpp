@@ -247,12 +247,12 @@ namespace
         [[nodiscard]] ShaderCompileResult load( const ShaderCompileDesc& desc ) const override
         {
             ShaderCompileResult result;
-            result._bytecode     = { 1 };
-            result._record._key  = desc._enginePolicy.has_value() ? 1 : 0;
-            result._bSuccess     = true;
+            result._bytecode    = { 1 };
+            result._record._key = desc._enginePolicy.has_value() ? 1 : 0;
+            result._bSuccess    = true;
             return result;
         }
-        [[nodiscard]] bool isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return result._record._key == ( desc._enginePolicy.has_value() ? 1u : 0u ); }
+        [[nodiscard]] bool                                   isCurrent( const ShaderCompileResult& result, const ShaderCompileDesc& desc ) const override { return result._record._key == ( desc._enginePolicy.has_value() ? 1u : 0u ); }
         [[nodiscard]] shared_ptr<const ShaderReflectionData> loadReflection( ShaderCacheSubsystem&, const ShaderCompileDesc& ) const override { return nullptr; }
     };
 
@@ -291,8 +291,8 @@ SW_TEST_CASE( ShaderCacheTest, CookedPolicyAnswersRepeatsFromMemory )
     ShaderCacheSubsystem cache;
     SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, make_unique<CookedRuleFakeProvider>() ) );
 
-    const ShaderCompileDesc first  = makeDesc( "PSMain" );
-    const ShaderCompileDesc second = makeDesc( "PSOther" );
+    const ShaderCompileDesc                     first  = makeDesc( "PSMain" );
+    const ShaderCompileDesc                     second = makeDesc( "PSOther" );
     const shared_ptr<const ShaderCompileResult> pFirst = cache.getOrCompile( first );
     SW_REQUIRE_TRUE( pFirst->_bSuccess );
     SW_EXPECT_EQUAL( uint64( 0 ), ShaderCacheSubsystemTestAccess::getMemoryHitCount( cache ).get() );
@@ -360,7 +360,7 @@ SW_TEST_CASE( ShaderCacheTest, BrokenEditKeepsLastGoodVersion )
     SW_EXPECT_FALSE( cache.replaceCompiled( first, failed ) );
 
     // 고친 소스는 새 판으로 바뀐다.
-    pProvider->_bBroken             = SW_FALSE;
+    pProvider->_bBroken                                = SW_FALSE;
     const shared_ptr<const ShaderCompileResult> pFixed = cache.getOrCompile( first );
     const ShaderCompileResult&                  fixed  = *pFixed;
     SW_REQUIRE_TRUE( fixed._bSuccess );
@@ -436,7 +436,7 @@ SW_TEST_CASE( ShaderCacheTest, LoadInFlightDoesNotOverwriteReplacedEntry )
     pProviderBorrow->_pCache = &cache;
     SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pProvider ) ) );
 
-    const ShaderCompileDesc   desc   = makeDesc( "PSMain" );
+    const ShaderCompileDesc                     desc    = makeDesc( "PSMain" );
     const shared_ptr<const ShaderCompileResult> pResult = cache.getOrCompile( desc );
     const ShaderCompileResult&                  result  = *pResult;
     SW_EXPECT_TRUE( pProviderBorrow->_bReplaced );
@@ -458,7 +458,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogRecompilesFailedShader )
     unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
     FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
-    const ShaderCompileRetrySubscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
+    const Subscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     // 첫 컴파일이 지고 창이 다시 컴파일을 골랐다 — 둘째 읽기의 성공으로 잇고 캐시에 넣는다.
@@ -484,7 +484,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
     unique_ptr<FixedOnRetryProvider> pOwnedProvider = make_unique<FixedOnRetryProvider>();
     FixedOnRetryProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
-    const ShaderCompileRetrySubscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
+    const Subscription registration = cache.subscribeCompileRetryDialog( &fakeRetryDialog );
     SW_REQUIRE_TRUE( registration.isActive() );
 
     ShaderCompileDesc preview = makeDesc( "PSMain" );
@@ -499,7 +499,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
  */
 SW_TEST_CASE( ShaderCacheTest, ForbiddenThreadLoadsOnTheLoadThread )
 {
-    ShaderCacheSubsystem            cache;
+    ShaderCacheSubsystem                  cache;
     unique_ptr<RecordingBytecodeProvider> pOwnedProvider = make_unique<RecordingBytecodeProvider>();
     RecordingBytecodeProvider* const      pProvider      = pOwnedProvider.get();
     SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, std::move( pOwnedProvider ) ) );
@@ -567,9 +567,9 @@ SW_TEST_CASE( ShaderCacheTest, LiveProviderHashesEachInputOncePerSession )
     ShaderCompileDesc desc = makeDesc( "PSMain" );
     desc._enginePolicy     = ShaderEnginePolicy{};
 
-    const ContentHashCacheSubsystem& hashCache = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
+    const ContentHashCacheSubsystem&    hashCache = engine::EngineScopeUtil::getSubsystem<ContentHashCacheSubsystem>();
     const RuntimeShaderBytecodeProvider sessionProvider{ false, Duration::fromHours( 1 ) };
-    const uint64                     base = hashCache.getHashedByteCount();
+    const uint64                        base = hashCache.getHashedByteCount();
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
     SW_EXPECT_EQUAL( base + 4, hashCache.getHashedByteCount() );
     SW_EXPECT_FALSE( sessionProvider.isCurrent( result, desc ) );
@@ -596,8 +596,8 @@ SW_TEST_CASE( ShaderCacheTest, RequestPolicyDoesNotSplitEntries )
     ShaderCacheSubsystem cache;
     SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, make_unique<PolicyKeyedProvider>() ) );
 
-    ShaderCompileDesc withPolicy = makeDesc( "PSMain" );
-    withPolicy._enginePolicy     = ShaderEnginePolicy{};
+    ShaderCompileDesc withPolicy          = makeDesc( "PSMain" );
+    withPolicy._enginePolicy              = ShaderEnginePolicy{};
     const ShaderCompileDesc withoutPolicy = makeDesc( "PSMain" );
     SW_REQUIRE_TRUE( cache.getOrCompile( withPolicy )->_bSuccess );
     SW_REQUIRE_TRUE( cache.getOrCompile( withoutPolicy )->_bSuccess );

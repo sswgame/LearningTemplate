@@ -8,10 +8,10 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/LockedMulticastDelegate.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -39,10 +39,10 @@ namespace sw
 
         /**
          * @brief @p frameRendererSubsystem 과 @p renderThreadSubsystem 은 이것보다 오래 삽니다(이것이 그들에 의존합니다).
-         * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::subscribeCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 토큰이다.
+         * @param compileRetryRegistration 셰이더 컴파일 실패의 다시 컴파일 창 등록(`ShaderCacheSubsystem::subscribeCompileRetryDialog`). 사람이 지켜보는 에디터 실행이 아니면 빈 구독이다.
          *        캐시보다 먼저 놓아야 해서 이것이 든다 — 이 서브시스템은 셰이더 캐시에 의존하므로 캐시보다 먼저 사라진다.
          */
-        ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem, ShaderCompileRetrySubscription compileRetryRegistration );
+        ShaderHotReloadSubsystem( const FrameRendererSubsystem& frameRendererSubsystem, const RenderThreadSubsystem& renderThreadSubsystem, Subscription compileRetryRegistration );
         ~ShaderHotReloadSubsystem() override;
 
         ShaderHotReloadSubsystem( const ShaderHotReloadSubsystem& )            = delete;
@@ -69,7 +69,7 @@ namespace sw
         /**
          * @brief 주 렌더러(`FrameRenderer`) 밖에서 PSO 를 직접 든 렌더러(에디터 UI)가 셰이더 재컴파일을 받는 자리입니다.
          * @details 주 렌더러 · 화면 밖 렌더러가 PSO · 레이아웃을 고친 뒤 같은 렌더 스레드 일에서 부른다(렌더 스레드가 없으면 알린 스레드에서). 걸고 놓기는 어느 스레드에서나 한다 —
-         *          놓기는 그 구독을 부르는 중인 알림이 돌아올 때까지 기다린다(`LockedMulticastDelegate`). 여기에 걸지 않은 PSO 는 리로드를 모른 채 옛 셰이더로 그린다.
+         *          놓기는 그 구독을 부르는 중인 알림이 돌아올 때까지 기다린다(`MulticastDelegate<…, mutex>`). 여기에 걸지 않은 PSO 는 리로드를 모른 채 옛 셰이더로 그린다.
          */
         [[nodiscard]] Subscription subscribeRendererReload( RendererReloadDelegate onReload );
         /**
@@ -85,12 +85,12 @@ namespace sw
 
     private:
         /** @brief 렌더러 알림의 구독 목록입니다. 렌더 스레드에 맡긴 일이 이 서브시스템보다 늦게 돌아도 되게 공유해 든다. */
-        using RendererReloadSignal = LockedMulticastDelegate<void( const vector<string>& )>;
+        using RendererReloadSignal = MulticastDelegate<void( const vector<string>& ), mutex>;
 
         unique_ptr<ShaderRecompiler>     _shaderRecompiler;
         shared_ptr<RendererReloadSignal> _pRendererReload;          ///< `subscribeRendererReload` 의 구독들
         Subscription                     _keptPreviousSubscription; ///< 주 렌더러 PSO 저장소의 되돌림 알림 구독(백엔드 교체로 다시 서면 다시 건다)
-        ShaderCompileRetrySubscription   _compileRetryRegistration; ///< 다시 컴파일 창 등록. 백엔드 교체로 다시 서도 그대로 둔다(만들 때 한 번 건다)
+        Subscription                     _compileRetryRegistration; ///< 다시 컴파일 창 등록. 백엔드 교체로 다시 서도 그대로 둔다(만들 때 한 번 건다)
         const FrameRendererSubsystem&    _frameRendererSubsystem;
         const RenderThreadSubsystem&     _renderThreadSubsystem;
         uint8                            _bReady : 1;

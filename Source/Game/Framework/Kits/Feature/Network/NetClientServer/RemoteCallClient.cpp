@@ -26,7 +26,7 @@ namespace sw
         , _pRouter{ nullptr }
         , _invokedCount{ 0 }
         , _sequenceAllocator{}
-        , _targetSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &RemoteCallClient::releaseTarget, this ) }
+        , _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &RemoteCallClient::releaseTarget, this ) }
     {
     }
 
@@ -40,7 +40,7 @@ namespace sw
         if ( _targets.validateRemoteCallContract( type, FunctionNetRole::Client ) == false )
             return Subscription{};
         _targets._mapTarget[targetID] = RemoteCallTargets::Target{ &type, pInstance, 0 };
-        return _targetSubscriptions.issue( RemoteCallCodec::toRegistrationID( targetID ) );
+        return _subscriptionTarget.makeSubscription( RemoteCallCodec::toRegistrationID( targetID ) );
     }
 
     void RemoteCallClient::releaseTarget( uint64 registrationID )

@@ -10,7 +10,7 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -95,7 +95,7 @@ namespace sw
         IdentityToken                            _meshContentID;   ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
         vector<Requirement>                      _listRequirement; ///< 사용처가 알린 핵심 본(구독 순서)
         vector<hashed_string>                    _listUserBone;    ///< 마스크를 만든 사용처 본(구독 순서로 이은 것) — 구독이 바뀌어도 이 목록이 같으면 다시 짓지 않는다
-        SubscriptionList<>                       _requirementSubscriptions;
+        Subscription::Target<uint64>             _requirementSubscriptionTarget;
         IDAllocator<uint64>                      _requirementIDAllocator;
         uint8                                    _bRequirementDirty : 1; ///< 핵심 본 구독이나 표가 바뀌었다 — 다음 `refresh` 가 본을 다시 모아 견준다
         [[maybe_unused]] uint8                   _reserved          : 7;
@@ -474,8 +474,8 @@ namespace sw
         PROPERTY( NoSave )
         vector<AnimationPhaseTask> _listTask;
         PROPERTY( NoSave )
-        IDAllocator<uint64> _phaseTaskIDAllocator;   ///< 단계 작업 등록 번호(구독 열쇠)
-        SubscriptionList<>  _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `unregisterAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
+        IDAllocator<uint64>          _phaseTaskIDAllocator;        ///< 단계 작업 등록 번호(구독 열쇠)
+        Subscription::Target<uint64> _phaseTaskSubscriptionTarget; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `unregisterAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
         PROPERTY( NoSave )
         vector<optional<uint32>> _listLeaderBone; ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
         PROPERTY( NoSave )

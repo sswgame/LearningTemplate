@@ -61,7 +61,7 @@ namespace sw
      * @class AutomationScratchSubsystem
      * @brief 사본 폴더를 끝까지 만든 횟수(`AutomationScratchWorkspace::getPrepareCount` — 세대 번호)와 쓰기 문이 지키는 폴더입니다. 엔진 범위 서비스라 엔진 범위와 함께 생기고 사라진다.
      * @details 시나리오 실행기는 단계마다 새로 서므로 실행기 멤버로 두면 번호가 되돌아가 에디터 울타리가 새 사본을 놓친다 — 엔진 범위가 든다.
-     *          지킬 폴더도 여기 둔다. 쓰기 게이트는 상태 없는 함수 포인터 칸(`ObserverSlot`)이고 어느 스레드의 쓰기든 부르므로, 문보다 오래 사는 주인이 값을 들고 판정이 사본(공유 포인터)을 받는다.
+     *          지킬 폴더도 여기 둔다. 쓰기 게이트는 상태 없는 함수 포인터 하나(`Subscription::Target`)이고 어느 스레드의 쓰기든 부르므로, 문보다 오래 사는 주인이 값을 들고 판정이 사본(공유 포인터)을 받는다.
      */
     class AutomationScratchSubsystem final : public Subsystem
     {
@@ -112,7 +112,7 @@ namespace sw
          *          프로젝트 루트의 추적 폴더 `docs/` · `Config/` 도 같은 문이 막는다(`Config/Editor/` 만 허용 목록 — 에디터 설정 저장 길). 사본(작업 도메인)은 콘텐츠 루트 밖이라 열려 있다.
          *          지킬 폴더의 실제 자리는 여기서 한 번 풀어 `AutomationScratchSubsystem` 에 둔다(`AutomationWriteGuard`) — 실행 중에 지킬 폴더의 링크를 바꾸는 일은 없다.
          */
-        [[nodiscard]] static FileWritePolicy::WriteFilterSubscription registerWriteFilter();
+        [[nodiscard]] static Subscription registerWriteFilter();
 
     private:
         /** @brief 글 @p text 안의 GUID 글 표기(앞뒤가 글자 · 숫자가 아닌 소문자 16진 32 자) 가운데 @p mapGUID 에 있는 것을 바꿉니다. */

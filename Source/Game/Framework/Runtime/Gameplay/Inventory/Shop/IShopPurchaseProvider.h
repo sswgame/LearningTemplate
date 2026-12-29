@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/WeakRef.h"
+#include "Core/Memory/WeakRef.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

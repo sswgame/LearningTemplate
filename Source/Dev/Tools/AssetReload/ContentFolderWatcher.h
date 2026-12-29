@@ -6,7 +6,8 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Delegate.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Data/Content/IDirectoryWatcher.h"
@@ -38,11 +39,11 @@ namespace sw
         void releaseWatch( uint64 id );
 
     private:
-        FileChangeWatcher&        _fileWatch;
-        vector<unique_ptr<Watch>> _listWatch;
-        IDAllocator<uint64>       _watchIDAllocator;
-        uint8                     _bTypeSourceArmed : 1;                                                                                                  ///< 첫 `update` 에서 팩 매니페스트 종류 칸이 감시를 다시 걸게 했다
-        uint8                     _bInBroadcast     : 1;                                                                                                  ///< `update` 가 알림을 부르는 중 — 그동안 풀린 감시는 지우지 않고 표시만 한다(부르는 중인 델리게이트를 지우지 않게)
-        SubscriptionList<>        _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ContentFolderWatcher::releaseWatch, this ) }; ///< 맨 끝 — 먼저 사라져 남은 구독을 끊는다
+        FileChangeWatcher&           _fileWatch;
+        vector<unique_ptr<Watch>>    _listWatch;
+        IDAllocator<uint64>          _watchIDAllocator;
+        uint8                        _bTypeSourceArmed : 1;                                                                                                                 ///< 첫 `update` 에서 팩 매니페스트 종류 칸이 감시를 다시 걸게 했다
+        uint8                        _bInBroadcast     : 1;                                                                                                                 ///< `update` 가 알림을 부르는 중 — 그동안 풀린 감시는 지우지 않고 표시만 한다(부르는 중인 델리게이트를 지우지 않게)
+        Subscription::Target<uint64> _subscriptionTarget{ SW_DELEGATE_METHOD( Subscription::Target<uint64>::ReleaseFunction, &ContentFolderWatcher::releaseWatch, this ) }; ///< 맨 끝 — 먼저 사라져 남은 구독을 끊는다
     };
 } // namespace sw

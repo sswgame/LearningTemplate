@@ -31,7 +31,7 @@ namespace sw
     {
         if ( _pStore == nullptr )
             return;
-        _subscriptions.detachAll(); // 남은 구독은 무효로 — 뒤늦은 해제가 내린 앞을 부르지 않는다
+        _subscriptionTarget.detachAll(); // 남은 구독은 무효로 — 뒤늦은 해제가 내린 앞을 부르지 않는다
         vector<string> listChannel;
         for ( const ChannelSubscriber& subscriber : _listSubscriber )
         {
@@ -89,7 +89,7 @@ namespace sw
     uint64 CacheStoreRouter::submitOwned( const CacheRequest& request, const Subscription& owner, uint64& outOwnerID )
     {
         ICacheStore& store = ::sw::internal::LowLevelReportUtil::requireNonNull( _pStore, SW_FUNCTION_SIGNATURE );
-        outOwnerID         = _subscriptions.findIssued( owner );
+        outOwnerID         = _subscriptionTarget.findKey( owner );
         if ( outOwnerID != 0 )
             return store.submit( request );
         SW_LOG_ERROR_ID( "CacheStoreRouter.SubmitRefused", "CacheStoreRouter: submit without a live reply owner of this router - nothing is submitted" );
@@ -110,7 +110,7 @@ namespace sw
         subscriber._channel           = string( channel );
         subscriber._onMessage         = onMessage;
         subscriber._subscriptionID    = _subscriptionIDAllocator.allocate();
-        return _subscriptions.issue( subscriber._subscriptionID );
+        return _subscriptionTarget.makeSubscription( subscriber._subscriptionID );
     }
 
     void CacheStoreRouter::releaseSubscription( uint64 id )

@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/SubscriptionList.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -467,8 +467,7 @@ namespace sw
 #if defined( SW_DO_CHECKS )
         optional<Duration> _activeLoadDuration; ///< `findActiveSceneLoadDuration`
 #endif
-        uint32             _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `suspendActiveSceneUpdate` 구독 수(게임 스레드)
-        SubscriptionList<> _activeUpdateHolds;          ///< `suspendActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
+        Subscription::Target<> _activeUpdateSuspensionTarget; ///< `suspendActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
 
         SW_SUBSYSTEM_SLOT( SceneSubsystem, Required, GameVisible );
     };

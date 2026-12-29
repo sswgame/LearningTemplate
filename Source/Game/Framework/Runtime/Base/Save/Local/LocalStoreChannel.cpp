@@ -127,7 +127,7 @@ namespace sw
 
     void LocalStoreChannel::close()
     {
-        _subscriptions.detachAll();
+        _subscriptionTarget.detachAll();
         _listPendingRequest.clear();
         _store.reset();
         _sealContext = LocalSealContext{};
@@ -153,7 +153,7 @@ namespace sw
     {
         SW_ASSERT( requestID != 0 && onComplete.isBound() );
         _listPendingRequest.push_back( PendingRequest{ onComplete, requestID } );
-        return _subscriptions.issue( requestID );
+        return _subscriptionTarget.makeSubscription( requestID );
     }
 
     void LocalStoreChannel::releaseRequest( uint64 requestID )
@@ -172,8 +172,8 @@ namespace sw
         {
             optional<PendingRequest> pending = VectorUtil::extractBy<&PendingRequest::_requestID>( _listPendingRequest, completion._requestID );
             if ( pending.has_value() == false )
-                continue;                                   // 주인이 구독을 놓은 요청이다 - 완료를 버린다
-            _subscriptions.detach( completion._requestID ); // 끝난 요청 - 주인이 든 구독을 끈다(그 뒤 풀어도 아무것도 하지 않는다)
+                continue;                                        // 주인이 구독을 놓은 요청이다 - 완료를 버린다
+            _subscriptionTarget.detach( completion._requestID ); // 끝난 요청 - 주인이 든 구독을 끈다(그 뒤 풀어도 아무것도 하지 않는다)
             pending->_onComplete( completion );
         }
     }

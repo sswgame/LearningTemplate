@@ -4,5 +4,5 @@
 
 namespace sw
 {
-    IShaderResourceSink::Slot IShaderResourceSink::s_slot{};
+    IShaderResourceSink::Target IShaderResourceSink::s_target{};
 } // namespace sw

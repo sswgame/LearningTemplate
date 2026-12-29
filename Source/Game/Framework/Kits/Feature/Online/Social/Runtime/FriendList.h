@@ -11,7 +11,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/WeakRef.h"
+#include "Core/Delegate/Subscription.h"
+#include "Core/Memory/WeakRef.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
@@ -48,8 +49,8 @@ namespace sw
         uint16         getErrorCode() const { return _status._errorCode; }
         uint64         getRevision() const { return _status._revision; }
         /** @brief 화면이 이 모델을 약하게 빌리는 출처입니다(`WeakRef`) — 모델이 화면보다 먼저 사라져도 화면이 사라진 모델을 부르지 않는다. */
-        WeakRefSource& getWeakRefSource() { return _weakRefSource; }
-        uint32         getPendingRequestCount() const { return _pendingRequestCount; }
+        Subscription::Target<>& getSubscriptionTarget() { return _subscriptionTarget; }
+        uint32                  getPendingRequestCount() const { return _pendingRequestCount; }
         /** @brief 친구 줄입니다. 줄 하나는 그 친구의 접속 상태(`SocialPresence`)이고, 접속 상태를 받기 전에는 `Offline` 이다. */
         const vector<SocialPresence>& getEntries() const { return _listEntry; }
 
@@ -76,8 +77,8 @@ namespace sw
         SocialClient*              _pClient;
         OnlineLoadStatus           _status;
         uint32                     _pendingRequestCount;
-        uint32                     _accountRevision; ///< 마지막으로 본 `SocialClient::getAccountRevision`
-        uint8                      _bStale : 1;      ///< 목록을 다시 물어야 한다(친구가 바뀌었다는 알림을 받았다)
-        WeakRefSource              _weakRefSource;   ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다
+        uint32                     _accountRevision;    ///< 마지막으로 본 `SocialClient::getAccountRevision`
+        uint8                      _bStale : 1;         ///< 목록을 다시 물어야 한다(친구가 바뀌었다는 알림을 받았다)
+        Subscription::Target<>     _subscriptionTarget; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 모델을 돌려받지 않는다
     };
 } // namespace sw

@@ -351,9 +351,9 @@ SW_TEST_CASE( EditorAssetIndexTest, DisplayPathKeepsDiskSpelling )
  */
 SW_TEST_CASE( EditorAssetIndexTest, CopiedIdentityDoesNotLoseTheOriginal )
 {
-    using Internal             = EditorAssetIndexTestInternal;
-    const AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "copied" );
-    const AssetGUID    guid    = AssetGUID::create();
+    using Internal          = EditorAssetIndexTestInternal;
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "copied" );
+    const AssetGUID    guid = AssetGUID::create();
     Internal::writeAsset( root, "game/a/hero.prefab.xml", "<Prefab/>\n", guid );
     StringBuilder<constant::buffer::kMax256> sceneText;
     sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n</Scene>\n", AssetIndex::makeReferenceText( guid ) );
@@ -496,9 +496,9 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
     vector<EditorAssetIndexChangeRequest> listRequest;
     vector<EditorAssetIndexChange>        listChange;
     {
-        const PlatformFileUtil::ReadObserverSuspension   suspension = PlatformFileUtilTestAccess::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
-        FileOpenCounter                                  counter;
-        const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::registerReadObserver( &counter._observer );
+        const PlatformFileUtil::ReadObserverSuspension suspension = PlatformFileUtilTestAccess::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
+        FileOpenCounter                                counter;
+        const Subscription                             subscription = PlatformFileUtil::registerReadObserver( &counter._observer );
         index.makeChangeRequests( listChangedID, listRequest );
         const uint32 requestOpenCount = counter._openCount.load();
         EditorAssetIndex::readChanges( root, listRequest, listChange ); // 워커 몫(`EditorAssetIndexChangeInput::read`) — 테스트는 같은 스레드에서 돌리고 단계마다 센다
