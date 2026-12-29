@@ -2,6 +2,7 @@
  * @file SquadGuildNetSessionComponent.h
  * @brief 같은 오브젝트의 분대전 시연(`SquadBattleDemoComponent`)의 길드 협동 보스를 서버가 판정하게 합니다. 자리마다 버튼 기록을 받아 `SquadGuildJudge` 가 다시 돌리고, 끝난 판을 순위표에 냅니다.
  * @details 클라이언트는 입장을 요청하고, 서버가 받아들인 뒤에 자기 화면의 판을 같은 규칙으로 돌리며 버튼을 보낸다. 화면의 피해는 예측이고 순위 · 가장 좋은 피해 · 남은 횟수는 서버가 보낸 값이다.
+ *          계정의 하루 입장은 저장소에 남는다(`ISquadGuildEntryStore`) — 입장을 청한 뒤 저장된 답이 와야 판이 열린다.
  *          사람은 접속 주체(계정)로만 정한다. 넷 판의 배율은 씬 데이터뿐이다 — 낀 장비는 클라이언트의 값이라 쓰지 않는다.
  */
 #pragma once
@@ -10,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Memory/Memory.h"
 #include "Core/Time/Duration.h"
 
 #include "Game/Framework/Runtime/Base/Network/SeatNetSessionComponent.h"
@@ -51,6 +53,10 @@ namespace sw
 
     private:
         void applyState( const SquadGuildNetState& state );
+        /** @brief 서버: 저장소의 답을 판정에 적고, 새로 앉은 계정의 기록 읽기를 맡깁니다. */
+        void updateEntries( const SquadGuildRules& rules, MonotonicNanoseconds now );
+        /** @brief 서버: 자리 @p key 의 입장 청 하나입니다. 계정은 저장소를 거치고, 계정 없는 접속은 바로 엽니다. */
+        void startEntry( const SquadGuildRules& rules, const SquadContenderKey& key, int64 day, MonotonicNanoseconds now );
         /** @brief 끝난 판의 점수를 계정의 이름으로 순위표에 냅니다. 계정 없는 접속은 내지 않습니다. */
         void reportScores();
 
@@ -66,6 +72,8 @@ namespace sw
         SquadGuildJudge _judge{};
         PROPERTY( NoSave )
         vector<optional<SquadContenderKey>> _listSeatKey{}; ///< 서버: 자리마다 앉은 사람
+        PROPERTY( NoSave )
+        shared_ptr<SquadGuildEntryInbox> _pEntryInbox{}; ///< 서버: 저장소 일의 답. 판을 내리면 버린다(남은 일은 제 편지함에 쓰고 끝난다)
         PROPERTY( NoSave )
         SquadInputRecorder _recorder{};
         PROPERTY( NoSave )

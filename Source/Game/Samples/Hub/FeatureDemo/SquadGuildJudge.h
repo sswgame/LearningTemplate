@@ -2,7 +2,8 @@
  * @file SquadGuildJudge.h
  * @brief 길드 협동 보스의 서버 판정입니다. 사람마다 하루 입장 횟수를 세고, 받은 버튼 기록으로 판을 다시 돌려(`SquadTrial`) 피해와 순위를 정합니다.
  * @details 클라이언트는 버튼만 보낸다. 피해 · 장비 배율 · 남은 횟수는 받지 않는다. 판은 걸음 수로 끝나므로 빨리 보내서 얻는 것이 없고, 느리게 보내는 쪽(슬로 모션)은 벽시계 마감이 막는다.
- *          shortcut: 입장 횟수와 가장 좋은 피해는 이 서버가 떠 있는 동안만 든다(순위표의 점수는 저장된다). 길드 보스를 서비스하면 계정 진행 레코드로 옮긴다.
+ *          계정의 입장 횟수는 저장소에 둔다(`ISquadGuildEntryStore` — 입장을 청하고 저장된 답이 오면 판을 연다). 여기 든 진행은 그 사본이다.
+ *          계정 없는 접속(개발 접속 · 리슨 호스트)은 연결이 사람이라 남길 곳이 없어 메모리에서만 센다(`start`). 가장 좋은 피해는 이 서버가 떠 있는 동안만 든다(순위표의 점수는 저장된다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -18,6 +19,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/SquadTrial.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
+#include "Game/Samples/Hub/FeatureDemo/ISquadGuildEntryStore.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -96,6 +98,12 @@ namespace sw
 
         /** @brief @p key 의 입장 하나를 쓰고 판을 엽니다. 이미 도는 판이 있거나 남은 횟수가 없으면 false 이고 아무것도 바뀌지 않습니다. @p closeTime 까지 끝나지 않은 판은 그때의 피해로 닫습니다. */
         [[nodiscard]] bool start( const SquadGuildRules& rules, const SquadContenderKey& key, int64 day, MonotonicNanoseconds closeTime );
+        /** @brief 계정 @p key 의 저장 기록을 아직 청하지 않았으면 청했다고 적고 true 입니다. */
+        [[nodiscard]] bool markLoadRequested( const SquadContenderKey& key );
+        /** @brief 저장소에 입장 하나를 청해도 되면(도는 판 · 맡긴 청이 없고, 남은 횟수가 있고, 데이터로 판이 선다) 청함을 적고 true 입니다. */
+        [[nodiscard]] bool beginEntry( const SquadGuildRules& rules, const SquadContenderKey& key, int64 day );
+        /** @brief 저장소의 답을 적습니다. 입장을 써 저장했으면 판을 엽니다(`start` 와 같다). 답하지 못했으면 청만 풀고 진행은 그대로입니다. */
+        void applyEntry( const SquadGuildRules& rules, const SquadGuildEntryResult& result, MonotonicNanoseconds closeTime );
         /** @brief 도는 판에 버튼 기록을 넣습니다. 판이 없으면 버립니다. */
         void applyInput( const SquadGuildRules& rules, const SquadContenderKey& key, const SquadInputRun& run );
         /** @brief 마감이 지난 판을 닫습니다. */
@@ -121,10 +129,14 @@ namespace sw
             MonotonicNanoseconds _closeTime{};
             uint32               _runNumber{ 0 };
             int32                _bestDamage{ 0 };
+            uint8                _bLoadRequested{ SW_FALSE };
+            uint8                _bEntryPending{ SW_FALSE }; ///< 저장소에 맡긴 입장 청의 답을 기다린다
         };
 
         Contender& getOrCreateContender( const SquadContenderKey& key );
-        void       finishTrial( Contender& contender );
+        /** @brief @p contender 의 판을 열고 번호를 올립니다. 데이터가 맞지 않으면 false 입니다. */
+        [[nodiscard]] static bool openTrial( Contender& contender, const SquadGuildRules& rules, MonotonicNanoseconds closeTime );
+        void                      finishTrial( Contender& contender );
 
     private:
         vector<Contender>       _listContender{};

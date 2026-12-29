@@ -169,6 +169,38 @@ SW_TEST_CASE( SquadGuildJudgeTest, EntriesAndDeadlineBelongToTheServer )
     SW_EXPECT_TRUE( fixture._judge.start( fixture._rules, reconnected, SquadGuildFixture::kDay + 1, fixture._closeTime ) );
 }
 
+/** @brief [SquadGuildJudgeTest] 계정의 판은 저장된 답이 와야 열린다. 답하지 못한 청은 풀리고, 저장된 횟수가 다 찼으면 청하지 않는다 */
+SW_TEST_CASE( SquadGuildJudgeTest, AccountRunOpensOnlyOnTheStoredAnswer )
+{
+    SquadGuildFixture       fixture;
+    const SquadContenderKey key = SquadContenderKey::make( 42, 3 );
+    SW_EXPECT_TRUE( fixture._judge.markLoadRequested( key ) );
+    SW_EXPECT_FALSE( fixture._judge.markLoadRequested( key ) );
+
+    SW_REQUIRE_TRUE( fixture._judge.beginEntry( fixture._rules, key, SquadGuildFixture::kDay ) );
+    SW_EXPECT_FALSE( fixture._judge.beginEntry( fixture._rules, key, SquadGuildFixture::kDay ) ); // 답을 기다린다
+    SquadGuildEntryResult failed;
+    failed._accountID = 42;
+    failed._bSpend    = SW_TRUE;
+    fixture._judge.applyEntry( fixture._rules, failed, fixture._closeTime );
+    SW_EXPECT_EQUAL( 0u, fixture._judge.makeState( fixture._rules, key, SquadGuildFixture::kDay )._runNumber );
+
+    SW_REQUIRE_TRUE( fixture._judge.beginEntry( fixture._rules, key, SquadGuildFixture::kDay ) ); // 청이 풀렸다
+    SquadGuildEntryResult granted = failed;
+    granted._bOk                  = SW_TRUE;
+    granted._bGranted             = SW_TRUE;
+    granted._progress.advanceDay( fixture._progressRules, SquadGuildFixture::kDay );
+    SW_REQUIRE_TRUE( granted._progress.trySpend( fixture._progressRules, fixture._rules._allowanceID, 1 ) );
+    fixture._judge.applyEntry( fixture._rules, granted, fixture._closeTime );
+    const SquadGuildNetState state = fixture._judge.makeState( fixture._rules, key, SquadGuildFixture::kDay );
+    SW_EXPECT_EQUAL( 1u, state._runNumber );
+    SW_EXPECT_EQUAL( 0, state._tryCount );
+
+    fixture._judge.closeExpired( fixture._closeTime );
+    SW_EXPECT_FALSE( fixture._judge.beginEntry( fixture._rules, key, SquadGuildFixture::kDay ) ); // 저장된 횟수가 다 찼다
+    SW_EXPECT_TRUE( fixture._judge.beginEntry( fixture._rules, key, SquadGuildFixture::kDay + 1 ) );
+}
+
 /** @brief [SquadGuildJudgeTest] 순위는 서버가 돌린 피해로 매긴다. 계정 없이 접속한 사람은 나가면 지워지고, 계정의 기록은 남는다 */
 SW_TEST_CASE( SquadGuildJudgeTest, RankFollowsTheJudgedDamage )
 {

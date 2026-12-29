@@ -31,12 +31,56 @@ namespace sw
         contender._progress.advanceDay( *rules._pProgressRules, day );
         if ( contender._progress.getRemaining( *rules._pProgressRules, rules._allowanceID ) <= 0 )
             return false;
-        if ( contender._trial.start( *rules._pSetup, *rules._pWeapons, *rules._pProjectiles, rules._modifiers, rules._seed, rules._timeLimit ) == false )
+        if ( openTrial( contender, rules, closeTime ) == false )
             return false;                                                                    // 데이터가 맞지 않는다 — 횟수를 쓰지 않는다
         (void)contender._progress.trySpend( *rules._pProgressRules, rules._allowanceID, 1 ); // 위에서 남은 것을 봤다
+        return true;
+    }
+
+    bool SquadGuildJudge::openTrial( Contender& contender, const SquadGuildRules& rules, MonotonicNanoseconds closeTime )
+    {
+        if ( contender._trial.start( *rules._pSetup, *rules._pWeapons, *rules._pProjectiles, rules._modifiers, rules._seed, rules._timeLimit ) == false )
+            return false;
         contender._closeTime = closeTime;
         ++contender._runNumber;
         return true;
+    }
+
+    bool SquadGuildJudge::markLoadRequested( const SquadContenderKey& key )
+    {
+        Contender& contender = getOrCreateContender( key );
+        if ( contender._bLoadRequested == SW_TRUE )
+            return false;
+        contender._bLoadRequested = SW_TRUE;
+        return true;
+    }
+
+    bool SquadGuildJudge::beginEntry( const SquadGuildRules& rules, const SquadContenderKey& key, int64 day )
+    {
+        Contender& contender = getOrCreateContender( key );
+        if ( contender._trial.isRunning() || contender._bEntryPending == SW_TRUE )
+            return false;
+        // 사본은 남은 횟수를 더 많게만 알 수 있다(다른 서버가 쓴 것). 사본이 0 이면 저장소에 묻지 않는다.
+        contender._progress.advanceDay( *rules._pProgressRules, day );
+        if ( contender._progress.getRemaining( *rules._pProgressRules, rules._allowanceID ) <= 0 )
+            return false;
+        SquadTrial probe; // 데이터가 맞지 않으면 저장소의 횟수를 쓰기 전에 거절한다
+        if ( probe.start( *rules._pSetup, *rules._pWeapons, *rules._pProjectiles, rules._modifiers, rules._seed, rules._timeLimit ) == false )
+            return false;
+        contender._bEntryPending = SW_TRUE;
+        return true;
+    }
+
+    void SquadGuildJudge::applyEntry( const SquadGuildRules& rules, const SquadGuildEntryResult& result, MonotonicNanoseconds closeTime )
+    {
+        Contender& contender = getOrCreateContender( SquadContenderKey::make( result._accountID, SquadContenderKey::kHostConnection ) );
+        if ( result._bSpend == SW_TRUE )
+            contender._bEntryPending = SW_FALSE;
+        if ( result._bOk == SW_FALSE )
+            return;
+        contender._progress = result._progress;
+        if ( result._bGranted == SW_TRUE && contender._trial.isRunning() == false )
+            (void)openTrial( contender, rules, closeTime ); // `beginEntry` 가 데이터를 봤다
     }
 
     void SquadGuildJudge::applyInput( const SquadGuildRules& rules, const SquadContenderKey& key, const SquadInputRun& run )
