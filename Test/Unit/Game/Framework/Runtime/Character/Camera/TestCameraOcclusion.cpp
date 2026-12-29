@@ -238,7 +238,7 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_EXPECT_NEAR( 0.2f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );                            // 그리는 카메라에도 같은 원이 간다
     SW_EXPECT_NEAR( pCamera->getOcclusionHole()._x, pScreenCamera->getOcclusionHole()._x, 1.0e-6f );
     CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.5f );
-    SW_EXPECT_NEAR( 0.0f, pDirector->getOcclusionFader().findOpacity( pWall->getObjectID() ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, pDirector->occlusion().getFader().findOpacity( pWall->getObjectID() ), 1.0e-4f );
 
     probe._objectID = 0;
     CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.5f );
@@ -246,7 +246,7 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_EXPECT_FALSE( pTrimMesh->getCameraFade().isActive() );
     CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     CameraManagerComponentTestAccess::updateCamera( *pCameraManager, 0.0f );
-    SW_EXPECT_TRUE( pDirector->getOcclusionFader().getOccluders().empty() );
+    SW_EXPECT_TRUE( pDirector->occlusion().getFader().getOccluders().empty() );
     SW_EXPECT_NEAR( 0.0f, pCamera->getOcclusionHole()._z, 1.0e-6f ); // 흐린 물체가 없으면 원을 뗀다
     SW_EXPECT_NEAR( 0.0f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );
     manager.endPlay();

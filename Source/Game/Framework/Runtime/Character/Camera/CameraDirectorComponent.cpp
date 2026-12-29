@@ -73,31 +73,6 @@ namespace sw
                 const GameObjectManager* const pManager = rig.findManager();
                 return pManager != nullptr ? ControlSystem::findLiveInput( *pManager ) : nullptr;
             }
-
-            /**
-             * @brief 가린 물체 @p root 와 그 자식 계층의 오브젝트를 @p inoutList 뒤에 더합니다. 이미 든 오브젝트(다른 가린 물체의 계층)는 그 아래까지 건너뛴다.
-             * @details 물체 집합이 바뀔 때만 부른다. 들어온 뒤에 붙은 자식은 집합이 다시 바뀔 때까지 흐리지 않는다.
-             */
-            static void appendOccluderHierarchy( const GameObject& root, vector<CameraDirectorComponent::Occluder>& inoutList )
-            {
-                vector<const GameObject*> listPending;
-                vector<GameObject*>       listChild;
-                listPending.push_back( &root );
-                while ( listPending.empty() == false )
-                {
-                    const GameObject* pObject = listPending.back();
-                    listPending.pop_back();
-                    const uint64 objectID = pObject->getObjectID();
-                    if ( VectorUtil::containsBy<&CameraDirectorComponent::Occluder::_objectID>( inoutList, objectID ) )
-                        continue;
-                    inoutList.push_back( CameraDirectorComponent::Occluder{ root.getObjectID(), objectID } );
-                    pObject->getChildren( listChild );
-                    for ( const GameObject* pChild : listChild )
-                    {
-                        listPending.push_back( pChild );
-                    }
-                }
-            }
         };
 
         /** @brief 켠 프리셋과 블렌드 스택을 모든 게임의 상태 스냅샷에 싣습니다(게임마다 올리지 않는다). */
@@ -107,14 +82,8 @@ namespace sw
     CameraDirectorComponent::CameraDirectorComponent( GameObject& owner )
         : Component{ owner }
         , _photoHiddenUILayers{ EnumUtil::setFlag( EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::GameMenu ), UILayerMask::Overlay ) }
-        , _overrideDef{}
-        , _presetBeforeOverride{}
-        , _viewRequest{}
+        , _viewOverride{}
         , _photoMode{}
-        , _photoControls{}
-        , _photoPause{}
-        , _photoLayerHide{}
-        , _photoCut{}
         , _pCatalog{ make_shared<CameraPresetCatalog>() }
         , _director{}
         , _channelImpulse{}
@@ -122,24 +91,13 @@ namespace sw
         , _restore{}
         , _pExternalProbe{ nullptr }
         , _pSceneProbe{}
-        , _occlusionFader{}
-        , _listOccluderID{}
-        , _listOccluderObject{}
-        , _occluderObjectVersion{ 0 }
-        , _listNearFadeObject{}
+        , _occlusion{}
         , _inputCheckedPresetID{}
-        , _contextPreset{}
-        , _listContextHold{}
-        , _listHeldContext{}
-        , _listActiveContext{}
+        , _contexts{}
         , _headHiddenTarget{}
-        , _teleportTarget{}
         , _targetTeleport{}
         , _pendingDeltaTime{ 0.0f }
         , _bReadInput{ SW_TRUE }
-        , _bViewRequested{ SW_FALSE }
-        , _bViewOverride{ SW_FALSE }
-        , _bPhotoModeCut{ SW_FALSE }
         , _bResolvePending{ SW_FALSE }
     {
     }
@@ -187,7 +145,7 @@ namespace sw
         const CameraDirectorComponent* const pDirector = pManager != nullptr ? findViewDirector( *pManager ) : nullptr;
         if ( pDirector == nullptr )
             return nullopt;
-        return pDirector->isInPhotoMode();
+        return pDirector->photoMode().isActive();
     }
 
     string CameraDirectorComponent::describeActivePreset() const
@@ -207,14 +165,14 @@ namespace sw
 
     uint32 CameraDirectorComponent::countFadedOccluders() const
     {
-        return static_cast<uint32>( ContainerUtil::countIf( _occlusionFader.getOccluders(), []( const CameraOcclusionFader::Occluder& occluder )
+        return static_cast<uint32>( ContainerUtil::countIf( _occlusion.getFader().getOccluders(), []( const CameraOcclusionFader::Occluder& occluder )
         { return occluder._opacity < 1.0f; } ) );
     }
 
     float32 CameraDirectorComponent::findLowestOccluderOpacity() const
     {
         float32 opacity = 1.0f;
-        for ( const CameraOcclusionFader::Occluder& occluder : _occlusionFader.getOccluders() )
+        for ( const CameraOcclusionFader::Occluder& occluder : _occlusion.getFader().getOccluders() )
         {
             opacity = MathUtil::min( opacity, occluder._opacity );
         }
@@ -240,15 +198,7 @@ namespace sw
 
     void CameraDirectorComponent::onUnregister( GameObjectManager& manager )
     {
-        // 켠 채 사라지면 정지 요청이 남아 게임이 영영 멈춘다. 내려가는 중이라 카메라에는 쓰지 않고 요청만 푼다.
-        if ( _photoMode.isActive() )
-        {
-            _photoMode.end();
-            _photoControls.stop();
-            _photoPause.reset();
-            _photoLayerHide.reset();
-            _photoCut.reset();
-        }
+        _photoMode.end(); // 켠 채 사라지면 정지 요청이 남아 게임이 영영 멈춘다. 내려가는 중이라 카메라에는 쓰지 않고 요청만 푼다
         manager.releaseFrameSystem<CameraSystem>();
         Component::onUnregister( manager );
     }
@@ -281,72 +231,127 @@ namespace sw
         if ( _director.activatePreset( *_pCatalog, startID ) == false )
             SW_LOG_ERROR_ID( "Camera.UnknownPreset", "Camera preset '%#' is not in '%#'", startID.c_str(), _catalogPath.c_str() );
         _selectedPreset = _director.getActivePresetID();
-        _contextPreset  = _selectedPreset;
+        _contexts.setShownPreset( _selectedPreset );
         updateCamera( 0.0f );
     }
 
-    void CameraDirectorComponent::requestViewOverride( const CameraViewOverride& view )
+    CameraDirectorComponent::ViewOverride::ViewOverride()
+        : _preset{}
+        , _returnPreset{}
+        , _request{}
+        , _bRequested{ SW_FALSE }
+        , _bActive{ SW_FALSE }
     {
-        _viewRequest    = view;
-        _bViewRequested = true;
     }
 
-    void CameraDirectorComponent::applyViewOverride( const CameraViewOverride& view )
+    void CameraDirectorComponent::ViewOverride::request( const CameraViewOverride& view )
     {
-        _overrideDef._id                 = hashed_string( CameraDirectorComponentInternal::kOverridePresetID );
-        _overrideDef._view._mode         = CameraPresetMode::Fixed;
-        _overrideDef._view._aim          = CameraAimMode::Angles;
-        _overrideDef._view._offset       = view._position;
-        _overrideDef._view._pitch        = Radians::fromRadians( view._euler._x );
-        _overrideDef._view._yaw          = Radians::fromRadians( view._euler._y );
-        _overrideDef._lens._fieldOfViewY = Radians::fromRadians( view._fieldOfViewY );
-        _overrideDef._lens._nearPlane    = CameraDirectorComponentInternal::kOverrideNearPlane;
-        SW_ASSERT( view._farPlane >= CameraDirectorComponentInternal::kOverrideNearPlane * 2.0f ); // 호출부 속성(`Far Plane`)의 범위가 지킨다. 올려 맞추지 않는다
-        _overrideDef._lens._farPlane      = view._farPlane;
-        _overrideDef._lens._bOrthographic = SW_FALSE;
+        _request    = view;
+        _bRequested = SW_TRUE;
+    }
+
+    void CameraDirectorComponent::ViewOverride::apply( CameraDirector& director, const BlendCurveDef& blend )
+    {
+        if ( _bRequested == SW_FALSE )
+            return;
+        _preset._id                 = hashed_string( CameraDirectorComponentInternal::kOverridePresetID );
+        _preset._view._mode         = CameraPresetMode::Fixed;
+        _preset._view._aim          = CameraAimMode::Angles;
+        _preset._view._offset       = _request._position;
+        _preset._view._pitch        = Radians::fromRadians( _request._euler._x );
+        _preset._view._yaw          = Radians::fromRadians( _request._euler._y );
+        _preset._lens._fieldOfViewY = Radians::fromRadians( _request._fieldOfViewY );
+        _preset._lens._nearPlane    = CameraDirectorComponentInternal::kOverrideNearPlane;
+        SW_ASSERT( _request._farPlane >= CameraDirectorComponentInternal::kOverrideNearPlane * 2.0f ); // 호출부 속성(`Far Plane`)의 범위가 지킨다. 올려 맞추지 않는다
+        _preset._lens._farPlane      = _request._farPlane;
+        _preset._lens._bOrthographic = SW_FALSE;
         // 덮어쓰는 동안에는 값만 바꾼다 — 매 프레임 블렌드를 새로 시작하면 영영 도착하지 못한다.
-        if ( _bViewOverride )
+        if ( _bActive == SW_TRUE )
         {
-            _director.refreshActivePreset( _overrideDef );
+            director.refreshActivePreset( _preset );
             return;
         }
-        _presetBeforeOverride = _director.getActivePresetID();
-        _director.activatePreset( _overrideDef, _overrideBlend );
-        _bViewOverride = true;
+        _returnPreset = director.getActivePresetID();
+        director.activatePreset( _preset, blend );
+        _bActive = SW_TRUE;
     }
 
-    void CameraDirectorComponent::releaseViewOverride()
+    void CameraDirectorComponent::ViewOverride::releaseIfNotRequested( CameraDirector& director, const CameraPresetCatalog& catalog, const BlendCurveDef& blend )
     {
-        if ( _bViewOverride == false )
+        if ( _bActive == SW_FALSE || _bRequested == SW_TRUE )
             return;
-        _bViewOverride = false;
-        if ( _director.activatePreset( *_pCatalog, _presetBeforeOverride, _overrideBlend ) == false )
-            SW_LOG_WARNING_ID( "CameraDirectorComponent.CameraPresetReturnAfter", "Camera preset '%#' to return to after the view override is gone", _presetBeforeOverride.c_str() );
+        _bActive = SW_FALSE;
+        if ( director.activatePreset( catalog, _returnPreset, blend ) == false )
+            SW_LOG_WARNING_ID( "CameraDirectorComponent.CameraPresetReturnAfter", "Camera preset '%#' to return to after the view override is gone", _returnPreset.c_str() );
+    }
+
+    CameraDirectorComponent::PhotoModeSession::PhotoModeSession()
+        : _camera{}
+        , _controls{}
+        , _pause{}
+        , _layerHide{}
+        , _cutCamera{}
+        , _bCutPending{ SW_FALSE }
+    {
+    }
+
+    bool CameraDirectorComponent::PhotoModeSession::begin( const CameraPose& pose, UILayerMask hiddenLayers, GameObjectManager* pManager, CameraComponent* pCamera )
+    {
+        // 조작 맵을 읽지 못하면 움직이지 못하는 포토 모드를 켜지 않는다(까닭은 조작이 남겼다).
+        if ( _controls.start() == false )
+        {
+            SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeNoControls", "Photo mode was not entered: its controls could not start (see the error above)" );
+            return false;
+        }
+        _camera.begin( pose );
+        _pause = GameInstanceSubsystem::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
+        // 숨기는 일은 레이어 숨김 창구(`IUILayerVisibility`, 구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
+        IUILayerVisibility* pLayerVisibility = GameInstanceSubsystem::findSubsystem<IUILayerVisibility>();
+        if ( pLayerVisibility != nullptr )
+            _layerHide = pLayerVisibility->addLayerHideRequest( hiddenLayers );
+        // 시퀀스 컷 · 킬캠이 화면을 쥔 동안 켜면 멈춘 컷 화면만 보인다 — 주 화면의 카메라면 그 위에 컷 자리를 쥔다. 놓으면 아래 컷이 이어진다.
+        const bool bCovered = pManager != nullptr && pCamera != nullptr && pManager->getCameraRegistry().getCutCamera() != nullptr;
+        if ( bCovered && pCamera->getRenderOutput()._target == CameraOutputTarget::MainView )
+            pManager->getCameraRegistry().setCutCamera( _cutCamera, pCamera );
+        _bCutPending = SW_TRUE;
+        return true;
+    }
+
+    void CameraDirectorComponent::PhotoModeSession::end()
+    {
+        if ( _camera.isActive() == false )
+            return;
+        _camera.end();
+        _controls.stop();
+        _pause.reset();
+        _layerHide.reset();
+        _cutCamera.reset();
+        _bCutPending = SW_TRUE;
+    }
+
+    void CameraDirectorComponent::PhotoModeSession::updateInput( const PhotoModeSettings& settings, float32 unscaledDeltaTime )
+    {
+        if ( _controls.isStarted() == false || GameInstanceSubsystem::findSubsystem<InputSubsystem>() == nullptr )
+            return;
+        const PhotoModeInput input = _controls.read( unscaledDeltaTime );
+        // 조절 값은 PROPERTY 가 기준이다 — 에디터에서 바꾼 값이 다음 프레임부터 바로 듣도록 매 프레임 옮긴다.
+        _camera.setSettings( settings );
+        _camera.applyInput( input, unscaledDeltaTime );
+    }
+
+    bool CameraDirectorComponent::PhotoModeSession::consumeCut()
+    {
+        const bool bCut = _bCutPending == SW_TRUE;
+        _bCutPending    = SW_FALSE;
+        return bCut;
     }
 
     bool CameraDirectorComponent::enterPhotoMode()
     {
         if ( _photoMode.isActive() || _director.hasPose() == false )
             return false;
-        // 조작 맵을 읽지 못하면 움직이지 못하는 포토 모드를 켜지 않는다(까닭은 조작이 남겼다).
-        if ( _photoControls.start() == false )
-        {
-            SW_LOG_ERROR_ID( "CameraDirectorComponent.PhotoModeNoControls", "Photo mode was not entered: its controls could not start (see the error above)" );
+        if ( _photoMode.begin( _director.getPose(), _photoHiddenUILayers, findMutableManager(), getOwner().getComponent<CameraComponent>() ) == false )
             return false;
-        }
-        _photoMode.begin( _director.getPose() );
-        _photoPause = GameInstanceSubsystem::getSubsystem<GameTimeScaleSubsystem>().addPauseRequest( GamePauseReason::Player );
-        // UI 는 이 컴포넌트가 모른다 — 숨길 레이어는 속성(데이터)이 정하고, 숨기는 일은 레이어 숨김 창구(`IUILayerVisibility`, 구현은 UI 시스템)가 한다. 창구가 없으면(전용 서버) 가릴 화면도 없다.
-        IUILayerVisibility* pLayerVisibility = GameInstanceSubsystem::findSubsystem<IUILayerVisibility>();
-        if ( pLayerVisibility != nullptr )
-            _photoLayerHide = pLayerVisibility->addLayerHideRequest( _photoHiddenUILayers );
-        // 시퀀스 컷 · 킬캠이 화면을 쥔 동안 켜면 멈춘 컷 화면만 보인다 — 주 화면의 카메라면 그 위에 컷 자리를 쥔다. 놓으면 아래 컷이 이어진다.
-        GameObjectManager* pManager = findMutableManager();
-        CameraComponent*   pCamera  = getOwner().getComponent<CameraComponent>();
-        const bool         bCovered = pManager != nullptr && pCamera != nullptr && pManager->getCameraRegistry().getCutCamera() != nullptr;
-        if ( bCovered && pCamera->getRenderOutput()._target == CameraOutputTarget::MainView )
-            pManager->getCameraRegistry().setCutCamera( _photoCut, pCamera );
-        _bPhotoModeCut = true;
         updateCamera( 0.0f );
         return true;
     }
@@ -356,11 +361,6 @@ namespace sw
         if ( _photoMode.isActive() == false )
             return;
         _photoMode.end();
-        _photoControls.stop();
-        _photoPause.reset();
-        _photoLayerHide.reset();
-        _photoCut.reset();
-        _bPhotoModeCut = true;
         updateCamera( 0.0f );
     }
 
@@ -384,7 +384,7 @@ namespace sw
             return;
         }
         _selectedPreset = id;
-        _contextPreset  = id;
+        _contexts.setShownPreset( id );
     }
 
     bool CameraDirectorComponent::tryGetGroundPoint( const float2& mouseNormalized, float32 groundHeight, float3& outPoint ) const
@@ -420,7 +420,7 @@ namespace sw
         _director.serializeState( io, io.isReading() ? _pCatalog.get() : nullptr );
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _contextPreset = _director.getActivePresetID();
+        _contexts.setShownPreset( _director.getActivePresetID() );
     }
 
     void CameraDirectorComponent::onStateApplied( bool bRestored )
@@ -433,7 +433,8 @@ namespace sw
     {
         _restore.close();
         setHeadHiddenTarget( GameObjectHandle{} );
-        releaseOcclusion();
+        _occlusion.release( findManager() );
+        _nearOpacity = 1.0f;
         _shakeSubscription.reset();
         _channelImpulse.clear();
         Component::onEndPlay();
@@ -460,10 +461,9 @@ namespace sw
     void CameraDirectorComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _bViewRequested == false )
-            releaseViewOverride(); // 덮은 쪽이 이번 틱까지 다시 묻지 않았다 — 풀기를 그쪽에 맡기지 않는다
+        _viewOverride.releaseIfNotRequested( _director, *_pCatalog, _overrideBlend );
         updateCamera( context.getDeltaTime().count() );
-        _bViewRequested = false;
+        _viewOverride.clearRequest();
     }
 
     bool CameraDirectorComponent::activatePreset( const hashed_string& id )
@@ -482,7 +482,7 @@ namespace sw
             if ( _pCatalog->isContextPreset( candidate ) )
                 continue;
             _selectedPreset = candidate;
-            _contextPreset  = hashed_string{}; // 상황이 같아도 새 선택으로 다시 푼다
+            _contexts.setShownPreset( hashed_string{} ); // 상황이 같아도 새 선택으로 다시 푼다
             refreshContextPreset();
             return candidate;
         }
@@ -514,77 +514,91 @@ namespace sw
 
     void CameraDirectorComponent::holdContext( const ComponentHandle& source, const hashed_string& name )
     {
-        const ContextHold      hold{ source, name };
-        const optional<size_t> index = VectorUtil::findIndexBy<&ContextHold::_source>( _listContextHold, source );
-        if ( index.has_value() && _listContextHold[*index]._name == name )
-            return;
-        (void)isKnownContext( name ); // 모르는 이름도 적어 둔다 — 붙든 쪽이 프레임마다 다시 불러도 오류는 한 번이다
-        if ( index.has_value() )
-            _listContextHold[*index] = hold;
-        else
-            _listContextHold.push_back( hold );
-    }
-
-    void CameraDirectorComponent::releaseContext( const ComponentHandle& source )
-    {
-        VectorUtil::removeSingleBy<&ContextHold::_source>( _listContextHold, source );
+        if ( _contexts.hold( source, name ) )
+            (void)isKnownContext( name ); // 모르는 이름도 적어 둔다 — 붙든 쪽이 프레임마다 다시 불러도 오류는 한 번이다
     }
 
     bool CameraDirectorComponent::isContextActive( const hashed_string& name ) const
     {
-        const bool bHeldBySource = VectorUtil::containsBy<&ContextHold::_name>( _listContextHold, name );
-        return bHeldBySource || VectorUtil::contains( _listContext, name ) || VectorUtil::contains( _listHeldContext, name );
+        return _contexts.isHeld( name ) || VectorUtil::contains( _listContext, name );
     }
 
-    void CameraDirectorComponent::collectContextInput()
+    bool CameraDirectorComponent::ContextActivation::hold( const ComponentHandle& source, const hashed_string& name )
     {
-        _listHeldContext.clear();
-        const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
+        const Hold             hold{ source, name };
+        const optional<size_t> index = VectorUtil::findIndexBy<&Hold::_source>( _listHold, source );
+        if ( index.has_value() == false )
+        {
+            _listHold.push_back( hold );
+            return true;
+        }
+        if ( _listHold[*index]._name == name )
+            return false;
+        _listHold[*index] = hold;
+        return true;
+    }
+
+    void CameraDirectorComponent::ContextActivation::release( const ComponentHandle& source )
+    {
+        VectorUtil::removeSingleBy<&Hold::_source>( _listHold, source );
+    }
+
+    bool CameraDirectorComponent::ContextActivation::isHeld( const hashed_string& name ) const
+    {
+        return VectorUtil::containsBy<&Hold::_name>( _listHold, name ) || VectorUtil::contains( _listPressed, name );
+    }
+
+    void CameraDirectorComponent::ContextActivation::collectPressed( const CameraPresetCatalog& catalog, const GameInputView* pInput )
+    {
+        _listPressed.clear();
         if ( pInput == nullptr )
             return;
-        const GameInputView inputMap( pInput->getInputMap(), GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력은 조준을 켜지 않는다
-        for ( const CameraPresetCatalog::ContextDef& context : _pCatalog->getContextList() )
+        for ( const CameraPresetCatalog::ContextDef& context : catalog.getContextList() )
         {
-            if ( context._action.empty() == false && inputMap.isActionDown( context._action ) )
-                _listHeldContext.push_back( context._name );
+            if ( context._action.empty() == false && pInput->isActionDown( context._action ) )
+                _listPressed.push_back( context._name );
         }
+    }
+
+    optional<hashed_string> CameraDirectorComponent::ContextActivation::updateShownPreset( const CameraPresetCatalog& catalog, const hashed_string& selectedPreset, const vector<hashed_string>& listContext )
+    {
+        _listActiveScratch.assign( listContext.begin(), listContext.end() );
+        _listActiveScratch.insert( _listActiveScratch.end(), _listPressed.begin(), _listPressed.end() );
+        for ( const Hold& hold : _listHold )
+        {
+            _listActiveScratch.push_back( hold._name );
+        }
+        const hashed_string target = catalog.resolveContextPreset( selectedPreset, _listActiveScratch );
+        if ( target == _shownPreset )
+            return nullopt;
+        _shownPreset = target;
+        return target;
     }
 
     void CameraDirectorComponent::refreshContextPreset()
     {
         // 덮어쓴 시점(탑승) · 포토 모드 동안은 그쪽이 화면을 쥔다 — 풀린 뒤 다음 변화에서 다시 푼다.
-        const bool bViewHeld = _bViewOverride || _photoMode.isActive();
+        const bool bViewHeld = _viewOverride.isActive() || _photoMode.isActive();
         if ( _selectedPreset.empty() || bViewHeld )
             return;
-        _listActiveContext.assign( _listContext.begin(), _listContext.end() );
-        _listActiveContext.insert( _listActiveContext.end(), _listHeldContext.begin(), _listHeldContext.end() );
-        for ( const ContextHold& hold : _listContextHold )
-        {
-            _listActiveContext.push_back( hold._name );
-        }
-        const hashed_string target = _pCatalog->resolveContextPreset( _selectedPreset, _listActiveContext );
-        if ( target == _contextPreset )
-            return;
-        _contextPreset = target;
-        if ( target != _director.getActivePresetID() )
-            (void)_director.activatePreset( *_pCatalog, target ); // 카탈로그 안의 id 다(읽을 때 대어 봤다)
+        const optional<hashed_string> changed = _contexts.updateShownPreset( *_pCatalog, _selectedPreset, _listContext );
+        if ( changed.has_value() && *changed != _director.getActivePresetID() )
+            (void)_director.activatePreset( *_pCatalog, *changed ); // 카탈로그 안의 id 다(읽을 때 대어 봤다)
     }
 
     void CameraDirectorComponent::updateCamera( float32 deltaTime )
     {
-        if ( _bViewRequested )
-            applyViewOverride( _viewRequest );
+        _viewOverride.apply( _director, _overrideBlend );
         if ( _director.hasActivePreset() == false )
             return;
         // 포토 모드는 게임이 멈춰도 움직이므로 실제 경과로 돌고, 게임 카메라에는 입력을 주지 않는다.
         if ( _photoMode.isActive() )
         {
-            collectPhotoModeInput( GameInstanceSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
+            if ( _bReadInput )
+                _photoMode.updateInput( _photoSettings, GameInstanceSubsystem::getSubsystem<GameTimeScaleSubsystem>().getUnscaledDeltaTime().count() );
         }
         else
         {
-            collectContextInput();
-            refreshContextPreset();
             collectInput( deltaTime );
         }
         // 틱 중이면 카메라 시스템이 늦은 틱 뒤에 푼다 — 대상의 이번 프레임 자리는 틱이 끝나야 적용된다. 여러 번 불려도 시간은 모아 한 번 쓴다.
@@ -608,8 +622,14 @@ namespace sw
     {
         const InputSubsystem* pInput = _bReadInput ? CameraDirectorComponentInternal::findLiveInput( *this ) : nullptr;
         if ( pInput == nullptr )
+        {
+            _contexts.collectPressed( *_pCatalog, nullptr );
+            refreshContextPreset();
             return;
-        const GameInputView inputMap( pInput->getInputMap(), GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 카메라가 보지 않는다
+        }
+        const GameInputView inputMap( pInput->getInputMap(), GameInstanceSubsystem::findSubsystem<IInputCaptureQuery>() ); // 메뉴가 먹은 입력과 모달 아래의 입력은 카메라가 보지 않는다(조준도 켜지 않는다)
+        _contexts.collectPressed( *_pCatalog, &inputMap );
+        refreshContextPreset(); // 상황이 켠 프리셋의 `<Input>` 으로 아래 조작을 읽는다
         if ( _cycleAction.empty() == false && inputMap.wasActionTriggered( _cycleAction ) )
         {
             const hashed_string nextID = activateNextPreset();
@@ -662,17 +682,6 @@ namespace sw
                                    pAction->c_str() );
             }
         }
-    }
-
-    void CameraDirectorComponent::collectPhotoModeInput( float32 unscaledDeltaTime )
-    {
-        const bool bPhotoInput = _bReadInput && _photoControls.isStarted();
-        if ( bPhotoInput == false || GameInstanceSubsystem::findSubsystem<InputSubsystem>() == nullptr )
-            return;
-        const PhotoModeInput input = _photoControls.read( unscaledDeltaTime );
-        // 조절 값은 PROPERTY 가 기준이다 — 에디터에서 바꾼 값이 다음 프레임부터 바로 듣도록 매 프레임 옮긴다.
-        _photoMode.setSettings( _photoSettings );
-        _photoMode.applyInput( input, unscaledDeltaTime );
     }
 
     void CameraDirectorComponent::resolveCamera()
@@ -745,104 +754,134 @@ namespace sw
         if ( pCamera == nullptr )
             return;
         CameraPose::applyToCamera( *pCamera, pose );
-        const bool bDirectorCut = _director.consumeCut();
-        if ( bDirectorCut || _bPhotoModeCut )
+        const bool bDirectorCut  = _director.consumeCut();
+        const bool bPhotoModeCut = _photoMode.consumeCut();
+        if ( bDirectorCut || bPhotoModeCut )
             pCamera->markCut();
-        _bPhotoModeCut = false;
     }
 
-    void CameraDirectorComponent::updateOcclusion( float32 deltaTime, const CameraTarget& target, const ICameraCollisionProbe* pProbe, GameObjectManager* pManager, CameraPose& inoutPose )
+    void CameraDirectorComponent::updateOcclusion( float32 deltaTime, const CameraTarget& target, const ICameraCollisionProbe* pProbe, const GameObjectManager* pManager, CameraPose& inoutPose )
     {
         const CameraPresetDef&    preset = _director.getActivePreset();
         const CameraOcclusionDef& def    = preset._occlusion;
+        const bool                bPhoto = _photoMode.isActive();
         // 시작점은 대상 초점을 피벗 높이로 올린 곳이다. 발끝에서 쏘면 바닥 턱 · 낮은 난간이 늘 가린 것으로 잡힌다.
         const float3 pivot = target._focus + float3{ 0.0f, preset._view._offset._y, 0.0f };
-        if ( def._mode != CameraOcclusionMode::None || _occlusionFader.getOccluders().empty() == false )
-        {
-            _listOccluderID.clear();
-            const bool bProbeUsable = def._mode != CameraOcclusionMode::None && pProbe != nullptr;
-            if ( bProbeUsable && _photoMode.isActive() == false )
-                pProbe->collectOccluders( pivot, inoutPose._position, def._radius, def._listLayer, _listOccluderID );
-            _occlusionFader.step( def, _listOccluderID, deltaTime );
-            if ( pManager != nullptr )
-            {
-                // 계층은 물체가 들어오거나 빠질 때만 다시 걷는다. 빠진 물체가 다른 물체의 자식을 막고 있었을 수 있어 통째로 다시 모은다.
-                if ( _occluderObjectVersion != _occlusionFader.getSetVersion() )
-                {
-                    _listOccluderObject.clear();
-                    for ( const CameraOcclusionFader::Occluder& occluder : _occlusionFader.getOccluders() )
-                    {
-                        const GameObject* pRoot = pManager->findGameObjectByID( occluder._objectID );
-                        if ( pRoot != nullptr )
-                            CameraDirectorComponentInternal::appendOccluderHierarchy( *pRoot, _listOccluderObject );
-                    }
-                    _occluderObjectVersion = _occlusionFader.getSetVersion();
-                }
-                for ( const Occluder& entry : _listOccluderObject )
-                {
-                    const CameraOcclusionFader::Occluder* pOccluder = _occlusionFader.findOccluder( entry._occluderID );
-                    const GameObject*                     pObject   = pManager->findGameObjectByID( entry._objectID );
-                    if ( pOccluder != nullptr && pObject != nullptr )
-                        MeshComponent::setCameraFadeOnObject( *pObject, _occlusionFader.makeFade( *pOccluder ) );
-                }
-            }
-        }
-        // 구멍은 화면에서 대상 둘레 원이다(뷰마다 하나, 엔진 상수). 구멍 방식으로 흐린 물체가 남은 동안만 건다.
+        _occlusion.updateOccluders( def, pivot, inoutPose._position, deltaTime, bPhoto ? nullptr : pProbe, pManager );
         // 포즈에 실어야 이 카메라를 뷰 타깃으로 따라가는 카메라 매니저의 카메라(화면을 그리는 쪽)까지 간다.
-        float4     hole{ 0.0f, 0.0f, 0.0f, 0.0f };
-        float2     screen{};
-        const bool bHole = _occlusionFader.getMode() == CameraOcclusionMode::Hole && _occlusionFader.getOccluders().empty() == false;
-        if ( bHole && CameraPose::tryComputeScreenPoint( inoutPose, target._aspectRatio, pivot, screen ) )
-            hole = float4{ screen._x, screen._y, def._holeRadius, def._holeSoftness };
-        inoutPose._occlusionHole = hole;
-        const bool bNearFade     = _photoMode.isActive() == false;
-        applyNearFade( bNearFade ? def.computeNearOpacity( float3::getDistance( inoutPose._position, pivot ) ) : 1.0f, pManager );
+        inoutPose._occlusionHole = _occlusion.computeHole( def, inoutPose, target._aspectRatio, pivot );
+        _nearOpacity             = bPhoto ? 1.0f : def.computeNearOpacity( float3::getDistance( inoutPose._position, pivot ) );
+        _occlusion.applyNearFade( _nearOpacity, findTarget(), pManager );
     }
 
-    void CameraDirectorComponent::applyNearFade( float32 opacity, GameObjectManager* pManager )
+    CameraDirectorComponent::OcclusionFade::OcclusionFade()
+        : _fader{}
+        , _listOccluderID{}
+        , _listObject{}
+        , _listNearObject{}
+        , _objectVersion{ 0 }
     {
-        _nearOpacity            = opacity;
-        const bool bNothingToDo = opacity >= 1.0f && _listNearFadeObject.empty();
-        if ( pManager == nullptr || bNothingToDo )
-            return;
-        const GameObject* const pTarget     = opacity < 1.0f ? findTarget() : nullptr;
-        const bool              bSameTarget = pTarget != nullptr && ( _listNearFadeObject.empty() || _listNearFadeObject.front()._occluderID == pTarget->getObjectID() );
-        if ( bSameTarget == false )
+    }
+
+    void CameraDirectorComponent::OcclusionFade::appendHierarchy( const GameObject& root, vector<Occluder>& inoutList )
+    {
+        vector<const GameObject*> listPending;
+        vector<GameObject*>       listChild;
+        listPending.push_back( &root );
+        while ( listPending.empty() == false )
         {
-            for ( const Occluder& entry : _listNearFadeObject )
+            const GameObject* pObject = listPending.back();
+            listPending.pop_back();
+            const uint64 objectID = pObject->getObjectID();
+            if ( VectorUtil::containsBy<&Occluder::_objectID>( inoutList, objectID ) )
+                continue;
+            inoutList.push_back( Occluder{ root.getObjectID(), objectID } );
+            pObject->getChildren( listChild );
+            for ( const GameObject* pChild : listChild )
             {
-                const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
-                if ( pObject != nullptr )
-                    MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
+                listPending.push_back( pChild );
             }
         }
-        _listNearFadeObject.clear();
-        if ( pTarget == nullptr )
-            return;
-        // 외형 부품은 자식 오브젝트라 계층을 함께 흐린다. 그림자 패스는 가림 값을 읽지 않아 그림자는 남는다.
-        CameraDirectorComponentInternal::appendOccluderHierarchy( *pTarget, _listNearFadeObject );
-        const InstanceCameraFade fade{ CameraOcclusionMode::Fade, opacity };
-        for ( const Occluder& entry : _listNearFadeObject )
+    }
+
+    void CameraDirectorComponent::OcclusionFade::setFade( const vector<Occluder>& listObject, const InstanceCameraFade& fade, const GameObjectManager& manager )
+    {
+        for ( const Occluder& entry : listObject )
         {
-            const GameObject* pObject = pManager->findGameObjectByID( entry._objectID );
+            const GameObject* pObject = manager.findGameObjectByID( entry._objectID );
             if ( pObject != nullptr )
                 MeshComponent::setCameraFadeOnObject( *pObject, fade );
         }
     }
 
-    void CameraDirectorComponent::releaseOcclusion()
+    void CameraDirectorComponent::OcclusionFade::updateOccluders( const CameraOcclusionDef& def, const float3& pivot, const float3& cameraPosition, float32 deltaTime, const ICameraCollisionProbe* pProbe,
+                                                                  const GameObjectManager* pManager )
     {
-        applyNearFade( 1.0f, findMutableManager() );
-        const GameObjectManager* pManager = findManager();
-        for ( const Occluder& entry : _listOccluderObject )
+        const bool bEnabled = def._mode != CameraOcclusionMode::None;
+        if ( bEnabled == false && _fader.getOccluders().empty() )
+            return;
+        _listOccluderID.clear();
+        if ( bEnabled && pProbe != nullptr )
+            pProbe->collectOccluders( pivot, cameraPosition, def._radius, def._listLayer, _listOccluderID );
+        _fader.step( def, _listOccluderID, deltaTime );
+        if ( pManager == nullptr )
+            return;
+        // 계층은 물체가 들어오거나 빠질 때만 다시 걷는다. 빠진 물체가 다른 물체의 자식을 막고 있었을 수 있어 통째로 다시 모은다.
+        if ( _objectVersion != _fader.getSetVersion() )
         {
-            const GameObject* pObject = pManager != nullptr ? pManager->findGameObjectByID( entry._objectID ) : nullptr;
-            if ( pObject != nullptr )
-                MeshComponent::setCameraFadeOnObject( *pObject, InstanceCameraFade{} );
+            _listObject.clear();
+            for ( const CameraOcclusionFader::Occluder& occluder : _fader.getOccluders() )
+            {
+                const GameObject* pRoot = pManager->findGameObjectByID( occluder._objectID );
+                if ( pRoot != nullptr )
+                    appendHierarchy( *pRoot, _listObject );
+            }
+            _objectVersion = _fader.getSetVersion();
         }
-        _listOccluderObject.clear();
-        _occlusionFader.clear();
-        _occluderObjectVersion = _occlusionFader.getSetVersion();
+        for ( const Occluder& entry : _listObject )
+        {
+            const CameraOcclusionFader::Occluder* pOccluder = _fader.findOccluder( entry._occluderID );
+            const GameObject*                     pObject   = pManager->findGameObjectByID( entry._objectID );
+            if ( pOccluder != nullptr && pObject != nullptr )
+                MeshComponent::setCameraFadeOnObject( *pObject, _fader.makeFade( *pOccluder ) );
+        }
+    }
+
+    float4 CameraDirectorComponent::OcclusionFade::computeHole( const CameraOcclusionDef& def, const CameraPose& pose, float32 aspectRatio, const float3& pivot ) const
+    {
+        // 구멍은 화면에서 대상 둘레 원이다(뷰마다 하나, 엔진 상수). 구멍 방식으로 흐린 물체가 남은 동안만 건다.
+        float2     screen{};
+        const bool bHole = _fader.getMode() == CameraOcclusionMode::Hole && _fader.getOccluders().empty() == false;
+        if ( bHole && CameraPose::tryComputeScreenPoint( pose, aspectRatio, pivot, screen ) )
+            return float4{ screen._x, screen._y, def._holeRadius, def._holeSoftness };
+        return float4{ 0.0f, 0.0f, 0.0f, 0.0f };
+    }
+
+    void CameraDirectorComponent::OcclusionFade::applyNearFade( float32 opacity, const GameObject* pTarget, const GameObjectManager* pManager )
+    {
+        const bool bNothingToDo = opacity >= 1.0f && _listNearObject.empty();
+        if ( pManager == nullptr || bNothingToDo )
+            return;
+        const GameObject* const pFaded      = opacity < 1.0f ? pTarget : nullptr;
+        const bool              bSameTarget = pFaded != nullptr && ( _listNearObject.empty() || _listNearObject.front()._occluderID == pFaded->getObjectID() );
+        if ( bSameTarget == false )
+            setFade( _listNearObject, InstanceCameraFade{}, *pManager );
+        _listNearObject.clear();
+        if ( pFaded == nullptr )
+            return;
+        // 외형 부품은 자식 오브젝트라 계층을 함께 흐린다. 그림자 패스는 가림 값을 읽지 않아 그림자는 남는다.
+        appendHierarchy( *pFaded, _listNearObject );
+        setFade( _listNearObject, InstanceCameraFade{ CameraOcclusionMode::Fade, opacity }, *pManager );
+    }
+
+    void CameraDirectorComponent::OcclusionFade::release( const GameObjectManager* pManager )
+    {
+        applyNearFade( 1.0f, nullptr, pManager );
+        if ( pManager != nullptr )
+            setFade( _listObject, InstanceCameraFade{}, *pManager );
+        _listObject.clear();
+        _fader.clear();
+        _objectVersion = _fader.getSetVersion();
     }
 
     void CameraDirectorComponent::onWorldOriginShifted( const float3& delta )
@@ -877,8 +916,7 @@ namespace sw
         _director.onTargetTraversedLink( link );
         const SceneComponent* const pRoot = traveler.getPrimarySceneComponent();
         if ( pRoot != nullptr )
-            (void)_targetTeleport.consume( *pRoot );
-        _teleportTarget = _target;
+            (void)_targetTeleport.consume( _target, *pRoot );
     }
 
     void CameraDirectorComponent::consumeTargetTeleport( const GameObject* pTarget )
@@ -886,13 +924,17 @@ namespace sw
         const SceneComponent* const pRoot = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )
             return;
-        const optional<TeleportType> teleport   = _targetTeleport.consume( *pRoot );
-        const bool                   bNewTarget = _teleportTarget != _target;
-        _teleportTarget                         = _target;
-        // 새로 잡은 대상이 그 전에 순간이동한 것은 이 카메라의 일이 아니다. 그룹은 한 사람의 순간이동으로 화면을 끊지 않는다.
-        const bool bSameSingleTarget = bNewTarget == false && _listGroupTarget.empty();
-        if ( teleport.has_value() && bSameSingleTarget )
+        const optional<TeleportType> teleport = _targetTeleport.consume( _target, *pRoot );
+        if ( teleport.has_value() && _listGroupTarget.empty() ) // 그룹은 한 사람의 순간이동으로 화면을 끊지 않는다
             _director.onTargetTeleported( *teleport );
+    }
+
+    optional<TeleportType> CameraDirectorComponent::TargetTeleportTracker::consume( const GameObjectHandle& target, const SceneComponent& root )
+    {
+        const optional<TeleportType> teleport   = _cursor.consume( root );
+        const bool                   bNewTarget = _target != target;
+        _target                                 = target;
+        return bNewTarget ? optional<TeleportType>{} : teleport;
     }
 
     CameraTarget CameraDirectorComponent::computeTarget( const GameObject* pTarget ) const

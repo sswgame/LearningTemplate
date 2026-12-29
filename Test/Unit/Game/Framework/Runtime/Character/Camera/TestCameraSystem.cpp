@@ -129,7 +129,7 @@ SW_TEST_CASE( CameraSystemTest, DirectorAloneHearsTheShakeChannel )
     CameraDirectorComponent* pDirector = pRig->addComponent<CameraDirectorComponent>();
     SW_REQUIRE_NOT_NULL( pDirector );
     manager.beginPlay();
-    pDirector->requestViewOverride( CameraViewOverride{
+    pDirector->viewOverride().request( CameraViewOverride{
         float3{ 0.0f, 2.0f, 0.0f },
         float3{},
         1.0f, 100.0f
