@@ -12,6 +12,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/fixed_string.h"
+#include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -518,6 +519,7 @@ SW_TEST_CASE( Texture2DStableSRVTest, ReleasedTextureDoesNotStreamTopMips )
     TextureHandle load = cache.request( assetID.str(), TaskExecutionThread::Worker, TextureStreamingGroup::Streamable );
     SW_REQUIRE_NOT_NULL( load.wait().get() );
     (void)cache.completePendingLoads( &device, FrameCountLimit::fromCount( 4 ) ); // 대기 목록이 쥔 로드 작업을 놓는다
+    engine::EngineScopeUtil::getSubsystem<TaskSubsystem>().waitAll( "Texture2DStableSRVTest" ); // 읽기를 마친 워커 태스크도 제 사본을 놓는다
     SW_REQUIRE_EQUAL( size_t( 1 ), cache.captureStreamingQueue()._listWaiting.size() );
     load.reset();
 

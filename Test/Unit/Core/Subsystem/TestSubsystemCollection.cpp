@@ -363,7 +363,7 @@ SW_TEST_CASE( SubsystemCollectionTest, TargetMismatchIsRejected )
     collection.add( sw::make_unique<RecordingClientSubsystem>( recorder, "Device", vector<const utf8*>{} ) );
     collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Scene", vector<const utf8*>{ "Device" } ) );
     SW_EXPECT_FALSE( SubsystemCollectionTestAccess::sort( collection ) );
-    SW_EXPECT_EQUAL( string( "Subsystem 'Scene' runs on a host where its dependency 'Device' does not" ), collection.getError() );
+    SW_EXPECT_EQUAL( string( "Subsystem runs on a host where its dependency does not: Scene -> Device" ), collection.getError() );
 }
 
 /**
