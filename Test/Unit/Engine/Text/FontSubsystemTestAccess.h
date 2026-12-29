@@ -8,7 +8,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Text/FontSubsystem.h"
 
-#include "Unit/Core/Log/OnceKeySetTestAccess.h"
+#include "Unit/Core/Log/LogOnceKeySetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -21,14 +21,14 @@ namespace sw
     /** @brief 폰트 서비스의 경고 기록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
     struct FontSubsystemTestAccess
     {
-        static constexpr const utf8* kMapMemoryFileField = "_mapMemoryFile";
-        static constexpr const utf8* kInitialize = "initialize";
+        static constexpr const utf8* kMapMemoryFileField    = "_mapMemoryFile";
+        static constexpr const utf8* kInitialize            = "initialize";
         static constexpr const utf8* kInitializeFromCatalog = "initializeFromCatalog";
-        static constexpr const utf8* kGetCurrentLanguage = "getCurrentLanguage";
+        static constexpr const utf8* kGetCurrentLanguage    = "getCurrentLanguage";
 
         static constexpr const utf8* kWarnedOnceField = "_warnedOnce";
 
-        static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::OnceKeySetTestAccess::getCount( sw::test::ReflectedFieldRead::readReference<sw::OnceKeySet>( service, kWarnedOnceField ) ) ); }
+        static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::LogOnceKeySetTestAccess::getCount( sw::test::ReflectedFieldRead::readReference<sw::LogOnce::KeySet>( service, kWarnedOnceField ) ) ); }
         static void   registerMemoryFontFile( FontSubsystem& self, string_view path, vector<uint8> bytes )
         {
             test::ReflectedFieldRead::edit<unordered_map<string, vector<uint8>>>( self, kMapMemoryFileField )[StringUtil::toLower( path )] = std::move( bytes );

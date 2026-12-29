@@ -131,7 +131,7 @@
 | 이름 → 값 상수 표 | `NamedValue` 표 + `NamedValue::find`(열거자마다 한 줄이면 `EnumArray::makeKeyed`) | Core/String/NamedValue.h | 이름 비교 `if` 사슬, 대소문자 무시 비교 |
 | 해시가 열쇠인 표의 이름 충돌 검사 | `NameHashIndex`(`assign` · `find`) | Core/String/Name/NameHashIndex.h | 해시만 견주는 맵 |
 | 16 진 · Base64 · URL 퍼센트 글 | `HexUtil`(`encodeBytes` · `decodeBytes` · `encodeUint64`) · `Base64Util`(`Base64Alphabet`) · `PercentUtil`(`encode` · `decode`) | Core/Encoding | `"0123456789abcdef"` 표 · 손 니블, 손 알파벳 표 |
-| 개발 명령이 로그 한 줄로 내는 답의 길이 상한 · `key=value` 칸 | `DebugReplyLine`(`makeCapped` · `makeFixed` · `appendKeyValues` · `tryParseKeyValues`) | Core/Log/DebugReplyLine.h | 보고마다 상한 상수 |
+| 개발 명령이 로그 한 줄로 내는 답의 길이 상한 · `key=value` 칸 | `DebugReplyLine`(`makeCapped` · `makeFixed` · `appendKeyValues` · `tryParseKeyValues`) | Core/String/DebugReplyLine.h | 보고마다 상한 상수 |
 
 ## 경로 · 파일 · 프로세스
 

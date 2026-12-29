@@ -7,7 +7,7 @@
 
 namespace sw
 {
-    bool OnceKeySet::tryClaim( const uint64 key )
+    bool LogOnce::KeySet::tryClaim( const uint64 key )
     {
         {
             ScopedSharedLock<shared_mutex> lock{ _mutex };
@@ -18,13 +18,13 @@ namespace sw
         return _uniqueClaimed.insert( key ).second; // 두 잠금 사이에 다른 스레드가 넣었으면 여기서 진다
     }
 
-    void OnceKeySet::clear()
+    void LogOnce::KeySet::clear()
     {
         ScopedLock<shared_mutex> lock{ _mutex };
         _uniqueClaimed.clear();
     }
 
-    bool LogOnceClaims::tryClaim( LogOnceType type, uint64 key )
+    bool LogOnceClaims::tryClaim( LogOnce::Type type, uint64 key )
     {
         const size_t typeIndex = static_cast<size_t>( type );
         SW_ASSERT( typeIndex < kTypeCount );
@@ -33,13 +33,13 @@ namespace sw
 
     void LogOnceClaims::clear()
     {
-        for ( OnceKeySet& claimed : _arrClaimed )
+        for ( LogOnce::KeySet& claimed : _arrClaimed )
         {
             claimed.clear();
         }
     }
 
-    bool LogOnce::tryClaim( LogOnceType type, uint64 key )
+    bool LogOnce::tryClaim( Type type, uint64 key )
     {
         ILogBackend* const   pBackend = Logger::getGlobalBackend();
         LogOnceClaims* const pClaims  = pBackend != nullptr ? pBackend->findOnceClaims() : nullptr;

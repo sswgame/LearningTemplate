@@ -25,7 +25,7 @@ namespace sw
                                .add( string_view( relay._pushName ), TextCase::IgnoreCase )
                                .add( string_view( pReason ), TextCase::IgnoreCase )
                                .finish();
-        if ( LogOnce::tryClaim( LogOnceType::PushRelayRejected, key ) == false )
+        if ( LogOnce::tryClaim( LogOnce::Type::PushRelayRejected, key ) == false )
             return;
         SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %# (body %#): %# - logged once per push and reason", relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
     }

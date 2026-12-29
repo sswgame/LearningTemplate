@@ -59,7 +59,7 @@ SW_TEST_CASE( JSONLinesLogOutputTest, EscapesQuotesBackslashesAndControlCharacte
 
 SW_TEST_CASE( JSONLinesLogOutputTest, LineHasThePropertiesThatArePresent )
 {
-    JSONLogFields params;
+    JSONLinesLogOutput::Fields params;
     params._time               = "2026-10-28 9:5:3";
     params._metadata._time     = UnixMilliseconds{ 1234 };
     params._metadata._sequence = 5;
@@ -102,7 +102,7 @@ SW_TEST_CASE( JSONLinesLogOutputTest, BackendBuildsJSONOnlyWhenAStructuredOutput
     LogContext context;
     context._traceID = LogTraceID{ 0, 9 };
     {
-        ScopedLogContext scope( context );
+        LogContext::Scope scope( context );
         logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "after", source_location::current(), "Test.Json" } );
     }
     logger.shutdown();

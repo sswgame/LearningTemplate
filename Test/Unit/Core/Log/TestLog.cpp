@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -20,9 +20,9 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/WallClock.h"
 
 #include "Framework/ScopedAllocationCount.h"
@@ -40,10 +40,10 @@
 
 namespace sw
 {
-    /** @struct LogLineTextTestAccess @brief `LogLineText` 의 비공개 함수와 값을 테스트에 엽니다. */
-    struct LogLineTextTestAccess
+    /** @struct LogRecordLineTextTestAccess @brief `LogRecord::LineText` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LogRecordLineTextTestAccess
     {
-        static bool isInline( const LogLineText& self ) { return self.isInline(); }
+        static bool isInline( const LogRecord::LineText& self ) { return self.isInline(); }
     };
 } // namespace sw
 
@@ -136,6 +136,22 @@ namespace
         void               write( const sw::LogRecord& ) override { ++_writeCount; }
     };
 
+    /** @brief 받은 줄 수를 장치 밖에 세는 출력 장치 — 장치가 백엔드와 함께 사라진 뒤에도 셉니다. */
+    class OutsideCountLogOutput final : public sw::ILogOutput
+    {
+    public:
+        explicit OutsideCountLogOutput( sw::atomic<uint32>& writeCount )
+            : _writeCount{ writeCount }
+        {
+        }
+        [[nodiscard]] bool open() override { return true; }
+        void               close() override {}
+        void               write( const sw::LogRecord& ) override { _writeCount.fetch_add( 1 ); }
+
+    private:
+        sw::atomic<uint32>& _writeCount;
+    };
+
     /**
      * @brief `TestLog.BlockHere` 를 담은 줄의 `write` 에서 장치 락을 쥔 채 문이 열리기를 기다리는 테스트용 출력 장치입니다(락을 쥔 채 멈춘 장치 — 크래시한 스레드 · 막힌 콘솔).
      * @details 받은 줄 가운데 `TestLog.LineOrder <번호>` 의 번호를 받은 순서대로 모은다. 문은 시한이 지나면 스스로 열린다 — 결함이 있어도 테스트가 멈추지 않고 진다.
@@ -158,7 +174,7 @@ namespace
                 (void)sw::test::TestRunner::waitUntil( [this]()
                 { return _bOpen.load(); } );
             }
-            const size_t orderStart = record._formatted.view().find( "TestLog.LineOrder " );
+            const size_t    orderStart = record._formatted.view().find( "TestLog.LineOrder " );
             uint64          order{ 0 };
             sw::string_view rest;
             const bool      bOrderLine = orderStart != sw::string::npos;
@@ -200,7 +216,7 @@ namespace
         return record;
     }
 
-    /** @brief `FileLogOutput` 의 시간별 파일을 보는 도우미 — 장치는 케이스 폴더에 연다(`FileLogOutputFolder`), 케이스 폴더는 테스트 틀이 치운다. */
+    /** @brief `FileLogOutput` 의 시간별 파일을 보는 도우미 — 장치는 케이스 폴더에 연다(`FileLogOutput::Folder`), 케이스 폴더는 테스트 틀이 치운다. */
     struct FileLogOutputTest
     {
         /** @brief 그 시각에 쓰는 파일의 경로(`LOG_<연>-<월>-<일>-<시>_<세션>.txt`)입니다. */
@@ -550,7 +566,8 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
 {
     LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
-    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
+    const sw::ScopeExit clearClock{ []()
+    { sw::Logger::clearClockNumber(); } };
 
     sw::LogContext context;
     context._principalID = 0x42;
@@ -560,7 +577,7 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
     {
         const sw::ScopedDeferredLog deferredLog;
         {
-            const sw::ScopedLogContext contextScope{ context };
+            const sw::LogContext::Scope contextScope{ context };
             SW_LOG_INFO_ID( "TestLog.DeferredMoment", "%#deferred", kCapturePrefix );
         }
         loggedTo = sw::WallClock::nowUnixMilliseconds();
@@ -596,12 +613,13 @@ SW_TEST_CASE( LogTest, CrashFlushWritesDeferredLinesWithTheirOwnMoment )
 {
     LogCapture capture;
     SW_REQUIRE_TRUE( capture.isAttached() );
-    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
+    const sw::ScopeExit clearClock{ []()
+    { sw::Logger::clearClockNumber(); } };
     sw::Logger::setClockNumber( sw::LogClock::Tick, 10 );
     {
         const sw::ScopedDeferredLog deferredLog;
         SW_LOG_INFO_ID( "TestLog.DeferredMoment", "%#deferred", kCapturePrefix );
-        const uint64 sequenceAfter = sw::LogMetadata::getNextSequence();
+        const uint64 sequenceAfter = sw::LogEvent::Metadata::getNextSequence();
         sw::Logger::setClockNumber( sw::LogClock::Tick, 11 );
         sw::ScopedDeferredLog::flushForCrash();
         SW_REQUIRE_EQUAL( 1u, capture.getCount() );
@@ -622,10 +640,11 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
     sw::vector<sw::LogEntry> listEntry;
     const sw::Subscription   subscription = logger.registerLogWrittenListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, [&listEntry]( const sw::LogEntry& entry )
-      { listEntry.push_back( entry ); } ) );
+    { listEntry.push_back( entry ); } ) );
     logger.initialize();
 
-    const sw::ScopeExit clearClock{ []() { sw::Logger::clearClockNumber(); } };
+    const sw::ScopeExit clearClock{ []()
+    { sw::Logger::clearClockNumber(); } };
     sw::Logger::setClockNumber( sw::LogClock::Tick, 10 );
     sw::LogEvent event{ sw::LogLevel::Info, "Test", "moment", sw::source_location::current() };
     event._metadata._time = sw::UnixMilliseconds{ ( event._metadata._time.toSeconds() - 3600 ) * 1000 + 42 }; // 한 시간 전, 42 ms
@@ -806,6 +825,22 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
 }
 
 /**
+ * @brief [LogTest] 초기화한 백엔드를 `shutdown` 없이 파괴해도 쓰기 스레드가 서고 큐에 넣은 줄이 장치에 닿는다
+ * @details 쓰기 스레드는 실행 깃발만 보므로, 스레드 소멸자의 합류보다 먼저 세우지 않으면 파괴가 끝나지 않는다.
+ */
+SW_TEST_CASE( LogTest, DestroyingAnInitializedBackendStopsTheWriter )
+{
+    sw::atomic<uint32> writeCount{ 0 };
+    {
+        sw::AsyncLogBackend logger( sw::test::TestRunner::makeScratchPath( "backend.log" ) ); // 기본 파일 장치도 케이스 폴더에 쓴다
+        logger.initialize();
+        SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, sw::make_unique<OutsideCountLogOutput>( writeCount ) ) );
+        logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "shutdown 없이 남긴 줄", sw::source_location::current() } );
+    }
+    SW_EXPECT_EQUAL( 1u, writeCount.load() );
+}
+
+/**
  * @brief [LogTest] 잘못된 UTF-8 바이트가 섞인 줄은 그 바이트만 백슬래시 + `xNN` 이 되고, 나머지(한글 포함)는 그대로 파일 · 콘솔에 간다
  * @details 한 바이트만 틀려도 줄 전체를 로캘 변환하면, 아무도 `setlocale` 을 부르지 않아 C 로캘이라 Windows 에서는 멀쩡한 한글까지
  *          바이트마다 다른 글자로 깨지고 glibc 에서는 변환이 실패해 줄이 통째로 빈다.
@@ -837,7 +872,7 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
  */
 SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
 {
-    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
+    sw::FileLogOutput output{ sw::FileLogOutput::Folder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
     output.write( makeProbeRecord( 3, sw::LogLevel::Info, "dropped before open\n" ) );
     SW_REQUIRE_TRUE( output.open() );
 
@@ -868,7 +903,7 @@ SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
 SW_TEST_CASE_F( FileLogOutputTest, FailedOpenIsNotRetriedOnEveryLine )
 {
     SW_EXPECT_LOG( "FileLogOutput.OpenFailed" ); // 실패는 한 번 알린다
-    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
+    sw::FileLogOutput output{ sw::FileLogOutput::Folder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
     SW_REQUIRE_TRUE( output.open() );
     const sw::AbsolutePath blockedPath = makeProbeLogPath( output, 5 );
     const sw::AbsolutePath nextPath    = makeProbeLogPath( output, 6 );
@@ -930,7 +965,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
         logger.initialize();
         uint32           limitWarningCount = 0;
         sw::Subscription subscription      = logger.registerLogWrittenListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, [&limitWarningCount]( const sw::LogEntry& entry )
-             {
+        {
             if ( entry._pID != nullptr && sw::StringUtil::equals( entry._pID, "Log.OutputRejected" ) )
                 ++limitWarningCount;
         } ) );
@@ -1198,7 +1233,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     constexpr uint32   kLineCount     = 5000; // 큐보다 많다
     sw::atomic<uint32> startedCount{ 0 };
     sw::thread         writer( sw::ThreadTestAccess::getKey(), "TestWorker", [&logger, &startedCount]()
-            {
+    {
         utf8 arrLine[64]{};
         for ( uint32 index = 0; index < kLineCount; ++index )
         {
@@ -1235,18 +1270,18 @@ SW_TEST_CASE( LogTest, RecordLineTextKeepsShortLinesInline )
         if ( sw::test::ScopedAllocationCount::kCountsAreActive )
             SW_EXPECT_EQUAL( uint64( 0 ), counter.getCount() );
     }
-    SW_EXPECT_TRUE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
+    SW_EXPECT_TRUE( sw::LogRecordLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( sw::string_view{ "[Info][Engine] short line" }, record._formatted.view() );
 
-    const sw::string longLine( sw::LogLineText::kInlineCapacity + 10, 'x' );
+    const sw::string longLine( sw::LogRecord::LineText::kInlineCapacity + 10, 'x' );
     record._formatted = sw::string_view{ longLine };
-    SW_EXPECT_FALSE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
+    SW_EXPECT_FALSE( sw::LogRecordLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( longLine.size(), record._formatted.size() );
     SW_EXPECT_EQUAL( sw::string_view{ longLine }, sw::string_view{ record._formatted.c_str() } );
 
     // 다시 짧은 줄 — 칸으로 돌아오고 널로 끝난다
     record._formatted = sw::string_view{ "ok" };
-    SW_EXPECT_TRUE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
+    SW_EXPECT_TRUE( sw::LogRecordLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( sw::string_view{ "ok" }, sw::string_view{ record._formatted.c_str() } );
 }
 

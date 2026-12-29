@@ -306,7 +306,7 @@ namespace sw
         }
         job->setLogContext( LogContext::getCurrent() );
         {
-            ScopedLogContext scope( job->getLogContext() );
+            LogContext::Scope scope( job->getLogContext() );
             if ( bShutdown )
             {
                 MemoryServiceStoreInternal::ClosedConnection closed;
@@ -337,7 +337,7 @@ namespace sw
         }
         for ( unique_ptr<ServiceStoreJob>& job : listReady )
         {
-            ScopedLogContext scope( job->getLogContext() ); // 문맥 없는 스레드에서 거둬도 맡긴 요청의 꼬리표로
+            LogContext::Scope scope( job->getLogContext() ); // 문맥 없는 스레드에서 거둬도 맡긴 요청의 꼬리표로
             job->complete();
         }
         return static_cast<int32>( listReady.size() );

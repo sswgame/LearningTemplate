@@ -8,10 +8,10 @@
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Log/DebugReplyLine.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
+#include "Core/String/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

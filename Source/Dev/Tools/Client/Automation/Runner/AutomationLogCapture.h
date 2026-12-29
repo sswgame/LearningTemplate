@@ -34,7 +34,7 @@ namespace sw
     /**
      * @class AutomationLogCapture
      * @brief 전역 로그 리스너를 등록해 시나리오 동안의 로그 줄을 프레임 번호와 함께 모읍니다(`AutomationRunner` 의 값 멤버).
-     * @details 로그는 아무 스레드에서나 오므로 목록은 잠금으로 보호한다. 줄의 프레임은 받은 순간이 아니라 남긴 순번(`LogMetadata::_sequence`)으로 정한다 — 미룬 줄이 다음 프레임의 줄로 세어지지 않는다.
+     * @details 로그는 아무 스레드에서나 오므로 목록은 잠금으로 보호한다. 줄의 프레임은 받은 순간이 아니라 남긴 순번(`LogEvent::Metadata::_sequence`)으로 정한다 — 미룬 줄이 다음 프레임의 줄로 세어지지 않는다.
      *          실행기 자신의 줄(`[Scenario]`)도 모아 id 로 센다(`Automation.HeldClockFrame`). 로그 게이트는 그 줄도 다른 줄처럼 id 로 판정한다.
      *          리스너가 `this` 를 가리키므로 복사 · 이동하지 않는다.
      */

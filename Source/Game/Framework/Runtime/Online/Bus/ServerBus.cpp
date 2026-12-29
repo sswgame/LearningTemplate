@@ -64,7 +64,7 @@ namespace sw
     {
         _pRejected->add(); // 지표는 매번 센다. 로그는 (타입, 결과, 받은 버전)마다 한 번이다
         const uint64 key = ( static_cast<uint64>( typeFullyQualifiedName.getHash() ) << 32 ) ^ ( static_cast<uint64>( result ) << 24 ) ^ readVersion;
-        if ( LogOnce::tryClaim( LogOnceType::BusMessageRejected, key ) == false )
+        if ( LogOnce::tryClaim( LogOnce::Type::BusMessageRejected, key ) == false )
             return;
         SW_LOG_ERROR_ID( "ServerBus.MessageRejected", "Dropped a bus message on '%#' (%#, read version %#): %# - logged once per type, result and version", topic, typeFullyQualifiedName.c_str(), readVersion,
                          EnumNameCache::getEnumText( result ) );

@@ -205,7 +205,7 @@ namespace
         }
 
         const OnlineProtocolEntry& getProtocol() const override { return *_pProtocol; }
-        void onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
+        void                       onClientAccountChanged( OnlineServiceClient& /*client*/ ) override {}
         void                       onServicePush( uint16 type, BitReader& body ) override
         {
             (void)body;
@@ -274,7 +274,7 @@ namespace
         unique_ptr<IStreamTransport> _adminTransport; ///< `bAdminListener` 일 때 GM 리슨의 전송
         FakeOnlineService            _serviceA;
         FakeOnlineService            _serviceB;
-        test::MemoryCacheFixture         _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
+        test::MemoryCacheFixture     _cache; ///< 설정이 캐시를 주지 않으면 쓴다. 호스트보다 먼저 만들어 나중에 사라진다
         OnlineServiceHost            _host;
         vector<ClientSide*>          _listClient;
         test::OnlineTestClock        _clock;
@@ -777,9 +777,9 @@ SW_TEST_CASE( OnlineServiceHostTest, AdminServiceWithoutAnAdminListenerFailsToSt
     unique_ptr<IStreamTransport> lateTransport  = network.createTransport();
     FakeOnlineService            adminService{ kProtocolB };
     adminService._exposure = OnlineServiceExposure::Admin;
-    test::MemoryCacheFixture  cache;
-    OnlineServiceHostDesc settings = HostFixture::makeSettings();
-    settings._pCacheStore          = &cache._store;
+    test::MemoryCacheFixture cache;
+    OnlineServiceHostDesc    settings = HostFixture::makeSettings();
+    settings._pCacheStore             = &cache._store;
     {
         OnlineServiceHost host;
         SW_REQUIRE_TRUE( host.registerServerService( &adminService ) );
@@ -863,7 +863,7 @@ SW_TEST_CASE( OnlineServiceHostTest, LateAnswersUseTheTokenAndAnswersAfterCloseA
     SW_EXPECT_EQUAL( 0, fixture._host.getConnectionCount() );
     SW_EXPECT_TRUE( fixture._host.respondOk( held, BitWriter{}, NetResponseRetention::Keep ) );  // 처리는 끝났다(멱등 기억은 남는다) — 닫힌 연결이라 엔드포인트가 보내지 않는다
     SW_EXPECT_FALSE( fixture._host.respondOk( held, BitWriter{}, NetResponseRetention::Keep ) ); // 한 번만
-    SW_EXPECT_TRUE( orphan._bAnswered && orphan._status == NetRequestStatus::Cancelled );    // 클라이언트는 내릴 때 끝냈다
+    SW_EXPECT_TRUE( orphan._bAnswered && orphan._status == NetRequestStatus::Cancelled );        // 클라이언트는 내릴 때 끝냈다
 }
 
 SW_TEST_CASE( OnlineServiceHostTest, UnbindAccountClosesTheConnectionAndTellsEveryService )
@@ -1017,7 +1017,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ServerBusMessagesFanOutToSubscribedServices
 {
     MetricRegistry        registry;
     ServerBusReadLog      readLog( registry );
-    LocalServerBusBroker     broker;
+    LocalServerBusBroker  broker;
     LocalServerBus        busOfHost( &broker, 1 );
     LocalServerBus        busOfOther( &broker, 2 );
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
@@ -1062,7 +1062,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     MemoryCacheStore      hostCache( &database );
     MetricRegistry        registry;
     ServerBusReadLog      readLog( registry );
-    LocalServerBusBroker     broker;
+    LocalServerBusBroker  broker;
     LocalServerBus        busOfHost( &broker, 1 );
     OnlineServiceHostDesc settings = HostFixture::makeSettings();
     settings._pCacheStore          = &hostCache;
@@ -1072,7 +1072,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ShutdownTellsEveryServiceOnceAfterPendingCa
     const Subscription subscription    = fixture._host.subscribeServerBus( "sd.changed", &fixture._serviceA );
     const Subscription cacheReplyOwner = fixture._host.getCacheRouter().createReplySubscription();
     fixture._host.getCacheRouter().submit( CacheRequest::makeGet( "never.pumped" ),
-                                       cacheReplyOwner, [&fixture]( const CacheReply& reply )
+                                           cacheReplyOwner, [&fixture]( const CacheReply& reply )
     { fixture._serviceA.onCacheReply( reply ); } );
     fixture._host.shutdown();
     SW_EXPECT_EQUAL( 1, fixture._serviceA._hostShutdownCount );
@@ -1129,8 +1129,8 @@ SW_TEST_CASE( OnlineServiceHostTest, TraceIDReachesTheServiceLogContextWithTheAc
     caller._traceID = LogTraceID{ 0x5, 0x6 };
     ResponseRecord record;
     {
-        ScopedLogContext scope( caller ); // 클라이언트 쪽 문맥 — 요청 머리에 실린다
-        BitWriter        body;
+        LogContext::Scope scope( caller ); // 클라이언트 쪽 문맥 — 요청 머리에 실린다
+        BitWriter         body;
         body.writeVarUint( 0u );
         (void)client._client.sendRequest( Internal::kRangeA + Internal::kSecure, body, OnlineRequestParams{}, SW_DELEGATE_METHOD( OnlineResponseDelegate, &ResponseRecord::onResponse, &record ) );
     }
@@ -1161,7 +1161,7 @@ SW_TEST_CASE( OnlineServiceHostTest, InitializeRefusesMissingCacheOrBurstBelowTw
 {
     LoopbackStreamNetwork        network{ 13u };
     unique_ptr<IStreamTransport> transport = network.createTransport();
-    test::MemoryCacheFixture         cache;
+    test::MemoryCacheFixture     cache;
     {
         OnlineServiceHost host;
         SW_EXPECT_FALSE( host.initialize( transport.get(), HostFixture::makeSettings() ).has_value() ); // 캐시 없음
@@ -1238,12 +1238,12 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     (void)fixture.call( client, Internal::kRangeA + Internal::kLogin, 12 );
 
     fixture._serviceB._failErrorCode = OnlineError::kBusy;
-    int32 before                 = fixture._serviceB._handledCount;
+    int32 before                     = fixture._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kBusy, fixture.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode ); // 마지막 답으로 한 번 끝난다
     SW_EXPECT_EQUAL( before + 3, fixture._serviceB._handledCount );                                                   // 처음 + 다시 두 번
 
     fixture._serviceB._failErrorCode = OnlineError::kUnavailable;
-    before                       = fixture._serviceB._handledCount;
+    before                           = fixture._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, fixture._serviceB._handledCount ); // 멱등 키가 없으면 적용됐는지 모르므로 다시 보내지 않는다
     OnlineRequestParams keyed;
@@ -1253,7 +1253,7 @@ SW_TEST_CASE( OnlineServiceHostTest, ClientRetriesBusyWithBackoffUpToTheLimit )
     SW_EXPECT_EQUAL( before + 3, fixture._serviceB._handledCount );
 
     fixture._serviceB._failErrorCode = OnlineError::kForbidden;
-    before                       = fixture._serviceB._handledCount;
+    before                           = fixture._serviceB._handledCount;
     SW_EXPECT_EQUAL( OnlineError::kForbidden, fixture.call( client, Internal::kRangeB + Internal::kFail, 0 )._errorCode );
     SW_EXPECT_EQUAL( before + 1, fixture._serviceB._handledCount );
 }

@@ -30,8 +30,8 @@ namespace sw
         struct LogReentryDepth
         {
             /**
-             * @brief 지금 출력 장치의 `write` 를 부르는 중인 깊이입니다(`dispatchToOutputs`).
-             * @details 안전망입니다. 이 백엔드의 락은 로그를 부르는 구간에 쥐지 않게 짰지만(`snapshotOutputs`), 장치는 자기 락을 쥔 채 `write` 하고
+             * @brief 지금 출력 장치의 `write` 를 부르는 중인 깊이입니다(`OutputSet::Snapshot::write`).
+             * @details 안전망입니다. 이 백엔드의 락은 로그를 부르는 구간에 쥐지 않게 짰지만(`OutputSet`), 장치는 자기 락을 쥔 채 `write` 하고
              *          그 안에서 남기는 로그를 백엔드가 막을 형식이 없습니다. 그 로그가 같은 장치의 `write` 로 되돌아오면 장치 락에서 영구 정지하거나(재진입 불가)
              *          끝없이 되풀이합니다. 그래서 이 깊이가 0 이 아닐 때 들어온 로그는 큐에 넣지 않고 stderr 로 바로 씁니다(버리지 않는다).
              *          `open` · `close` 에는 걸지 않습니다 — 그 안의 로그는 정상 경로로 가야 하고, 장치가 락을 쥐지 않는 것이 계약입니다(`ILogOutput::open`).
@@ -107,7 +107,7 @@ namespace sw
             }
 
             /** @brief 시계 레이블(`Logger::setClockNumber` — 전용 서버의 틱, 리슨 호스트의 프레임)입니다. 남긴 순간 정하지 않았으면 빈 글입니다. */
-            static fixed_string<constant::buffer::kMax32> makeClockTag( const LogMetadata& metadata )
+            static fixed_string<constant::buffer::kMax32> makeClockTag( const LogEvent::Metadata& metadata )
             {
                 fixed_string<constant::buffer::kMax32> tickTag{};
                 if ( metadata._bHasClock )
@@ -123,7 +123,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax128> idTag{};
                 if ( StringUtil::isNullOrEmpty( pID ) == false )
-                    formatstring( idTag, "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
+                    formatstring( idTag, "%#%#%#", ParsedLogLine::kIDTagOpen, pID, ParsedLogLine::kIDTagClose );
                 return idTag;
             }
 
@@ -184,27 +184,271 @@ namespace sw
         };
     } // namespace
 
-    AsyncLogBackend::AsyncLogBackend( AbsolutePath fixedLogFilePath )
-        : _onLogWritten{}
-        , _onceClaims{}
+    AsyncLogBackend::OutputSet::OutputSet()
+        : _mutex{}
         , _listOutput{}
-        , _pFileOutput{ nullptr }
+        , _bNeedsStructured{ false }
+    {
+    }
+
+    bool AsyncLogBackend::OutputSet::add( unique_ptr<ILogOutput> output, const bool bOpen )
+    {
+        if ( output == nullptr )
+            return false;
+        const bool bStructured = output->needsStructuredProperties();
+
+        // 락 안에서는 목록만 만진다. 거절 경고(`SW_LOG_WARNING`)는 이 백엔드로 되돌아와 같은 `_mutex` 를 잡고(`Snapshot`),
+        // 리스너가 있으면 방송(`_onLogWritten`)까지 하므로 락 밖에서 남긴다.
+        // 상한을 여기서 확인한다. 디스패치는 고정 배열로 복사해 가므로, 일단 받아 두면 열어 놓고도 한 줄도 받지 못하는
+        // 장치가 생긴다. 그 실패는 붙인 쪽에서 보이지 않는다.
+        bool bRejected{ false };
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            bRejected = _listOutput.size() >= kMaxOutput;
+        }
+
+        if ( bRejected == false )
+        {
+            // 열기도 락 밖이다 — 장치가 열다가 남기는 로그가 되돌아온다.
+            if ( bOpen )
+                (void)output->open(); // 열지 못한 출력은 쓰기를 무시한다 — 장치가 이유를 남긴다
+
+            // 열기 사이에 다른 스레드가 자리를 채웠을 수 있어 같은 락 안에서 다시 확인하고 넣는다.
+            ScopedLock<mutex> lock{ _mutex };
+            bRejected = _listOutput.size() >= kMaxOutput;
+            if ( bRejected == false )
+            {
+                _listOutput.push_back( std::move( output ) );
+                if ( bStructured )
+                    _bNeedsStructured.store( true, std::memory_order_release );
+            }
+        }
+
+        if ( bRejected )
+        {
+            SW_LOG_WARNING_ID( "Log.OutputRejected", "At most %# log outputs are allowed. Rejecting the extra one.", kMaxOutput );
+            return false;
+        }
+        return true;
+    }
+
+    AsyncLogBackend::OutputSet::Snapshot AsyncLogBackend::OutputSet::snapshot()
+    {
+        ScopedLock<mutex> lock{ _mutex };
+        return copyLocked();
+    }
+
+    bool AsyncLogBackend::OutputSet::trySnapshot( Snapshot& outSnapshot )
+    {
+        if ( _mutex.try_lock() == false )
+            return false;
+        outSnapshot = copyLocked();
+        _mutex.unlock();
+        return true;
+    }
+
+    AsyncLogBackend::OutputSet::Snapshot AsyncLogBackend::OutputSet::copyLocked() const
+    {
+        Snapshot snapshot;
+        for ( const unique_ptr<ILogOutput>& output : _listOutput )
+        {
+            if ( output != nullptr && snapshot._count < kMaxOutput )
+                snapshot._arrDevice[snapshot._count++] = output.get();
+        }
+        return snapshot;
+    }
+
+    uint32 AsyncLogBackend::OutputSet::Snapshot::openAll() const
+    {
+        uint32 failedCount{ 0 };
+        for ( uint32 index = 0; index < _count; ++index )
+        {
+            if ( _arrDevice[index]->open() == false )
+                ++failedCount;
+        }
+        return failedCount;
+    }
+
+    void AsyncLogBackend::OutputSet::Snapshot::closeAll() const
+    {
+        for ( uint32 index = 0; index < _count; ++index )
+        {
+            _arrDevice[index]->close();
+        }
+    }
+
+    void AsyncLogBackend::OutputSet::Snapshot::write( const LogRecord& record ) const
+    {
+        ++t_reentryDepth.deviceWrite;
+        for ( uint32 index = 0; index < _count; ++index )
+        {
+            _arrDevice[index]->write( record );
+        }
+        --t_reentryDepth.deviceWrite;
+    }
+
+    void AsyncLogBackend::OutputSet::Snapshot::writeWithoutWaiting( const LogRecord& record ) const
+    {
+        for ( uint32 index = 0; index < _count; ++index )
+        {
+            _arrDevice[index]->writeWithoutWaiting( record );
+        }
+    }
+
+    void AsyncLogBackend::OutputSet::Snapshot::flushWithoutWaiting() const
+    {
+        for ( uint32 index = 0; index < _count; ++index )
+        {
+            _arrDevice[index]->flushWithoutWaiting();
+        }
+    }
+
+    AsyncLogBackend::Writer::Writer( OutputSet& outputSet )
+        : _outputSet{ outputSet }
         , _pQueue{ make_unique<ConcurrentQueue<LogRecord, kQueueCapacity>>() }
         , _workerThread{}
         , _cv{}
-        , _mutex{}
         , _cvMutex{}
         , _bIsRunning{ false }
-        , _bInitialized{ SW_FALSE }
-        , _bWantsStructured{ false }
-        , _bJSONLinesEnabled{ false }
+        , _bStarted{ false }
         , _bWorkerSleeping{ false }
+    {
+    }
+
+    AsyncLogBackend::Writer::~Writer()
+    {
+        stop();
+    }
+
+    void AsyncLogBackend::Writer::start()
+    {
+        _bIsRunning.store( true, std::memory_order_release );
+        _workerThread = sw::thread( ThreadCreationKey{}, "Logger", &Writer::workerLoop, this );
+        _bStarted     = true;
+    }
+
+    void AsyncLogBackend::Writer::stop()
+    {
+        if ( _bStarted == false )
+            return;
+
+        _bIsRunning.store( false, std::memory_order_release );
+        _cv.notify_all();
+
+        if ( _workerThread.joinable() )
+            _workerThread.join();
+
+        flushQueue();
+        _bStarted = false;
+    }
+
+    void AsyncLogBackend::Writer::workerLoop()
+    {
+        const ScopedMemoryTag memoryScope{ kMemoryTag };
+        // 파일 출력은 Warning 이하를 stdio 버퍼에 둔다(줄마다 fflush 하면 느리다). 버퍼가 찰 때까지 디스크에 닿지 않으면, 로그 크기로 자식이 일하는지 보는 감시
+        // (`AutomationPerBackend`)가 드문드문 줄을 내며 일하는 자식(긴 셰이더 컴파일의 진행 줄)을 멈춘 것으로 보고 죽였다. 쉬는 동안 쓴 것이 있으면 간격마다 내보낸다
+        // (언리얼 로그 파일 출력의 주기 flush 와 같은 자리).
+        constexpr Duration   kIdleFlushInterval = Duration::fromSeconds( 1 );
+        bool                 bUnflushed         = false;
+        MonotonicNanoseconds lastFlush          = MonotonicClock::now();
+        while ( _bIsRunning.load( std::memory_order_acquire ) || _pQueue->empty() == false )
+        {
+            LogRecord record;
+            bool      bProcessedAny = false;
+            while ( _pQueue->dequeue( record ) )
+            {
+                bProcessedAny = true;
+                _outputSet.snapshot().write( record );
+            }
+            bUnflushed = bUnflushed || bProcessedAny;
+            if ( bUnflushed && MonotonicClock::now() - lastFlush >= kIdleFlushInterval )
+            {
+                _outputSet.snapshot().flushWithoutWaiting();
+                bUnflushed = false;
+                lastFlush  = MonotonicClock::now();
+            }
+
+            if ( bProcessedAny == false && _bIsRunning.load( std::memory_order_acquire ) )
+            {
+                UniqueLock<mutex> lock{ _cvMutex };
+                // 잠든다고 알린 뒤에 큐를 본다(아래 술어). 생산자는 넣은 뒤 이 값을 보므로 둘 중 하나는 상대를 본다.
+                _bWorkerSleeping.store( true, std::memory_order_seq_cst );
+                std::atomic_thread_fence( std::memory_order_seq_cst );
+                _cv.wait_for( lock, Duration::fromMilliseconds( 5 ), [this]
+                {
+                    return _bIsRunning.load( std::memory_order_relaxed ) == false || _pQueue->empty() == false;
+                } );
+                _bWorkerSleeping.store( false, std::memory_order_relaxed );
+            }
+        }
+    }
+
+    void AsyncLogBackend::Writer::flushQueue()
+    {
+        LogRecord record;
+        while ( _pQueue->dequeue( record ) )
+        {
+            _outputSet.snapshot().write( record );
+        }
+    }
+
+    void AsyncLogBackend::Writer::submit( LogRecord&& record ) // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 큐의 `tryEnqueue( T& )` 가 넣을 때만 옮겨 간다(실패하면 그대로 남아 다시 넣는다)
+    {
+        // 시작 전이거나 종료 중이면 이 스레드에서 바로 쓴다.
+        if ( _bStarted == false || _bIsRunning.load( std::memory_order_relaxed ) == false )
+        {
+            _outputSet.snapshot().write( record );
+            return;
+        }
+
+        // 큐가 찼으면 작업 스레드가 자리를 낼 때까지 기다린다(spdlog 의 block 정책). 이 스레드에서 바로 쓰면 큐에 먼저 들어간 줄보다 앞서 나가
+        // 순서가 뒤집힌다 — 크래시 직전 줄을 읽는 사람이 원인과 결과를 거꾸로 본다. 작업 스레드는 큐에 넣지 않으므로(장치 안의 로그는 stderr) 서로 기다리지 않는다.
+        while ( _pQueue->tryEnqueue( record ) == false )
+        {
+            if ( _bIsRunning.load( std::memory_order_acquire ) == false )
+            {
+                flushQueue(); // 작업 스레드가 끝났다 — 먼저 들어간 줄부터 이 스레드가 쓴다
+                _outputSet.snapshot().write( record );
+                return;
+            }
+            wake();
+            ThreadUtil::yield();
+        }
+        wake();
+
+        // 위의 "실행 중" 확인과 넣기 사이에 종료가 시작됐으면, 작업 스레드는 이미 큐를 마지막으로 비우고 끝났을 수 있다 — 그러면 이 줄은
+        // 큐에 영영 남는다. 여기서 직접 비운다(장치가 이미 닫혔으면 장치가 조용히 버린다).
+        if ( _bIsRunning.load( std::memory_order_acquire ) == false )
+            flushQueue();
+    }
+
+    void AsyncLogBackend::Writer::wake()
+    {
+        // 작업 스레드가 잠들려 하거나 잠들어 있을 때만 깨운다(줄마다 조건 변수의 내부 잠금을 잡지 않는다). 넣기 → 펜스 → 확인이 작업 스레드의
+        // 알리기 → 펜스 → 큐 확인과 짝을 이룬다. `_cvMutex` 를 한 번 잡았다 놓아, 작업 스레드가 큐 확인과 잠들기 사이에 있으면 잠든 뒤에 깨우게 한다.
+        std::atomic_thread_fence( std::memory_order_seq_cst );
+        if ( _bWorkerSleeping.load( std::memory_order_relaxed ) )
+        {
+            {
+                ScopedLock<mutex> lock{ _cvMutex };
+            }
+            _cv.notify_one();
+        }
+    }
+
+    AsyncLogBackend::AsyncLogBackend( AbsolutePath fixedLogFilePath )
+        : _onLogWritten{}
+        , _onceClaims{}
+        , _outputSet{}
+        , _pFileOutput{ nullptr }
+        , _writer{ _outputSet }
+        , _bJSONLinesEnabled{ false }
     {
         // 기본 장치 두 개. 다른 구성이 필요하면 addOutput 으로 더 붙인다.
         unique_ptr<FileLogOutput> fileOutput = make_unique<FileLogOutput>( std::move( fixedLogFilePath ) );
         _pFileOutput                         = fileOutput.get();
-        _listOutput.push_back( make_unique<ConsoleLogOutput>() );
-        _listOutput.push_back( std::move( fileOutput ) );
+        (void)_outputSet.add( make_unique<ConsoleLogOutput>(), false ); // 빈 목록이라 상한에 걸리지 않는다
+        (void)_outputSet.add( std::move( fileOutput ), false );
 
         // 루트 표를 등록(`initialize`) 전에 세운다. 표를 세우는 동안(`ProcessRoots::make`) 남긴 로그 · 치명 보고는 백엔드가 없어 stderr 와 쌓인 줄로만 가고,
         // 그 줄이 장치 · 리스너를 거쳐 아직 초기화 중인 `ProcessRoots::get` 에 다시 들어갈 수 없다(함수 정적 초기화 재진입은 멈춘다).
@@ -221,27 +465,18 @@ namespace sw
      */
     void AsyncLogBackend::initialize()
     {
-        if ( _bInitialized )
+        if ( _writer.isStarted() )
             return;
 
-        // 장치는 `_mutex` 밖에서 연다. 열다가 남기는 로그(로그 폴더를 못 만든 오류 등)는 이 백엔드로 되돌아와 같은 `_mutex` 를 잡는다 —
+        // 장치는 `OutputSet` 의 락 밖에서 연다. 열다가 남기는 로그(로그 폴더를 못 만든 오류 등)는 이 백엔드로 되돌아와 같은 락을 잡는다 —
         // 락을 쥔 채 열면 같은 스레드가 영구 정지한다(재진입 불가).
-        ILogOutput*  arrDevice[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( arrDevice );
-
-        uint32 failedCount{ 0 };
-        for ( uint32 index = 0; index < deviceCount; ++index )
-        {
-            // 열지 못한 장치는 쓰기를 무시한다. 장치가 이유를 이미 남겼으므로(락 밖이라 남길 수 있다) 여기서는 몇 개인지만 알린다.
-            if ( arrDevice[index]->open() == false )
-                ++failedCount;
-        }
+        const OutputSet::Snapshot outputs     = _outputSet.snapshot();
+        const uint32              failedCount = outputs.openAll();
+        // 열지 못한 장치는 쓰기를 무시한다. 장치가 이유를 이미 남겼으므로(락 밖이라 남길 수 있다) 여기서는 몇 개인지만 알린다.
         if ( failedCount > 0 )
-            SW_LOG_WARNING_ID( "AsyncLogBackend.LogOutputsCouldNot", "%# of %# log outputs could not be opened - they drop every line", failedCount, deviceCount );
+            SW_LOG_WARNING_ID( "AsyncLogBackend.LogOutputsCouldNot", "%# of %# log outputs could not be opened - they drop every line", failedCount, outputs._count );
 
-        _bIsRunning.store( true, std::memory_order_release );
-        _workerThread = sw::thread( ThreadCreationKey{}, "Logger", &AsyncLogBackend::workerLoop, this );
-        _bInitialized = SW_TRUE;
+        _writer.start();
 
         // 장치를 연 뒤에 전역 칸에 건다. 걸 때 백엔드 앞에 쌓인 줄이 넘어오는데, 장치를 열기 전이면 파일 장치가 그 줄을 버린다.
         // 쌓인 줄은 이미 stderr 에도 나갔지만 콘솔 장치도 다시 쓴다. stderr 줄은 백엔드가 끝내 서지 않을 때의 대비라 id 꼬리표가 없고,
@@ -256,27 +491,13 @@ namespace sw
      */
     void AsyncLogBackend::shutdown()
     {
-        if ( _bInitialized == false )
+        if ( _writer.isStarted() == false )
             return;
 
-        _bIsRunning.store( false, std::memory_order_release );
-        _cv.notify_all();
-
-        if ( _workerThread.joinable() )
-            _workerThread.join();
-
-        flushQueue();
-
-        // 장치는 `_mutex` 밖에서 닫는다(`initialize` 와 같은 이유 — 장치가 닫다가 남기는 로그가 이 백엔드의 `_mutex` 로 되돌아온다).
-        ILogOutput*  arrDevice[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( arrDevice );
-        for ( uint32 index = 0; index < deviceCount; ++index )
-        {
-            arrDevice[index]->close();
-        }
-
+        _writer.stop();
+        // 장치는 `OutputSet` 의 락 밖에서 닫는다(`initialize` 와 같은 이유 — 장치가 닫다가 남기는 로그가 이 백엔드로 되돌아온다).
+        _outputSet.snapshot().closeAll();
         _onLogWritten.removeAll(); // 남은 구독도 무효로 — 뒤늦은 해제가 비운 목록을 찾지 않는다
-        _bInitialized = SW_FALSE;
     }
 
     /**
@@ -290,68 +511,23 @@ namespace sw
     void AsyncLogBackend::flushForCrash()
     {
         // 크래시 경로다. 로거 락을 쥔 채 죽은 스레드가 있으면 기다리지 않고 포기한다.
-        ILogOutput* arrDevice[kMaxOutput]{};
-        if ( _mutex.try_lock() == false )
+        OutputSet::Snapshot outputs;
+        if ( _outputSet.trySnapshot( outputs ) == false )
             return;
-        const uint32 deviceCount = copyOutputsLocked( arrDevice );
-        _mutex.unlock();
 
         // 큐는 여러 스레드가 함께 꺼내도 되는 큐다. 작업 스레드가 동시에 꺼내도 한 줄은 한 번만 쓰인다.
         // 장치 락에서 기다리지 않는다(`writeWithoutWaiting`) — 장치 락을 쥔 채 죽은 스레드가 있으면 `write` 는 크래시를 멈춤으로 바꾼다.
         LogRecord record;
-        while ( _pQueue->dequeue( record ) )
+        while ( _writer.tryDequeue( record ) )
         {
-            for ( uint32 index = 0; index < deviceCount; ++index )
-            {
-                arrDevice[index]->writeWithoutWaiting( record );
-            }
+            outputs.writeWithoutWaiting( record );
         }
-        for ( uint32 index = 0; index < deviceCount; ++index )
-        {
-            arrDevice[index]->flushWithoutWaiting();
-        }
+        outputs.flushWithoutWaiting();
     }
 
     bool AsyncLogBackend::addOutput( unique_ptr<ILogOutput> output )
     {
-        if ( output == nullptr )
-            return false;
-        const bool bStructured = output->needsStructuredProperties();
-
-        // 락 안에서는 목록만 만진다. 거절 경고(`SW_LOG_WARNING`)는 이 백엔드로 되돌아와 같은 `_mutex` 를 잡고(`dispatchToOutputs`),
-        // 리스너가 있으면 방송(`_onLogWritten`)까지 하므로 락 밖에서 남긴다.
-        // 상한을 여기서 확인한다. 디스패치는 고정 배열로 복사해 가므로, 일단 받아 두면 열어 놓고도 한 줄도 받지 못하는
-        // 장치가 생긴다. 그 실패는 붙인 쪽에서 보이지 않는다.
-        bool bRejected{ false };
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            bRejected = _listOutput.size() >= kMaxOutput;
-        }
-
-        if ( bRejected == false )
-        {
-            // 열기도 락 밖이다 — 장치가 열다가 남기는 로그가 되돌아온다.
-            const bool bNeedsOpen = _bInitialized;
-            if ( bNeedsOpen )
-                (void)output->open(); // 열지 못한 출력은 쓰기를 무시한다 — 장치가 이유를 남긴다
-
-            // 열기 사이에 다른 스레드가 자리를 채웠을 수 있어 같은 락 안에서 다시 확인하고 넣는다.
-            ScopedLock<mutex> lock{ _mutex };
-            bRejected = _listOutput.size() >= kMaxOutput;
-            if ( bRejected == false )
-            {
-                _listOutput.push_back( std::move( output ) );
-                if ( bStructured )
-                    _bWantsStructured.store( true, std::memory_order_release );
-            }
-        }
-
-        if ( bRejected )
-        {
-            SW_LOG_WARNING_ID( "Log.OutputRejected", "At most %# log outputs are allowed. Rejecting the extra one.", kMaxOutput );
-            return false;
-        }
-        return true;
+        return _outputSet.add( std::move( output ), _writer.isStarted() );
     }
 
     bool AsyncLogBackend::enableJSONLinesOutput()
@@ -380,144 +556,6 @@ namespace sw
         if ( _pFileOutput == nullptr )
             return {};
         return _pFileOutput->getCurrentLogFilePath();
-    }
-
-    void AsyncLogBackend::workerLoop()
-    {
-        const ScopedMemoryTag memoryScope{ kMemoryTag };
-        // 파일 출력은 Warning 이하를 stdio 버퍼에 둔다(줄마다 fflush 하면 느리다). 버퍼가 찰 때까지 디스크에 닿지 않으면, 로그 크기로 자식이 일하는지 보는 감시
-        // (`AutomationPerBackend`)가 드문드문 줄을 내며 일하는 자식(긴 셰이더 컴파일의 진행 줄)을 멈춘 것으로 보고 죽였다. 쉬는 동안 쓴 것이 있으면 간격마다 내보낸다
-        // (언리얼 로그 파일 출력의 주기 flush 와 같은 자리).
-        constexpr Duration   kIdleFlushInterval = Duration::fromSeconds( 1 );
-        bool                 bUnflushed         = false;
-        MonotonicNanoseconds lastFlush          = MonotonicClock::now();
-        while ( _bIsRunning.load( std::memory_order_acquire ) || _pQueue->empty() == false )
-        {
-            LogRecord record;
-            bool      bProcessedAny = false;
-            while ( _pQueue->dequeue( record ) )
-            {
-                bProcessedAny = true;
-                dispatchToOutputs( record );
-            }
-            bUnflushed = bUnflushed || bProcessedAny;
-            if ( bUnflushed && MonotonicClock::now() - lastFlush >= kIdleFlushInterval )
-            {
-                flushOutputs();
-                bUnflushed = false;
-                lastFlush  = MonotonicClock::now();
-            }
-
-            if ( bProcessedAny == false && _bIsRunning.load( std::memory_order_acquire ) )
-            {
-                UniqueLock<mutex> lock{ _cvMutex };
-                // 잠든다고 알린 뒤에 큐를 본다(아래 술어). 생산자는 넣은 뒤 이 값을 보므로 둘 중 하나는 상대를 본다.
-                _bWorkerSleeping.store( true, std::memory_order_seq_cst );
-                std::atomic_thread_fence( std::memory_order_seq_cst );
-                _cv.wait_for( lock, Duration::fromMilliseconds( 5 ), [this]
-                {
-                    return _bIsRunning.load( std::memory_order_relaxed ) == false || _pQueue->empty() == false;
-                } );
-                _bWorkerSleeping.store( false, std::memory_order_relaxed );
-            }
-        }
-    }
-
-    void AsyncLogBackend::flushOutputs()
-    {
-        ILogOutput*  arrDevice[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( arrDevice );
-        for ( uint32 index = 0; index < deviceCount; ++index )
-        {
-            arrDevice[index]->flushWithoutWaiting();
-        }
-    }
-
-    void AsyncLogBackend::flushQueue()
-    {
-        LogRecord record;
-        while ( _pQueue->dequeue( record ) )
-        {
-            dispatchToOutputs( record );
-        }
-    }
-
-    void AsyncLogBackend::dispatchToOutputs( const LogRecord& record )
-    {
-        // 목록만 잠깐 잠그고 쓰기는 락 밖에서 한다. 장치마다 자기 락이 있고, 느린 파일 I/O 가 콘솔을 막지 않게 하는
-        // 것이 이렇게 나눈 목적이다.
-        ILogOutput*  arrDevice[kMaxOutput]{};
-        const uint32 deviceCount = snapshotOutputs( arrDevice );
-
-        ++t_reentryDepth.deviceWrite;
-        for ( uint32 index = 0; index < deviceCount; ++index )
-        {
-            arrDevice[index]->write( record );
-        }
-        --t_reentryDepth.deviceWrite;
-    }
-
-    uint32 AsyncLogBackend::snapshotOutputs( ILogOutput* ( &outArrDevice )[kMaxOutput] )
-    {
-        // `_mutex` 는 잎 락이다 — 이 안에서는 목록과 리스너 사본만 만지고 로그 · 장치 · 리스너를 부르지 않는다. 부르면 그 로그가 이 백엔드로
-        // 되돌아와 같은 `_mutex` 를 잡는다(재진입 불가 → 같은 스레드가 영구 정지). 장치 포인터를 복사해 락 밖에서 부르는 것이 그 규칙의 모양이다.
-        ScopedLock<mutex> lock{ _mutex };
-        return copyOutputsLocked( outArrDevice );
-    }
-
-    uint32 AsyncLogBackend::copyOutputsLocked( ILogOutput* ( &outArrDevice )[kMaxOutput] )
-    {
-        uint32 deviceCount{ 0 };
-        for ( unique_ptr<ILogOutput>& output : _listOutput )
-        {
-            if ( output != nullptr && deviceCount < kMaxOutput )
-                outArrDevice[deviceCount++] = output.get();
-        }
-        return deviceCount;
-    }
-
-    void AsyncLogBackend::submitRecord( LogRecord&& record ) // NOLINT(cppcoreguidelines-rvalue-reference-param-not-moved): 큐의 `tryEnqueue( T& )` 가 넣을 때만 옮겨 간다(실패하면 그대로 남아 다시 넣는다)
-    {
-        // 초기화 전이거나 큐가 가득 차면 이 스레드에서 바로 쓴다.
-        if ( _bInitialized == false || _bIsRunning.load( std::memory_order_relaxed ) == false )
-        {
-            dispatchToOutputs( record );
-            return;
-        }
-
-        // 큐가 찼으면 작업 스레드가 자리를 낼 때까지 기다린다(spdlog 의 block 정책). 이 스레드에서 바로 쓰면 큐에 먼저 들어간 줄보다 앞서 나가
-        // 순서가 뒤집힌다 — 크래시 직전 줄을 읽는 사람이 원인과 결과를 거꾸로 본다. 작업 스레드는 큐에 넣지 않으므로(장치 안의 로그는 stderr) 서로 기다리지 않는다.
-        while ( _pQueue->tryEnqueue( record ) == false )
-        {
-            if ( _bIsRunning.load( std::memory_order_acquire ) == false )
-            {
-                flushQueue(); // 작업 스레드가 끝났다 — 먼저 들어간 줄부터 이 스레드가 쓴다
-                dispatchToOutputs( record );
-                return;
-            }
-            wakeWorker();
-            ThreadUtil::yield();
-        }
-        wakeWorker();
-
-        // 위의 "실행 중" 확인과 넣기 사이에 종료가 시작됐으면, 작업 스레드는 이미 큐를 마지막으로 비우고 끝났을 수 있다 — 그러면 이 줄은
-        // 큐에 영영 남는다. 여기서 직접 비운다(장치가 이미 닫혔으면 장치가 조용히 버린다).
-        if ( _bIsRunning.load( std::memory_order_acquire ) == false )
-            flushQueue();
-    }
-
-    void AsyncLogBackend::wakeWorker()
-    {
-        // 작업 스레드가 잠들려 하거나 잠들어 있을 때만 깨운다(줄마다 조건 변수의 내부 잠금을 잡지 않는다). 넣기 → 펜스 → 확인이 작업 스레드의
-        // 알리기 → 펜스 → 큐 확인과 짝을 이룬다. `_cvMutex` 를 한 번 잡았다 놓아, 작업 스레드가 큐 확인과 잠들기 사이에 있으면 잠든 뒤에 깨우게 한다.
-        std::atomic_thread_fence( std::memory_order_seq_cst );
-        if ( _bWorkerSleeping.load( std::memory_order_relaxed ) )
-        {
-            {
-                ScopedLock<mutex> lock{ _cvMutex };
-            }
-            _cv.notify_one();
-        }
     }
 
     void AsyncLogBackend::writeEvent( const LogEvent& event )
@@ -601,7 +639,7 @@ namespace sw
         record._month     = dateText._month;
         record._day       = dateText._day;
         record._hour      = dateText._hour;
-        if ( _bWantsStructured.load( std::memory_order_acquire ) )
+        if ( _outputSet.needsStructured() )
         {
             // 메시지만 UTF-8 이 아닐 수 있다(태그 · 파일은 소스의 글자 상수). 잘못된 바이트는 줄 전체와 같은 방식으로 바꾼다.
             string      escapedMessage;
@@ -611,7 +649,7 @@ namespace sw
                 escapedMessage = StringUtil::escapeInvalidUTF8( message );
                 message        = escapedMessage;
             }
-            JSONLogFields params;
+            JSONLinesLogOutput::Fields params;
             params._metadata = event._metadata;
             params._time     = dateText._text.c_str();
             params._level    = event._level;
@@ -622,6 +660,6 @@ namespace sw
             params._line     = event._line;
             JSONLinesLogOutput::appendLine( record._json, params );
         }
-        submitRecord( std::move( record ) );
+        _writer.submit( std::move( record ) );
     }
 } // namespace sw
