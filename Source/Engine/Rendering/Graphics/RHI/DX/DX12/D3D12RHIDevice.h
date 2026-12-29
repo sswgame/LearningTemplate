@@ -153,6 +153,95 @@ namespace sw
     };
 
     /**
+     * @class D3D12TransferQueue
+     * @brief 텍스처 전송을 큐에 내는 자리입니다 — 복사 큐와 그 펜스, 그래픽스 큐로 낸 전송의 펜스, 낸 작업의 줄, 놀고 있는 작업.
+     * @details 펜스 값 올리기 · 큐 제출 · 시리얼 발급이 한 뮤텍스 안의 한 덩어리다(전송 계약 5). 프레임 제출 락(`D3D12RHIDevice::_uploadSlotMutex`)과 서로 잡지 않는다 — 큐 객체는
+     *          free-threaded 라 두 락의 제출은 서로 순서만 갖는다. 장치 소실은 모른다 — 부르는 쪽(장치)이 먼저 묻고, 실패한 Signal 을 받아 보고한다.
+     */
+    class D3D12TransferQueue
+    {
+    public:
+        /**
+         * @struct Job
+         * @brief 텍스처 전송 하나의 커맨드 얼로케이터와 리스트입니다. 전송마다 자기 얼로케이터를 쥐고, 전송 펜스가 `_fenceValue` 에 닿으면 놀고 있는 목록으로 돌아가 다시 쓰인다.
+         * @details 프레임 링 슬롯(`StructuredUploadSlot`)과 달리 얼로케이터를 다시 쓰려고 프레임 펜스를 기다리는 일이 없다 — 이 작업의 전송 펜스 값을 지난 것만 돌아온다.
+         */
+        struct Job
+        {
+            Microsoft::WRL::ComPtr<ID3D12CommandAllocator>    _allocator;
+            Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> _list;
+            UINT64                                            _fenceValue{ 0 };                        ///< 제출 뒤 그 큐의 펜스에 Signal 한 값. 0 이면 아직 내지 않았다
+            D3D12_COMMAND_LIST_TYPE                           _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }; ///< COPY 면 복사 큐에 내고 끝은 `_copyFence` 로 본다. DIRECT 면 그래픽스 큐와 `_directFence` 다
+        };
+
+        /** @brief @p serials 는 이 장치의 전송 시리얼이며 이 객체보다 오래 삽니다. */
+        explicit D3D12TransferQueue( RHITransferSerials& serials );
+
+        /** @brief 복사 큐와 그 펜스를 만듭니다. 만들지 못하면 경고를 남기고 업로드는 그래픽스 큐로 갑니다(장치를 실패로 보지 않는다). */
+        void createCopyQueue( ID3D12Device& device );
+        /** @brief 그래픽스 큐로 낸 전송의 펜스를 만듭니다. 만들지 못하면 false 입니다. */
+        [[nodiscard]] bool createDirectFence( ID3D12Device& device );
+        /** @brief 남은 작업을 모두 끝난 것으로 걷습니다. GPU 가 쉰 뒤에 부릅니다. */
+        void retireAll();
+        /** @brief 놀고 있는 작업의 얼로케이터와 리스트를 놓습니다. */
+        void releaseJobs();
+        /** @brief 펜스와 복사 큐를 놓습니다. */
+        void releaseQueue();
+
+        /** @brief 복사 큐가 있으면 true 입니다. */
+        [[nodiscard]] bool hasCopyQueue() const { return _copyQueue != nullptr; }
+        /** @brief 전송을 낼 수 있으면(펜스를 만들었으면) true 입니다. */
+        [[nodiscard]] bool isReady() const { return _directFence != nullptr; }
+        /** @brief 복사 큐가 작업마다 신호하는 펜스입니다. 복사 큐가 없으면 nullptr 입니다. */
+        [[nodiscard]] ID3D12Fence* getCopyFence() const { return _copyFence.Get(); }
+        /** @brief 마지막으로 신호한 복사 펜스 값입니다. 어느 스레드에서나 읽습니다. */
+        [[nodiscard]] uint64 getCopyFenceValue() const { return _copyFenceValue.load( std::memory_order_acquire ); }
+
+        /**
+         * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 얼로케이터와 리스트를 열어 줍니다. 어느 스레드에서나, 락 없이 부른다(작업은 호출자 것이다).
+         * @param type DIRECT(그래픽스 큐) 또는 COPY(복사 큐, `hasCopyQueue` 가 참일 때만)입니다. 종류마다 놀고 있는 목록이 따로다.
+         * @return 열었으면 true. 만들거나 Reset 하지 못했으면 이유를 로그로 남기고 false 입니다.
+         */
+        [[nodiscard]] bool beginJob( ID3D12Device& device, D3D12_COMMAND_LIST_TYPE type, Job& outJob );
+        /**
+         * @brief 리스트를 닫아 즉시 큐에 내고 전송 펜스를 올린 뒤 시리얼을 매깁니다. 완료를 기다리지 않습니다(계약 2). 어느 스레드에서나 부릅니다.
+         * @param graphicsQueue DIRECT 작업을 내는 큐입니다.
+         * @param outSignalHr 펜스 Signal 의 결과입니다. 실패면 리스트는 큐에 났지만 끝을 알 수 없다 — 부르는 쪽이 장치 소실로 보고한다.
+         * @return 시리얼입니다. 닫거나 신호하지 못했으면 0 입니다.
+         */
+        [[nodiscard]] uint64 submit( ID3D12CommandQueue& graphicsQueue, Job job, const utf8* pWhere, HRESULT& outSignalHr );
+        /** @brief 전송 펜스를 지난(또는 내지 못한) 작업을 놀고 있는 작업 목록으로 돌려놓습니다. */
+        void recycle( Job&& job );
+        /** @brief 펜스가 지난 작업을 앞에서부터 걷어 워터마크를 올립니다. 기다리지 않습니다. 잃은 장치면 부르지 않습니다. */
+        void retireCompleted();
+        /**
+         * @brief @p graphicsQueue 가 지금까지 복사 큐에 낸 일을 GPU 에서 기다리게 합니다(`ID3D12CommandQueue::Wait`). 새로 낸 복사가 없으면 아무것도 하지 않습니다. 어느 스레드에서나 부릅니다.
+         * @details 그래픽스 큐에 일을 내기 직전에 부른다(`D3D12RHIDevice::flushPendingUploads` · DIRECT 작업의 `submit`). 그 뒤에 낸 그리기 · 구간 쓰기 · 되읽기가 복사 큐의 첫 업로드를 앞지르지 않는다.
+         */
+        void waitForCopyQueue( ID3D12CommandQueue& graphicsQueue );
+
+    private:
+        /// @brief 복사 큐(COPY)입니다. 처음 올리는 텍스처의 업로드를 낸다(`D3D12RHIDevice::shouldUploadOnCopyQueue`). 만들지 못하면 비어 있고 능력 `_bCopyQueue` 가 거짓이며 업로드는 그래픽스 큐로 간다.
+        Microsoft::WRL::ComPtr<ID3D12CommandQueue> _copyQueue;
+        /// @brief 복사 큐가 작업마다 신호하는 펜스입니다. `_directFence` 와 따로다 — 두 큐가 한 펜스를 신호하면 늦게 낸 쪽의 값이 먼저 올라 앞선 제출이 끝난 것처럼 보인다.
+        Microsoft::WRL::ComPtr<ID3D12Fence> _copyFence;
+        atomic<uint64>                      _copyFenceValue;  ///< 마지막으로 신호한 복사 펜스 값(`_submitMutex` 안에서 올리고 아무 데서나 읽는다)
+        atomic<uint64>                      _copyWaitedValue; ///< 그래픽스 큐가 이미 기다린 복사 펜스 값(`waitForCopyQueue`)
+        /// @brief 그래픽스 큐로 낸 전송의 펜스입니다. 프레임 펜스와 따로 두어 전송 완료를 프레임 없이도 알 수 있습니다. 전송마다 한 값을 올립니다(`submit`).
+        Microsoft::WRL::ComPtr<ID3D12Fence> _directFence;
+        UINT64 _directFenceValue            SW_GUARDED_BY( _submitMutex ); ///< 마지막으로 올린 `_directFence` 값
+        /**
+         * @brief 전송의 큐 제출 · 펜스 올리기 · 시리얼 발급을 직렬화합니다(계약 5).
+         * @details 잡는 순서는 `_submitMutex` → `_pendingJobs` 의 잎 락 하나입니다. 링 할당, 소스 복사, 리스트 기록은 이 락 밖에서 합니다.
+         */
+        mutex _submitMutex;
+        /// @brief 제출 순서대로 쌓인 전송 작업입니다. 전송 펜스가 앞에서부터 연속으로 지난 만큼 워터마크를 올립니다(`retireCompleted`).
+        RHITransferFenceQueue<Job> _pendingJobs;
+        /// @brief 놀고 있는 전송 작업입니다(복사 큐 쪽은 COPY 얼로케이터 · 리스트).
+        RHITransferJobPool<Job> _freeJobs;
+    };
+
+    /**
      * @class D3D12RHIDevice
      * @brief Direct3D 12 그래픽스 디바이스 구현입니다(bindless 지원).
      */
@@ -247,7 +336,7 @@ namespace sw
             caps._bVertexPipelineShaderWrites = _bVertexPipelineShaderWrites;
             caps._bGPUBreadcrumbs             = _arrBreadcrumb[0]._address != 0 ? SW_TRUE : SW_FALSE;
             caps._bAsyncCompute               = _computeQueue != nullptr ? SW_TRUE : SW_FALSE;
-            caps._bCopyQueue                  = _copyQueue != nullptr ? SW_TRUE : SW_FALSE;
+            caps._bCopyQueue                  = _transferQueue.hasCopyQueue() ? SW_TRUE : SW_FALSE;
             caps._bPlacedTextures             = SW_TRUE; // RT · DS 전용 힙은 모든 리소스 힙 등급이 받는다
             caps._displayOutputSupport        = _swapChain.getDisplayOutputSupport()._mask;
             caps._displayMaxLuminanceNits     = _swapChain.getDisplayOutputSupport()._maxLuminanceNits;
@@ -359,8 +448,9 @@ namespace sw
         struct TextureRecord
         {
             Microsoft::WRL::ComPtr<ID3D12Resource>            _resource;
-            OffscreenTextureRecord                            _offscreen{}; ///< 뷰 · 서술(만든 뒤에는 바뀌지 않는다)
-            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;       ///< 서브리소스(밉 × 면) 단위 상태
+            OffscreenTextureRecord                            _offscreen{};     ///< 뷰 · 서술(만든 뒤에는 바뀌지 않는다)
+            RHITrackedSubresourceState<D3D12_RESOURCE_STATES> _state;           ///< 서브리소스(밉 × 면) 단위 상태
+            RHITextureTransferSerials                         _transferSerials; ///< 이 텍스처에 낸 전송(업로드 · 읽기 원본)의 첫 · 마지막 시리얼(bindless 등록 보호와 파괴 지연이 읽는다)
         };
 
         /// @brief 버퍼 핸들 테이블의 칸입니다. 구조 버퍼(`createBuffer(Structured)`)만 상태를 추적한다.
@@ -444,7 +534,7 @@ namespace sw
         // 버퍼 갱신(updateBufferRegions) 전용 프레임 링 슬롯. 매 호출마다 업로드 힙과 커맨드 리스트를
         // 새로 만들지 않도록 재사용한다. 이 슬롯은 prepareRecordingSlot() 이 이미 보장한 프레임 링 안전성에
         // 편승한다(같은 인덱스를 다시 쓸 때는 constant::render::kMaxFrameCountInFlight 프레임 전 제출이 이미 GPU 에서 끝났다).
-        // 텍스처 전송(submitTexture*)은 이 슬롯을 쓰지 않는다 — 전송 작업과 스테이징 링이 따로 있다(`D3D12TransferJob`, `D3D12StagingRing`).
+        // 텍스처 전송(submitTexture*)은 이 슬롯을 쓰지 않는다 — 전송 작업과 스테이징 링이 따로 있다(`D3D12TransferQueue`, `D3D12StagingRing`).
         /**
          * @struct StructuredUploadSlot
          * @brief 버퍼 갱신(updateBufferRegions)이 쓰는 프레임 링 슬롯 하나입니다. 스테이징 힙과 복사 얼로케이터, 리스트로 이루어집니다.
@@ -464,19 +554,6 @@ namespace sw
             uint64                                            _uploadOffset{ 0 };        ///< 이번 펜스 구간에서 쓴 스테이징 바이트
             uint64                                            _resetFence{ UINT64_MAX }; ///< 마지막으로 얼로케이터를 Reset 한 펜스 구간. 처음이면 UINT64_MAX
             uint8                                             _bFrameCopies{ SW_FALSE }; ///< 이 스테이징을 읽는 복사를 프레임 스트림에 기록했고 프레임을 아직 내지 않았다 — 펜스 값이 올라도 되감지 않는다
-        };
-
-        /**
-         * @struct D3D12TransferJob
-         * @brief 텍스처 전송 하나의 커맨드 얼로케이터와 리스트입니다. 전송마다 자기 얼로케이터를 쥐고, 전송 펜스가 `_fenceValue` 에 닿으면 놀고 있는 목록으로 돌아가 다시 쓰인다.
-         * @details 프레임 링 슬롯(`StructuredUploadSlot`)과 달리 얼로케이터를 다시 쓰려고 프레임 펜스를 기다리는 일이 없다 — 이 작업의 전송 펜스 값을 지난 것만 돌아온다.
-         */
-        struct D3D12TransferJob
-        {
-            Microsoft::WRL::ComPtr<ID3D12CommandAllocator>    _allocator;
-            Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList> _list;
-            UINT64                                            _fenceValue{ 0 };                        ///< 제출 뒤 그 큐의 펜스에 Signal 한 값. 0 이면 아직 내지 않았다
-            D3D12_COMMAND_LIST_TYPE                           _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }; ///< COPY 면 복사 큐에 내고 끝은 `_copyFence` 로 본다. DIRECT 면 그래픽스 큐와 `_transferFence` 다
         };
 
         /** @brief 영속 매핑한 스테이징 버퍼 하나입니다(링 · 단독 버퍼). 업로드 링은 UPLOAD 힙, 되읽기 링은 READBACK 힙이다. */
@@ -724,31 +801,13 @@ namespace sw
         /** @brief 할당기가 단독 구간을 돌려받았으면(`hasLiveDedicated` 거짓) @p ring 의 단독 버퍼를 지웁니다. `retireCompletedTransfers` 가 부릅니다. */
         void destroyIdleDedicatedBuffer( D3D12StagingRing& ring );
         /**
-         * @brief 놀고 있는 전송 작업을 꺼내(없으면 만들어) 얼로케이터와 리스트를 열어 줍니다. 어느 스레드에서나, 락 없이 부른다(작업은 호출자 것이다).
-         * @param type DIRECT(그래픽스 큐) 또는 COPY(복사 큐, `_copyQueue` 가 있을 때만)입니다. 종류마다 놀고 있는 목록이 따로다.
-         * @return 열었으면 true. 만들거나 Reset 하지 못했으면 이유를 로그로 남기고 false 입니다.
-         */
-        [[nodiscard]] bool beginTransferJob( D3D12TransferJob& outJob, D3D12_COMMAND_LIST_TYPE type );
-        /**
          * @brief 텍스처 전체 업로드를 복사 큐로 낼지 정합니다. 복사 큐가 있고, 모든 서브리소스의 추적 상태가 COMMON 이며, 앞선 쓰기 전송이 없을 때만 참입니다.
          * @details 복사 큐는 COMMON 상태로 시작하는 리소스만 받고 배리어 없이 COPY_DEST 로 암시적 승격한다. 첫 업로드 전에는 그래픽스 큐가 이 텍스처를 읽지 않는다(bindless 등록이 첫 업로드 완료를 기다린다,
          *          `RHITransferSerials::isFirstUploadComplete`). 두 번째 쓰기부터는 그래픽스 큐가 읽는 중일 수 있어 그래픽스 큐에 낸다.
          */
         [[nodiscard]] bool shouldUploadOnCopyQueue( RHITextureHandle texture );
-        /**
-         * @brief 그래픽스 큐가 지금까지 복사 큐에 낸 일을 GPU 에서 기다리게 합니다(`ID3D12CommandQueue::Wait`). 새로 낸 복사가 없으면 아무것도 하지 않습니다. 어느 스레드에서나 부릅니다.
-         * @details 그래픽스 큐에 일을 내기 직전에 부른다(`flushPendingUploads` · 그래픽스 큐 전송 제출). 그 뒤에 낸 그리기 · 구간 쓰기 · 되읽기가 복사 큐의 첫 업로드를 앞지르지 않는다.
-         */
-        void waitForCopyQueue();
-        /**
-         * @brief 리스트를 닫아 즉시 큐에 내고 전송 펜스를 올린 뒤 시리얼을 매깁니다. 완료를 기다리지 않습니다(계약 2).
-         * @details 큐 제출 · 펜스 올리기 · 시리얼 발급을 `_transferSubmitMutex` 한 락 안에서 한다(계약 5: 락 밖에서 매기면 시리얼 순서가 큐 순서와 어긋나 워터마크가 끝나지 않은 제출을 덮는다).
-         *          이 락은 프레임 제출(`_uploadSlotMutex`)과 따로라 전송이 프레임 제출을 막지 않는다. 큐 객체는 free-threaded 라 두 락의 제출은 서로 순서만 갖는다.
-         * @return 시리얼입니다. 내지 못했으면(장치 손실, Close · Signal 실패) 이유를 로그로 남기고 0 이며 작업은 돌려놓습니다. 어느 스레드에서나 부릅니다.
-         */
-        [[nodiscard]] uint64 submitTransferJob( D3D12TransferJob job, const utf8* pWhere );
-        /** @brief 전송 펜스를 지난(또는 내지 못한) 작업을 놀고 있는 작업 목록으로 돌려놓습니다. */
-        void recycleTransferJob( D3D12TransferJob&& job );
+        /** @brief 기록한 전송 작업을 냅니다(`D3D12TransferQueue::submit`). 잃은 장치면 내지 않고, Signal 이 실패하면 장치 소실로 보고합니다. 내지 못했으면 이유를 로그로 남기고 0 입니다. */
+        [[nodiscard]] uint64 submitTransferJob( D3D12TransferQueue::Job job, const utf8* pWhere );
         /**
          * @brief 전송 펜스가 지난 작업을 앞에서부터 걷어 워터마크를 올리고, 전송을 기다리던 해제를 풀어 줍니다. 기다리지 않습니다. 어느 스레드에서나 부릅니다.
          * @details `pollTransfer` · 링이 찬 제출 · 프레임 끝(`signalCurrentFrame`) · `waitIdleInternal` 이 부른다. 잃은 장치의 펜스는 묻지 않는다(끝난 값을 돌려줘 잃은 전송이 `Ready` 로 보인다).
@@ -767,12 +826,6 @@ namespace sw
         bool pollDeviceLost();
         /** @brief 이 텍스처에 마지막으로 제출한 전송(업로드 또는 읽기 원본)의 시리얼을 기록합니다(bindless 등록 보호와 파괴 지연이 읽는다). */
         void recordTextureTransfer( RHITextureHandle texture, uint64 serial );
-        /** @brief 이 텍스처에 마지막으로 제출한 전송의 시리얼입니다. 없으면 0 입니다. */
-        [[nodiscard]] uint64 findTextureTransferSerial( RHITextureHandle texture ) const;
-        /** @brief 텍스처의 첫 업로드가 끝났는지(또는 올린 적이 없는지) 봅니다(`IRHIDevice::describeTextureNative`). */
-        [[nodiscard]] bool isTextureFirstUploadComplete( RHITextureHandle texture ) const;
-        /** @brief 텍스처를 파괴할 때 전송 시리얼 칸을 지웁니다. */
-        void removeTextureTransfer( RHITextureHandle texture );
         /**
          * @brief 즉시 제출 모드(`setImmediateSubmit`)면 모아 둔 리스트를 지금 큐에 넣습니다. 그 앞에 여기까지 기록된 업로드 복사를 끼웁니다.
          * @details 즉시 모드가 아니면 아무것도 하지 않는다(endFrame 의 한 번의 제출에 같이 나간다). 잘라 담은 순서 그대로 내보내므로 실행
@@ -938,7 +991,7 @@ namespace sw
 
     private:
         /// @brief 구조 버퍼 복사 리스트(`StructuredUploadSlot`)의 기록과, 프레임 리스트 제출 · 프레임 펜스 Signal 과 값 올리기를 지킵니다. 열어 두는 동안 잠급니다.
-        /// @details 텍스처 전송은 이 락을 잡지 않습니다(`_transferSubmitMutex`). 그래서 큰 텍스처의 소스 복사 · 풋프린트 계산 · 리스트 기록이 렌더 스레드의 프레임 제출과 겨루지 않는다.
+        /// @details 텍스처 전송은 이 락을 잡지 않습니다(`D3D12TransferQueue`). 그래서 큰 텍스처의 소스 복사 · 풋프린트 계산 · 리스트 기록이 렌더 스레드의 프레임 제출과 겨루지 않는다.
         mutex _uploadSlotMutex;
 
         Microsoft::WRL::ComPtr<ID3D12Device>       _device;
@@ -949,17 +1002,11 @@ namespace sw
         /// @brief 그래픽스 큐가 포크 지점에서 신호하고 컴퓨트 큐가 기다리는 펜스입니다.
         Microsoft::WRL::ComPtr<ID3D12Fence> _queueSyncFence;
         /// @brief 컴퓨트 큐가 일마다 신호하고 그래픽스 큐가 조인 지점에서 기다리는 펜스입니다.
-        Microsoft::WRL::ComPtr<ID3D12Fence> _computeFence;
-        uint64                              _queueSyncValue;     ///< 마지막으로 신호한 포크 값(렌더 스레드만 올린다)
-        uint64                              _computeFenceValue;  ///< 마지막으로 신호한 컴퓨트 값
-        uint64                              _computeWaitedValue; ///< 그래픽스 큐가 이미 기다린 컴퓨트 값 — 프레임 끝이 그 위를 모두 기다린다
-        /// @brief 복사 큐(COPY)입니다. 처음 올리는 텍스처의 업로드를 낸다(`shouldUploadOnCopyQueue`). 만들지 못하면 비어 있고 능력 `_bCopyQueue` 가 거짓이며 업로드는 그래픽스 큐로 간다.
-        Microsoft::WRL::ComPtr<ID3D12CommandQueue> _copyQueue;
-        /// @brief 복사 큐가 작업마다 신호하는 펜스입니다. 전송 펜스와 따로다 — 두 큐가 한 펜스를 신호하면 늦게 낸 쪽의 값이 먼저 올라 앞선 제출이 끝난 것처럼 보인다.
-        Microsoft::WRL::ComPtr<ID3D12Fence>                _copyFence;
-        atomic<uint64>                                     _copyFenceValue;  ///< 마지막으로 신호한 복사 펜스 값(`_transferSubmitMutex` 안에서 올리고 아무 데서나 읽는다)
-        atomic<uint64>                                     _copyWaitedValue; ///< 그래픽스 큐가 이미 기다린 복사 펜스 값(`waitForCopyQueue`)
-        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _rtvHeap;         ///< 메인 스왑체인 백버퍼의 RTV 만 든다(오프스크린은 쪽 목록)
+        Microsoft::WRL::ComPtr<ID3D12Fence>                _computeFence;
+        uint64                                             _queueSyncValue;     ///< 마지막으로 신호한 포크 값(렌더 스레드만 올린다)
+        uint64                                             _computeFenceValue;  ///< 마지막으로 신호한 컴퓨트 값
+        uint64                                             _computeWaitedValue; ///< 그래픽스 큐가 이미 기다린 컴퓨트 값 — 프레임 끝이 그 위를 모두 기다린다
+        Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _rtvHeap;            ///< 메인 스왑체인 백버퍼의 RTV 만 든다(오프스크린은 쪽 목록)
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _cbvHeap;
         Microsoft::WRL::ComPtr<ID3D12DescriptorHeap>       _offlineViewHeap;         ///< CPU 전용 뷰 힙. 슬롯 테이블 CopyDescriptors 의 원본과 null 뷰를 담는다.
         Microsoft::WRL::ComPtr<ID3D12RootSignature>        _rootSignature;           ///< 그래픽스와 컴퓨트가 같이 쓴다(같은 블롭).
@@ -1018,7 +1065,7 @@ namespace sw
          *          제출 순서를 슬롯 번호로 정해 뒤에 기록한 복사가 먼저 실행됐다 — 0 채움이 그 뒤의 갱신을 덮고, 추적 상태로 적은 배리어의 앞 상태가 어긋났다(디버그 레이어 527).
          *          다른 칸을 열려면 열린 리스트를 먼저 낸다. 같은 ExecuteCommandLists 안에서는 버퍼가 COMMON 으로 감쇠하지 않아 순서가 곧 상태다.
          *          https://learn.microsoft.com/en-us/windows/win32/direct3d12/using-resource-barriers-to-synchronize-resource-states-in-direct3d-12#state-decay-to-common
-         *          Vulkan 도 열린 업로드 커맨드버퍼가 하나다(`VulkanRHIDevice::_openUploadBuffer`).
+         *          Vulkan 도 열린 업로드 커맨드버퍼가 하나다(`VulkanStagedUploads`).
          */
         optional<uint32> _openUploadSlotIndex;
         /// @brief 프레임을 기록하는 스레드입니다(프레임 밖이면 빈 값). 이 스레드의 갱신은 프레임 스트림에, 다른 스레드의 갱신은 업로드 리스트에 기록한다. 업로드 스레드도 읽어 atomic 입니다.
@@ -1110,25 +1157,11 @@ namespace sw
         /// @brief 프레임 스트림이 기록 중일 때의 GPU 유휴 대기 펜스입니다(`waitForPreviousFrame`). 기록 중에 프레임 펜스를 Signal 하면 시리얼이 올라 기록 칸이 프레임 도중에 바뀐다.
         Microsoft::WRL::ComPtr<ID3D12Fence> _idleFence;
         UINT64                              _idleFenceValue; ///< 마지막으로 Signal 한 유휴 대기 값(렌더 스레드 역할만 올린다)
-        /// @brief 전송 전용 펜스입니다. 프레임 펜스와 따로 두어 전송 완료를 프레임 없이도 알 수 있습니다. 전송마다 한 값을 올립니다(`submitTransferJob`).
-        Microsoft::WRL::ComPtr<ID3D12Fence> _transferFence;
-        UINT64 _transferFenceValue          SW_GUARDED_BY( _transferSubmitMutex ); ///< 마지막으로 올린 전송 펜스 값(`_transferSubmitMutex` 안에서만 올린다)
-        /**
-         * @brief 전송의 큐 제출 · 펜스 올리기 · 시리얼 발급을 직렬화합니다(계약 5). 프레임 제출 락(`_uploadSlotMutex`)과 서로 잡지 않습니다.
-         * @details 잡는 순서는 `_transferSubmitMutex` → `_transferFenceQueue` 의 잎 락 하나입니다. 링 할당, 소스 복사, 리스트 기록은 이 락 밖에서 합니다.
-         */
-        mutex _transferSubmitMutex;
-        /// @brief 제출 순서대로 쌓인 전송 작업입니다. 전송 펜스가 앞에서부터 연속으로 지난 만큼 워터마크를 올립니다(`retireCompletedTransfers`).
-        RHITransferFenceQueue<D3D12TransferJob> _transferFenceQueue;
+        /// @brief 텍스처 전송을 내는 큐 · 펜스 · 작업입니다.
+        D3D12TransferQueue _transferQueue;
         /// @brief 업로드 스테이징 링입니다(`_rhi._stagingRingMegabytes`).
         D3D12StagingRing _uploadRing;
         D3D12StagingRing _readbackRing; ///< 텍스처 되읽기 도착지(READBACK 힙). 예전에는 되읽기마다 읽기 버퍼를 새로 만들었다
-        /// @brief 놀고 있는 전송 작업입니다(복사 큐 쪽은 COPY 얼로케이터 · 리스트).
-        RHITransferJobPool<D3D12TransferJob> _transferJobPool;
-        /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다.
-        mutable mutex _textureTransferMutex;
-        /// @brief 텍스처 핸들에서 마지막 전송의 시리얼을 찾는 표입니다. `_textureTransferMutex` 가 지킵니다.
-        unordered_map<RHITextureHandle, RHITextureTransferSerials> _mapTextureTransferMarks SW_GUARDED_BY( _textureTransferMutex );
         /// @brief 아직 가져가지 않은 텍스처 읽기입니다(시리얼로 찾습니다).
         RHIPendingReadbackTable<TextureReadbackRecord> _readbackTable;
 

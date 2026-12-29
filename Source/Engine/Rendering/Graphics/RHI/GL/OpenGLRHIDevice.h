@@ -13,6 +13,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
@@ -37,6 +38,7 @@
 namespace sw
 {
     struct RHIBufferSlice;
+    struct RHICompiledShaderStage;
     struct RHIDeviceDesc;
     struct RHIMemoryBudget;
     struct RHIReleasedResource;
@@ -108,6 +110,49 @@ namespace sw
         static constexpr uint32 kCompressedRG11EAC            = 0x9272;
         static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
         static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
+    };
+
+    /**
+     * @class OpenGLProgramCache
+     * @brief 링크한 프로그램을 바이너리로 디스크에 남기고 다음 실행이 다시 쓰는 캐시입니다. 컨텍스트를 쥔 스레드에서만 부릅니다(저장 워커의 `serialize` 는 GL 을 부르지 않는다).
+     * @details 드라이버가 내는 바이너리 형식이 없으면(`GL_NUM_PROGRAM_BINARY_FORMATS` 0) 늘 빈 캐시로 돈다.
+     */
+    class OpenGLProgramCache
+    {
+    public:
+        OpenGLProgramCache();
+        OpenGLProgramCache( const OpenGLProgramCache& )            = delete;
+        OpenGLProgramCache& operator=( const OpenGLProgramCache& ) = delete;
+
+        /** @brief 드라이버가 받는 형식을 묻고 이 드라이버의 캐시 파일을 엽니다. 장치 초기화 끝에 부릅니다. */
+        void initialize( Duration saveInterval );
+        /** @brief 파일을 마지막으로 쓰고 닫은 뒤, 캐시로 만든 수 · 새로 만든 수와 시간을 로그로 남기고 셈을 되돌립니다. */
+        void shutdown();
+        /** @brief 저장 주기가 지났고 캐시가 자랐으면 저장을 맡깁니다(`RHIPipelineCacheFile::saveIfDue`). */
+        void saveIfDue() { _file.saveIfDue( _binaries.getByteCount() ); }
+
+        /** @brief 이 드라이버에서 @p listStage 로 만든 프로그램의 키입니다(`RHIProgramBinaryTable::computeProgramKey`). */
+        [[nodiscard]] uint64 computeKey( std::initializer_list<const RHICompiledShaderStage*> listStage ) const { return RHIProgramBinaryTable::computeProgramKey( _driverHash, listStage ); }
+        /** @brief @p key 의 바이너리로 만든 프로그램입니다. 없거나 드라이버가 거절하면 0 이고, 거절한 항목은 지웁니다(부르는 쪽이 SPIR-V 에서 다시 만든다). */
+        [[nodiscard]] uint32 createProgram( uint64 key );
+        /** @brief @p buildStart 부터 SPIR-V 로 만든 프로그램 @p program 의 바이너리를 @p key 로 담고 만든 수 · 시간을 셉니다. */
+        void store( uint64 key, uint32 program, MonotonicNanoseconds buildStart );
+
+    private:
+        /** @brief 캐시 표를 바이트로 냅니다(`RHIPipelineCacheFile`). GL 을 부르지 않아 워커가 부를 수 있다. */
+        [[nodiscard]] bool serialize( vector<uint8>& outBytes );
+        /** @brief 링크한 프로그램 @p program 의 바이너리를 @p key 로 담습니다. */
+        void storeBinary( uint64 key, uint32 program );
+
+    private:
+        RHIProgramBinaryTable _binaries;
+        RHIPipelineCacheFile  _file;
+        vector<uint32>        _listBinaryFormat; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
+        uint64                _driverHash;       ///< `RHIProgramBinaryTable::computeDriverHash`
+        Duration              _buildTime;        ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
+        Duration              _cachedTime;       ///< 바이너리로 만든 시간의 합(종료 로그 — 드라이버가 바이너리를 다시 컴파일하면 여기서 커진다)
+        uint32                _cachedCount;      ///< 바이너리로 만든 프로그램 수
+        uint32                _builtCount;       ///< SPIR-V 에서 만든 프로그램 수
     };
 
     /**
@@ -536,18 +581,6 @@ namespace sw
         /** @brief 프로그램을 링크하고, 실패하면 로그와 함께 지웁니다. 그래픽스와 컴퓨트가 같은 경로를 씁니다. */
         static bool linkProgram( uint32 program, const utf8* pLabel );
 
-        /**
-         * @brief 프로그램 바이너리 캐시를 엽니다. 컨텍스트를 쥔 채 초기화 끝에 부릅니다.
-         * @details 드라이버가 내는 바이너리 형식이 없으면(`GL_NUM_PROGRAM_BINARY_FORMATS` 0) 캐시 없이 돈다.
-         */
-        void initializeProgramCache( Duration saveInterval );
-        /** @brief 캐시 표를 바이트로 냅니다(`RHIPipelineCacheFile`). GL 을 부르지 않아 워커가 부를 수 있다. */
-        [[nodiscard]] bool serializeProgramCache( vector<uint8>& outBytes );
-        /** @brief @p key 의 바이너리로 만든 프로그램입니다. 없거나 드라이버가 거절하면 0 이고, 거절한 항목은 지웁니다(부르는 쪽이 SPIR-V 에서 다시 만든다). */
-        [[nodiscard]] uint32 loadCachedProgram( uint64 key );
-        /** @brief 링크한 프로그램 @p program 의 바이너리를 @p key 로 담습니다. */
-        void storeProgramBinary( uint64 key, uint32 program );
-
     private:
         /** @brief 플랫폼 GL 컨텍스트(WGL, GLX)입니다. 생성, 바인딩, 프레젠트, VSync 를 모두 여기가 압니다. */
         unique_ptr<IOpenGLPlatformContext> _platformContext;
@@ -624,14 +657,7 @@ namespace sw
 
         sw::unique_ptr<OpenGLRHICommandContext> _frameStreamContext;
 
-        RHIProgramBinaryTable _programBinaries;
-        RHIPipelineCacheFile  _programCacheFile;
-        vector<uint32>        _listProgramBinaryFormat; ///< 드라이버가 받는 바이너리 형식. 비면 캐시를 쓰지 않는다
-        uint64                _programDriverHash;       ///< `RHIProgramBinaryTable::computeDriverHash`
-        Duration              _programBuildTime;        ///< SPIR-V 에서 만든(특수화 · 링크) 시간의 합(종료 로그)
-        Duration              _programCachedTime;       ///< 바이너리로 만든 시간의 합(종료 로그 — 드라이버가 바이너리를 다시 컴파일하면 여기서 커진다)
-        uint32                _programCachedCount;      ///< 바이너리로 만든 프로그램 수
-        uint32                _programBuiltCount;       ///< SPIR-V 에서 만든 프로그램 수
+        OpenGLProgramCache _programCache; ///< 링크한 프로그램의 디스크 캐시
 
         // 8바이트보다 작은 필드는 끝에 모은다. 큰 필드 사이에 끼면 필드마다 패딩이 생긴다.
         uint32 _arrRootConstantUbo[RHIRecordingBindings::kBindPointCount];

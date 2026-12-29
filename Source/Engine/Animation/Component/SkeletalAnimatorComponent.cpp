@@ -312,6 +312,124 @@ namespace sw
         }
     }
 
+    PendingClipLoads::PendingClipLoads()
+        : _listRequest{}
+        , _deferredPlay{}
+        , _bWaiting{ SW_FALSE }
+        , _bStartPending{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+    }
+
+    bool PendingClipLoads::contains( const hashed_string& clipName ) const
+    {
+        return ContainerUtil::containsIf( _listRequest, [&clipName]( const Request& request )
+        { return request._clipName == clipName; } );
+    }
+
+    void PendingClipLoads::request( const hashed_string& clipName, string_view clipPath )
+    {
+        Request& added  = _listRequest.emplace_back();
+        added._clipName = clipName;
+        added._load     = SharedAssetCache<AnimationClip>::request( clipPath );
+    }
+
+    bool PendingClipLoads::startWaiting()
+    {
+        _bWaiting = _listRequest.empty() ? SW_FALSE : SW_TRUE;
+        return isWaiting();
+    }
+
+    bool PendingClipLoads::isAnyLoading() const
+    {
+        return ContainerUtil::containsIf( _listRequest, []( const Request& request )
+        { return request._load.isLoading(); } );
+    }
+
+    void PendingClipLoads::wait() const
+    {
+        for ( const Request& request : _listRequest )
+        {
+            (void)request._load.wait();
+        }
+    }
+
+    vector<PendingClipLoads::Request> PendingClipLoads::takeFinished()
+    {
+        vector<Request> listFinished = std::move( _listRequest );
+        (void)cancel();
+        return listFinished;
+    }
+
+    bool PendingClipLoads::cancel()
+    {
+        const bool bWasWaiting = isWaiting();
+        _listRequest.clear();
+        _bWaiting = SW_FALSE;
+        return bWasWaiting;
+    }
+
+    void PendingClipLoads::deferPlay( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds )
+    {
+        _deferredPlay = DeferredPlay{ stateName, blendSeconds, loopMode };
+    }
+
+    optional<PendingClipLoads::DeferredPlay> PendingClipLoads::takeDeferredPlay()
+    {
+        optional<DeferredPlay> deferredPlay = std::move( _deferredPlay );
+        _deferredPlay.reset();
+        if ( deferredPlay.has_value() )
+            _bStartPending = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
+        return deferredPlay;
+    }
+
+    bool PendingClipLoads::takeStartPending()
+    {
+        const bool bPending = _bStartPending == SW_TRUE;
+        _bStartPending      = SW_FALSE;
+        return bPending;
+    }
+
+    SequencerOverrideStack::SequencerOverrideStack( SubscriptionList<>::ReleaseFunction onReleased )
+        : _listEntry{}
+        , _subscriptions{ std::move( onReleased ) }
+        , _overrideIDAllocator{}
+    {
+    }
+
+    Subscription SequencerOverrideStack::open( uint64& outOverrideID )
+    {
+        outOverrideID = _overrideIDAllocator.allocate();
+        Entry entry;
+        entry._overrideID = outOverrideID;
+        _listEntry.push_back( std::move( entry ) );
+        return _subscriptions.issue( outOverrideID );
+    }
+
+    void SequencerOverrideStack::close( uint64 overrideID )
+    {
+        VectorUtil::removeIf( _listEntry, [overrideID]( const Entry& entry )
+        { return entry._overrideID == overrideID; } );
+    }
+
+    bool SequencerOverrideStack::set( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight )
+    {
+        Entry* const pEntry = VectorUtil::findBy<&Entry::_overrideID>( _listEntry, overrideID );
+        if ( pEntry == nullptr )
+            return false;
+        if ( clip != pEntry->_clip )
+            pEntry->_clip = clip; // 프레임마다 같은 클립이 온다 — 같으면 따라가기 목록을 다시 잡지 않는다
+        pEntry->_time   = time;
+        pEntry->_weight = ( pEntry->_clip != nullptr ) ? MathUtil::saturate( weight ) : 0.0f;
+        return true;
+    }
+
+    bool SequencerOverrideStack::isBlending() const
+    {
+        return ContainerUtil::containsIf( _listEntry, []( const Entry& entry )
+        { return entry._weight > 0.0f; } );
+    }
+
     SkeletalAnimatorComponent::SkeletalAnimatorComponent( GameObject& owner )
         : Component{ owner }
         , _clipSource{ *this }
@@ -321,10 +439,7 @@ namespace sw
         , _restore{}
         , _mapClip{}
         , _mapRuntimeClip{}
-        , _listClipLoad{}
-        , _deferredPlayState{}
-        , _deferredPlayBlend{}
-        , _deferredPlayLoopMode{ LoopMode::Loop }
+        , _clipLoads{}
         , _mapTrackToBone{}
         , _clipReload{}
         , _trackMapSkeletonID{}
@@ -352,9 +467,7 @@ namespace sw
         , _baseHistory{}
         , _carryOverPose{}
         , _inertializer{}
-        , _listSequencerOverride{}
-        , _sequencerOverrideSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
-        , _sequencerOverrideIDAllocator{}
+        , _sequencerOverrides{ SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &SkeletalAnimatorComponent::closeSequencerOverride, this ) }
         , _rootMotionDelta{}
         , _phaseTaskLink{}
         , _lastDeltaSeconds{ 0.0f }
@@ -370,9 +483,6 @@ namespace sw
         , _bPoseShownThisFrame{ SW_FALSE }
         , _bCarryingOver{ SW_FALSE }
         , _bInertializationPending{ SW_FALSE }
-        , _bClipsPending{ SW_FALSE }
-        , _bStartPending{ SW_FALSE }
-        , _bPlayDeferred{ SW_FALSE }
         , _bPlaybackRestorePending{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -386,7 +496,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::refreshReloadedClips()
     {
-        const bool bClipsLoaded = hasBegunPlay() && _bClipsPending != SW_TRUE;
+        const bool bClipsLoaded = hasBegunPlay() && _clipLoads.isWaiting() == false;
         if ( bClipsLoaded == false || _clipReload.takeChanged() == false )
             return;
         setAnimationSetPath( string( _animationSetPath.path() ) ); // 같은 셋을 다시 건다 — 표가 공유 캐시의 새 판을 받고 빌린 포인터를 모두 다시 짓는다
@@ -409,16 +519,16 @@ namespace sw
         else
             loadGraph();
         // 결정적 실행이면 첫 포즈를 디스크 지연에 맡기지 않는다(`DeterministicRunPolicy::setWaitForAnimationClips`, 언리얼 자동화의 FlushAsyncLoading) — 첫 프레임에 포즈가 있느냐가 래그돌 · 물리의 이력을 가른다.
-        const uint8 bStartWhenReady = _bPlayOnBegin == SW_TRUE || _bPlaybackRestorePending == SW_TRUE ? SW_TRUE : SW_FALSE;
-        if ( _bClipsPending == SW_TRUE && DeterministicRunUtil::getRunPolicy().shouldWaitForAnimationClips() )
+        const bool bStartWhenReady = _bPlayOnBegin == SW_TRUE || _bPlaybackRestorePending == SW_TRUE;
+        if ( _clipLoads.isWaiting() && DeterministicRunUtil::getRunPolicy().shouldWaitForAnimationClips() )
         {
-            _bStartPending = bStartWhenReady;
+            _clipLoads.setStartPending( bStartWhenReady );
             waitForAnimationAssets();
             return;
         }
-        if ( _bClipsPending == SW_TRUE )
+        if ( _clipLoads.isWaiting() )
         {
-            _bStartPending = bStartWhenReady;
+            _clipLoads.setStartPending( bStartWhenReady );
             _phaseTaskLink.findSkeletalMesh()->markAnimationAssetsPending();
             return;
         }
@@ -461,9 +571,9 @@ namespace sw
         if ( bRestored == false || _bPlaybackRestorePending == SW_TRUE )
             return;
         _bPlaybackRestorePending = SW_TRUE;
-        if ( _bClipsPending == SW_TRUE )
+        if ( _clipLoads.isWaiting() )
         {
-            _bStartPending = SW_TRUE;
+            _clipLoads.setStartPending( true );
             return; // 클립이 다 읽히면 `runDeferredPlayback` 이 되돌린다
         }
         startBeginPlayback();
@@ -551,8 +661,8 @@ namespace sw
     SpawnStateReset SkeletalAnimatorComponent::resetToSpawnState()
     {
         _parameters.resetToDefaults();
-        _deferredPlayState = hashed_string{};
-        clearLayers(); // 코드 레이어는 실행 중에 단 것이다(래그돌 움찔) — 단 쪽도 자기 번호를 잊는다
+        (void)_clipLoads.takeDeferredPlay(); // 지난 삶이 미룬 재생이다
+        clearLayers();                       // 코드 레이어는 실행 중에 단 것이다(래그돌 움찔) — 단 쪽도 자기 번호를 잊는다
         _bPlaybackRestorePending = SW_FALSE;
         // 지난 삶의 포즈(쓰러진 자세)에서 이어 섞지 않는다 — 다시 켜진 첫 포즈가 시작 상태다.
         _baseHistory.invalidate();
@@ -565,8 +675,8 @@ namespace sw
             capturePlayback();
             return SpawnStateReset::Reset;
         }
-        if ( _bClipsPending == SW_TRUE )
-            _bStartPending = _bPlayOnBegin;
+        if ( _clipLoads.isWaiting() )
+            _clipLoads.setStartPending( _bPlayOnBegin == SW_TRUE );
         else if ( _bPlayOnBegin == SW_TRUE )
             startInitialState();
         else
@@ -605,30 +715,23 @@ namespace sw
     {
         loadGraphAssets();
         requestClipLoads();
-        if ( _listClipLoad.empty() )
+        if ( _clipLoads.startWaiting() == false )
         {
             applyGraphPlayables();
             return;
         }
-        _bClipsPending = SW_TRUE;
         (void)finishClipLoadsIfComplete(); // 모두 이미 읽혀 있었으면(같은 클립을 쓰는 캐릭터가 먼저 읽었다) 바로 끝난다
     }
 
     void SkeletalAnimatorComponent::requestClipLoad( const hashed_string& clipName )
     {
-        if ( clipName.empty() || ContainerUtil::contains( _mapClip, clipName ) )
+        const bool bKnown = ContainerUtil::contains( _mapClip, clipName ) || _clipLoads.contains( clipName );
+        if ( clipName.empty() || bKnown )
             return;
-        for ( const ClipLoad& existing : _listClipLoad )
-        {
-            if ( existing._clipName == clipName )
-                return;
-        }
         const string clipPath = makeClipPath( clipName );
         if ( clipPath.empty() )
             return; // 셋에 없는 이름 — 노드 이름이 클립이 아닌 상태가 있다. 재생할 때 못 찾으면 play 가 오류를 남긴다
-        ClipLoad& added = _listClipLoad.emplace_back();
-        added._clipName = clipName;
-        added._load     = SharedAssetCache<AnimationClip>::request( clipPath );
+        _clipLoads.request( clipName, clipPath );
     }
 
     void SkeletalAnimatorComponent::requestNodeClipLoads( const AnimationGraphAsset& graph )
@@ -658,7 +761,7 @@ namespace sw
 
     void SkeletalAnimatorComponent::requestClipLoads()
     {
-        _listClipLoad.clear();
+        (void)_clipLoads.cancel();
         // 그래프를 짓는 것(`rebuildGraphPlayables`)과 같은 이름을 모은다 — 노드(블렌드 스페이스면 표본), 레이어, 연결 레이어 그래프의 노드. 그래프가 없으면 시작 상태가 곧 클립이다.
         requestNodeClipLoads( _graph );
         for ( const unique_ptr<LinkedLayerGraph>& linked : _listLinkedGraph )
@@ -712,22 +815,17 @@ namespace sw
 
     bool SkeletalAnimatorComponent::finishClipLoadsIfComplete()
     {
-        if ( _bClipsPending == SW_FALSE )
+        if ( _clipLoads.isWaiting() == false )
             return true;
-        for ( const ClipLoad& load : _listClipLoad )
-        {
-            if ( load._load.isLoading() )
-                return false;
-        }
+        if ( _clipLoads.isAnyLoading() )
+            return false;
         // 다 끝났다. 읽은 것만 표에 넣는다 — 못 읽은 이름은 그래프를 지을 때(`rebuildGraphPlayables`) · 재생할 때 오류가 드러난다.
-        for ( const ClipLoad& load : _listClipLoad )
+        for ( const PendingClipLoads::Request& request : _clipLoads.takeFinished() )
         {
-            shared_ptr<const AnimationClip> clip = load._load.get();
+            shared_ptr<const AnimationClip> clip = request._load.get();
             if ( clip != nullptr )
-                _mapClip.emplace( load._clipName, SharedAssetRef<AnimationClip>{ std::move( clip ) } );
+                _mapClip.emplace( request._clipName, SharedAssetRef<AnimationClip>{ std::move( clip ) } );
         }
-        _listClipLoad.clear();
-        _bClipsPending = SW_FALSE;
         applyGraphPlayables();
         runDeferredPlayback();
         return true;
@@ -735,16 +833,14 @@ namespace sw
 
     void SkeletalAnimatorComponent::runDeferredPlayback()
     {
-        if ( _bPlayDeferred == SW_TRUE )
+        const optional<PendingClipLoads::DeferredPlay> deferredPlay = _clipLoads.takeDeferredPlay();
+        if ( deferredPlay.has_value() )
         {
-            _bPlayDeferred           = SW_FALSE;
-            _bStartPending           = SW_FALSE; // 기다리는 동안 코드가 다른 상태를 재생하라고 했다 — 그것이 이긴다
             _bPlaybackRestorePending = SW_FALSE;
-            (void)crossfade( _deferredPlayState, _deferredPlayLoopMode, _deferredPlayBlend );
+            (void)crossfade( deferredPlay->_stateName, deferredPlay->_loopMode, deferredPlay->_blend );
         }
-        else if ( _bStartPending == SW_TRUE )
+        else if ( _clipLoads.takeStartPending() )
         {
-            _bStartPending = SW_FALSE;
             startBeginPlayback();
         }
     }
@@ -752,10 +848,7 @@ namespace sw
     void SkeletalAnimatorComponent::waitForAnimationAssets()
     {
         // 결정적 실행(`DeterministicRunPolicy::setWaitForAnimationClips`)에서만 온다 — 평소에는 틱이 `finishClipLoadsIfComplete` 로 뒤 프레임에 받는다.
-        for ( const ClipLoad& load : _listClipLoad )
-        {
-            (void)load._load.wait();
-        }
+        _clipLoads.wait();
         (void)finishClipLoadsIfComplete(); // 위에서 모든 읽기를 기다렸다 — 끝났는지 다시 묻지 않는다
     }
 
@@ -818,9 +911,7 @@ namespace sw
     void SkeletalAnimatorComponent::loadGraph()
     {
         // 코드가 그래프를 바꿨다 — 시작 때 요청해 둔 로드는 버리고 그 자리에서 다시 읽는다(동기 API). 미룬 시작 재생은 아래 뒤에 한다.
-        const bool bWasPending = _bClipsPending == SW_TRUE;
-        _listClipLoad.clear();
-        _bClipsPending = SW_FALSE;
+        const bool bWasPending = _clipLoads.cancel();
         loadGraphAssets();
         applyGraphPlayables();
         if ( bWasPending )
@@ -1001,7 +1092,7 @@ namespace sw
         if ( hasBegunPlay() == false )
             return; // 시작이 표를 읽어 짓는다
         loadLinkedGraphs();
-        if ( _bClipsPending == SW_TRUE )
+        if ( _clipLoads.isWaiting() )
             return; // 시작 때 읽는 중이다 — 다 읽히면 레이어까지 짓는다(`applyGraphPlayables`)
         const bool bPlayable = rebuildLinkedGraphs() && rebuildGraphLayers();
         if ( bPlayable == false )
@@ -1025,9 +1116,7 @@ namespace sw
         _mapClip.clear();
         _mapTrackToBone.clear();
         // 시작 때 요청해 둔 클립은 옛 셋의 것이다 — 버리고 새 셋에서 그 자리에서 읽는다(동기 API).
-        const bool bWasPending = _bClipsPending == SW_TRUE;
-        _listClipLoad.clear();
-        _bClipsPending = SW_FALSE;
+        const bool bWasPending = _clipLoads.cancel();
         applyGraphPlayables();
         rebindCodeLayers();
         if ( bWasPending )
@@ -1084,7 +1173,7 @@ namespace sw
         _mapClip.insert_or_assign( clipName, ref );
         _mapRuntimeClip.insert_or_assign( clipName, std::move( ref ) );
         _mapTrackToBone.clear(); // 키가 클립 주소다(`preloadClipFile` 과 같은 까닭)
-        if ( _bPlaybackRestorePending == SW_TRUE && _bClipsPending == SW_FALSE )
+        if ( _bPlaybackRestorePending == SW_TRUE && _clipLoads.isWaiting() == false )
             startBeginPlayback(); // 이 클립을 기다리던 되돌리기
     }
 
@@ -1126,12 +1215,9 @@ namespace sw
     bool SkeletalAnimatorComponent::crossfade( const hashed_string& stateName, LoopMode loopMode, Duration blendSeconds )
     {
         // 시작 때 요청한 클립을 읽는 중이다 — 그래프가 아직 없으니 재생을 미루고, 다 읽히면 한다(`runDeferredPlayback`). 없는 클립은 그때 오류가 난다.
-        if ( _bClipsPending == SW_TRUE )
+        if ( _clipLoads.isWaiting() )
         {
-            _deferredPlayState    = stateName;
-            _deferredPlayBlend    = blendSeconds;
-            _deferredPlayLoopMode = loopMode;
-            _bPlayDeferred        = SW_TRUE;
+            _clipLoads.deferPlay( stateName, loopMode, blendSeconds );
             return true;
         }
         _bPlaybackRestorePending        = SW_FALSE; // 코드가 재생하라고 했다 — 아직 못 되살린 값보다 그것이 이긴다
@@ -1236,38 +1322,21 @@ namespace sw
 
     Subscription SkeletalAnimatorComponent::openSequencerOverride( uint64& outOverrideID )
     {
-        outOverrideID = _sequencerOverrideIDAllocator.allocate();
-        SequencerOverride entry;
-        entry._overrideID = outOverrideID;
-        _listSequencerOverride.push_back( std::move( entry ) );
-        return _sequencerOverrideSubscriptions.issue( outOverrideID );
+        return _sequencerOverrides.open( outOverrideID );
     }
 
     void SkeletalAnimatorComponent::closeSequencerOverride( uint64 overrideID )
     {
-        VectorUtil::removeIf( _listSequencerOverride, [overrideID]( const SequencerOverride& entry )
-        { return entry._overrideID == overrideID; } );
+        _sequencerOverrides.close( overrideID );
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
     }
 
     void SkeletalAnimatorComponent::setSequencerOverride( uint64 overrideID, const SharedAssetRef<AnimationClip>& clip, float32 time, float32 weight )
     {
-        SequencerOverride* const pEntry = VectorUtil::findBy<&SequencerOverride::_overrideID>( _listSequencerOverride, overrideID );
-        if ( pEntry == nullptr )
-            return; // 구독을 놓은 자리다
-        if ( clip != pEntry->_clip )
-            pEntry->_clip = clip; // 프레임마다 같은 클립이 온다 — 같으면 따라가기 목록을 다시 잡지 않는다
-        pEntry->_time   = time;
-        pEntry->_weight = ( pEntry->_clip != nullptr ) ? MathUtil::saturate( weight ) : 0.0f;
-        if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
+        const bool bSet = _sequencerOverrides.set( overrideID, clip, time, weight );
+        if ( bSet && _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
-    }
-
-    bool SkeletalAnimatorComponent::hasSequencerOverride() const
-    {
-        return ContainerUtil::containsIf( _listSequencerOverride, []( const SequencerOverride& entry )
-        { return entry._weight > 0.0f; } );
     }
 
     float32 SkeletalAnimatorComponent::getCurveValue( const hashed_string& curveName ) const
@@ -1288,7 +1357,7 @@ namespace sw
         // inertialization 중이면 남은 차이가 유닛마다 달라 묶음의 포즈와 같지 않다.
         const bool bInertializing = _inertializer.isActive() || _bInertializationPending == SW_TRUE;
         const bool bNotShareable  = bNotClip || bNextNotClip || bInertializing || _bCarryingOver == SW_TRUE || player.getCurrentLoopMode() != LoopMode::Loop || bLayered ||
-                                    hasSequencerOverride();
+                                    _sequencerOverrides.isBlending();
         if ( bNotShareable )
             return false;
         outRequest._pClip             = static_cast<const AnimationClip*>( pPlaying );
@@ -1306,7 +1375,7 @@ namespace sw
     {
         const bool bPlaying = _graphPlayer.getPlayer().getCurrentPlayable() != nullptr;
         const bool bLayered = _listLayer.empty() == false || _listGraphLayer.empty() == false;
-        return bPlaying || bLayered || hasSequencerOverride();
+        return bPlaying || bLayered || _sequencerOverrides.isBlending();
     }
 
     void SkeletalAnimatorComponent::appendPlayerPlayables( const AnimationPlayer& player, vector<const IAnimationPlayable*>& inoutListPlayable ) const
@@ -1855,7 +1924,7 @@ namespace sw
         // 겹친 시퀀서 덮어쓰기는 먼저 가중치 비율로 서로 섞고 합(1 까지)만큼 아래 포즈를 덮는다. 하나씩 차례로 덮으면 크로스페이드 가운데에서 아래 포즈가 비친다
         // (언리얼 · 유니티의 구간 겹침도 가중치를 정규화한다).
         float32 totalWeight = 0.0f;
-        for ( const SequencerOverride& entry : _listSequencerOverride )
+        for ( const SequencerOverrideStack::Entry& entry : _sequencerOverrides.getEntries() )
         {
             if ( entry._weight <= 0.0f )
                 continue;

@@ -326,7 +326,7 @@ namespace sw
         const size_t lodSlot  = MathUtil::min( static_cast<size_t>( _lodIndex ), lodCount ); // 메시가 제자리에서 다시 읽혀 단계가 줄었으면 가장 낮은 단계를 그린다
         if ( _sectionName.empty() )
         {
-            // 스킨드 메시의 GPU 스키닝(모프 풀의 스킨 구간)은 LOD 0 뒤의 낮은 단계 정점까지 변형하므로(`GPUDeformPool::rebuildSkinSources`) 같은 범위로 그린다.
+            // 스킨드 메시의 GPU 스키닝(모프 풀의 스킨 구간)은 LOD 0 뒤의 낮은 단계 정점까지 변형하므로(`GPUSkinSourcePool::update`) 같은 범위로 그린다.
             if ( lodSlot > 0 )
             {
                 const MeshLOD& lod = _mesh->getLODs()[lodSlot - 1];

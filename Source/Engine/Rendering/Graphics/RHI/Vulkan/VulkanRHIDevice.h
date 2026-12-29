@@ -153,6 +153,178 @@ namespace sw
     };
 
     /**
+     * @class VulkanBreadcrumbs
+     * @brief GPU 브레드크럼입니다. 고른 확장 · 그 함수 · 표지 버퍼를 함께 들고, 패스 id 를 쓰고 장치를 잃은 뒤 읽습니다.
+     * @details 함수나 표지 버퍼를 얻지 못하면 None 으로 내린다 — 쓰는 쪽은 켜졌는지만 본다. 장치 · 할당기 · 큐는 인자로 받는다.
+     */
+    class VulkanBreadcrumbs
+    {
+    public:
+        static constexpr uint32 kComputeSlotBase = 2; ///< 비동기 컴퓨트 리스트의 칸 시작
+
+        VulkanBreadcrumbs();
+
+        VulkanBreadcrumbMode getMode() const { return _mode; }
+        bool                 isEnabled() const { return _mode != VulkanBreadcrumbMode::None; }
+        /** @brief 장치에 켠 확장을 적습니다(장치를 만들기 전). 함수와 버퍼는 `initialize` 가 준비한다. */
+        void selectMode( VulkanBreadcrumbMode mode ) { _mode = mode; }
+        /** @brief 장치를 만든 뒤 고른 확장의 함수와 표지 버퍼를 준비합니다. 하나라도 없으면 None 으로 내리고 경고를 남깁니다. */
+        void initialize( VkDevice device, VulkanMemoryAllocator& allocator );
+        /** @brief 표지 버퍼를 지웁니다. 여러 번 불러도 된다. */
+        void destroyBuffer( VulkanMemoryAllocator& allocator );
+        /** @brief 패스 표지 하나를 @p cmd 에 기록합니다. @p slotBase 는 그 리스트를 낼 큐의 칸 시작입니다(그래픽스 0 · 컴퓨트 `kComputeSlotBase`). */
+        void write( VkCommandBuffer cmd, uint32 slotBase, uint32 markerID ) const;
+        /** @brief GPU 가 마지막으로 닿은 표지들을 @p pOutID 에 채우고 그 수를 돌려줍니다(`IRHIDevice::readLastBreadcrumbs`). @p graphicsQueue 는 NV 체크포인트만 쓴다. */
+        uint32 readLast( VkQueue graphicsQueue, uint32* pOutID, uint32 capacity ) const;
+
+    private:
+        /** @brief 표지 버퍼(uint32 `kSlotCount` 칸, 호스트 일관 메모리)를 만들고 영속 매핑합니다. 실패하면 false — 부르는 쪽이 `destroyBuffer` 로 치운다. */
+        [[nodiscard]] bool createBuffer( VulkanMemoryAllocator& allocator );
+
+    private:
+        /// @brief 칸 수입니다 — 큐마다 [시작 표지 · 끝 표지] 두 칸(그래픽스 [0,1] · 비동기 컴퓨트 [2,3], DX12 는 큐마다 따로 버퍼라 2). 두 큐가 같은 칸을 쓰면 서로 기다리지 않는 쓰기다.
+        static constexpr uint32 kSlotCount = 4;
+
+        VulkanBreadcrumbMode   _mode;
+        void*                  _pCmdSetCheckpoint;     ///< `vkCmdSetCheckpointNV` 입니다(확장 함수라 void* 로 쥐고 cpp 가 형식을 정한다). NVCheckpoints 일 때만 읽는다
+        void*                  _pGetCheckpointData;    ///< `vkGetQueueCheckpointDataNV` 입니다. 위와 같다
+        void*                  _pCmdWriteBufferMarker; ///< `vkCmdWriteBufferMarkerAMD` 입니다. AMDBufferMarker 일 때만 읽는다
+        VkBuffer               _buffer;                ///< AMD 표지 버퍼 — 호스트 보임 · 일관 메모리를 영속 매핑해 소실 뒤 CPU 가 읽는다
+        VulkanAllocation       _memory;
+        const volatile uint32* _pMapped; ///< `_buffer` 의 매핑. GPU 가 쓰므로 volatile 로 읽는다
+    };
+
+    /**
+     * @class VulkanStagedUploads
+     * @brief 다른 스레드 · 프레임 밖 업로드를 담는 커맨드버퍼 하나와 그 스테이징 블록입니다. 아무 스레드나 `record` 하고, 그래픽스 큐에 내는 쪽이 `take` 로 가져갑니다.
+     * @details 가져간 버퍼는 같은 제출 배열 맨 앞에 둔다 — 같은 제출의 어느 세그먼트보다 먼저 실행된다. 낸 뒤 GPU 가 끝나면 `retire` 로 돌려준다.
+     *          제출 · 프레임 시리얼은 모른다 — 시리얼은 인자로 받는다.
+     */
+    class VulkanStagedUploads
+    {
+    public:
+        /** @brief 스테이징 블록입니다 — 호스트 보임 버퍼 하나를 매핑해 두고 앞에서부터 나눠 쓴다(전용이면 그 업로드 하나 몫). */
+        struct Block
+        {
+            VkBuffer         _buffer{ nullptr };
+            VulkanAllocation _memory{};
+            uint64           _capacity{ 0 };
+            uint64           _offset{ 0 };
+            uint64           _retiredSerial{ 0 }; ///< 자유 목록에 돌아온 때의 프레임 기록 시리얼(놓을 때를 잰다)
+            uint8            _bDedicated{ SW_FALSE };
+        };
+        /** @brief 닫은 업로드 커맨드버퍼 하나와 그 복사가 읽는 블록들입니다 — 제출한 뒤 GPU 가 끝나면 함께 돌려받는다. */
+        struct Batch
+        {
+            VkCommandBuffer _buffer{ nullptr }; ///< 낼 것이 없으면 비어 있다
+            vector<Block>   _listBlock;
+
+            bool isEmpty() const { return _buffer == nullptr && _listBlock.empty(); }
+        };
+
+        VulkanStagedUploads( VulkanMemoryAllocator& allocator, RHIMemoryTracker& memoryTracker );
+
+        /** @brief 블록 크기와 자유 블록을 놓기까지의 프레임 수를 정합니다(`RHIDeviceDesc` 의 값 — 둘 다 0 이 아니다). */
+        void configure( uint64 blockBytes, uint32 idleFrames );
+        /** @brief 업로드 커맨드버퍼의 풀을 받습니다. */
+        void attachPool( VkDevice device, VkCommandPool pool );
+        /**
+         * @brief @p pData 를 스테이징에 쓰고 @p destination 의 @p destinationOffset 으로의 복사를 기록합니다. 도착 구간은 부르는 쪽이 검사했다.
+         * @details 다음 그래픽스 제출(프레임 세그먼트 · 프레임 끝 · 즉시 제출 · 장치 대기)이 이 버퍼를 맨 앞에 둔다. 블록보다 크면 그 업로드만 전용 스테이징을 쓴다.
+         */
+        [[nodiscard]] bool record( const void* pData, uint64 sizeBytes, VkBuffer destination, uint64 destinationOffset );
+        /** @brief 열린 커맨드버퍼를 닫아 그 스테이징 블록과 함께 넘깁니다. 받은 쪽은 GPU 가 끝난 뒤 반드시 `retire` 로 돌려준다. */
+        [[nodiscard]] Batch take();
+        /** @brief 다 쓴 커맨드버퍼와 블록을 지금 돌려받습니다 — GPU 가 끝났다고 아는 쪽만 부른다. */
+        void retire( const Batch& batch, uint64 recordingSerial );
+        /** @brief 정한 프레임 수 넘게 쓰지 않은 자유 블록을 놓습니다(하나는 남긴다). 렌더 스레드의 프레임 시작이 부른다. */
+        void trimIdleBlocks( uint64 recordingSerial );
+        /** @brief 커맨드버퍼 · 풀 · 모든 블록을 놓습니다 — 종료가 해제 큐를 비운 뒤 부른다. */
+        void shutdown();
+
+        /** @brief 구간 @p count 개의 `vkCmdCopyBuffer` 를 앞뒤 배리어(버퍼가 놓일 수 있는 모든 쓰임 ↔ 전송 쓰기)로 감싸 @p cmd 에 기록합니다. 상태 추적을 건드리지 않는 복사의 한 곳입니다. */
+        static void recordCopyWithBarriers( VkCommandBuffer cmd, VkBuffer source, VkBuffer target, const VkBufferCopy* pRegion, uint32 count );
+
+    private:
+        /** @brief 커맨드버퍼가 닫혀 있으면 새로 엽니다. */
+        [[nodiscard]] bool openBuffer() SW_REQUIRES_LOCK( _mutex );
+        /** @brief @p alignedSize 가 들어갈 블록을 고릅니다(열린 블록 → 돌려받은 블록 → 새 블록, 블록보다 크면 @p sizeBytes 전용). 만들지 못하면 nullptr 입니다. */
+        Block* reserveBlock( uint64 sizeBytes, uint64 alignedSize ) SW_REQUIRES_LOCK( _mutex );
+        /** @brief 블록 하나를 만들어 매핑합니다(@p bDedicated 면 그 크기 그대로). 실패하면 빈 블록입니다. */
+        Block createBlock( uint64 capacity, bool bDedicated );
+        /** @brief GPU 가 다 쓴 블록을 지금 놓습니다. 빈 블록이면 아무것도 하지 않습니다. */
+        void destroyBlock( const Block& block );
+
+    private:
+        VulkanMemoryAllocator&             _allocator;
+        RHIMemoryTracker&                  _memoryTracker;
+        mutex                              _mutex;
+        VkDevice _device                   SW_GUARDED_BY( _mutex );
+        VulkanOwned<VkCommandPool> _pool   SW_GUARDED_BY( _mutex );
+        VkCommandBuffer _openCommandBuffer SW_GUARDED_BY( _mutex );
+        Block _openBlock                   SW_GUARDED_BY( _mutex );
+        vector<Block> _listUsedBlock       SW_GUARDED_BY( _mutex ); ///< 열린 커맨드버퍼가 다 쓴 블록 · 전용 블록(제출과 함께 넘긴다)
+        vector<Block> _listFreeBlock       SW_GUARDED_BY( _mutex ); ///< 펜스가 지나 돌려받은 블록
+        uint64                             _blockBytes;             ///< 블록 크기(`RHIDeviceDesc::_uploadStagingBytes`)
+        uint32                             _idleFrames;             ///< 자유 블록을 놓기까지의 프레임 수(`RHIDeviceDesc::_uploadStagingIdleFrames`)
+    };
+
+    /**
+     * @class VulkanFrameSubmitQueue
+     * @brief 한 프레임이 그래픽스 큐에 낼 것을 모읍니다 — 낼 버퍼의 차례, 기다리고 신호할 세마포어, 프레임 스트림의 추가 세그먼트, 비동기 컴퓨트 신호.
+     * @details 이진 세마포어는 신호 한 번에 대기 한 번이다. 그 규칙(획득한 이미지는 첫 제출이, 컴퓨트 신호는 조인이나 프레임 끝이 한 번 기다린다)을 여기서 지킨다.
+     *          큐 제출 · 잠금 · 장치 소실은 모른다. 렌더 스레드만 쓴다.
+     */
+    class VulkanFrameSubmitQueue
+    {
+    public:
+        VulkanFrameSubmitQueue();
+
+        /** @brief 새 프레임을 시작합니다. 이 프레임 슬롯의 펜스를 기다린 뒤에 부른다 — 슬롯의 세그먼트와 세마포어를 처음부터 다시 쓴다. */
+        void beginFrame();
+        /** @brief 이번에 낼 버퍼를 더합니다. 더한 차례가 곧 실행 차례입니다. */
+        void addBuffer( VkCommandBuffer buffer ) { _listBuffer.push_back( buffer ); }
+        /** @brief 이번에 낼 버퍼들의 맨 앞에 둡니다(다른 스레드 업로드). */
+        void addFirstBuffer( VkCommandBuffer buffer ) { _listBuffer.insert( _listBuffer.begin(), buffer ); }
+        /** @brief 새로 획득한 스왑체인 이미지의 세마포어입니다. 다음 제출이 색 출력 단계에서 기다린다. */
+        void addAcquireWait( VkSemaphore semaphore ) { _listAcquireWait.push_back( semaphore ); }
+        /** @brief 비동기 컴퓨트가 신호한 세마포어를 다음 제출이 기다리게 합니다. */
+        void addComputeWait( VkSemaphore semaphore ) { _listComputeWait.push_back( semaphore ); }
+        /** @brief 다음 제출이 신호할 세마포어입니다. */
+        void addSignal( VkSemaphore semaphore ) { _listSignal.push_back( semaphore ); }
+        /** @brief 지금까지 모은 것으로 @p outInfo 를 채웁니다. 배열은 이 객체의 것이라 `clearSubmitted` 까지 산다. */
+        void fillSubmitInfo( VkSubmitInfo& outInfo );
+        /** @brief 낸 버퍼와 기다림 · 신호를 비웁니다(제출 뒤). */
+        void clearSubmitted();
+
+        /** @brief 이번 프레임 슬롯의 이진 세마포어를 하나 빌립니다(슬롯의 펜스가 지나면 다시 쓴다). 만들지 못하면 멈춘다. */
+        VkSemaphore allocateAsyncSemaphore( VkDevice device, uint32 frameSlot );
+        /** @brief 비동기 컴퓨트 제출이 @p semaphore 를 신호했다고 적고 그 번호(순번 + 1)를 돌려줍니다. */
+        uint64 addAsyncSignal( VkSemaphore semaphore );
+        /** @brief 번호 @p point 의 신호를 기다리겠다고 가져갑니다. 모르는 번호이거나 이미 기다렸으면 null 입니다. */
+        VkSemaphore takeAsyncSignal( uint64 point );
+        /** @brief 아직 아무도 기다리지 않은 컴퓨트 신호를 모두 다음 제출이 기다리게 합니다(프레임 끝 — 프레임 펜스 하나가 두 큐의 끝을 덮는다). */
+        void waitForRemainingAsync();
+
+        /** @brief 프레임 스트림의 다음 세그먼트 버퍼를 얻어(모자라면 @p pool 에서 만들어) 기록을 시작합니다. */
+        VkCommandBuffer beginNextSegment( VkDevice device, VkCommandPool pool, uint32 frameSlot );
+
+    private:
+        vector<VkCommandBuffer>          _listBuffer;                                                 ///< 이번에 낼 버퍼들
+        vector<VkCommandBuffer>          _arrSegment[constant::render::kMaxFrameCountInFlight];       ///< 리스트 제출 지점마다 잘라 쓰는 추가 세그먼트(프레임 슬롯마다 다시 쓴다)
+        vector<VkSemaphore>              _listAcquireWait;                                            ///< 이미지마다 한 번뿐이다. 이 프레임의 첫 제출(즉시 모드 비우기 · 프레임 끝)이 모두 기다린다
+        vector<VkSemaphore>              _listComputeWait;                                            ///< 조인이 남긴 컴퓨트 신호
+        vector<VkSemaphore>              _listWait;                                                   ///< `fillSubmitInfo` 가 모으는 대기 — 제출마다 할당하지 않게 다시 쓴다
+        vector<VkPipelineStageFlags>     _listWaitStage;                                              ///< `_listWait` 마다의 단계
+        vector<VkSemaphore>              _listSignal;                                                 ///< 이번 제출이 신호할 것
+        vector<VkSemaphore>              _listAsyncSignal;                                            ///< 이번 프레임에 비동기 컴퓨트 제출이 신호한 세마포어(번호 = 순번 + 1 이 `RHIQueueSyncPoint`)
+        vector<uint8>                    _listAsyncSignalWaited;                                      ///< `_listAsyncSignal` 마다 그래픽스가 이미 기다렸는지
+        vector<VulkanOwned<VkSemaphore>> _arrSemaphorePool[constant::render::kMaxFrameCountInFlight]; ///< 프레임 슬롯마다의 이진 세마포어. 종료가 논리 장치보다 먼저 놓는다
+        uint32                           _semaphoreCursor;                                            ///< `_arrSemaphorePool` 에서 다음에 빌릴 칸
+        uint32                           _segmentCursor;                                              ///< `_arrSegment` 에서 다음에 쓸 칸
+    };
+
+    /**
      * @class VulkanRHIDevice
      * @brief Vulkan 1.2 그래픽스와 컴퓨트 디바이스 구현입니다(Descriptor Indexing, bindless).
      */
@@ -242,7 +414,7 @@ namespace sw
             caps._bMaterialTessellation        = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
             caps._bGeometryStage               = _bGeometryShader != 0 ? SW_TRUE : SW_FALSE;
             caps._bTessellationStages          = _bTessellationShader != 0 ? SW_TRUE : SW_FALSE;
-            caps._bGPUBreadcrumbs              = _breadcrumbMode != VulkanBreadcrumbMode::None ? SW_TRUE : SW_FALSE;
+            caps._bGPUBreadcrumbs              = _breadcrumbs.isEnabled() ? SW_TRUE : SW_FALSE;
             caps._bAsyncCompute                = _asyncComputeQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bCopyQueue                   = _copyQueue != nullptr ? SW_TRUE : SW_FALSE;
             caps._bGraphicsShaderWrites        = _bFragmentStores;
@@ -555,15 +727,6 @@ namespace sw
          * @brief 논리 디바이스와 큐를 만듭니다.
          */
         [[nodiscard]] bool createLogicalDevice();
-        /** @brief 장치를 만든 뒤 고른 브레드크럼 확장(`_breadcrumbMode`)의 함수와 표지 버퍼를 준비합니다. 하나라도 없으면 None 으로 내리고 경고를 남깁니다. */
-        void initializeBreadcrumbs();
-        /** @brief AMD 표지 버퍼(uint32 두 칸, 호스트 일관 메모리)를 만들고 영속 매핑합니다. 실패하면 false — 부르는 쪽이 `destroyBreadcrumbBuffer` 로 치운다. */
-        [[nodiscard]] bool createBreadcrumbBuffer();
-        /** @brief AMD 표지 버퍼를 풀고 지웁니다. 여러 번 불러도 된다. */
-        void destroyBreadcrumbBuffer();
-        /** @brief 브레드크럼 칸 수입니다 — 큐마다 [시작 표지 · 끝 표지] 두 칸(그래픽스 [0,1] · 비동기 컴퓨트 [2,3], DX12 는 큐마다 따로 버퍼라 2). 두 큐가 같은 칸을 쓰면 서로 기다리지 않는 쓰기다. */
-        static constexpr uint32 kBreadcrumbSlotCount       = 4;
-        static constexpr uint32 kComputeBreadcrumbSlotBase = 2; ///< 비동기 컴퓨트 리스트의 칸 시작
         /**
          * @brief 그래픽스 커맨드 풀을 만듭니다.
          */
@@ -617,8 +780,6 @@ namespace sw
         [[nodiscard]] bool rebuildWindowSwapChain( VulkanRHISwapChain& swapChain, RHILogicalExtent requestedExtent );
         /** @brief `useSwapChain` 이 낡았다고 본 창들을 한 번의 GPU 대기로 다시 만듭니다(`beginFrame` 첫머리 — 메인 창 재생성과 같은 자리). */
         void rebuildPendingWindowSwapChains();
-        /** @brief 이번 제출이 기다릴 세마포어 · 단계를 재사용 목록(`_listSubmitWait*`)에 모읍니다(acquire 는 색 출력, 비동기 컴퓨트는 모든 단계). 프레임마다 할당하지 않는다. */
-        void gatherSubmitWaits();
         /**
          * @brief 서피스를 잃었을 때(VK_ERROR_SURFACE_LOST_KHR) 같은 창 위에 서피스와 스왑체인을 다시 만듭니다. 스왑체인만이 아니라 서피스부터 만들어야 합니다.
          * @return 다시 만들었으면 true 입니다. 창이 사라졌거나 새 서피스를 그래픽스 큐가 프레젠트할 수 없으면 false 이며, 다음 프레임에 다시 시도합니다.
@@ -699,21 +860,17 @@ namespace sw
         VulkanCommandListEntry acquireCommandListEntry();
         /** @brief 빌린 쌍을 GPU 펜스를 통과한 뒤 재사용 풀로 돌려보냅니다. */
         void releaseCommandListEntryDeferred( VulkanCommandListEntry&& entry );
-        /** @brief 프레임 스트림의 다음 세그먼트 버퍼를 얻어 기록을 시작합니다. */
-        VkCommandBuffer beginNextFrameSegment();
         /** @brief 프레임 스트림의 새 세그먼트를 열고 기록 상태 · 뷰포트 · 시저를 다시 깝니다(`executeCommandList` · `submitFrameJobNow` 가 함께 쓴다). 못 열면 프레임을 멈춘다. */
         void openNextFrameSegment();
         /** @brief 지금 프레임 버퍼에 백버퍼 전체 뷰포트 · 시저를 겁니다(`beginFrame` · `openNextFrameSegment`). */
         void setFullBackBufferViewport();
         /**
-         * @brief 대기 중인 그래픽스 버퍼(`_listPendingSubmit`)를 곧바로 그래픽스 큐에 냅니다. 남은 acquire 대기와 비동기 컴퓨트 대기를 이 제출이 기다리고, @p signal 이 있으면 신호합니다.
+         * @brief 대기 중인 그래픽스 버퍼(`_frameSubmitQueue`)를 곧바로 그래픽스 큐에 냅니다. 남은 acquire 대기와 비동기 컴퓨트 대기를 이 제출이 기다리고, @p signal 이 있으면 신호합니다.
          * @details 즉시 모드 비우기 · 포크 · 조인이 함께 쓴다. 부르는 쪽이 큐 락을 쥐지 않는다.
          */
         void submitPendingGraphics( VkSemaphore signal );
         /** @brief 지금 세그먼트를 닫아 대기열에 넣고 대기열을 곧바로 큐에 낸 뒤 새 세그먼트를 엽니다. @p signal 은 `submitPendingGraphics` 와 같다. */
         void submitFrameJobNow( VkSemaphore signal );
-        /** @brief 이번 프레임 슬롯의 이진 세마포어를 하나 빌립니다(슬롯의 펜스가 지나면 다시 쓴다). 만들지 못하면 멈춘다. */
-        VkSemaphore allocateAsyncSemaphore();
 
         /** @brief 이미지 레이아웃을 배리어로 전환합니다. */
         void transitionImageLayout( VkCommandBuffer cmd, VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect );
@@ -791,45 +948,10 @@ namespace sw
          * @param pName 할당의 진단 이름입니다(종료 때 남은 할당 보고가 이 이름을 보인다).
          */
         RHIBufferHandle createVulkanBuffer( uint64 sizeBytes, uint32 usageFlags, uint32 cbSlotSize, VulkanBufferMemory placement, const utf8* pName );
-        /// @brief 업로드 스테이징 블록입니다 — 호스트 보임 버퍼 하나를 매핑해 두고 앞에서부터 나눠 쓴다(전용이면 그 업로드 하나 몫).
-        struct UploadStagingBlock
-        {
-            RHIBufferHandle _buffer{ 0 };
-            uint64          _capacity{ 0 };
-            uint64          _offset{ 0 };
-            uint64          _retiredSerial{ 0 }; ///< 자유 목록에 돌아온 때의 프레임 기록 시리얼(놓을 때를 잰다)
-            uint8           _bDedicated{ SW_FALSE };
-        };
-        struct UploadBatch;
-        /** @brief 버퍼 복사 하나(원본 → 도착 구간)와 앞뒤 배리어(앞 읽기 → 전송 쓰기 → 정점 입력 · 셰이더 · 간접 인자 · 전송 읽기)를 @p cmd 에 기록합니다. */
-        void recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes );
-        /** @brief 구간 @p count 개의 `vkCmdCopyBuffer` 를 앞뒤 배리어(버퍼가 놓일 수 있는 모든 쓰임 ↔ 전송 쓰기)로 감싸 @p cmd 에 기록합니다. 상태 추적을 건드리지 않는 복사의 한 곳입니다. */
-        static void recordBufferCopyWithBarriers( VkCommandBuffer cmd, VkBuffer source, VkBuffer target, const VkBufferCopy* pRegion, uint32 count );
-        /**
-         * @brief @p pData 를 업로드 스테이징에 쓰고 도착 구간으로의 복사를 업로드 커맨드버퍼에 기록합니다 — 아무 스레드나 부른다(`_uploadMutex`).
-         * @details 다음 그래픽스 제출(프레임 세그먼트 · 프레임 끝 · 즉시 제출 · 장치 대기)이 이 버퍼를 맨 앞에 둔다. 블록보다 크면 그 업로드만 전용 스테이징을 쓴다.
-         */
+        /** @brief @p pData 를 @p destination 의 구간으로 올리는 복사를 업로드 커맨드버퍼에 기록합니다(`VulkanStagedUploads::record`) — 아무 스레드나 부른다. 도착 구간을 넘으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool recordUploadCopy( const void* pData, uint64 sizeBytes, RHIBufferHandle destination, uint64 destinationOffset );
-        /**
-         * @brief 열린 업로드 커맨드버퍼를 닫아 그 스테이징 블록과 함께 넘깁니다(없으면 `_buffer` 가 VK_NULL_HANDLE).
-         * @details 그래픽스 큐에 내는 쪽이 제출 직전에 부르고 `_buffer` 를 제출 배열 맨 앞에 둔다. 낸 뒤에는 반드시 `deferUploadBatchRetire`(프레임 펜스 뒤)나
-         *          `retireUploadBatch`(큐를 기다린 뒤) 중 하나로 돌려준다.
-         */
-        [[nodiscard]] UploadBatch takeUploadBatch();
-        /** @brief 쌓인 업로드를 `takeUploadBatch` 로 꺼내 그 버퍼를 `_listPendingSubmit` 맨 앞에 두고 돌려받기를 프레임 펜스 뒤로 겁니다(프레임 안 제출 둘이 쓴다). */
-        void prependUploadBatchToPendingSubmit();
-        /** @brief 이번 기록 시리얼(이 제출을 덮는 프레임 펜스)이 끝난 뒤 @p batch 를 돌려받게 겁니다. */
-        void deferUploadBatchRetire( UploadBatch&& batch );
-        /** @brief 다 쓴 업로드 커맨드버퍼와 블록을 지금 돌려받습니다(`_uploadMutex` 를 잡는다) — GPU 가 끝났다고 아는 쪽만 부른다. */
-        void retireUploadBatch( const UploadBatch& batch );
-        /** @brief 스테이징 블록 하나를 만들어 매핑합니다(@p bDedicated 면 그 크기 그대로). 실패하면 빈 블록입니다. */
-        UploadStagingBlock createStagingBlock( uint64 capacity, bool bDedicated );
-        /** @brief GPU 가 다 쓴 스테이징 블록을 지금 놓습니다(버퍼 표에서 빼고 버퍼 · 메모리를 바로 지운다 — 해제 큐를 다시 거치지 않는다). */
-        void destroyStagingBlock( const UploadStagingBlock& block );
-        /** @brief `_uploadStagingIdleFrames` 프레임 넘게 쓰지 않은 자유 블록을 놓습니다(하나는 남긴다). 렌더 스레드의 프레임 시작이 부른다. */
-        void trimIdleStagingBlocks();
-        /** @brief 업로드 커맨드버퍼 · 풀 · 모든 스테이징 블록을 놓습니다 — 종료가 해제 큐를 비운 뒤, 버퍼 표를 비우기 전에 부른다. */
-        void shutdownUploads();
+        /** @brief 쌓인 업로드를 꺼내 그 버퍼를 이번 제출 맨 앞에 두고 돌려받기를 이 제출을 덮는 프레임 펜스 뒤로 겁니다(프레임 안 제출 둘이 쓴다). */
+        void prependStagedUploads();
         /** @brief 이 스레드가 지금 프레임 스트림을 기록하는 렌더 스레드면 true 입니다(렌더 스레드가 없으면 부르는 스레드가 그 자리) — 그때만 구조 버퍼 갱신을 프레임 스트림에 바로 기록한다(앞뒤 그리기와 기록 순서 그대로). */
         bool isRecordingFrameOnThisThread() const;
         /** @brief `_listDroppedFrameLayout` 의 기록을 텍스처 레코드에 되돌리고 비웁니다. 새 프레임의 기록이 시작되기 전에만 부릅니다. */
@@ -1052,8 +1174,6 @@ namespace sw
             VulkanOwned<VkDescriptorSetLayout> _slotSetLayout;     ///< set 0: 슬롯 세트(b 0..15 UBO, t 16..31 SSBO, u 32..47 SSBO)
             VulkanOwned<VkDescriptorSetLayout> _textureSetLayout;  ///< set 1: 텍스처 배열과 immutable sampler
             VulkanOwned<VkCommandPool>         _commandPool;       ///< 프레임 버퍼와 프레임 세그먼트용 풀이다. 렌더 스레드만 쓴다.
-            /// @brief 프레임 슬롯마다의 이진 세마포어 풀입니다. 슬롯의 펜스를 기다린 뒤(beginFrame) 커서를 0 으로 돌려 다시 쓴다.
-            vector<vector<VulkanOwned<VkSemaphore>>> _listAsyncSemaphorePool;
             /// @brief 그래픽스 큐의 acquire 배치가 같은 값을 신호하는 타임라인 세마포어입니다. 복사 큐 작업은 이 값이 `_copyValue` 에 이르면 끝났다(acquire 버퍼까지 다 돌았다).
             VulkanOwned<VkSemaphore> _acquireTimeline;
             /// @brief 복사 큐가 제출마다 다음 값을 신호하는 타임라인 세마포어입니다. 그래픽스 큐의 acquire 배치가 기다린다.
@@ -1068,16 +1188,7 @@ namespace sw
          */
         VulkanOwned<VkCommandPool> _oneShotCommandPool SW_GUARDED_BY( _oneShotMutex );
         VulkanOwned<VkQueryPool> _clockQueryPool       SW_GUARDED_BY( _oneShotMutex ); ///< GPU 시계 읽기용 슬롯 하나다. 처음 읽을 때 만든다.
-        /// @brief 다른 스레드 · 프레임 밖 업로드를 담는 업로드 커맨드버퍼(`recordUploadCopy`)와 그 스테이징 — 모두 `_uploadMutex` 아래다.
-        ///        렌더 스레드가 그래픽스 큐에 낼 때 이 버퍼를 같은 제출 배열 맨 앞에 둔다(`takeUploadBatch`) — 같은 제출의 어느 세그먼트보다 먼저 실행된다.
-        mutex                                            _uploadMutex;
-        VulkanOwned<VkCommandPool> _uploadCommandPool    SW_GUARDED_BY( _uploadMutex ); ///< 업로드 커맨드버퍼의 풀
-        VkCommandBuffer _openUploadBuffer                SW_GUARDED_BY( _uploadMutex ){ nullptr };
-        UploadStagingBlock _openStagingBlock             SW_GUARDED_BY( _uploadMutex );
-        vector<UploadStagingBlock> _listUsedStagingBlock SW_GUARDED_BY( _uploadMutex ); ///< 열린 업로드 버퍼가 다 쓴 블록 · 전용 블록(제출과 함께 펜스 뒤 해제에 건다)
-        vector<UploadStagingBlock> _listFreeStagingBlock SW_GUARDED_BY( _uploadMutex ); ///< 펜스가 지나 돌려받은 블록
-        uint64                                           _uploadStagingBytes{ 0 };      ///< 블록 크기(`RHIDeviceDesc::_uploadStagingBytes`)
-        uint32                                           _uploadStagingIdleFrames{ 0 }; ///< 자유 블록을 놓기까지의 프레임 수(`RHIDeviceDesc::_uploadStagingIdleFrames`)
+        VulkanStagedUploads                            _stagedUploads;                 ///< 다른 스레드 · 프레임 밖 업로드. 렌더 스레드가 그래픽스 큐에 낼 때 맨 앞에 둔다(`prependStagedUploads`)
         /**
          * @brief 큐를 쓰는 모든 호출(`vkQueueSubmit`, `vkQueuePresentKHR`, `waitForQueuesIdle` 의 빈 제출)을 보호합니다.
          * @details VkQueue 는 외부 동기화 대상이다. 렌더 스레드의 프레임 제출과 게임 스레드의 일회성 업로드 제출이 겹칠 수 있다.
@@ -1101,13 +1212,9 @@ namespace sw
          *          DX12 와 DX11 도 같은 보호를 둔다.
          */
         RHILiveCommandListTracker<VulkanRHICommandContext> _liveCommandLists;
-        /// @brief 이번 프레임에 큐에 넣을 커맨드 버퍼들입니다. 기록 순서가 곧 실행 순서입니다.
-        vector<VkCommandBuffer> _listPendingSubmit;
-        /// @brief 프레임 스트림을 리스트 제출 지점마다 잘라 쓰는 추가 세그먼트 버퍼입니다(프레임 슬롯별로 재사용합니다).
-        vector<VkCommandBuffer> _arrFrameSegment[constant::render::kMaxFrameCountInFlight];
-        StructuredUploadSlot    _arrStructuredUploadSlot[constant::render::kMaxFrameCountInFlight];
-        uint32                  _frameSegmentCursor;
-        float32                 _timestampPeriod; ///< 타임스탬프 한 슬롯의 나노초(아래 `_timestampPool` 의 값)
+        StructuredUploadSlot                               _arrStructuredUploadSlot[constant::render::kMaxFrameCountInFlight];
+        VulkanFrameSubmitQueue                             _frameSubmitQueue; ///< 이 프레임이 그래픽스 큐에 낼 것
+        float32                                            _timestampPeriod;  ///< 타임스탬프 한 슬롯의 나노초(아래 `_timestampPool` 의 값)
         /// @brief 지금 기록 중인 프레임 세그먼트입니다. beginFrame 이 첫 세그먼트로 설정합니다.
         VkCommandBuffer _activeFrameBuffer;
 
@@ -1122,19 +1229,6 @@ namespace sw
         vector<VulkanOwned<VkFence>> _listInFlightFence SW_GUARDED_BY( _renderThread );
         /// @brief 다른 창(`createSwapChain`) · 이 프레임에 이미지를 잡은 창(`useSwapChain`, `endFrame` 이 신호 · 표시한 뒤 비운다) · 다음 프레임에 다시 만들 창.
         RHISwapChainManager<VulkanRHISwapChain> _windowSwapChains;
-        /// @brief 이 프레임에 새로 획득한 이미지의 acquire 세마포어입니다. 이 프레임의 첫 제출(즉시 모드 비우기 · `endFrame`)이 모두 기다리고 비운다.
-        vector<VkSemaphore> _listPendingAcquireWait;
-        /// @brief 조인이 남긴 컴퓨트 신호 세마포어입니다. 다음 그래픽스 제출(포크 · 조인의 비우기 · 즉시 모드 · `endFrame`)이 모두 기다리고 비운다.
-        vector<VkSemaphore> _listPendingComputeWait;
-        /// @brief 제출 하나가 기다리고 신호할 세마포어의 재사용 목록입니다(`gatherSubmitWaits` · `endFrame`). 렌더 스레드만 쓴다.
-        vector<VkSemaphore>          _listSubmitWaitSemaphore;
-        vector<VkPipelineStageFlags> _listSubmitWaitStage;
-        vector<VkSemaphore>          _listSubmitSignalSemaphore;
-        /// @brief 이번 프레임에 비동기 컴퓨트 제출이 신호한 세마포어입니다(번호 = 순번 + 1 이 `RHIQueueSyncPoint`). `endFrame` 이 아직 기다리지 않은 것을 모두 기다린다.
-        vector<VkSemaphore> _listAsyncSignal;
-        /// @brief `_listAsyncSignal` 마다 그래픽스가 이미 기다렸는지입니다(이진 세마포어는 신호 한 번에 대기 한 번이다).
-        vector<uint8> _listAsyncSignalWaited;
-        uint32        _asyncSemaphoreCursor; ///< 이번 프레임 슬롯의 세마포어 풀(`_objects._listAsyncSemaphorePool`)에서 다음에 빌릴 칸
 
         void*                _pHWnd;
         void*                _pDisplayHandle;
@@ -1174,24 +1268,17 @@ namespace sw
         uint16 _bWriteAllRingSetsNow : 1;
         // 1바이트 필드는 위 비트필드 뒤에 모은다. 8바이트 필드 사이에 끼면 필드마다 패딩이 생긴다.
         /// @brief 렌더 스레드가 `beginFrame` · `endFrame` 에서 쓰고 기록 워커가 레이아웃 기록(`transitionTextureLayouts`)에서 읽는다. 비트필드에 두면 같은 워드의 다른 깃발 쓰기와 경합한다.
-        atomic<uint8> _bFrameStarted;
-        uint8         _bSwapChainRecreateFailing; ///< 재생성 실패를 한 번만 알린다(성공하면 내린다). 실패하면 프레임마다 다시 시도한다.
-        /// @brief GPU 브레드크럼을 남기는 확장입니다(`VulkanBreadcrumbMode`). 장치를 만들 때 정하고, 함수나 표지 버퍼를 얻지 못하면 None 으로 내린다.
-        VulkanBreadcrumbMode _breadcrumbMode;
-        void*                _pCmdSetCheckpoint;     ///< `vkCmdSetCheckpointNV` 입니다(확장 함수라 void* 로 쥐고 cpp 가 형식을 정한다). NVCheckpoints 일 때만 읽는다
-        void*                _pGetCheckpointData;    ///< `vkGetQueueCheckpointDataNV` 입니다. 위와 같다
-        void*                _pCmdWriteBufferMarker; ///< `vkCmdWriteBufferMarkerAMD` 입니다. AMDBufferMarker 일 때만 읽는다
-        void*                _pSetHDRMetadata;       ///< `vkSetHdrMetadataEXT` 입니다(VK_EXT_hdr_metadata 를 켠 장치만). 없으면 HDR10 마스터링 값을 알리지 않는다(표시 엔진의 기본값)
-        void*                _pCmdBeginDebugLabel;   ///< `vkCmdBeginDebugUtilsLabelEXT` 입니다(검증을 켠 인스턴스만 있다 — `createDebugMessenger` 가 한 번 얻는다). 없으면 nullptr
-        void*                _pCmdEndDebugLabel;     ///< `vkCmdEndDebugUtilsLabelEXT` 입니다. 위와 같다
-        void*                _pSetDebugObjectName;   ///< `vkSetDebugUtilsObjectNameEXT` 입니다. 위와 같다
-        RHIDisplayMetadata   _displayMetadata{};     ///< 마지막으로 받은 HDR10 마스터링 값 — 스왑체인을 다시 만들 때마다 다시 알린다(`applyHDRMetadata`)
+        atomic<uint8>      _bFrameStarted;
+        uint8              _bSwapChainRecreateFailing; ///< 재생성 실패를 한 번만 알린다(성공하면 내린다). 실패하면 프레임마다 다시 시도한다.
+        VulkanBreadcrumbs  _breadcrumbs;
+        void*              _pSetHDRMetadata;     ///< `vkSetHdrMetadataEXT` 입니다(VK_EXT_hdr_metadata 를 켠 장치만). 없으면 HDR10 마스터링 값을 알리지 않는다(표시 엔진의 기본값)
+        void*              _pCmdBeginDebugLabel; ///< `vkCmdBeginDebugUtilsLabelEXT` 입니다(검증을 켠 인스턴스만 있다 — `createDebugMessenger` 가 한 번 얻는다). 없으면 nullptr
+        void*              _pCmdEndDebugLabel;   ///< `vkCmdEndDebugUtilsLabelEXT` 입니다. 위와 같다
+        void*              _pSetDebugObjectName; ///< `vkSetDebugUtilsObjectNameEXT` 입니다. 위와 같다
+        RHIDisplayMetadata _displayMetadata{};   ///< 마지막으로 받은 HDR10 마스터링 값 — 스왑체인을 다시 만들 때마다 다시 알린다(`applyHDRMetadata`)
         /// @brief Vulkan 1.2 간접 개수 그리기 함수입니다. 링크하지 않고 장치에서 얻는다 — Android libvulkan 은 1.0 · 1.1 함수만 내보낸다. 얻지 못하면 `_bDrawIndirectCount` 를 끈다.
-        void*                  _pCmdDrawIndirectCount;
-        void*                  _pCmdDrawIndexedIndirectCount;
-        VkBuffer               _breadcrumbBuffer; ///< AMD 표지 버퍼 — uint32 두 칸([0] 시작 · [1] 끝), 호스트 보임 · 일관 메모리를 영속 매핑해 소실 뒤 CPU 가 읽는다
-        VulkanAllocation       _breadcrumbMemory;
-        const volatile uint32* _pBreadcrumbMapped; ///< `_breadcrumbBuffer` 의 매핑. GPU 가 쓰므로 volatile 로 읽는다
+        void* _pCmdDrawIndirectCount;
+        void* _pCmdDrawIndexedIndirectCount;
         // `_timestampRing` 의 빈 칸은 "리셋 + 제출" 을 거치지 않았으니 읽지 않는다.
 
         SlotHandleTable<VulkanBufferRecord, SlotTableSync::Internal, RHIFrameFenceRing, RHIBufferHandle> _gpuBuffers;

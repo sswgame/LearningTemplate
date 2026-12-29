@@ -1,10 +1,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/StopToken.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
@@ -15,7 +12,6 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskFuture.h"
-#include "Core/Task/TaskHandle.h"
 #include "Core/Time/TimePoint.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -30,8 +26,6 @@
 
 namespace sw
 {
-    class TaskArgs;
-
     /**
      * @brief 씬 매니저가 올린 씬 하나를 가리킵니다(`SceneSubsystem::resolveScene`). 씬이 내려가면 풀리지 않는다 — 번호는 다시 쓰지 않는다.
      * @details 로드의 답(`loadSceneAsync`)이 이 형식이다. 포인터를 주면 답을 받는 프레임과 여는 프레임 사이에 다른 씬이 열려 사라진 씬을 만질 수 있었다.
@@ -46,8 +40,9 @@ namespace sw
     class GameObject;
     class GameObjectManager;
     class ISceneRenderBinding;
-    class PreloadJob;
+    class PreviewSceneCollection;
     class Scene;
+    class SceneLoadQueue;
     struct ScenePlaySnapshot;
 
     /**
@@ -240,7 +235,7 @@ namespace sw
         /** @brief 미리보기 씬의 정책입니다. 미리보기 씬이 아니면 nullptr 입니다. */
         const ScenePreviewPolicy* findPreviewPolicy( const Scene* pScene ) const;
         /** @brief 미리보기 씬 목록입니다(만든 순서). */
-        const vector<PreviewSceneEntry>& getPreviewScenes() const { return _listPreviewScene; }
+        const vector<PreviewSceneEntry>& getPreviewScenes() const;
 
         /**
          * @brief 툴(인스펙터 · 선택 · 기즈모)이 겨누는 씬을 고릅니다. 로드된 씬이나 미리보기 씬이어야 하고, 아니면 false 입니다(바뀌지 않음).
@@ -361,28 +356,6 @@ namespace sw
     private:
         // 프레임 틱은 엔진 루프만 부른다(`Engine::Frame::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
         friend class Engine;
-        /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
-        struct AheadPreload
-        {
-            string                 _path;
-            unique_ptr<PreloadJob> _pJob;
-            uint32                 _heldFrames{ 0 }; ///< 마지막으로 청한 뒤 지난 프레임 수
-        };
-        struct AsyncSceneLoadState
-        {
-            mutex                    _mutex;
-            unique_ptr<Scene> _scene SW_GUARDED_BY( _mutex ); ///< 워커가 지은 씬 — 워커가 넣고 게임 스레드가 꺼낸다
-            /// 쿠킹 목록(`ScenePreloadList`)이 없는 씬에서 워커가 지은 씬으로 모은 미리 읽을 에셋 — 게임 스레드가 나눈 등록 앞에서 꺼내 미리 읽기를 세운다
-            vector<string> _listPreloadAsset SW_GUARDED_BY( _mutex );
-            atomic<bool>                     _bReady{ SW_FALSE };
-            atomic<bool>                     _bAccepting{ true };
-            /// 지금 로드의 중단 원천(`dispatchLoad` 가 로드마다 새로 만들고 토큰을 잡 인자로 넘긴다 — 게임 스레드만 만진다). `requestAsyncLoadStop`(종료)과
-            /// 다른 경로의 요청이 대기열에 들 때(밀려난 로드) 올린다. `Scene::instantiate` 가 씬 오브젝트마다 읽는다
-            StopSource               _stop;
-            TaskPromise<SceneHandle> _promise{};
-            uint32                   _typeTableGeneration{ 0 }; ///< 로드를 띄울 때의 `TypeRegistry::getGeneration` — 다르면 짓는 동안 타입(생성 함수)이 바뀌었다
-            SceneEngineSubsystems    _services{};               ///< 워커가 짓는 씬에 넘길 묶음(`initializeSubsystem` 이 적는다 — 워커는 전역 표를 읽지 않는다)
-        };
         /** @brief 활성 씬을 @p absPath 에 쓰고, @p sourceID 가 있으면 씬의 소스로 삼습니다. 저장이 막혔거나 활성 씬이 없으면 false 입니다. */
         [[nodiscard]] bool writeActiveScene( const AbsolutePath& absPath, const string& sourceID );
         /** @brief 활성 씬만 틱합니다. 붙잡힌 동안(`suspendActiveSceneUpdate`)에는 틱하지 않습니다. */
@@ -400,8 +373,6 @@ namespace sw
          * @details 만들기(`createScene` · `createEmptyActiveScene` · `createPreviewScene`)와 비동기 로드 결과가 모두 여기로 옵니다. 길마다 초기화 여부가 갈리지 않게 하려고 한 곳에 둡니다.
          */
         Scene* applyScene( unique_ptr<Scene> scene, SceneRole role );
-        /** @brief 워커가 지은 씬의 쥔 등록을 이번 프레임 몫만큼 부릅니다(`gv_sceneRegisterComponentsPerFrame` · `gv_sceneRegisterBudgetMicroseconds`). 이제 받아도 되면 true, 남았으면 false 입니다. */
-        [[nodiscard]] bool processPendingSceneRegistration();
         /** @brief 씬을 언로드하고 목록에서 제거합니다. */
         void unloadScene( Scene* pScene );
         /** @brief 활성 씬을 바꿉니다. `_pActiveScene` 대입은 모두 여기로 옵니다. */
@@ -410,34 +381,6 @@ namespace sw
         void carryPersistentObjects( Scene* pFrom, Scene* pTo );
         /** @brief `onGameObjectsInvalidated` 구독자에게 알립니다(활성 씬이 바뀔 때 · 종료). */
         void broadcastGameObjectsInvalidated();
-        /**
-         * @brief 워커에 로드를 실제로 띄웁니다. 이 로드의 결과를 받을 약속을 함께 넘깁니다.
-         * @details 요청 경로와 대기열 경로가 같은 자리로 모입니다 — 대기열에 넣은 요청자가 쥔 future 와 실제 로드의 약속이
-         *          갈리지 않게.
-         */
-        bool dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadType type );
-        /** @brief 워커에서 씬을 로드하는 잡 본문입니다. TaskArgs 는 AsyncSceneLoadState shared_ptr 와 경로 문자열입니다. */
-        static void loadSceneAsyncJob( const TaskArgs& args );
-        /** @brief 대기열 요청이 있으면 비우고 그 약속을 빈 핸들로 채웁니다(요청자의 future 가 끝나지 않은 채 남지 않게). */
-        void discardQueuedRequest();
-
-        /**
-         * @brief 청크를 기다리는 씬(`_chunkWaitPath`)을 한 프레임 진행합니다 — 준비되면 로드를 띄우고, 실패하면 약속을 비우고, 다른 씬이 대기열에 들면 그것으로 바꾼다.
-         * @details 언리얼 청크 설치를 기다린 뒤 맵을 여는 흐름 · 유니티 Addressables 의 `LoadSceneAsync` 가 의존 번들을 먼저 받는 것과 같은 자리다.
-         */
-        void updateChunkWait();
-        /** @brief 씬 @p path 의 프리로드 목록으로 세트를 만듭니다(붙들기 포함). 목록이 없거나 비었거나 껐으면 nullptr 입니다. */
-        unique_ptr<PreloadJob> createScenePreload( string_view path ) const;
-        /** @brief 경로 @p listAsset 로 세트를 만듭니다(붙들기 포함). 비었으면 nullptr 입니다. 쿠킹 목록과 워커가 모은 목록이 같은 설정으로 선다. */
-        unique_ptr<PreloadJob> createScenePreload( vector<string> listAsset ) const;
-        /** @brief 워커가 모은 목록(`AsyncSceneLoadState::_listPreloadAsset`)을 꺼내, 세운 미리 읽기가 없고 대기열이 비었으면 세트를 세우고 첫 요청을 냅니다. */
-        void beginCollectedScenePreload();
-        /** @brief 요청한 씬의 프리로드를 시작합니다 — 미리 읽던 씬(`preloadScene`)이면 그 세트를 이어받는다. 목록이 없으면 아무것도 하지 않습니다(`tryGetLoadProgress` 참고). */
-        void beginScenePreload( string_view path );
-        /** @brief 프리로드 세트를 한 프레임 진행하고, 로드가 끝난 뒤 붙든 프레임이 차면 놓습니다(`updateTransitions` 가 부른다). */
-        void updateScenePreload();
-        /** @brief 미리보기 씬의 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
-        bool setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
         /** @brief 씬 전환 너머로 가져갈 오브젝트로 표시되어 있으면 true 입니다. */
         FUNCTION( TestCallable )
         bool isPersistent( const GameObject* pObject ) const;
@@ -446,32 +389,17 @@ namespace sw
         vector<unique_ptr<Scene>> _listLoadedScene;
         vector<uint64>            _listPersistentObjectID; ///< `markPersistent` 로 표시한 루트의 오브젝트 id(옮겨 심어도 같다)
         Scene*                    _pActiveScene;
-        vector<PreviewSceneEntry> _listPreviewScene;     ///< `createPreviewScene` 로 만든 미리보기 씬(로드된 씬 목록과 따로)
         Scene*                    _pFocusedScene;        ///< `focusScene` 으로 고른 씬(nullptr 이면 활성 씬)
         IDAllocator<uint64>       _sceneSerialAllocator; ///< 씬 핸들 번호
-        IDAllocator<uint32>       _previewKeyAllocator;  ///< 미리보기 씬 키
         uint8                     _bWorldPlaying : 1;    ///< `setScenePlaying`
         uint8                     _bShutDown     : 1;    ///< `shutdown` 을 지났다(두 번 거두지 않는다). `initializeSubsystem` 이 다시 연다
-        uint8                     _bRestartLoad  : 1;    ///< `suspendPendingLoad` 가 멈춰 둔 로드가 있다 — 다음 `updateTransitions` 가 같은 약속으로 다시 띄운다
         uint64                    _sceneGeneration;
         ISceneRenderBinding*      _pRenderBinding;
         SceneEngineSubsystems     _services; ///< 생성자가 읽고 `initializeSubsystem` 이 다시 읽은 엔진 서비스 묶음(빌림)
 
-        shared_ptr<AsyncSceneLoadState> _asyncLoad;
-        string                          _queuedPath;
-        string                          _inFlightPath;  ///< 지금 도는 로드의 경로(`dispatchLoad`). 대기열 요청이 다른 경로면 그 로드를 멈춘다
-        SceneLoadType                   _inFlightType;  ///< `_inFlightPath` 를 요청한 까닭
-        SceneLoadType                   _queuedType;    ///< `_queuedPath` 를 요청한 까닭
-        string                          _chunkWaitPath; ///< 미룬 청크(`AssetManager::prepareSceneChunks`)가 준비되기를 기다리는 씬 — 비어 있지 않으면 로드를 아직 띄우지 않았다(약속은 `_asyncLoad`)
-        /** @brief 대기열에 든 요청의 약속. 대기열은 한 자리이므로 이것도 하나다. */
-        TaskPromise<SceneHandle> _queuedPromise;
-        atomic<bool>             _bLoadInFlight;
-        TaskHandle               _loadHandle;
-        /**
-         * @brief 이 매니저가 띄운 씬 로드 태스크 전부를 묶는 그룹입니다(핸들 하나는 다시 띄우면 덮인다). 종료 · 취소는 엔진 전체(`waitAll`)가 아니라 이것만 기다립니다.
-         * @details 처음 띄울 때 만들고 게임 스레드에서만 씁니다.
-         */
-        TaskGroupHandle                _loadTaskGroup;
+        unique_ptr<SceneLoadQueue>         _pLoads;    ///< 비동기 로드 · 대기열 · 미리 읽기(정의는 .cpp). 늘 있다
+        unique_ptr<PreviewSceneCollection> _pPreviews; ///< 미리보기 씬(정의는 .cpp, 로드된 씬 목록과 따로). 늘 있다
+
         string                         _saveBlockReason;          ///< 비어 있지 않으면 씬 저장을 막는다(`setSaveBlockReason`)
         GameObjectsInvalidatedDelegate _onGameObjectsInvalidated; ///< `onGameObjectsInvalidated`
         SceneLoadRequestedDelegate     _onSceneLoadRequested;     ///< `onSceneLoadRequested`
@@ -479,14 +407,10 @@ namespace sw
         SceneActivatedDelegate         _onSceneActivated;         ///< `onSceneActivated`
         SceneNetContext                _netLink;                  ///< 새로 받아들이는 씬에 올릴 넷 링크(`setNetContext`). 비어 있으면 올리지 않는다
 
-        unique_ptr<PreloadJob>        _pScenePreload;     ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
-        uint32                        _preloadHeldFrames; ///< 로드가 끝난 뒤 프리로드를 붙들고 지난 프레임 수
-        vector<AheadPreload>          _listAheadPreload;  ///< 열기 전에 미리 읽는 씬들(`preloadScene`)
-        SceneLoadLeakCheck            _leakCheck;         ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
-        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot;  ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`stashPlaySnapshot`). 없으면 nullptr
+        SceneLoadLeakCheck            _leakCheck;        ///< 씬 로드 누수 곡선 감시 값(`startLoadLeakCheck`)
+        unique_ptr<ScenePlaySnapshot> _heldPlaySnapshot; ///< 에디터 모듈 리로드 동안 맡은 롤백 스냅샷(`stashPlaySnapshot`). 없으면 nullptr
 #if defined( SW_DO_CHECKS )
-        MonotonicNanoseconds _loadStartTime{};    ///< `dispatchLoad` 가 로드 잡을 띄운 시각
-        optional<Duration>   _activeLoadDuration; ///< `findActiveSceneLoadDuration`
+        optional<Duration> _activeLoadDuration; ///< `findActiveSceneLoadDuration`
 #endif
         uint32             _activeUpdateHoldCount{ 0 }; ///< 살아 있는 `suspendActiveSceneUpdate` 구독 수(게임 스레드)
         SubscriptionList<> _activeUpdateHolds;          ///< `suspendActiveSceneUpdate` 가 낸 구독 — 맨 끝이라 먼저 닫힌다

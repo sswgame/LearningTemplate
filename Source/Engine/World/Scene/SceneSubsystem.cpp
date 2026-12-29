@@ -50,38 +50,6 @@ namespace sw
         constexpr int32 kRegisterBudgetMicrosecondsBase = 4000; ///< 받은 씬의 등록에 프레임마다 쓰는 기본 시간(60 fps 프레임의 4 분의 1)
         constexpr int32 kPreloadAheadCount              = 4;    ///< 함께 미리 읽어 두는 씬의 기본 수
         constexpr int32 kMaxPreloadAheadCount           = 64;
-
-        /** @brief @p pScene 의 미리보기 칸입니다(const 여부는 목록을 따른다). 미리보기 씬이 아니거나 nullptr 이면 nullptr 입니다. */
-        template <typename TList>
-        auto findPreviewEntry( TList& previewSceneList, const Scene* pScene ) -> decltype( &previewSceneList[0] )
-        {
-            if ( pScene == nullptr )
-                return nullptr;
-            return VectorUtil::findIf( previewSceneList, [pScene]( const PreviewSceneEntry& entry )
-            { return entry._scene.get() == pScene; } );
-        }
-
-        /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 방식은 `updatePreviewScenes` 가 읽는다. */
-        void applyPreviewPolicy( Scene& scene, const ScenePreviewPolicy& policy )
-        {
-            if ( scene.getObjectManager() != nullptr )
-            {
-                scene.getObjectManager()->setPhysicsStepEnabled( policy._bPhysics );
-                scene.getObjectManager()->applyPreviewPolicy( policy ); // 오디오 켜고 끄기 · 물리 고정 스텝은 그 서비스가 읽는다
-            }
-        }
-
-        /** @brief 정책의 플레이 설정에 맞춰 씬의 플레이 상태를 맞춥니다. */
-        void syncPreviewPlay( Scene& scene, bool bPlay )
-        {
-            GameObjectManager* pObjects = scene.getObjectManager();
-            if ( pObjects == nullptr || pObjects->hasBegunPlay() == bPlay )
-                return;
-            if ( bPlay )
-                pObjects->beginPlay();
-            else
-                pObjects->endPlay();
-        }
     } // namespace
 
     /**
@@ -103,44 +71,295 @@ namespace sw
     // 개수만으로는 hub_portals 의 등록 한 번이 8 ~ 21 ms 였다(2000 개 안에 다 들었다) — 언리얼 `s.AsyncLoadingTimeLimit`(5 ms) 처럼 시간으로도 끊는다.
     SW_GLOBAL_VARIABLE_RANGE( int32, gv_sceneRegisterBudgetMicroseconds, kRegisterBudgetMicrosecondsBase, "비동기로 지은 씬을 받을 때 프레임마다 컴포넌트 등록 · 로드 뒤 처리에 쓰는 시간 (마이크로초, 0 = 시간 한도 없음)", 0, MathUtil::kMaxInt32 );
 
+    /** @brief 씬이 쓸 파일을 미리 읽는 세트들입니다 — 여는 씬 하나(`begin`)와 열기 전에 청한 씬들(`request`). 게임 스레드에서만 씁니다. */
+    class ScenePreloadSet
+    {
+    public:
+        ScenePreloadSet();
+
+        /** @brief 청한 씬 @p path 의 목록을 열어 붙듭니다(`SceneSubsystem::preloadScene`). */
+        ScenePreloadResult request( const SceneEngineSubsystems& services, string_view path );
+        /** @brief 씬 @p path 를 미리 읽는 세트가 없거나 다 읽었으면 true 입니다. */
+        bool isDone( string_view path ) const;
+        /** @brief 여는 씬의 프리로드를 시작합니다 — 미리 읽던 씬이면 그 세트를 이어받는다. 목록이 없으면 아무것도 하지 않습니다. */
+        void begin( const SceneEngineSubsystems& services, string_view path );
+        /** @brief 워커가 지은 씬에서 모은 목록으로 세트를 세우고 첫 요청을 냅니다. 여는 씬의 세트가 이미 있거나 목록이 비었으면 아무것도 하지 않습니다. */
+        void beginCollected( const SceneEngineSubsystems& services, vector<string> listAsset );
+        /** @brief 세트를 한 프레임 진행하고, 로드가 끝난 뒤(@p bLoadInFlight 가 false) 붙든 프레임이 차면 놓습니다. */
+        void update( bool bLoadInFlight );
+        /** @brief 여는 씬의 진행(0~1)입니다. 세트가 없으면 false 입니다. */
+        [[nodiscard]] bool tryGetProgress( float32& outProgress ) const;
+        /** @brief 열기 전에 청한 세트를 모두 놓습니다. */
+        void clearAhead() { _listAhead.clear(); }
+        /** @brief 붙든 에셋을 모두 놓습니다. */
+        void clear();
+
+    private:
+        /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
+        struct Ahead
+        {
+            string                 _path;
+            unique_ptr<PreloadJob> _pJob;
+            uint32                 _heldFrames{ 0 }; ///< 마지막으로 청한 뒤 지난 프레임 수
+        };
+        /** @brief 씬 @p path 의 프리로드 목록으로 세트를 만듭니다(붙들기 포함). 목록이 없거나 비었거나 껐으면 nullptr 입니다. */
+        static unique_ptr<PreloadJob> createJob( const SceneEngineSubsystems& services, string_view path );
+        /** @brief 경로 @p listAsset 로 세트를 만듭니다(붙들기 포함). 비었으면 nullptr 입니다. 쿠킹 목록과 워커가 모은 목록이 같은 설정으로 선다. */
+        static unique_ptr<PreloadJob> createJob( const SceneEngineSubsystems& services, vector<string> listAsset );
+
+    private:
+        unique_ptr<PreloadJob> _pOpening;   ///< 로드 중이거나 끝난 지 얼마 안 된 씬의 프리로드. 없으면 nullptr
+        uint32                 _heldFrames; ///< 로드가 끝난 뒤 `_pOpening` 을 붙들고 지난 프레임 수
+        vector<Ahead>          _listAhead;  ///< 열기 전에 미리 읽는 씬들
+    };
+
+    /** @brief 다 지어 활성으로 바꿀 씬과 그 씬이 답인 약속들입니다(`SceneLoadQueue::update`). */
+    struct CompletedSceneLoad
+    {
+        unique_ptr<Scene>                  _scene;
+        TaskPromise<SceneHandle>           _promise;
+        optional<TaskPromise<SceneHandle>> _queuedPromise; ///< 같은 경로로 대기열에 들어 있던 요청의 약속
+#if defined( SW_DO_CHECKS )
+        MonotonicNanoseconds _startTime{}; ///< 로드 잡을 띄운 시각
+#endif
+    };
+
+    /**
+     * @brief 비동기 씬 로드 하나와 한 자리 대기열입니다(언리얼 `FSeamlessTravelHandler` 자리).
+     * @details 요청 · 청크 대기 · 워커 잡 · 나눈 등록 · 다시 짓기까지 여기서 끝내고, 활성으로 바꾸는 일은 받은 쪽(`SceneSubsystem::updateTransitions`)이 한다.
+     *          워커와 나누는 것은 `AsyncSceneLoadState` 뿐이고 나머지는 게임 스레드에서만 만집니다.
+     */
+    class SceneLoadQueue
+    {
+    public:
+        explicit SceneLoadQueue( const SceneEngineSubsystems& services );
+
+        SceneLoadQueue( const SceneLoadQueue& )            = delete;
+        SceneLoadQueue& operator=( const SceneLoadQueue& ) = delete;
+
+        /** @brief 새 서비스 묶음으로 빈 상태에서 다시 받기 시작합니다(`SceneSubsystem::initializeSubsystem`). */
+        void open( const SceneEngineSubsystems& services );
+        /** @brief 도는 로드 · 대기열 · 미리 읽기를 거두고 더 받지 않습니다. */
+        void close();
+        /** @brief `SceneSubsystem::loadSceneAsync` 의 본문입니다. 받아들인 요청은 @p onRequested 로 알립니다. */
+        TaskFuture<SceneHandle> request( string_view path, SceneLoadType type, SceneLoadRequestedDelegate& onRequested );
+        /** @brief 한 프레임 진행합니다. 활성으로 바꿀 씬이 나왔으면 @p outLoad 에 채우고 true 입니다. */
+        [[nodiscard]] bool update( CompletedSceneLoad& outLoad );
+        /** @brief 로드가 도는 중 · 받기 앞 · 대기열이 있으면 true 입니다. */
+        bool isBusy() const;
+        /** @brief 워커에서 짓는 중인 로드가 끝날 때까지 기다립니다. @p pReason 은 오래 걸릴 때의 진단 글입니다. */
+        void wait( const utf8* pReason ) const;
+        void requestStop();
+        void suspend();
+        void replay( const SceneLoadRequestedHandler& handler ) const;
+        void cancel();
+
+        ScenePreloadSet&             getPreloads() { return _preloads; }
+        const ScenePreloadSet&       getPreloads() const { return _preloads; }
+        const SceneEngineSubsystems& getServices() const { return _asyncLoad->_services; }
+
+    private:
+        struct AsyncSceneLoadState
+        {
+            mutex                    _mutex;
+            unique_ptr<Scene> _scene SW_GUARDED_BY( _mutex ); ///< 워커가 지은 씬 — 워커가 넣고 게임 스레드가 꺼낸다
+            /// 쿠킹 목록(`ScenePreloadList`)이 없는 씬에서 워커가 지은 씬으로 모은 미리 읽을 에셋 — 게임 스레드가 나눈 등록 앞에서 꺼내 미리 읽기를 세운다
+            vector<string> _listPreloadAsset SW_GUARDED_BY( _mutex );
+            atomic<bool>                     _bReady{ SW_FALSE };
+            atomic<bool>                     _bAccepting{ true };
+            /// 지금 로드의 중단 원천(`dispatch` 가 로드마다 새로 만들고 토큰을 잡 인자로 넘긴다 — 게임 스레드만 만진다). `requestStop`(종료)과
+            /// 다른 경로의 요청이 대기열에 들 때(밀려난 로드) 올린다. `Scene::instantiate` 가 씬 오브젝트마다 읽는다
+            StopSource               _stop;
+            TaskPromise<SceneHandle> _promise{};
+            uint32                   _typeTableGeneration{ 0 }; ///< 로드를 띄울 때의 `TypeRegistry::getGeneration` — 다르면 짓는 동안 타입(생성 함수)이 바뀌었다
+            SceneEngineSubsystems    _services{};               ///< 워커가 짓는 씬에 넘길 묶음(`open` 이 적는다 — 워커는 전역 표를 읽지 않는다)
+        };
+        /**
+         * @brief 워커에 로드를 실제로 띄웁니다. 이 로드의 결과를 받을 약속을 함께 넘깁니다.
+         * @details 요청 경로와 대기열 경로가 같은 자리로 모입니다 — 대기열에 넣은 요청자가 쥔 future 와 실제 로드의 약속이
+         *          갈리지 않게.
+         */
+        bool dispatch( string_view path, TaskPromise<SceneHandle> promise, SceneLoadType type );
+        /** @brief 워커에서 씬을 로드하는 잡 본문입니다. TaskArgs 는 AsyncSceneLoadState shared_ptr 와 경로 문자열입니다. */
+        static void runJob( const TaskArgs& args );
+        /** @brief 대기열 요청이 있으면 비우고 그 약속을 빈 핸들로 채웁니다(요청자의 future 가 끝나지 않은 채 남지 않게). */
+        void discardQueuedRequest();
+        /**
+         * @brief 청크를 기다리는 씬(`_chunkWaitPath`)을 한 프레임 진행합니다 — 준비되면 로드를 띄우고, 실패하면 약속을 비우고, 다른 씬이 대기열에 들면 그것으로 바꾼다.
+         * @details 언리얼 청크 설치를 기다린 뒤 맵을 여는 흐름 · 유니티 Addressables 의 `LoadSceneAsync` 가 의존 번들을 먼저 받는 것과 같은 자리다.
+         */
+        void updateChunkWait();
+        /** @brief 워커가 모은 목록(`AsyncSceneLoadState::_listPreloadAsset`)을 꺼내, 대기열이 비었으면 미리 읽기를 세웁니다. */
+        void beginCollectedPreload();
+        /** @brief 워커가 지은 씬의 쥔 등록을 이번 프레임 몫만큼 부릅니다(`gv_sceneRegisterComponentsPerFrame` · `gv_sceneRegisterBudgetMicroseconds`). 이제 받아도 되면 true, 남았으면 false 입니다. */
+        [[nodiscard]] bool processPendingRegistration();
+
+    private:
+        shared_ptr<AsyncSceneLoadState> _asyncLoad; ///< 늘 있다(잡이 늦게 끝나도 살아 있게 나눠 든다)
+        ScenePreloadSet                 _preloads;
+        string                          _queuedPath;
+        string                          _inFlightPath;  ///< 지금 도는 로드의 경로(`dispatch`). 대기열 요청이 다른 경로면 그 로드를 멈춘다
+        string                          _chunkWaitPath; ///< 미룬 청크(`AssetManager::prepareSceneChunks`)가 준비되기를 기다리는 씬 — 비어 있지 않으면 로드를 아직 띄우지 않았다(약속은 `_asyncLoad`)
+        TaskPromise<SceneHandle>        _queuedPromise; ///< 대기열에 든 요청의 약속. 대기열은 한 자리이므로 이것도 하나다
+        TaskHandle                      _loadHandle;
+        /**
+         * @brief 이 매니저가 띄운 씬 로드 태스크 전부를 묶는 그룹입니다(핸들 하나는 다시 띄우면 덮인다). 종료 · 취소는 엔진 전체(`waitAll`)가 아니라 이것만 기다립니다.
+         * @details 처음 띄울 때 만들고 게임 스레드에서만 씁니다.
+         */
+        TaskGroupHandle _loadTaskGroup;
+        atomic<bool>    _bLoadInFlight;
+        SceneLoadType   _inFlightType;     ///< `_inFlightPath` 를 요청한 까닭
+        SceneLoadType   _queuedType;       ///< `_queuedPath` 를 요청한 까닭
+        uint8           _bRestartLoad : 1; ///< `suspend` 가 멈춰 둔 로드가 있다 — 다음 `update` 가 같은 약속으로 다시 띄운다
+#if defined( SW_DO_CHECKS )
+        MonotonicNanoseconds _loadStartTime{}; ///< `dispatch` 가 로드 잡을 띄운 시각
+#endif
+    };
+
+    /** @brief 미리보기 씬(툴 창의 숨은 월드)과 그 키 · 정책입니다. 활성 씬 · 로드된 씬 목록과 따로 삽니다. */
+    class PreviewSceneCollection
+    {
+    public:
+        PreviewSceneCollection();
+
+        /** @brief 받아들인 씬에 새 키를 매겨 맨 뒤에 넣습니다. */
+        void add( unique_ptr<Scene> scene );
+        /** @brief @p pScene 의 플레이를 끝내고 내립니다. 미리보기 씬이 아니면 false 입니다. */
+        bool remove( Scene* pScene );
+        /** @brief 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
+        bool setPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
+        /** @brief 이번 프레임에 그려질 씬(@p listDrawnSceneKey) 가운데 매니저가 틱하는 것을 틱합니다. */
+        void update( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey );
+        /** @brief @p pScene 의 칸입니다. 미리보기 씬이 아니거나 nullptr 이면 nullptr 입니다. */
+        const PreviewSceneEntry* findEntry( const Scene* pScene ) const;
+        /** @brief 키로 찾습니다. 없거나 활성 씬 키면 nullptr 입니다. */
+        Scene*                           findScene( SceneKey key ) const;
+        const vector<PreviewSceneEntry>& getEntries() const { return _listEntry; }
+
+    private:
+        /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 방식은 `update` 가 읽는다. */
+        static void applyPolicy( Scene& scene, const ScenePreviewPolicy& policy );
+        /** @brief 정책의 플레이 설정에 맞춰 씬의 플레이 상태를 맞춥니다. */
+        static void syncPlay( Scene& scene, bool bPlay );
+
+    private:
+        vector<PreviewSceneEntry> _listEntry;    ///< 만든 순서
+        IDAllocator<uint32>       _keyAllocator; ///< 미리보기 씬 키(다시 쓰지 않는다)
+    };
+
+    ScenePreloadSet::ScenePreloadSet()
+        : _pOpening{}
+        , _heldFrames{ 0 }
+        , _listAhead{}
+    {
+    }
+
+    void ScenePreloadSet::clear()
+    {
+        _pOpening.reset();
+        _listAhead.clear();
+    }
+
+    SceneLoadQueue::SceneLoadQueue( const SceneEngineSubsystems& services )
+        : _asyncLoad{ sw::make_shared<AsyncSceneLoadState>() }
+        , _preloads{}
+        , _queuedPath{}
+        , _inFlightPath{}
+        , _chunkWaitPath{}
+        , _queuedPromise{}
+        , _loadHandle{}
+        , _loadTaskGroup{}
+        , _bLoadInFlight{ false }
+        , _inFlightType{ SceneLoadType::Travel }
+        , _queuedType{ SceneLoadType::Travel }
+        , _bRestartLoad{ SW_FALSE }
+    {
+        _asyncLoad->_services = services;
+    }
+
+    void SceneLoadQueue::open( const SceneEngineSubsystems& services )
+    {
+        _asyncLoad->_services = services;
+        _asyncLoad->_bReady.store( false, std::memory_order_release );
+        _asyncLoad->_bAccepting.store( true, std::memory_order_release );
+        {
+            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+            _asyncLoad->_scene.reset();
+        }
+        _bLoadInFlight = false;
+        _queuedPath.clear();
+    }
+
+    void SceneLoadQueue::close()
+    {
+        _preloads.clear(); // 붙든 에셋을 에셋 매니저가 살아 있는 동안 놓는다
+        // 도는 로드를 기다려 거두고 대기열 · 청크 대기의 약속을 빈 핸들로 채운다(기다리는 쪽이 끝나지 않는 future 를 쥐지 않는다). 그 뒤로는 새 로드를 받지 않는다.
+        cancel();
+        _asyncLoad->_bAccepting.store( false, std::memory_order_release );
+    }
+
+    PreviewSceneCollection::PreviewSceneCollection()
+        : _listEntry{}
+        , _keyAllocator{}
+    {
+    }
+
+    void PreviewSceneCollection::applyPolicy( Scene& scene, const ScenePreviewPolicy& policy )
+    {
+        if ( scene.getObjectManager() != nullptr )
+        {
+            scene.getObjectManager()->setPhysicsStepEnabled( policy._bPhysics );
+            scene.getObjectManager()->applyPreviewPolicy( policy ); // 오디오 켜고 끄기 · 물리 고정 스텝은 그 서비스가 읽는다
+        }
+    }
+
+    void PreviewSceneCollection::syncPlay( Scene& scene, bool bPlay )
+    {
+        GameObjectManager* pObjects = scene.getObjectManager();
+        if ( pObjects == nullptr || pObjects->hasBegunPlay() == bPlay )
+            return;
+        if ( bPlay )
+            pObjects->beginPlay();
+        else
+            pObjects->endPlay();
+    }
+
+    const PreviewSceneEntry* PreviewSceneCollection::findEntry( const Scene* pScene ) const
+    {
+        if ( pScene == nullptr )
+            return nullptr;
+        return VectorUtil::findIf( _listEntry, [pScene]( const PreviewSceneEntry& entry )
+        { return entry._scene.get() == pScene; } );
+    }
+
+    void PreviewSceneCollection::add( unique_ptr<Scene> scene )
+    {
+        _listEntry.push_back( PreviewSceneEntry{ _keyAllocator.allocate(), std::move( scene ), ScenePreviewPolicy{} } );
+    }
+
     SceneSubsystem::SceneSubsystem()
         : _listLoadedScene{}
         , _pActiveScene{ nullptr }
-        , _listPreviewScene{}
         , _pFocusedScene{ nullptr }
         , _sceneSerialAllocator{}
-        , _previewKeyAllocator{}
         , _bWorldPlaying{ SW_FALSE }
         , _bShutDown{ SW_FALSE }
-        , _bRestartLoad{ SW_FALSE }
         , _sceneGeneration{ 0 }
         , _pRenderBinding{ nullptr }
         , _services{ SceneEngineSubsystems::makeFromBoundEngine() }
-        , _asyncLoad{ sw::make_shared<AsyncSceneLoadState>() }
-        , _queuedPath{}
-        , _inFlightPath{}
-        , _inFlightType{ SceneLoadType::Travel }
-        , _queuedType{ SceneLoadType::Travel }
-        , _chunkWaitPath{}
-        , _queuedPromise{}
-        , _bLoadInFlight{ false }
-        , _loadHandle{}
-        , _loadTaskGroup{}
+        , _pLoads{ make_unique<SceneLoadQueue>( _services ) }
+        , _pPreviews{ make_unique<PreviewSceneCollection>() }
         , _saveBlockReason{}
         , _onGameObjectsInvalidated{}
         , _onSceneLoadRequested{}
         , _onWorldPlayChanged{}
         , _onSceneActivated{}
         , _netLink{}
-        , _pScenePreload{}
-        , _preloadHeldFrames{ 0 }
-        , _listAheadPreload{}
         , _leakCheck{}
         , _heldPlaySnapshot{}
         , _activeUpdateHolds{ SW_DELEGATE_LAMBDA( SubscriptionList<>::ReleaseFunction, [this]( uint64 )
     { --_activeUpdateHoldCount; } ) }
     {
-        _asyncLoad->_services = _services;
     }
 
     SceneSubsystem::~SceneSubsystem()
@@ -164,17 +383,7 @@ namespace sw
     SubsystemInitResult SceneSubsystem::initializeSubsystem()
     {
         _services = SceneEngineSubsystems::makeFromBoundEngine();
-        if ( _asyncLoad == nullptr )
-            _asyncLoad = sw::make_shared<AsyncSceneLoadState>();
-        _asyncLoad->_services = _services;
-        _asyncLoad->_bReady.store( false, std::memory_order_release );
-        _asyncLoad->_bAccepting.store( true, std::memory_order_release );
-        {
-            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
-            _asyncLoad->_scene.reset();
-        }
-        _bLoadInFlight = false;
-        _queuedPath.clear();
+        _pLoads->open( _services );
         _bShutDown = SW_FALSE;
 
         SW_LOG_INFO_ID( "SceneSubsystem.Initialized", "Initialized." );
@@ -205,17 +414,12 @@ namespace sw
     {
         if ( _bShutDown == SW_TRUE )
             return;
-        _bShutDown = SW_TRUE;   // 세운 관리자는 늘 쓸 수 있다(생성자가 다 준비한다) — 초기화를 부르지 않은 관리자도 똑같이 로드를 거두고 씬을 내린다
-        _pScenePreload.reset(); // 붙든 에셋을 에셋 매니저가 살아 있는 동안 놓는다
-        _listAheadPreload.clear();
-        // 도는 로드를 기다려 거두고 대기열 · 청크 대기의 약속을 빈 핸들로 채운다(기다리는 쪽이 끝나지 않는 future 를 쥐지 않는다). 그 뒤로는 새 로드를 받지 않는다.
-        cancelPendingAsyncLoads();
-        if ( _asyncLoad != nullptr )
-            _asyncLoad->_bAccepting.store( false, std::memory_order_release );
+        _bShutDown = SW_TRUE; // 세운 관리자는 늘 쓸 수 있다(생성자가 다 준비한다) — 초기화를 부르지 않은 관리자도 똑같이 로드를 거두고 씬을 내린다
+        _pLoads->close();
         // 미리보기 씬이 먼저다 — 로드된 씬과 서비스를 공유하지 않지만, 내리는 순서를 만든 순서의 역으로 둔다.
-        while ( _listPreviewScene.empty() == false )
+        while ( _pPreviews->getEntries().empty() == false )
         {
-            (void)destroyPreviewScene( _listPreviewScene.back()._scene.get() );
+            (void)destroyPreviewScene( _pPreviews->getEntries().back()._scene.get() );
         }
         _pFocusedScene = nullptr;
         // 플레이는 알리는 길(`setScenePlaying`)로 끝낸다. 구독자가 끝 알림을 받고, 영속 표시도 여기서 잊는다(다시 연 매니저의 새 씬에서 같은 id 의 남의 오브젝트를 옮기지 않게).
@@ -240,8 +444,8 @@ namespace sw
 
     void SceneSubsystem::closeLoadedScenes()
     {
-        cancelPendingAsyncLoads();
-        _listAheadPreload.clear();
+        _pLoads->cancel();
+        _pLoads->getPreloads().clearAhead();
         _listPersistentObjectID.clear();
         if ( _listLoadedScene.empty() )
             return;
@@ -280,7 +484,7 @@ namespace sw
         }
         if ( role == SceneRole::Preview )
         {
-            _listPreviewScene.push_back( PreviewSceneEntry{ _previewKeyAllocator.allocate(), std::move( scene ), ScenePreviewPolicy{} } );
+            _pPreviews->add( std::move( scene ) );
             return pScene;
         }
 
@@ -321,12 +525,18 @@ namespace sw
      */
     TaskFuture<SceneHandle> SceneSubsystem::loadSceneAsync( string_view path, SceneLoadType type )
     {
+        return _pLoads->request( path, type, _onSceneLoadRequested );
+    }
+
+    TaskFuture<SceneHandle> SceneLoadQueue::request( string_view path, SceneLoadType type, SceneLoadRequestedDelegate& onRequested )
+    {
+        const SceneEngineSubsystems& services = getServices();
         if ( path.empty() )
         {
             SW_LOG_WARNING_ID( "SceneSubsystem.RequestLoadFutureEmptyPath", "loadSceneAsync: empty path" );
             return {};
         }
-        if ( _asyncLoad == nullptr || _asyncLoad->_bAccepting.load( std::memory_order_acquire ) == false )
+        if ( _asyncLoad->_bAccepting.load( std::memory_order_acquire ) == false )
         {
             SW_LOG_WARNING_ID( "SceneSubsystem.RequestLoadFutureManagerShuttingDown", "loadSceneAsync: manager is shutting down" );
             return {};
@@ -334,7 +544,7 @@ namespace sw
         // 씬은 모든 타입 공급자가 등록을 끝낸 뒤(기동 단계 `ModuleLoadStage`)에만 읽는다. 그 전에 지으면 아직 오르지 않은 모듈의 컴포넌트가
         // `MissingComponent` 로 지어지고, 그 씬을 저장하면 그대로 남는다.
         // 타입 표를 받지 못한 매니저도 같은 이유로 거절한다 — 무엇으로 지을지 모른다.
-        if ( _services._pTypeRegistry == nullptr || _services._pTypeRegistry->isEveryModuleTypeRegistered() == false )
+        if ( services._pTypeRegistry == nullptr || services._pTypeRegistry->isEveryModuleTypeRegistered() == false )
         {
             SW_LOG_ERROR_ID( "SceneSubsystem.SceneRequestedBeforeEvery", "Scene '%#' was requested before every module registered its types - refused (load it after the ModuleLoadStage startup step)", path );
             return {};
@@ -346,7 +556,7 @@ namespace sw
             // 대기열은 한 자리다. 앞에 있던 요청은 여기서 밀려나므로 그 요청자에게 실패를 알린다.
             discardQueuedRequest();
 
-            // 도는 로드가 다른 경로면 그 결과는 어차피 버린다(`updateTransitions` 의 대기열 처리) — 끝까지 짓지 않게 멈춘다. 멈춘 로드는 빈 결과를 내고
+            // 도는 로드가 다른 경로면 그 결과는 어차피 버린다(`update` 의 대기열 처리) — 끝까지 짓지 않게 멈춘다. 멈춘 로드는 빈 결과를 내고
             // 그 뒤 대기열을 띄운다. 언리얼 `FlushAsyncLoading` 이 아니라 `CancelAsyncLoading` 자리다.
             if ( PathUtil::isSameAssetID( _inFlightPath, path ) == false ) // 씬 경로는 에셋 id 다
                 _asyncLoad->_stop.requestStop();
@@ -356,25 +566,26 @@ namespace sw
             _queuedPromise = TaskPromise<SceneHandle>{};
             SW_LOG_TRACE_ID( "SceneSubsystem.AsyncLoadFlightQueued", "Async load in flight — queued '%#'", path );
             TaskFuture<SceneHandle> queuedFuture = _queuedPromise.getFuture();
-            _onSceneLoadRequested.broadcast( _queuedPath, type, queuedFuture );
+            onRequested.broadcast( _queuedPath, type, queuedFuture );
             return queuedFuture;
         }
 
         // `TaskPromise` 는 공유 상태를 가리키는 핸들이라 복사해도 같은 약속이다. 여기서 복사해 넘기고 원본으로 future 를 뽑는다.
         TaskPromise<SceneHandle> promise{};
         TaskFuture<SceneHandle>  future = promise.getFuture();
-        // 띄우기 앞에 알린다 — 워커가 파일을 읽기 시작한 뒤에는 구독한 쪽이 "읽기 전" 의 디스크를 볼 수 없다. 띄우지 못하면 `dispatchLoad` 가 약속을 빈 핸들로 끝낸다.
-        _onSceneLoadRequested.broadcast( string( path ), type, future );
-        if ( dispatchLoad( path, promise, type ) == false )
+        // 띄우기 앞에 알린다 — 워커가 파일을 읽기 시작한 뒤에는 구독한 쪽이 "읽기 전" 의 디스크를 볼 수 없다. 띄우지 못하면 `dispatch` 가 약속을 빈 핸들로 끝낸다.
+        onRequested.broadcast( string( path ), type, future );
+        if ( dispatch( path, promise, type ) == false )
             return {};
         return future;
     }
 
-    bool SceneSubsystem::dispatchLoad( string_view path, TaskPromise<SceneHandle> promise, SceneLoadType type )
+    bool SceneLoadQueue::dispatch( string_view path, TaskPromise<SceneHandle> promise, SceneLoadType type )
     {
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        const ScopedMemoryTag        memoryScope{ SceneSubsystem::kSubsystemMemoryTag };
+        const SceneEngineSubsystems& services = getServices();
         // 로드를 띄울 곳(태스크)과 지을 표(타입)가 없으면 띄우지 않는다. 기다리는 쪽에는 실패로 알린다.
-        if ( _services._pTaskManager == nullptr || _services._pTypeRegistry == nullptr )
+        if ( services._pTaskManager == nullptr || services._pTypeRegistry == nullptr )
         {
             SW_LOG_ERROR_ID( "SceneSubsystem.SceneCannotLoadedScene", "Scene '%#' cannot be loaded - the scene manager has no task manager or type registry", path );
             _bLoadInFlight.store( false, std::memory_order_release );
@@ -382,9 +593,9 @@ namespace sw
             return false;
         }
         // 씬이 쓰는 미룬 청크(씬 청크 · 공유 청크)가 마운트될 때까지 로드를 띄우지 않는다 — 씬 파일 · 쿠킹본 · 에셋이 그 청크에 있다.
-        if ( _services._pAssetManager != nullptr )
+        if ( services._pAssetManager != nullptr )
         {
-            const AsyncLoadState chunks = _services._pAssetManager->prepareSceneChunks( path );
+            const AsyncLoadState chunks = services._pAssetManager->prepareSceneChunks( path );
             if ( chunks == AsyncLoadState::Failed )
             {
                 SW_LOG_ERROR_ID( "SceneSubsystem.SceneChunksFailed", "Scene '%#' cannot be loaded - a pack chunk it needs could not be fetched or mounted", path );
@@ -407,7 +618,7 @@ namespace sw
         _bLoadInFlight.store( true, std::memory_order_release );
         _asyncLoad->_bReady.store( false, std::memory_order_release );
         _asyncLoad->_promise             = std::move( promise );
-        _asyncLoad->_typeTableGeneration = _services._pTypeRegistry->getGeneration();
+        _asyncLoad->_typeTableGeneration = services._pTypeRegistry->getGeneration();
         _asyncLoad->_stop                = StopSource{}; // 앞 로드가 밀려나며 올린 중단을 물려받지 않는다
 #if defined( SW_DO_CHECKS )
         _loadStartTime = MonotonicClock::now();
@@ -417,12 +628,12 @@ namespace sw
         SW_LOG_TRACE_ID( "SceneSubsystem.DispatchLoad", "dispatchLoad: %#", path );
 
         shared_ptr<AsyncSceneLoadState> loadState = _asyncLoad;
-        _loadHandle                               = _services._pTaskManager->emplaceTask(
+        _loadHandle                               = services._pTaskManager->emplaceTask(
             "SceneLoadAsync",
-            SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneSubsystem::loadSceneAsyncJob ),
+            SW_DELEGATE_FUNCTION( TaskArgsDelegate, SceneLoadQueue::runJob ),
             TaskArgs::make( loadState, string( path ), _asyncLoad->_stop.getToken() ) );
 
-        _services._pTaskManager->addToTaskGroup( _loadTaskGroup, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
+        services._pTaskManager->addToTaskGroup( _loadTaskGroup, _loadHandle, "SceneLoadAsync" ); // 제출 전에 넣는다
         _loadHandle.submit();
         if ( _loadHandle.isValid() == false )
         {
@@ -430,11 +641,11 @@ namespace sw
             _asyncLoad->_promise.setValue( SceneHandle{} );
             return false;
         }
-        beginScenePreload( path );
+        _preloads.begin( services, path );
         return true;
     }
 
-    unique_ptr<PreloadJob> SceneSubsystem::createScenePreload( string_view path ) const
+    unique_ptr<PreloadJob> ScenePreloadSet::createJob( const SceneEngineSubsystems& services, string_view path )
     {
         if ( gv_scenePreload == false )
             return nullptr;
@@ -445,87 +656,92 @@ namespace sw
         vector<string> listAsset;
         if ( ScenePreloadList::read( AssetID{ listPath }, listAsset ) == false )
             return nullptr; // 읽지 못한 이유는 읽기가 남겼다. 로드는 그대로 간다
-        return createScenePreload( std::move( listAsset ) );
+        return createJob( services, std::move( listAsset ) );
     }
 
-    unique_ptr<PreloadJob> SceneSubsystem::createScenePreload( vector<string> listAsset ) const
+    unique_ptr<PreloadJob> ScenePreloadSet::createJob( const SceneEngineSubsystems& services, vector<string> listAsset )
     {
         if ( listAsset.empty() )
             return nullptr;
         unique_ptr<PreloadJob> pPreload = make_unique<PreloadJob>( std::move( listAsset ), Priority::Normal, static_cast<uint32>( static_cast<int32>( gv_scenePreloadInFlight ) ) );
-        if ( _services._pAssetManager != nullptr )
-            pPreload->enablePinning( *_services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
+        if ( services._pAssetManager != nullptr )
+            pPreload->enablePinning( *services._pAssetManager, static_cast<uint64>( static_cast<int32>( gv_scenePreloadPinMegabytes ) ) * constant::memory::kBytesPerMegabyte );
         return pPreload;
     }
 
-    void SceneSubsystem::beginCollectedScenePreload()
+    void SceneLoadQueue::beginCollectedPreload()
     {
         vector<string> listAsset;
         {
             ScopedLock<mutex> lock{ _asyncLoad->_mutex };
             listAsset.swap( _asyncLoad->_listPreloadAsset );
         }
-        // 쿠킹 목록 · 앞선 미리 읽기가 이미 섰거나 다른 씬이 대기열에 들었으면(이 결과를 버린다) 세우지 않는다.
-        const bool bBegin = listAsset.empty() == false && _pScenePreload == nullptr && _queuedPath.empty();
-        if ( bBegin == false )
-            return;
-        _pScenePreload     = createScenePreload( std::move( listAsset ) );
-        _preloadHeldFrames = 0;
-        // 첫 요청을 지금 낸다 — 등록을 한 프레임에 다 부르면(결정적 실행) 다음 프레임의 `updateScenePreload` 는 등록 훅의 동기 로드보다 늦다.
-        AssetStreamingQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<AssetStreamingQueueSubsystem>();
-        if ( pQueue != nullptr && _pScenePreload != nullptr )
-            _pScenePreload->update( *pQueue );
+        if ( _queuedPath.empty() ) // 다른 씬이 대기열에 들었으면 이 결과를 버린다
+            _preloads.beginCollected( getServices(), std::move( listAsset ) );
     }
 
-    void SceneSubsystem::beginScenePreload( string_view path )
+    void ScenePreloadSet::beginCollected( const SceneEngineSubsystems& services, vector<string> listAsset )
     {
-        _preloadHeldFrames = 0;
+        // 쿠킹 목록 · 앞선 미리 읽기가 이미 섰으면 세우지 않는다.
+        if ( listAsset.empty() || _pOpening != nullptr )
+            return;
+        _pOpening   = createJob( services, std::move( listAsset ) );
+        _heldFrames = 0;
+        // 첫 요청을 지금 낸다 — 등록을 한 프레임에 다 부르면(결정적 실행) 다음 프레임의 `update` 는 등록 훅의 동기 로드보다 늦다.
+        AssetStreamingQueueSubsystem* const pQueue = engine::EngineScopeUtil::findSubsystem<AssetStreamingQueueSubsystem>();
+        if ( pQueue != nullptr && _pOpening != nullptr )
+            _pOpening->update( *pQueue );
+    }
+
+    void ScenePreloadSet::begin( const SceneEngineSubsystems& services, string_view path )
+    {
+        _heldFrames = 0;
         // 미리 읽던 씬이면 그 세트를 이어받고, 다른 씬이면 놓는다 — 붙든 파일이 새 씬의 몫을 밀어내지 않게.
-        _pScenePreload.reset();
-        for ( AheadPreload& ahead : _listAheadPreload )
+        _pOpening.reset();
+        for ( Ahead& ahead : _listAhead )
         {
             if ( ahead._path == path )
-                _pScenePreload = std::move( ahead._pJob );
+                _pOpening = std::move( ahead._pJob );
         }
-        if ( _pScenePreload == nullptr )
-            _pScenePreload = createScenePreload( path );
-        _listAheadPreload.clear();
+        if ( _pOpening == nullptr )
+            _pOpening = createJob( services, path );
+        _listAhead.clear();
     }
 
-    ScenePreloadResult SceneSubsystem::preloadScene( string_view path )
+    ScenePreloadResult ScenePreloadSet::request( const SceneEngineSubsystems& services, string_view path )
     {
-        for ( AheadPreload& ahead : _listAheadPreload )
+        for ( Ahead& ahead : _listAhead )
         {
             if ( ahead._path != path )
                 continue;
             ahead._heldFrames = 0;
             return ScenePreloadResult::Reading;
         }
-        const bool bFull = _listAheadPreload.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) );
+        const bool bFull = _listAhead.size() >= static_cast<size_t>( static_cast<int32>( gv_scenePreloadAheadCount ) );
         size_t     oldest{ 0 };
         if ( bFull )
         {
-            for ( size_t index = 1; index < _listAheadPreload.size(); ++index )
+            for ( size_t index = 1; index < _listAhead.size(); ++index )
             {
-                if ( _listAheadPreload[index]._heldFrames > _listAheadPreload[oldest]._heldFrames )
+                if ( _listAhead[index]._heldFrames > _listAhead[oldest]._heldFrames )
                     oldest = index;
             }
             // 1 은 직전 프레임에 청했고 이번 프레임의 차례가 아직 오지 않은 칸이다. 목록을 열기 전에 거절해야 프레임마다 다시 읽지 않는다.
-            if ( _listAheadPreload[oldest]._heldFrames <= 1 )
+            if ( _listAhead[oldest]._heldFrames <= 1 )
                 return ScenePreloadResult::NoSlot;
         }
-        unique_ptr<PreloadJob> pJob = createScenePreload( path );
+        unique_ptr<PreloadJob> pJob = createJob( services, path );
         if ( pJob == nullptr )
             return ScenePreloadResult::NoList;
         if ( bFull )
-            VectorUtil::removeAtSwap( _listAheadPreload, oldest );
-        _listAheadPreload.push_back( AheadPreload{ string( path ), std::move( pJob ), 0 } );
+            VectorUtil::removeAtSwap( _listAhead, oldest );
+        _listAhead.push_back( Ahead{ string( path ), std::move( pJob ), 0 } );
         return ScenePreloadResult::Reading;
     }
 
-    bool SceneSubsystem::isScenePreloadDone( string_view path ) const
+    bool ScenePreloadSet::isDone( string_view path ) const
     {
-        for ( const AheadPreload& ahead : _listAheadPreload )
+        for ( const Ahead& ahead : _listAhead )
         {
             if ( ahead._path == path )
                 return ahead._pJob->isComplete();
@@ -533,38 +749,38 @@ namespace sw
         return true;
     }
 
-    void SceneSubsystem::updateScenePreload()
+    void ScenePreloadSet::update( const bool bLoadInFlight )
     {
         AssetStreamingQueueSubsystem* const pQueue    = engine::EngineScopeUtil::findSubsystem<AssetStreamingQueueSubsystem>();
         const uint32                        maxFrames = static_cast<uint32>( static_cast<int32>( gv_scenePreloadAheadFrames ) );
-        for ( AheadPreload& ahead : _listAheadPreload )
+        for ( Ahead& ahead : _listAhead )
         {
             if ( pQueue != nullptr )
                 ahead._pJob->update( *pQueue );
             ++ahead._heldFrames;
         }
-        VectorUtil::removeIf( _listAheadPreload, [maxFrames]( const AheadPreload& ahead )
+        VectorUtil::removeIf( _listAhead, [maxFrames]( const Ahead& ahead )
         { return ahead._heldFrames >= maxFrames; } );
-        if ( _pScenePreload == nullptr )
+        if ( _pOpening == nullptr )
             return;
         if ( pQueue != nullptr )
-            _pScenePreload->update( *pQueue );
-        if ( _bLoadInFlight.load( std::memory_order_acquire ) )
+            _pOpening->update( *pQueue );
+        if ( bLoadInFlight )
             return;
-        ++_preloadHeldFrames;
-        if ( _preloadHeldFrames >= static_cast<uint32>( static_cast<int32>( gv_scenePreloadHoldFrames ) ) )
-            _pScenePreload.reset();
+        ++_heldFrames;
+        if ( _heldFrames >= static_cast<uint32>( static_cast<int32>( gv_scenePreloadHoldFrames ) ) )
+            _pOpening.reset();
     }
 
-    bool SceneSubsystem::tryGetLoadProgress( float32& outProgress ) const
+    bool ScenePreloadSet::tryGetProgress( float32& outProgress ) const
     {
-        if ( _pScenePreload == nullptr )
+        if ( _pOpening == nullptr )
             return false;
-        outProgress = _pScenePreload->getProgress();
+        outProgress = _pOpening->getProgress();
         return true;
     }
 
-    void SceneSubsystem::loadSceneAsyncJob( const TaskArgs& args )
+    void SceneLoadQueue::runJob( const TaskArgs& args )
     {
         shared_ptr<AsyncSceneLoadState> loadState  = args.get<shared_ptr<AsyncSceneLoadState>>( 0 );
         const string                    pathString = args.get<string>( 1 );
@@ -643,43 +859,60 @@ namespace sw
 
     void SceneSubsystem::waitForPendingLoad() const
     {
-        // 로드 잡은 워커에서 파싱 · 인스턴스화만 하고 게임 스레드 일을 기다리지 않는다. 그래도 멈춤이 매달림으로 숨지 않게 시간으로 끊고 알린다.
-        // 기다리는 동안 다른 일을 돕는다(양보 루프가 아니다). 로드를 두고 이어 가지 않는다 — 타입 표가 바뀌는 동안 로드가 옛 타입으로 짓는다.
-        if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitTaskGroup( _loadTaskGroup, "SceneSubsystem::waitForPendingLoad (reflected types are about to change)" );
+        // 로드를 두고 이어 가지 않는다 — 타입 표가 바뀌는 동안 로드가 옛 타입으로 짓는다.
+        _pLoads->wait( "SceneSubsystem::waitForPendingLoad (reflected types are about to change)" );
+    }
+
+    void SceneLoadQueue::wait( const utf8* pReason ) const
+    {
+        // 이 큐가 띄운 로드(`dispatch`)만 기다린다. 로드 잡은 워커에서 파싱 · 인스턴스화만 하고 게임 스레드 일을 기다리지 않는다. 그래도 멈춤이 매달림으로 숨지 않게 시간으로 끊고 알린다.
+        // 기다리는 동안 다른 일을 돕는다(양보 루프가 아니다).
+        TaskSubsystem* const pTaskManager = getServices()._pTaskManager;
+        if ( pTaskManager != nullptr )
+            pTaskManager->waitTaskGroup( _loadTaskGroup, pReason );
     }
 
     void SceneSubsystem::requestAsyncLoadStop()
     {
-        if ( _asyncLoad != nullptr )
-        {
-            _asyncLoad->_stop.requestStop();
-            _asyncLoad->_bAccepting.store( false, std::memory_order_release );
-        }
+        _pLoads->requestStop();
+    }
+
+    void SceneLoadQueue::requestStop()
+    {
+        _asyncLoad->_stop.requestStop();
+        _asyncLoad->_bAccepting.store( false, std::memory_order_release );
     }
 
     void SceneSubsystem::suspendPendingLoad()
     {
+        _pLoads->suspend();
+    }
+
+    void SceneLoadQueue::suspend()
+    {
         // 청크를 기다리는 로드는 아직 아무것도 짓지 않았다 — 그대로 두면 다음 갱신이 이어 간다.
-        const bool bLoading = _asyncLoad != nullptr && _bLoadInFlight.load( std::memory_order_acquire );
+        const bool bLoading = _bLoadInFlight.load( std::memory_order_acquire );
         if ( bLoading == false || _chunkWaitPath.empty() == false )
             return;
-        _asyncLoad->_stop.requestStop();
-        _asyncLoad->_bAccepting.store( false, std::memory_order_release );
-        if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitTaskGroup( _loadTaskGroup, "SceneSubsystem::suspendPendingLoad" );
+        requestStop();
+        wait( "SceneSubsystem::suspendPendingLoad" );
         {
             ScopedLock<mutex> lock{ _asyncLoad->_mutex };
             _asyncLoad->_scene.reset(); // 내릴 모듈의 컴포넌트로 지은 씬이다 — 코드가 있는 지금 없앤다
         }
         _asyncLoad->_bAccepting.store( true, std::memory_order_release );
         _bRestartLoad = SW_TRUE;
-        _asyncLoad->_bReady.store( true, std::memory_order_release ); // 다음 `updateTransitions` 가 같은 약속으로 다시 띄운다
+        _asyncLoad->_bReady.store( true, std::memory_order_release ); // 다음 `update` 가 같은 약속으로 다시 띄운다
     }
 
     void SceneSubsystem::replayPendingLoadRequests( const SceneLoadRequestedHandler& handler ) const
     {
-        if ( handler.isBound() == false || _asyncLoad == nullptr )
+        _pLoads->replay( handler );
+    }
+
+    void SceneLoadQueue::replay( const SceneLoadRequestedHandler& handler ) const
+    {
+        if ( handler.isBound() == false )
             return;
         if ( _bLoadInFlight.load( std::memory_order_acquire ) )
             handler( _inFlightPath, _inFlightType, _asyncLoad->_promise.getFuture() );
@@ -689,35 +922,50 @@ namespace sw
 
     void SceneSubsystem::cancelPendingAsyncLoads()
     {
-        _bRestartLoad = SW_FALSE;
-        if ( _asyncLoad != nullptr )
-            _asyncLoad->_bAccepting.store( false, std::memory_order_release );
+        _pLoads->cancel();
+    }
 
-        // 이 매니저가 띄운 로드(`dispatchLoad`)만 기다린다. 엔진 전체를 기다리면 영구 태스크(오디오 등)가 취소를 막는다. 로드 잡은 `_bAccepting` 이 꺼진 것을
+    void SceneLoadQueue::cancel()
+    {
+        _bRestartLoad = SW_FALSE;
+        _asyncLoad->_bAccepting.store( false, std::memory_order_release );
+
+        // 엔진 전체를 기다리면 영구 태스크(오디오 등)가 취소를 막는다. 로드 잡은 `_bAccepting` 이 꺼진 것을
         // 보면 씬을 스스로 내리고 돌아와 약속을 건드리지 않는다 — 약속은 아래에서 한 번만 채운다(이중 해제 없음).
-        if ( _services._pTaskManager != nullptr )
-            _services._pTaskManager->waitTaskGroup( _loadTaskGroup, "SceneSubsystem::cancelPendingAsyncLoads" );
+        wait( "SceneSubsystem::cancelPendingAsyncLoads" );
 
         _bLoadInFlight.store( false, std::memory_order_release );
         _chunkWaitPath.clear(); // 기다리던 씬의 약속은 아래에서 비운다
         discardQueuedRequest();
 
-        if ( _asyncLoad != nullptr )
-        {
-            ScopedLock<mutex> lock{ _asyncLoad->_mutex };
-            _asyncLoad->_scene.reset();
-            _asyncLoad->_bReady.store( false, std::memory_order_release );
-            _asyncLoad->_bAccepting.store( true, std::memory_order_release );
-            _asyncLoad->_promise.setValue( SceneHandle{} );
-        }
+        ScopedLock<mutex> lock{ _asyncLoad->_mutex };
+        _asyncLoad->_scene.reset();
+        _asyncLoad->_bReady.store( false, std::memory_order_release );
+        _asyncLoad->_bAccepting.store( true, std::memory_order_release );
+        _asyncLoad->_promise.setValue( SceneHandle{} );
     }
 
-    void SceneSubsystem::discardQueuedRequest()
+    void SceneLoadQueue::discardQueuedRequest()
     {
         if ( _queuedPath.empty() )
             return;
         _queuedPath.clear();
         _queuedPromise.setValue( SceneHandle{} );
+    }
+
+    ScenePreloadResult SceneSubsystem::preloadScene( string_view path )
+    {
+        return _pLoads->getPreloads().request( _services, path );
+    }
+
+    bool SceneSubsystem::isScenePreloadDone( string_view path ) const
+    {
+        return _pLoads->getPreloads().isDone( path );
+    }
+
+    bool SceneSubsystem::tryGetLoadProgress( float32& outProgress ) const
+    {
+        return _pLoads->getPreloads().tryGetProgress( outProgress );
     }
 
     bool SceneSubsystem::saveActiveScene()
@@ -814,22 +1062,19 @@ namespace sw
         return true;
     }
 
-    /**
-     * @brief 백그라운드에서 끝난 비동기 로드 결과를 메인 스레드의 안전한 시점에 활성 씬으로 바꿔 넣습니다.
-     */
-    void SceneSubsystem::updateChunkWait()
+    void SceneLoadQueue::updateChunkWait()
     {
-        // 다른 씬이 대기열에 들었으면 기다리던 씬은 버린다(`updateTransitions` 의 대기열 규칙과 같다).
+        // 다른 씬이 대기열에 들었으면 기다리던 씬은 버린다(`update` 의 대기열 규칙과 같다).
         if ( _queuedPath.empty() == false && PathUtil::isSameAssetID( _queuedPath, _chunkWaitPath ) == false )
         {
             _chunkWaitPath.clear();
             _asyncLoad->_promise.setValue( SceneHandle{} );
             const string nextPath = std::move( _queuedPath );
             _queuedPath.clear();
-            dispatchLoad( nextPath, std::move( _queuedPromise ), _queuedType );
+            dispatch( nextPath, std::move( _queuedPromise ), _queuedType );
             return;
         }
-        const AsyncLoadState chunks = _services._pAssetManager->prepareSceneChunks( _chunkWaitPath );
+        const AsyncLoadState chunks = getServices()._pAssetManager->prepareSceneChunks( _chunkWaitPath );
         if ( chunks == AsyncLoadState::Pending )
             return;
         const string path = std::move( _chunkWaitPath );
@@ -842,35 +1087,61 @@ namespace sw
             discardQueuedRequest(); // 같은 경로의 대기열 요청도 같은 청크를 기다린다
             return;
         }
-        dispatchLoad( path, std::move( _asyncLoad->_promise ), _inFlightType );
+        dispatch( path, std::move( _asyncLoad->_promise ), _inFlightType );
     }
 
+    /**
+     * @brief 백그라운드에서 끝난 비동기 로드 결과를 메인 스레드의 안전한 시점에 활성 씬으로 바꿔 넣습니다.
+     */
     void SceneSubsystem::updateTransitions()
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
+        CompletedSceneLoad    load{};
+        if ( _pLoads->update( load ) == false )
+            return;
+
+        // 렌더 스레드만 비운다 — 새 씬이 기본 자원을 표에 올리는 동안 기록하지 않게 한다. 이전 씬의 자원은 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 를 기다리지 않는다.
+        SW_PROFILE_SCOPE( "GT.Scene.transitions.apply" );
+        if ( _pRenderBinding != nullptr )
+            _pRenderBinding->flushRenderThread();
+
+        // 활성 교체 · 이전 씬 언로드 · 에셋 정리는 `applyScene` 이 한다. 약속은 교체가 끝난 뒤에 채운다.
+        Scene* const pActivated = applyScene( std::move( load._scene ), SceneRole::Active );
+#if defined( SW_DO_CHECKS )
+        _activeLoadDuration = MonotonicClock::now() - load._startTime;
+#endif
+        SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
+        load._promise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
+        // 대기열이 같은 경로를 가리키고 있었으면 그 요청자도 이 씬이 답이다.
+        if ( load._queuedPromise.has_value() )
+            load._queuedPromise->setValue( SceneHandle{ pActivated->getHandleSerial() } );
+    }
+
+    bool SceneLoadQueue::update( CompletedSceneLoad& outLoad )
+    {
         // 하위 구간은 `GT.Scene.transitions` 의 평균(미리 읽기 · 나눈 등록)과 봉우리(씬 교체)를 갈라 보게 한다.
         {
             SW_PROFILE_SCOPE( "GT.Scene.transitions.preload" );
-            updateScenePreload();
+            _preloads.update( _bLoadInFlight.load( std::memory_order_acquire ) );
         }
         if ( _chunkWaitPath.empty() == false )
         {
             updateChunkWait();
-            return;
+            return false;
         }
-        if ( _asyncLoad == nullptr || _asyncLoad->_bReady.load( std::memory_order_acquire ) == false )
-            return;
+        if ( _asyncLoad->_bReady.load( std::memory_order_acquire ) == false )
+            return false;
         {
             SW_PROFILE_SCOPE( "GT.Scene.transitions.collectedPreload" );
-            beginCollectedScenePreload();
+            beginCollectedPreload();
         }
         bool bRegistrationDone = false;
         {
             SW_PROFILE_SCOPE( "GT.Scene.transitions.register" );
-            bRegistrationDone = processPendingSceneRegistration();
+            bRegistrationDone = processPendingRegistration();
         }
         if ( bRegistrationDone == false )
-            return; // 남은 등록은 다음 프레임에 — 그동안 로드는 진행 중으로 보인다(`isTransitioning`)
+            return false; // 남은 등록은 다음 프레임에 — 그동안 로드는 진행 중으로 보인다(`isTransitioning`)
 
         unique_ptr<Scene> pendingScene;
         {
@@ -885,19 +1156,19 @@ namespace sw
         // 표로 지어져, 아직 오르지 않은 모듈의 컴포넌트가 빠진다(못 만든 컴포넌트는 `MissingComponent` 로 남는다). 버리고 같은 경로를 다시
         // 띄운다. 대기열이 다른 경로면 어차피 이 결과를 버리므로 아래에 맡긴다. 대기열이 같은 경로면 아래는 이 결과를 그대로 쓰므로
         // 여기서 다시 짓는다. 대기열은 그대로 두어, 다시 지은 결과가 두 요청자를 함께 채운다.
-        // 리로드가 멈춰 둔 로드(`suspendPendingLoad`)도 같은 길이다 — 지은 것은 코드가 있을 때 이미 없앴다.
+        // 리로드가 멈춰 둔 로드(`suspend`)도 같은 길이다 — 지은 것은 코드가 있을 때 이미 없앴다.
         const bool bSuspended             = _bRestartLoad == SW_TRUE;
         _bRestartLoad                     = SW_FALSE;
         const string loadedPath           = pendingScene != nullptr ? pendingScene->getSourcePath() : ( bSuspended ? _inFlightPath : string{} );
         const bool   bQueuedSamePath      = _queuedPath.empty() == false && loadedPath.empty() == false && PathUtil::isSameAssetID( loadedPath, _queuedPath );
-        const bool   bTypeTableChanged    = _services._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != _services._pTypeRegistry->getGeneration();
+        const bool   bTypeTableChanged    = getServices()._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != getServices()._pTypeRegistry->getGeneration();
         const bool   bReloadForTypeChange = ( _queuedPath.empty() || bQueuedSamePath ) && ( bSuspended || ( pendingScene != nullptr && bTypeTableChanged ) );
         if ( bReloadForTypeChange )
         {
             SW_LOG_INFO_ID( "SceneSubsystem.ReflectedTypesChangedWhile", "Modules or reflected types changed while '%#' was loading — loading it again", loadedPath );
             pendingScene.reset();
-            dispatchLoad( loadedPath, std::move( _asyncLoad->_promise ), _inFlightType );
-            return;
+            dispatch( loadedPath, std::move( _asyncLoad->_promise ), _inFlightType );
+            return false;
         }
 
         // 씬 전환 요청이 대기열에 있으면 이번 로드 결과를 버리고 다음 요청을 바로 띄운다
@@ -914,53 +1185,42 @@ namespace sw
             else
             {
                 SW_LOG_TRACE_ID( "SceneSubsystem.DiscardingCompletedLoadFavor", "Discarding completed load in favor of queued '%#'", nextPath );
-                if ( _asyncLoad != nullptr )
-                    _asyncLoad->_promise.setValue( SceneHandle{} );
+                _asyncLoad->_promise.setValue( SceneHandle{} );
                 pendingScene.reset();
                 // 대기열 요청자의 약속을 그대로 들고 간다. `loadSceneAsync` 를 다시 불러 약속을 새로 만들면
                 // 대기열에 넣은 쪽이 쥔 future 는 바로 위에서 nullptr 로 닫힌 것이 되어, 자기 씬이 활성이 되는데도 실패를 받는다.
-                dispatchLoad( nextPath, std::move( _queuedPromise ), _queuedType );
-                return;
+                dispatch( nextPath, std::move( _queuedPromise ), _queuedType );
+                return false;
             }
         }
 
         if ( pendingScene == nullptr )
         {
             SW_LOG_ERROR_ID( "SceneSubsystem.AsyncLoadFailed", "Async load failed" );
-            if ( _asyncLoad != nullptr )
-                _asyncLoad->_promise.setValue( SceneHandle{} );
+            _asyncLoad->_promise.setValue( SceneHandle{} );
             if ( bQueuedSatisfiedByThisLoad )
                 _queuedPromise.setValue( SceneHandle{} );
-            return;
+            return false;
         }
 
-        // 렌더 스레드만 비운다 — 새 씬이 기본 자원을 표에 올리는 동안 기록하지 않게 한다. 이전 씬의 자원은 `releaseHandle` 과 해제 큐가 GPU 뒤로 미루므로 GPU 를 기다리지 않는다.
-        SW_PROFILE_SCOPE( "GT.Scene.transitions.apply" );
-        if ( _pRenderBinding != nullptr )
-            _pRenderBinding->flushRenderThread();
-
-        // 활성 교체 · 이전 씬 언로드 · 에셋 정리는 `applyScene` 이 한다. 약속은 교체가 끝난 뒤에 채운다.
-        // 약속은 교체 앞에 쥔다(복사해도 같은 약속) — 교체 안의 알림(`onSceneActivated` 의 깨진 복원 뒤 다시 열기 · 컴포넌트 시작)이 새 로드를 맡기면 칸의 약속이 그 로드의 것으로 바뀐다.
-        TaskPromise<SceneHandle> loadedPromise = _asyncLoad->_promise;
-        TaskPromise<SceneHandle> queuedPromise = _queuedPromise;
-        Scene* const             pActivated    = applyScene( std::move( pendingScene ), SceneRole::Active );
-#if defined( SW_DO_CHECKS )
-        _activeLoadDuration = MonotonicClock::now() - _loadStartTime;
-#endif
-        SW_LOG_INFO_ID( "SceneSubsystem.ActiveSceneSwapped", "Active scene swapped to '%#'", pActivated->getName() );
-        loadedPromise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
-        // 대기열이 같은 경로를 가리키고 있었으면 그 요청자도 이 씬이 답이다.
+        // 약속은 교체 앞에 넘긴다(복사해도 같은 약속) — 교체 안의 알림(`onSceneActivated` 의 깨진 복원 뒤 다시 열기 · 컴포넌트 시작)이 새 로드를 맡기면 칸의 약속이 그 로드의 것으로 바뀐다.
+        outLoad._scene   = std::move( pendingScene );
+        outLoad._promise = _asyncLoad->_promise;
         if ( bQueuedSatisfiedByThisLoad )
-            queuedPromise.setValue( SceneHandle{ pActivated->getHandleSerial() } );
+            outLoad._queuedPromise = _queuedPromise;
+#if defined( SW_DO_CHECKS )
+        outLoad._startTime = _loadStartTime;
+#endif
+        return true;
     }
 
-    bool SceneSubsystem::processPendingSceneRegistration()
+    bool SceneLoadQueue::processPendingRegistration()
     {
         // 결정적 실행은 `FrameCountLimit` 이 상한을 풀어 한 프레임에 모두 부른다(언리얼 FlushAsyncLoading 자리).
         const FrameCountLimit limit      = gv_sceneRegisterComponentsPerFrame <= 0 ? FrameCountLimit{} : FrameCountLimit::fromCount( static_cast<uint32>( gv_sceneRegisterComponentsPerFrame ) );
         const bool            bAllAtOnce = limit.isUnlimited();
         // 어차피 버릴 결과(다른 경로가 대기 · 타입 표가 바뀜)는 훅을 부르지 않는다 — 내릴 모듈의 훅을 돌리지 않는다.
-        const bool bTypeTableChanged = _services._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != _services._pTypeRegistry->getGeneration();
+        const bool bTypeTableChanged = getServices()._pTypeRegistry != nullptr && _asyncLoad->_typeTableGeneration != getServices()._pTypeRegistry->getGeneration();
         Scene*     pScene{ nullptr };
         {
             ScopedLock<mutex> lock{ _asyncLoad->_mutex }; // 워커는 끝났다(`_bReady`) — 칸만 읽고 훅은 잠금 밖에서 부른다
@@ -998,26 +1258,39 @@ namespace sw
     {
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
         Scene* const          pScene = applyScene( sw::make_unique<Scene>( name, _services ), SceneRole::Preview );
-        (void)setPreviewPolicy( pScene, policy ); // 방금 넣은 미리보기 씬이라 늘 찾는다
+        (void)_pPreviews->setPolicy( pScene, policy ); // 방금 넣은 미리보기 씬이라 늘 찾는다
         return pScene;
     }
 
     bool SceneSubsystem::destroyPreviewScene( Scene* pScene )
     {
-        PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
-        if ( pEntry == nullptr )
+        if ( _pPreviews->findEntry( pScene ) == nullptr )
             return false;
         if ( _pFocusedScene == pScene )
             _pFocusedScene = nullptr;
-        syncPreviewPlay( *pScene, false ); // 씬이 살아 있는 동안 끝낸다
-        pEntry->_scene.reset();            // 정리는 소멸자 한 곳이 한다. 목록을 옮기기 전에 소멸시킨다
-        VectorUtil::removeAt( _listPreviewScene, static_cast<size_t>( pEntry - _listPreviewScene.data() ) );
+        return _pPreviews->remove( pScene );
+    }
+
+    bool PreviewSceneCollection::remove( Scene* pScene )
+    {
+        const PreviewSceneEntry* const pEntry = findEntry( pScene );
+        if ( pEntry == nullptr )
+            return false;
+        const size_t index = static_cast<size_t>( pEntry - _listEntry.data() );
+        syncPlay( *pScene, false );       // 씬이 살아 있는 동안 끝낸다
+        _listEntry[index]._scene.reset(); // 정리는 소멸자 한 곳이 한다. 목록을 옮기기 전에 소멸시킨다
+        VectorUtil::removeAt( _listEntry, index );
         return true;
+    }
+
+    const vector<PreviewSceneEntry>& SceneSubsystem::getPreviewScenes() const
+    {
+        return _pPreviews->getEntries();
     }
 
     optional<SceneKey> SceneSubsystem::getPreviewSceneKey( const Scene* pScene ) const
     {
-        const PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
+        const PreviewSceneEntry* const pEntry = _pPreviews->findEntry( pScene );
         if ( pEntry == nullptr )
             return nullopt;
         return SceneKey::makePreview( pEntry->_key );
@@ -1027,7 +1300,7 @@ namespace sw
     {
         if ( pManager == nullptr )
             return nullopt;
-        for ( const PreviewSceneEntry& entry : _listPreviewScene )
+        for ( const PreviewSceneEntry& entry : _pPreviews->getEntries() )
         {
             if ( entry._scene->getObjectManager() == pManager )
                 return SceneKey::makePreview( entry._key );
@@ -1045,13 +1318,13 @@ namespace sw
     void SceneSubsystem::collectAllScenes( vector<Scene*>& outListScene ) const
     {
         outListScene.clear();
-        outListScene.reserve( _listLoadedScene.size() + _listPreviewScene.size() );
+        outListScene.reserve( _listLoadedScene.size() + _pPreviews->getEntries().size() );
         for ( const unique_ptr<Scene>& scene : _listLoadedScene )
         {
             if ( scene != nullptr )
                 outListScene.push_back( scene.get() );
         }
-        for ( const PreviewSceneEntry& entry : _listPreviewScene )
+        for ( const PreviewSceneEntry& entry : _pPreviews->getEntries() )
         {
             if ( entry._scene != nullptr )
                 outListScene.push_back( entry._scene.get() );
@@ -1060,35 +1333,43 @@ namespace sw
 
     Scene* SceneSubsystem::findPreviewScene( const SceneKey key ) const
     {
+        return _pPreviews->findScene( key );
+    }
+
+    Scene* PreviewSceneCollection::findScene( const SceneKey key ) const
+    {
         if ( key.isActive() )
             return nullptr;
-        const PreviewSceneEntry* const pEntry = VectorUtil::findBy<&PreviewSceneEntry::_key>( _listPreviewScene, key.getPreviewKey() );
+        const PreviewSceneEntry* const pEntry = VectorUtil::findBy<&PreviewSceneEntry::_key>( _listEntry, key.getPreviewKey() );
         return pEntry != nullptr ? pEntry->_scene.get() : nullptr;
     }
 
-    bool SceneSubsystem::setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy )
+    bool PreviewSceneCollection::setPolicy( Scene* pScene, const ScenePreviewPolicy& policy )
     {
-        PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
+        const PreviewSceneEntry* const pEntry = findEntry( pScene );
         if ( pEntry == nullptr )
             return false;
-        pEntry->_policy = policy;
-        applyPreviewPolicy( *pScene, policy );
-        syncPreviewPlay( *pScene, policy._bPlay );
+        _listEntry[static_cast<size_t>( pEntry - _listEntry.data() )]._policy = policy;
+        applyPolicy( *pScene, policy );
+        syncPlay( *pScene, policy._bPlay );
         return true;
     }
 
     const ScenePreviewPolicy* SceneSubsystem::findPreviewPolicy( const Scene* pScene ) const
     {
-        const PreviewSceneEntry* const pEntry = findPreviewEntry( _listPreviewScene, pScene );
+        const PreviewSceneEntry* const pEntry = _pPreviews->findEntry( pScene );
         return pEntry != nullptr ? &pEntry->_policy : nullptr;
     }
 
     void SceneSubsystem::updatePreviewScenes( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey )
     {
-        if ( _listPreviewScene.empty() )
-            return;
         const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        for ( PreviewSceneEntry& entry : _listPreviewScene )
+        _pPreviews->update( unscaledDeltaTime, listDrawnSceneKey );
+    }
+
+    void PreviewSceneCollection::update( RealSeconds unscaledDeltaTime, vector_reference<const SceneKey> listDrawnSceneKey )
+    {
+        for ( PreviewSceneEntry& entry : _listEntry )
         {
             const bool bManagerTicks = entry._policy._tick == ScenePreviewTick::WhenDrawn;
             if ( bManagerTicks == false || VectorUtil::contains( listDrawnSceneKey, SceneKey::makePreview( entry._key ) ) == false )
@@ -1108,7 +1389,7 @@ namespace sw
             if ( scene != nullptr && scene->getHandleSerial() == handle._serial )
                 return scene.get();
         }
-        for ( const PreviewSceneEntry& entry : _listPreviewScene )
+        for ( const PreviewSceneEntry& entry : _pPreviews->getEntries() )
         {
             if ( entry._scene != nullptr && entry._scene->getHandleSerial() == handle._serial )
                 return entry._scene.get();
@@ -1151,7 +1432,12 @@ namespace sw
      */
     bool SceneSubsystem::isTransitioning() const
     {
-        const bool bPendingReady = _asyncLoad && _asyncLoad->_bReady.load( std::memory_order_acquire );
+        return _pLoads->isBusy();
+    }
+
+    bool SceneLoadQueue::isBusy() const
+    {
+        const bool bPendingReady = _asyncLoad->_bReady.load( std::memory_order_acquire );
         return _bLoadInFlight.load( std::memory_order_acquire ) ||
                bPendingReady ||
                _queuedPath.empty() == false;

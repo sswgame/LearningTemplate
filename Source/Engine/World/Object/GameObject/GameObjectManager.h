@@ -304,7 +304,7 @@ namespace sw
          * @details 언리얼처럼 로딩 쪽은 생성 · 직렬화만 하고 훅은 게임 스레드에서 돈다 — 비동기 로드는 워커에서 지은 씬을 받는 게임 스레드가 끝낸다(`Scene::finishHeldRegistration`).
          *          예전에는 워커가 훅을 불러, 공유 에셋(머티리얼)을 만지는 훅이 게임 스레드의 초기화와 겹쳤다. 동기 로드도 같은 순서(값 읽기 → 등록 → 로드 뒤 처리)다.
          */
-        void beginDeferredRegistration() { ++_deferredRegistrationDepth; }
+        void beginDeferredRegistration();
         /** @brief `beginDeferredRegistration` 의 짝입니다. 바깥 짝이면 미룬 등록을 붙은 순서로, 이어 미룬 로드 뒤 처리를 부릅니다(게임 스레드). */
         void endDeferredRegistration();
         /**
@@ -681,7 +681,7 @@ namespace sw
          */
         void collectFrameViews( const CameraComponent* pPrimary );
         /** @brief 이번 프레임의 화면 뷰 수입니다. */
-        uint32 getFrameViewCount() const { return static_cast<uint32>( _listFrameViewCamera.size() ); }
+        uint32 getFrameViewCount() const;
         /** @brief @p index 번째 화면 뷰의 카메라입니다. 범위 밖이거나 사라졌으면 nullptr 입니다. */
         const CameraComponent* getFrameView( uint32 index ) const;
         /** @brief 이번 프레임의 주 화면 카메라(`getFrameView(0)`)입니다. 없거나 사라졌으면 nullptr 입니다. */
@@ -857,22 +857,6 @@ namespace sw
         /** @brief 막 붙인 컴포넌트를 타입별 버킷에 넣습니다(`GameObject::attachCreatedComponent`). */
         void registerTypedComponent( Component* pComp );
 
-        /** @brief 등록 줄의 단계가 @p step 인 서비스를 씬 범위의 초기화 순서(의존 순서)로 갱신합니다. `update` 가 모든 단계 끝에 부른다 — 본문은 부르지 않는다. */
-        void updateSceneSubsystems( SceneFrameStep step, GameSeconds deltaTime );
-        /** @brief 등록 줄의 마치는 단계가 @p step 인 서비스의 프레임 일을 모두 기다린 뒤 마칩니다(`completeFrameJob`). `update` 가 모든 단계 본문 앞에 부른다. */
-        void completeSceneSubsystemJobs( SceneFrameStep step );
-        /** @brief 넘긴 프레임 일을 모두 기다립니다(결과는 남긴다). 컴포넌트를 틱 밖에서 지우기 앞(씬 비우기 · 모듈 내림)에 부른다. */
-        void waitSceneSubsystemJobs();
-        /**
-         * @brief 프레임 일의 등록 줄이 맞는지 봅니다(만들 때 한 번) — 다음 프레임에 마치는 일(마치는 단계가 넘기는 단계 이하)은 씬 접근 선언이 비었는가, 사이가 겹치는 두 서비스의 일이 겹치는 접근을 선언하지 않았는가.
-         * @details 어긋나면 오류로 남긴다. 서비스는 그대로 만든다 — 등록 줄은 정적 데이터라 고칠 곳은 그 줄이고, 이 검사는 그 줄을 쓴 사람이 첫 실행에서 보게 하는 자리다.
-         */
-        void validateSceneSubsystemJobs() const;
-        /** @brief 이번 갱신의 시점을 떠 둡니다(`tryGetViewPose`). 게임 스레드, 틱 전. */
-        void captureViewPose();
-
-        /** @brief 이 매니저가 만든 씬 서브시스템 하나입니다(정의는 .cpp — `State` 가 든다). */
-        struct SceneSubsystemEntry;
         /**
          * @brief `GameObjectManager.inl` 의 순회 몸체입니다(`GameObjectRegistry::visitGameObjects` · `visitComponentsOfType` 를 그대로 부른다).
          * @details .inl 이 저장소 헤더(풀 할당자 · 잠금 · 칸 표)를 읽지 않게 매니저의 .cpp 를 한 번 지난다. 원소마다의 비용은 그대로 함수 포인터 호출 하나다.
@@ -894,18 +878,7 @@ namespace sw
         void runUpdateStep();
 
     private:
-        /** @brief 미룬 등록 · 로드 뒤 처리의 한 묶음과, 나눠 부를 때 어디까지 불렀는지입니다. */
-        struct DeferredRegistrationBatch
-        {
-            vector<ComponentHandle> _listRegister{};
-            vector<ComponentHandle> _listPostLoad{};
-            size_t                  _registerCursor{ 0 };
-            size_t                  _postLoadCursor{ 0 };
-
-            /** @brief 남은 것을 @p maxCount 개까지(0 은 한도 없음), @p budget 이 닳을 때까지(하나는 부른다) 부릅니다. 다 불렀으면 true 입니다. */
-            [[nodiscard]] bool poll( GameObjectManager& manager, uint32 maxCount, const FrameTimeBudget& budget );
-        };
-        /** @brief 줄에 선 것과 나누다 만 묶음을 합쳐 `poll` 의 한도까지 부릅니다. 다 불렀으면 true 이고, 남았으면 `_pollBatch` 에 둡니다. */
+        /** @brief 줄에 선 등록 · 로드 뒤 처리를 @p maxCount 개까지(0 은 한도 없음), @p budget 이 닳을 때까지(하나는 부른다) 부릅니다. 다 불렀으면 true 입니다. */
         [[nodiscard]] bool processQueuedRegistration( uint32 maxCount, const FrameTimeBudget& budget );
 
     private:
@@ -923,7 +896,7 @@ namespace sw
          */
         mutable StructuralChangeBuffer _structuralChangeBuffer;
         /**
-         * @brief 씬 부품(트랜스폼 계층 · 프리미티브 · 카메라 · 컴포넌트 레지스트리 · 태그 색인 · 틱 스케줄러 · 오브젝트 저장소 · 씬 범위와 서비스 목록)입니다 — .cpp 에만 형식이 보인다(W-S4 허브 해체).
+         * @brief 씬 부품(트랜스폼 계층 · 프리미티브 · 카메라 · 컴포넌트 레지스트리 · 태그 색인 · 틱 스케줄러 · 오브젝트 저장소 · 씬 서브시스템 목록 · 화면 뷰 · 미룬 등록 줄)입니다 — .cpp 에만 형식이 보인다(W-S4 허브 해체).
          * @details 매니저 헤더를 포함하는 TU 400 여 개가 이 부품의 헤더를 다시 컴파일하지 않게 한다(언리얼 `UWorld` 가 서브시스템을 앞 선언 포인터로 드는 자리).
          *          템플릿이 부품을 보는 곳은 `GameObjectManager.inl` 이고 형식 지운 순회(`visitGameObjects` · `visitComponentsOfType`)와 접근자(`getComponentRegistry` · `getSceneScope`)를 지난다.
          *          프리미티브 · 카메라 레지스트리는 2026-10-21 판정(레지스트리 헤더가 Core 만 포함해 빼도 이득이 없다)과 달리 여기로 옮겼다 — 카메라 쪽이 흔들림 채널 · 구독 ·
@@ -933,13 +906,6 @@ namespace sw
          */
         struct State;
         unique_ptr<State> _pState;
-        /** @brief 이번 프레임의 화면 뷰 카메라입니다(`collectFrameViews`). 씬이 갱신 전에 채운다. */
-        vector<ComponentHandle> _listFrameViewCamera;
-        /** @brief 곧 볼 카메라입니다(`setPendingViewCamera`). 없으면 빈 핸들입니다. */
-        ComponentHandle _pendingViewCamera{};
-        /** @brief `tryGetViewPose` 가 돌려주는 시점입니다(`captureViewPose`). */
-        float3 _viewPosition{};
-        float3 _viewForward{};
         /** @brief 생성자로 받은 엔진 서비스 묶음(빌린 포인터들)입니다(`getSceneEngineSubsystems`). */
         SceneEngineSubsystems _services;
         /** @brief false 면 `Physics` 단계를 건너뜁니다(`setPhysicsStepEnabled`). */
@@ -948,20 +914,11 @@ namespace sw
         uint8 _bTransient : 1;
         /** @brief 작업 풀의 워커에서 세웠습니다 — 워커에서 훅을 부르면 단언합니다(`registerComponent`). */
         uint8 _bBuiltOnWorker : 1;
-        /** @brief `_viewPosition` · `_viewForward` 가 채워졌습니다. */
-        uint8 _bHasViewPose : 1;
         /** @brief 다음 `update` 는 같은 호스트 프레임의 걸음이라 프레임 번호를 올리지 않는다(`continueFrame`). */
         uint8  _bContinueFrame : 1;
         uint64 _frameNumber; ///< 호스트 프레임 번호(`getFrameNumber`)
         /** @brief `update` 를 시작한 횟수입니다(`getUpdateCount`). */
         uint64 _updateCount;
         uint64 _runningUpdateCount; ///< 시간이 흐른 `update` 의 수(`getRunningUpdateCount`)
-        /** @brief `beginDeferredRegistration` 의 중첩 깊이입니다. 0 이 아니면 등록 · 로드 뒤 처리를 줄에 세웁니다. */
-        uint32 _deferredRegistrationDepth;
-        /** @brief 미룬 등록 · 로드 뒤 처리입니다(붙은 순서). 핸들로 들어 그 사이 해체돼도 안전합니다. */
-        vector<ComponentHandle> _listDeferredRegister;
-        vector<ComponentHandle> _listDeferredPostLoad;
-        /** @brief `processDeferredRegistration` 이 나눠 부르는 중인 묶음입니다. 비어 있으면 나누는 중이 아닙니다. */
-        DeferredRegistrationBatch _pollBatch;
     };
 } // namespace sw

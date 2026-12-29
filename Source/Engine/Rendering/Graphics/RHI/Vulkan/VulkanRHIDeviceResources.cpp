@@ -316,8 +316,8 @@ namespace sw
         // vkCmdCopyBuffer 는 렌더 패스 인스턴스 밖에서만 기록한다(VUID-vkCmdCopyBuffer-renderpass). 열린 패스의 위반은 공통 입구(IRHIDevice::routeBufferUpload)가 알리고 닫았고, 열어 둔 패스는 여기서 닫는다.
         _frameStreamContext->endRenderPassForCopy();
 
-        // 정점 · 인덱스 버퍼도 이 길로 올린다. 앞 · 뒤 쓰임은 복사 한 곳(`recordBufferCopyWithBarriers`)이 정한다.
-        recordBufferCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
+        // 정점 · 인덱스 버퍼도 이 길로 올린다. 앞 · 뒤 쓰임은 복사 한 곳(`VulkanStagedUploads::recordCopyWithBarriers`)이 정한다.
+        VulkanStagedUploads::recordCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
         return RHISubmitResult::Accepted;
     }
 
@@ -349,7 +349,7 @@ namespace sw
 
         _frameStreamContext->endRenderPassForCopy();
         const VkBufferCopy region{ stagingOffset, 0, size };
-        recordBufferCopyWithBarriers( _activeFrameBuffer, stagingBuffer, pRecord->_buffer, &region, 1 );
+        VulkanStagedUploads::recordCopyWithBarriers( _activeFrameBuffer, stagingBuffer, pRecord->_buffer, &region, 1 );
         return RHISubmitResult::Accepted;
     }
 

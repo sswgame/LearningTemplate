@@ -62,7 +62,8 @@ namespace
             kBoneCount
         };
 
-        static constexpr const utf8* kMaskSetField = "_boneLODMaskSet"; ///< `SkeletalMeshComponent` 가 쥔 마스크 한 벌
+        static constexpr const utf8* kBoneLODMasksField = "_boneLODMasks"; ///< `SkeletalMeshComponent` 의 본 LOD(`BoneLODMasks`)
+        static constexpr const utf8* kMaskSetField      = "_maskSet";      ///< `BoneLODMasks` 가 쥔 마스크 한 벌
 
         /** @brief root → spine → (head, hand → finger), root → kneeIK(가중치 없는 IK 대상) 입니다. */
         static Skeleton makeSkeleton()
@@ -312,7 +313,7 @@ SW_TEST_CASE( SkeletonBoneLODTest, SameBonesRequiredAgainKeepTheMaskSet )
     Subscription requirement = pUnit->requireBones( { hashed_string( "finger" ) } );
     (void)pUnit->beginAnimationFrame( 1.0f / 60.0f, 1, 1 );
 
-    const shared_ptr<const SkeletonBoneLODMaskSet>& maskSet = test::ReflectedFieldRead::readReference<shared_ptr<const SkeletonBoneLODMaskSet>>( *pUnit, Util::kMaskSetField );
+    const shared_ptr<const SkeletonBoneLODMaskSet>& maskSet = test::ReflectedFieldRead::readReference<shared_ptr<const SkeletonBoneLODMaskSet>>( test::ReflectedFieldRead::readReference<BoneLODMasks>( *pUnit, Util::kBoneLODMasksField ), Util::kMaskSetField );
     SW_REQUIRE_TRUE( maskSet != nullptr );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( maskSet->_listMask.size() ) );
     SW_EXPECT_TRUE( maskSet->_listMask[0][Util::kFinger] == SW_TRUE );
