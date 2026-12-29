@@ -1,4 +1,4 @@
-// EXPECT-GEN: self->restock( args.get<int32>( 0 ) )
+// EXPECT-GEN: self->restock(args.get<int32>( 0 ))
 // EXPECT-GEN: self->replayBuy()
 // EXPECT-GEN: #if !defined( SW_SHIPPING )
 #pragma once
