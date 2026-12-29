@@ -61,7 +61,7 @@
 	<Expect watch="Hub.Experience" equals="135"/>
 	<!-- 전리품: 버섯은 캔 사람의 가방에 들고, 짐승 둘의 고기는 쓰러진 자리에 떨어져 이 클라이언트에도 보인다(HubRemotePickup). L 은 가장 가까운 것을 서버에 줍겠다고 청한다 -->
 	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="fen_mushroom" equals="1" timeout="10"/>
-	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="1" timeout="10"/>
+	<WaitUntil watch="Object.Exists" target="HubRemotePickup[1]" equals="1" timeout="10"/> <!-- 같은 이름 둘이 놓였다 -->
 	<Expect watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="0"/>
 	<Tap slot="Key.L" hold="2"/>
 	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="1" timeout="10"/>
@@ -72,8 +72,7 @@
 	<!-- 가방 화면: 첫 칸의 버섯을 버린다(하나뿐이라 수량을 묻지 않는다). 동작 메뉴의 차례는 Use · Equip · Split · Drop -->
 	<Tap slot="Key.I" hold="2"/>
 	<WaitUntil watch="UI.ActiveScreen" isAsset="guid:d4b9aba48e79036f07eeadf7ef2ccbc4" timeout="10"/>
-	<Tap slot="Gamepad.DPadDown" hold="1"/>
-	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeout="5"/>
+	<WaitUntil watch="UI.FocusedWidget" is="Slot0" timeout="5"/> <!-- 열리면 첫 칸에 포커스가 선다 -->
 	<Expect watch="Equipment.BagItem" target="HubServer" key="0" is="fen_mushroom"/>
 	<Tap slot="Gamepad.X" hold="1"/>
 	<WaitUntil watch="UI.FocusedWidget" is="ActUse" timeout="5"/>
