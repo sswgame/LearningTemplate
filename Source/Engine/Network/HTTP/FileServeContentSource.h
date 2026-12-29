@@ -94,8 +94,8 @@ namespace sw
         [[nodiscard]] bool refreshMirror( const string& relative, const AbsolutePath& mirrorPath ) const;
         /** @brief 파일 하나를 구간으로 받아 @p mirrorPath 에 원자적으로 씁니다. */
         [[nodiscard]] bool downloadFile( const string& relative, uint64 sizeBytes, const AbsolutePath& mirrorPath ) const;
-        /** @brief GET 하나를 보내고 성공 본문을 담습니다. 404 는 @p bOutMissing 을 켜고 false 입니다. */
-        [[nodiscard]] bool fetch( const string& url, vector<uint8>& outBody, bool& bOutMissing ) const;
+        /** @brief GET 하나를 보내고 성공 본문을 담습니다. 404 는 @p outbMissing 을 켜고 false 입니다. */
+        [[nodiscard]] bool fetch( const string& url, vector<uint8>& outBody, bool& outbMissing ) const;
 
     private:
         IHTTPClient&                                   _client;

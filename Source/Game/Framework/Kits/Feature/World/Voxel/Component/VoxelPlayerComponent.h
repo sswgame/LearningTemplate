@@ -179,7 +179,7 @@ namespace sw
         /** @brief 겨눈 작업대에 맞춰 레시피를 고르고 만들거나 강화합니다. 가방 교체와 창작 모드 전환도 여기서 받습니다. */
         void updateCrafting( const PawnComponent& pawn, const VoxelBlockCatalog& catalog );
         /** @brief 의도에서 이번 틱의 이동과 손동작을 읽고 핫바 슬롯을 고릅니다. */
-        void readIntent( const PawnComponent& pawn, float3& outWish, bool& bOutJump, bool& bOutSprint, bool& bOutBreak, bool& bOutPlace );
+        void readIntent( const PawnComponent& pawn, float3& outWish, bool& outbJump, bool& outbSprint, bool& outbBreak, bool& outbPlace );
         void updateTarget( const VoxelGameModeComponent& gameMode, const FirstPersonCameraComponent& camera );
         void updateBreaking( float32 deltaTime, const VoxelBlockCatalog& catalog, bool bBreakHeld );
         void placeBlock( const VoxelGameModeComponent& gameMode, const VoxelBlockCatalog& catalog );

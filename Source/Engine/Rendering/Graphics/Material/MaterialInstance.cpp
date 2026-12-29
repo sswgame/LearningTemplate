@@ -550,16 +550,16 @@ namespace sw
         return permutations;
     }
 
-    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& bOutOverridden )
+    uint32 MaterialInstance::readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& outbOverridden )
     {
         outValue                      = float4{ 0.0f, 0.0f, 0.0f, 0.0f };
-        bOutOverridden                = false;
+        outbOverridden                = false;
         const MaterialProperty* pProp = parent.findProperty( name );
         const uint32            count = pProp != nullptr ? MaterialPacking::getFloatComponentCount( pProp->_type ) : 0;
         if ( count == 0 )
             return 0;
         const ValueOverride* pOverride = pInstance != nullptr ? pInstance->findValueOverride( name ) : nullptr;
-        bOutOverridden                 = pOverride != nullptr;
+        outbOverridden                 = pOverride != nullptr;
         float32 arrValue[4]{};
         if ( pOverride != nullptr && pOverride->_type != ValueType::Text )
         {

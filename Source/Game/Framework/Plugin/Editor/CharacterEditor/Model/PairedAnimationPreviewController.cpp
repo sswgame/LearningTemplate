@@ -52,9 +52,9 @@ namespace sw::editor
         clearSpawned();
     }
 
-    void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& bOutEdited, expected<void>& outEdit )
+    void PairedAnimationPreviewController::sync( Scene* pScene, PairedAnimationEditModel& model, string& inoutStatus, bool& outbEdited, expected<void>& outEdit )
     {
-        bOutEdited                  = false;
+        outbEdited                  = false;
         GameObjectManager* pManager = Scene::findObjectManager( pScene );
         if ( pManager == nullptr )
             return;
@@ -81,7 +81,7 @@ namespace sw::editor
             if ( bAligned && bMoved )
             {
                 outEdit    = model.setRoleOffsetFromWorld( roleIndex, anchorPosition, anchorYaw, current, yaw ); // 끄는 동안은 모델이 한 구간으로 쥔다
-                bOutEdited = true;
+                outbEdited = true;
             }
 
             float3  target{};

@@ -242,10 +242,10 @@ namespace sw::editor
         return setTarget( editor::EditorFocusUtil::getMainSceneSelection().getPrimaryObject() );
     }
 
-    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& bOutAnyMatch ) const
+    void MeshModifierEditorSubsystem::collectReferenceCandidates( const utf8* pRequiredComponentHint, vector<string>& outListName, bool& outbAnyMatch ) const
     {
         outListName.clear();
-        bOutAnyMatch                 = false;
+        outbAnyMatch                 = false;
         GameObjectManager*  pManager = EditorSceneUtil::getActiveObjectManager();
         vector<GameObject*> listObject;
         if ( pManager != nullptr )
@@ -254,7 +254,7 @@ namespace sw::editor
         {
             if ( pObject != nullptr && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) )
             {
-                bOutAnyMatch = true;
+                outbAnyMatch = true;
                 break;
             }
         }
@@ -262,7 +262,7 @@ namespace sw::editor
         {
             if ( pObject == nullptr )
                 continue;
-            if ( bOutAnyMatch && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
+            if ( outbAnyMatch && MeshModifierParamUtil::matchesComponentHint( *pObject, pRequiredComponentHint ) == false )
                 continue;
             const utf8* pName = pObject->getName().c_str();
             if ( pName == nullptr || pName[0] == '\0' )

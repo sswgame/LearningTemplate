@@ -215,13 +215,13 @@ namespace sw
              * @return 만든 오브젝트입니다. 프리팹을 찾지 못하면 nullptr 이고, 버리지 않는다 — 버리면 다음 저장이 파일에서 지운다(덮어쓴 값과 프리팹 경로까지).
              *         문서 그대로 @p inoutListUnresolved 에 보관했다가 저장할 때 다시 써 넣는다(유니티의 "Missing Prefab" 과 같다). 스트리밍 셀의 씬 오브젝트는 보관하지 않는다.
              *         인스턴스 멤버의 글 상태도 여기서 덮어쓰기를 얹어 @p outPrefabInstanceState 에 담는다 — 이름이 상태에 적혀 있어 앵커가 붙은 이름으로 바꿔야 한다. 쿠킹된 바이너리 상태는 이미 얹힌 값이다.
-             *         덮어쓰기를 얹지 못하면 오브젝트는 내부 씬의 상태로 만들고 @p bOutStateHeld 를 켠다(부르는 쪽이 원문을 보관한다).
+             *         덮어쓰기를 얹지 못하면 오브젝트는 내부 씬의 상태로 만들고 @p outbStateHeld 를 켠다(부르는 쪽이 원문을 보관한다).
              */
             static GameObject* createGameObjectFromNode( GameObjectManager& objects, AssetManager* pAssetManager, unordered_map<string, string>& inoutMapBaseState,
                                                          const SceneDocument::GameObjectNode& gameObjectNode, bool bHoldUnresolved, vector<SceneDocument::GameObjectNode>& inoutListUnresolved,
-                                                         string& outPrefabInstanceState, bool& bOutStateHeld )
+                                                         string& outPrefabInstanceState, bool& outbStateHeld )
             {
-                bOutStateHeld = false;
+                outbStateHeld = false;
                 if ( gameObjectNode._prefab.empty() )
                 {
                     const bool bComposeState = gameObjectNode._embeddedStateBytes.empty() && gameObjectNode._embeddedXML.empty() == false && ( gameObjectNode._instanceAnchorFileID != 0 || gameObjectNode._listInstanceOverrideXML.empty() == false );
@@ -235,7 +235,7 @@ namespace sw
                             SW_LOG_WARNING_ID( "Scene.InstanceOverridesNotApplied", "Scene instance overrides of '%#' could not be applied - it keeps the state of its scene and its overrides are written back on save",
                                                gameObjectNode._name );
                             outPrefabInstanceState.clear();
-                            bOutStateHeld = true;
+                            outbStateHeld = true;
                         }
                     }
                     return objects.createGameObject( hashed_string( gameObjectNode._name.c_str() ) );

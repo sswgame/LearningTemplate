@@ -308,8 +308,8 @@ namespace sw
         static uint32 makeStandardButtonMask( const bool* pDigital, uint32 count );
         /** @brief 플랫폼 세로축(아래가 + — 웹 standard · Android AXIS_Y/RZ)을 엔진 세로축(위가 +)으로 바꿉니다. */
         static float32 toEngineStickY( float32 platformY ) { return -platformY; }
-        /** @brief 해트 축 값 @p value 가 음의 방향(@p bOutNegative: 왼쪽 · 위)인지 양의 방향(@p bOutPositive: 오른쪽 · 아래)인지 나눕니다. 가운데면 둘 다 거짓입니다. */
-        static void splitHatAxis( float32 value, bool& bOutNegative, bool& bOutPositive );
+        /** @brief 해트 축 값 @p value 가 음의 방향(@p outbNegative: 왼쪽 · 위)인지 양의 방향(@p outbPositive: 오른쪽 · 아래)인지 나눕니다. 가운데면 둘 다 거짓입니다. */
+        static void splitHatAxis( float32 value, bool& outbNegative, bool& outbPositive );
         /**
          * @brief 기기 본체 좌표(자연 방향 기준)의 각속도를 화면 좌표(센서 좌표 규약)로 바꿉니다. 센서 축은 화면이 돌아도 따라 돌지 않는다.
          * @param quarterTurns 화면 회전을 90 도 단위로 센 값(Android `Display.getRotation` 의 `ROTATION_90` = 1, 웹 `orientationAngle` / 90).

@@ -116,7 +116,7 @@ namespace sw
          * @param pInstance 아직 인스턴스가 없으면 nullptr 입니다 — 읽기만으로 인스턴스를 만들지 않는다.
          * @return 성분 수입니다. 부모에 그런 실수 칸이 없으면 0 입니다.
          */
-        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& bOutOverridden );
+        [[nodiscard]] static uint32 readFloatParameter( const Material& parent, const MaterialInstance* pInstance, const hashed_string& name, float4& outValue, bool& outbOverridden );
         /** @brief `readFloatParameter` 의 짝입니다. 스칼라 칸이면 스칼라, 아니면 벡터(선형 색으로 덮어 둔 칸은 선형 색)로 덮어씁니다. */
         void writeFloatParameter( const hashed_string& name, const float4& value, uint32 count );
         /** @brief 값 덮어쓰기 하나를 지워 부모 값으로 돌립니다. 없으면 아무것도 하지 않습니다. */

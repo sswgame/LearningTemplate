@@ -176,16 +176,16 @@ namespace sw
          */
         [[nodiscard]] optional<uint32> findOldestInputTick( int32 connectionID ) const;
         /**
-         * @brief 그 틱의 입력을 꺼냅니다. 아직 도착하지 않았으면 가장 최근 입력을 반복하고 @p bOutExact 를 false 로 둡니다. 받은 입력이 하나도 없으면 false 를 반환합니다.
+         * @brief 그 틱의 입력을 꺼냅니다. 아직 도착하지 않았으면 가장 최근 입력을 반복하고 @p outbExact 를 false 로 둡니다. 받은 입력이 하나도 없으면 false 를 반환합니다.
          * @details 그 틱까지는 처리한 것으로 본다. 그 틱 이전의 입력은 더 받지 않고, 스냅샷의 확인 틱도 다음 틱으로 넘어간다.
          */
-        [[nodiscard]] bool popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& bOutExact );
+        [[nodiscard]] bool popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact );
         /**
          * @brief `popInput` 의 바이트를 의도와 근접 맞음 주장으로 읽습니다. 클라이언트의 `ReplicationClient::sendIntent` 와 짝입니다.
-         * @details 되풀이한 입력(@p bOutExact 가 false)이면 발동 비트 · 발동 순간의 시선 · 주장을 지웁니다 — 한 번 누름 · 한 번 맞음이 두 번 되지 않게. 받은 입력이 없거나 깨졌으면 false 이고
+         * @details 되풀이한 입력(@p outbExact 가 false)이면 발동 비트 · 발동 순간의 시선 · 주장을 지웁니다 — 한 번 누름 · 한 번 맞음이 두 번 되지 않게. 받은 입력이 없거나 깨졌으면 false 이고
          *          @p outIntent 는 그대로입니다. @p outListClaim 은 늘 비우고 시작합니다. 주장의 `_frame` 은 입력 틱입니다.
          */
-        [[nodiscard]] bool popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& bOutExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID = nullptr );
+        [[nodiscard]] bool popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID = nullptr );
         /**
          * @brief 흐른 시간 @p elapsedSeconds(클라이언트의 입력 틱이 도는 시계) 만큼 연결마다 꺼낼 수 있는 입력 몫을 채웁니다(`_maxInputCatchUpTicks` 까지). `popNextIntent` 를 쓰는 게임이 프레임마다 한 번 부릅니다.
          */
@@ -251,7 +251,7 @@ namespace sw
         /** @brief 이 클라이언트가 확인을 기다리는 전송을 판정합니다. 확인한 틱이 보낸 틱을 지났는데 확인된 스냅샷에 그때 보낸 상태가 없으면 잃은 것으로 보고 우선도를 되돌립니다. */
         void resolveUnconfirmedSends( ClientState& client, const vector<uint32>& listRelevantIndex ) const;
         /** @brief @p tick 의 입력(없으면 늦게 온 가장 새 입력)을 `_lastInput` 에 두고 창을 그 틱 뒤로 밉니다. 받은 입력이 한 번도 없으면 false 입니다(`popInput` · `popIntent` 가 같은 규칙). */
-        [[nodiscard]] bool takeInput( ClientState& client, uint32 tick, bool& bOutExact );
+        [[nodiscard]] bool takeInput( ClientState& client, uint32 tick, bool& outbExact );
         /** @brief 읽지 못한 의도를 셉니다. 그 바이트는 되풀이 입력으로 남기지 않고, `kMaxMalformedIntentCount` 번째에 연결을 끊습니다. */
         void rejectMalformedIntent( int32 connectionID, ClientState& client );
         /** @brief 지금 틱에 휴면인가입니다 — 깨어난 틱에서 `_dormancyTicks` 가 지났다. 틱이 뒤로 갔으면 깨어 있다고 본다. */

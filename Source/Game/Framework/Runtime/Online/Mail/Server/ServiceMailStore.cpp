@@ -152,17 +152,17 @@ namespace sw
     }
 
     LedgerResult ServiceMailStore::stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction, string& outMailKey,
-                                              bool& bOutReplayed, const vector<LedgerPosting>& listFeePosting )
+                                              bool& outbReplayed, const vector<LedgerPosting>& listFeePosting )
     {
         outMailKey.clear();
-        bOutReplayed = false;
+        outbReplayed = false;
         if ( isValidMessage( message ) == false )
             return LedgerResult::Invalid;
 
         const ServiceStoreResult sentRead = readSent( connection, message._recipientAccountID, message._idempotencyKey, outMailKey );
         if ( sentRead == ServiceStoreResult::Ok )
         {
-            bOutReplayed = true;
+            outbReplayed = true;
             return LedgerResult::Ok;
         }
         if ( sentRead != ServiceStoreResult::NotFound )

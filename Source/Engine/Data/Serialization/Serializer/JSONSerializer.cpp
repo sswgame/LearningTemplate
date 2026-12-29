@@ -624,11 +624,11 @@ namespace sw
         /** @brief 필수 칸 걷기(`PropertyConstraints::collectMissingRequiredIn`)가 읽는 JSON 원문입니다. 칸은 멤버 하나이고 글 값만 빈 이름 판정을 받는다. */
         struct JSONRequiredSource
         {
-            static bool tryGetField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& bOutText )
+            static bool tryGetField( const JSONValue& object, const PropertyInfo& prop, JSONValue& outValue, string& outText, bool& outbText )
             {
                 outValue = object.get( prop._name.c_str() );
-                bOutText = outValue.isValid() && outValue.isString();
-                outText  = bOutText ? outValue.asString() : string();
+                outbText = outValue.isValid() && outValue.isString();
+                outText  = outbText ? outValue.asString() : string();
                 return outValue.isValid();
             }
             static bool hasBody( const JSONValue& value ) { return value.isValid(); }

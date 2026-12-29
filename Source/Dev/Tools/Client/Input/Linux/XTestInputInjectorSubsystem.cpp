@@ -162,26 +162,26 @@ namespace sw
     // 등록 · 명령은 두 갈래(XTest 있음 · 없음)가 함께 쓴다. 서브시스템 칸은 위 클래스 선언 바로 뒤다.
     namespace
     {
-        /// 동작 이름(down · up · tap · click)을 읽습니다. @p bOutPress · @p bOutRelease 는 누름 · 뗌이 필요한지입니다.
-        bool parseAction( const string& action, bool& bOutPress, bool& bOutRelease )
+        /// 동작 이름(down · up · tap · click)을 읽습니다. @p outbPress · @p outbRelease 는 누름 · 뗌이 필요한지입니다.
+        bool parseAction( const string& action, bool& outbPress, bool& outbRelease )
         {
             const string lower = StringUtil::toLower( action.c_str() );
             if ( lower == "down" )
             {
-                bOutPress   = true;
-                bOutRelease = false;
+                outbPress   = true;
+                outbRelease = false;
                 return true;
             }
             if ( lower == "up" )
             {
-                bOutPress   = false;
-                bOutRelease = true;
+                outbPress   = false;
+                outbRelease = true;
                 return true;
             }
             if ( lower == "tap" || lower == "click" )
             {
-                bOutPress   = true;
-                bOutRelease = true;
+                outbPress   = true;
+                outbRelease = true;
                 return true;
             }
             return false;

@@ -310,9 +310,9 @@ namespace sw
         reportMarker( marker, reason.view() );
     }
 
-    bool AstVisitor::tryResolveHiddenNested( const CXCursor cursor, const string& fullyQualifiedName, bool& bOutHidden ) const
+    bool AstVisitor::tryResolveHiddenNested( const CXCursor cursor, const string& fullyQualifiedName, bool& outbHidden ) const
     {
-        bOutHidden  = false;
+        outbHidden  = false;
         bool bValid = true;
         for ( CXCursor current = cursor;; )
         {
@@ -323,7 +323,7 @@ namespace sw
                 break;
             if ( clang_getCXXAccessSpecifier( current ) != CX_CXXPublic )
             {
-                bOutHidden = true;
+                outbHidden = true;
                 // 숨은 구조체의 등록기는 private 멤버를 만지므로 바깥 형식의 `REFLECT_BODY()` friend 가 있어야 한다(언리얼은 중첩 UCLASS · USTRUCT 자체를 막는다).
                 // 열거는 형식 이름만 받으면 되어 friend 가 없어도 된다. 클래스 템플릿 안은 등록 이름이 `typeFullyQualifiedName<E>()` 와 어긋나 둘 다 막는다.
                 const bool bEnum      = clang_getCursorKind( cursor ) == CXCursor_EnumDecl;

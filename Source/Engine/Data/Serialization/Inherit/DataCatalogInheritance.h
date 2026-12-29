@@ -70,13 +70,13 @@ namespace sw
          *          줄 바로 아래의 `<Field>` 는 항목이 아닌 루트 칸입니다(`key` 가 없어도 되고 `_base` 를 받지 않는다 — 입력 맵의 `<layers>` 래퍼).
          *          문서 줄(`<Document root>`)은 게임 · 키트 형식이다. 쿠킹이 코드를 보지 못해 여기 적고 `<Field>` 들이 @p outSchema 가 됩니다
          *          (리플렉션 형식의 표 줄은 `AssetComposerTest.DocumentTableMatchesReflection` 이 코드와 대조합니다).
-         * @param bOutListed 표에 있으면 true 입니다. 없으면 @p outSchema 는 그대로입니다.
+         * @param outbListed 표에 있으면 true 입니다. 없으면 @p outSchema 는 그대로입니다.
          * @return 표가 깨졌으면 오류를 남기고 false 입니다.
          */
-        [[nodiscard]] static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed );
+        [[nodiscard]] static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
 
         /** @brief `kTableAssetID` 를 읽어 `parseRule` 합니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 됩니다. 읽지 못하면 오류입니다. */
-        [[nodiscard]] static bool loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed );
+        [[nodiscard]] static bool loadRule( DataInheritanceRuleType type, string_view rootName, DataInheritanceSchema& outSchema, bool& outbListed );
 
         /**
          * @brief 파일 상속과 항목 상속을 차례로 펼쳐 `_base` 가 없는 문서를 만듭니다.
@@ -86,10 +86,10 @@ namespace sw
         [[nodiscard]] static bool flatten( string_view text, string_view sourceName, const DataInheritanceSchema& schema, DataInheritanceSource& source, string& outText );
 
         /**
-         * @brief 표에 있는 카탈로그이고 루트나 항목이 `_base` 를 적었으면 펼칩니다. 아니면 @p bOutFlattened 가 false 입니다(`_base` 없는 글은 글 검색 한 번으로 끝난다).
+         * @brief 표에 있는 카탈로그이고 루트나 항목이 `_base` 를 적었으면 펼칩니다. 아니면 @p outbFlattened 가 false 입니다(`_base` 없는 글은 글 검색 한 번으로 끝난다).
          * @return 펼치다 실패하면 false 입니다.
          */
-        [[nodiscard]] static bool flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& bOutFlattened, string& outText );
+        [[nodiscard]] static bool flattenIfListed( string_view text, string_view sourceName, DataInheritanceSource& source, bool& outbFlattened, string& outText );
 
         /**
          * @brief 펼친 카탈로그 @p fullText 를 부모 @p parentFullText 와의 차이(루트 `_base` = @p baseID)로 씁니다. 파일 상속의 저장 쪽입니다(`DataInheritance::tryMakeDelta` 의 카탈로그 판).

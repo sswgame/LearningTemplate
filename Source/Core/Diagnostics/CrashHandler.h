@@ -158,7 +158,7 @@ namespace sw
         /** @brief 설치 · 해제가 처리기 사슬(`_pOuter`)을 바꿀 때 잡는 잠금입니다. 크래시 경로는 잡지 않는다(원자 포인터만 읽는다). */
         static mutex& getChainMutex();
 
-        /** @brief OS 훅(플랫폼 파일)은 가장 안쪽 처리기(`s_pInstalled`)를 읽는다. */
+        /** @brief OS 훅(플랫폼 파일)은 가장 안쪽 처리기(`_s_pInstalled`)를 읽는다. */
         friend struct CrashHandlerProcessHook;
 
     private:
@@ -172,13 +172,13 @@ namespace sw
          * @details 이 프로세스에 하나뿐인 전역 상태다 — 예외 필터 · 시그널 처리기는 사용자 포인터를 받지 않아 그 진입점이 처리기를 찾을 길이 이것뿐이다.
          *          바꾸는 것은 `install` · `uninstall` 뿐이고(잠금 안에서), 크래시 경로는 원자로 읽기만 한다.
          */
-        static atomic<CrashHandler*> s_pInstalled;
+        static atomic<CrashHandler*> _s_pInstalled;
         /**
          * @brief 지금 크래시를 보고하는 스레드의 ID 입니다(0 이면 아무도 쓰지 않는다). 플랫폼 진입점이 `CrashHandlerProcessHook::tryClaimReport` 로 잡는다.
          * @details bool 로 두면 두 스레드가 거의 동시에 죽을 때 두 번째 스레드가 "이미 보고 중" 을 보고 곧장 프로세스를 끝내, 첫 스레드가 덤프를
          *          쓰는 도중에 끊긴다. 같은 스레드가 보고하다 또 죽은 경우와 다른 스레드가 죽은 경우를 가르려고 ID 를 둔다.
          */
-        static atomic<uint64> s_reportingThreadID;
+        static atomic<uint64> _s_reportingThreadID;
 
         using ReportFolderText = fixed_string<constant::buffer::kMax1024>;
         /** @brief 보고 폴더입니다. 아무 스레드가 정하고 크래시 경로가 잠그지 않고 읽어 seqlock 칸이다. 쓰기는 `_reportFolderWriterLock` 으로 한 줄로 세운다. */

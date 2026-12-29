@@ -390,10 +390,10 @@ namespace sw
     }
 
     bool RealtimeProbeUpdater::prepareVoxelize( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes,
-                                                bool& bOutChanged )
+                                                bool& outbChanged )
     {
         IRHIDevice* const pDevice = &phase.getDevice();
-        bOutChanged               = false;
+        outbChanged               = false;
         // 앞 프레임이 짠 칠하기를 기록하지 못했다(그래프가 돌지 않았다) — 무엇이 칠해졌는지 모르므로 모두 새로 칠한다.
         if ( _bPaintPending == SW_TRUE )
             _listPainted.clear();
@@ -443,7 +443,7 @@ namespace sw
         _arrVoxelThreadCount[1] = plan._paintThreadCount;
         _arrVoxelThreadCount[2] = plan._restoreThreadCount;
         _arrVoxelThreadCount[3] = plan._movingThreadCount;
-        bOutChanged             = plan.isEmpty() == false;
+        outbChanged             = plan.isEmpty() == false;
         _bPaintPending          = plan.isEmpty() ? SW_FALSE : SW_TRUE;
         plan.clear(); // 메시 참조를 놓는다(저장소는 남는다)
         return true;

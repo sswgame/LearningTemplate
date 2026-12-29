@@ -183,8 +183,8 @@ namespace sw
          * @details 함께 커밋되므로 탈퇴가 취소돼 계정 커밋이 지면 묘비도 서지 않는다. 잔액은 커밋 뒤 `burnDeletedAccounts` 가 소각한다.
          */
         static void stageAccountDeletion( uint64 accountID, int64 timeMs, ServiceTransaction& inoutTransaction );
-        /** @brief 계정 @p accountID 가 탈퇴로 지워졌는지(묘비가 섰는지) 읽습니다. 읽은 결과는 @p bOutDeleted 이고, 저장소가 답하지 못하면 Ok 가 아닙니다. */
-        [[nodiscard]] static ServiceStoreResult readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& bOutDeleted );
+        /** @brief 계정 @p accountID 가 탈퇴로 지워졌는지(묘비가 섰는지) 읽습니다. 읽은 결과는 @p outbDeleted 이고, 저장소가 답하지 못하면 Ok 가 아닙니다. */
+        [[nodiscard]] static ServiceStoreResult readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted );
         /**
          * @brief 계정 @p accountID 에 묘비가 없어야 함을 @p inoutTransaction 의 조건으로 겁니다. 새 계정을 만드는 트랜잭션이 넣습니다.
          * @details 계정 id 는 64 비트 난수이고 지운 계정의 프로필은 사라지므로 같은 id 가 다시 뽑힐 수 있다(확률 2^-64). 그 id 는 묘비가 막아 커밋이 Conflict 이고, 만드는 쪽이 새 id 로 다시 한다 —
@@ -232,10 +232,10 @@ namespace sw
          * @brief 맡긴 자산을 계정에 돌려주는 이동 @p inoutRequest 를 붙입니다. 받을 계정이 탈퇴로 지워졌으면 돌려줄 곳이 없으므로 같은 분개 키로 소각합니다.
          * @details 만료 정리(우편 · 거래소)가 씁니다. `AccountDeleted` 를 실패로 두면 그 만료 줄이 영영 남아 회차마다 다시 진다. 소각으로 바꾼 요청은 커밋에도 그대로 넘깁니다.
          * @param burnReason 소각으로 바꿀 때의 사유 코드
-         * @param bOutBurned 소각으로 바꿨으면 true
+         * @param outbBurned 소각으로 바꿨으면 true
          */
         [[nodiscard]] static LedgerResult stageReturnOrBurn( IServiceStoreConnection& connection, string_view burnReason, LedgerTransferRequest& inoutRequest, ServiceTransaction& inoutTransaction,
-                                                             LedgerTransferResult& outResult, bool& bOutBurned );
+                                                             LedgerTransferResult& outResult, bool& outbBurned );
         /** @brief 붙인 트랜잭션의 커밋이 실패했을 때 결과를 가립니다. 분개가 이제 있으면 `Ok` 와 `_bReplayed` 이며(다른 서버가 먼저 했거나 응답만 잃은 경우), 없으면 `Conflict` 이고, 읽지 못하면 `Unavailable` 입니다. */
         [[nodiscard]] static LedgerResult resolveConflict( IServiceStoreConnection& connection, const LedgerTransferRequest& request, LedgerTransferResult& outResult );
         /**

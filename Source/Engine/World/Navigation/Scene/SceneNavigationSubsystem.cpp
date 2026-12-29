@@ -675,7 +675,7 @@ namespace sw
         return true;
     }
 
-    bool SceneNavigationSubsystem::tryGetAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& bOutAllowed ) const
+    bool SceneNavigationSubsystem::tryGetAgentAreaCost( const hashed_string& agentType, const hashed_string& areaName, float32& outCost, bool& outbAllowed ) const
     {
         if ( _bSettingsLoaded == SW_FALSE )
             return false;
@@ -688,7 +688,7 @@ namespace sw
         NavQueryFilter filter    = settings.makeDefaultFilter();
         applyAreaCostOverrides( pType->_name, filter );
         outCost     = filter._arrAreaCost[areaIndex];
-        bOutAllowed = ( filter._excludeAreaMask & static_cast<uint16>( 1u << areaIndex ) ) == 0;
+        outbAllowed = ( filter._excludeAreaMask & static_cast<uint16>( 1u << areaIndex ) ) == 0;
         return true;
     }
 

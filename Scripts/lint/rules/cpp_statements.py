@@ -1035,7 +1035,7 @@ class CppStyleRule(LintRule):
         assert unmarked("Source/Core/A.h") == [] and unmarked("Source/Foundation/A.cpp") == [], "no reflection step reaches these"
         by_value = "void f( hashed_string a, const hashed_string b = {} ); void g( const hashed_string& c ); hashed_string make(); void h() { hashed_string d; for ( hashed_string e : list ) {} }"
         assert len(_find_name_by_value_problems(by_value)) == 2, "only by-value parameters"
-        prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& bOutDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"
+        prefixed = "void f( const utf8* str, int32** ppOut, void* pData, bool value, bool& outbDone, const bool bX );\ntemplate <bool TFlag> struct A { float32* _values; bool _bOn; x = a && &boolValue; };\n"
         assert [message.split("'")[1] for _, message in _find_prefix_problems(prefixed)] == ["str", "_values", "value"], "pointers need p and bools need b"
         internal = "namespace\n{\n    struct FooInternal\n    {\n    };\n}\n"
         assert _find_internal_name_problems(internal, "Source/X/Foo.cpp") == [], "the TU helper passes"

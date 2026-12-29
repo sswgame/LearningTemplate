@@ -467,9 +467,9 @@ namespace sw
         return mask;
     }
 
-    void PlatformGamepadLayout::splitHatAxis( float32 value, bool& bOutNegative, bool& bOutPositive )
+    void PlatformGamepadLayout::splitHatAxis( float32 value, bool& outbNegative, bool& outbPositive )
     {
-        bOutNegative = value <= -kHatThreshold;
-        bOutPositive = value >= kHatThreshold;
+        outbNegative = value <= -kHatThreshold;
+        outbPositive = value >= kHatThreshold;
     }
 } // namespace sw

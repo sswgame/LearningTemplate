@@ -125,14 +125,14 @@ namespace sw::editor
                 { return names._listNodeName[node]; } );
             }
 
-            /** @brief 0.x 의 "없음" 이 -1 인 노드 필드(center · firstPersonBone)가 노드를 가리키는지 봅니다. 없거나 음수면 false 이고, 정수가 아니면 @p bOutInvalid 입니다. */
-            static bool isNodeReference( const JSONValue& value, bool& bOutInvalid )
+            /** @brief 0.x 의 "없음" 이 -1 인 노드 필드(center · firstPersonBone)가 노드를 가리키는지 봅니다. 없거나 음수면 false 이고, 정수가 아니면 @p outbInvalid 입니다. */
+            static bool isNodeReference( const JSONValue& value, bool& outbInvalid )
             {
-                bOutInvalid = false;
+                outbInvalid = false;
                 if ( value.isValid() == false || value.isNull() )
                     return false;
                 const optional<int64> node = value.read<int64>();
-                bOutInvalid                = node.has_value() == false;
+                outbInvalid                = node.has_value() == false;
                 return node.has_value() && *node >= 0;
             }
 

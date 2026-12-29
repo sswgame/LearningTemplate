@@ -64,7 +64,7 @@ namespace sw
                                                          ServiceBackfillReport& outReport );
         /** @brief 판 @p version 이 끝났는지 읽습니다. 진행의 판이 더 높아도 끝난 것이고, 진행이 없거나 깨졌으면 끝나지 않은 것이다. */
         [[nodiscard]] static ServiceStoreResult readDone( IServiceStoreConnection& connection, const ServiceRecordTable<ServiceBackfillRecord>& table, string_view progressKey,
-                                                          uint32 version, bool& bOutDone );
+                                                          uint32 version, bool& outbDone );
     };
 
     /** @brief 백필 단계가 쪽 하나를 읽은 결과입니다. */

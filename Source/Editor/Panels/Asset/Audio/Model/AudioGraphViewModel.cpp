@@ -154,10 +154,10 @@ namespace sw::editor
         _pendingPlacedNode = constant::invalid_index::kInt32;
     }
 
-    bool AudioGraphViewModel::tryDecodePin( uint32 pinID, bool& bOutInput ) const
+    bool AudioGraphViewModel::tryDecodePin( uint32 pinID, bool& outbInput ) const
     {
         uint32 nodeIndex = 0;
-        return tryDecodePinID( pinID, nodeIndex, bOutInput );
+        return tryDecodePinID( pinID, nodeIndex, outbInput );
     }
 
     bool AudioGraphViewModel::connectPins( uint32 fromPin, uint32 toPin )
@@ -289,16 +289,16 @@ namespace sw::editor
         recordEdit( kArrLabel[static_cast<uint32>( edit )] );
     }
 
-    bool AudioGraphViewModel::tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& bOutInput ) const
+    bool AudioGraphViewModel::tryDecodePinID( uint32 pinID, uint32& outNodeIndex, bool& outbInput ) const
     {
         const uint32           slot      = pinID % kPinScale;
         const optional<uint32> nodeIndex = slot <= 1 ? findNodeIndexByID( pinID / kPinScale ) : nullopt;
         if ( nodeIndex.has_value() == false )
             return false;
         outNodeIndex = *nodeIndex;
-        bOutInput    = slot == 1;
+        outbInput    = slot == 1;
         // 소스(오실레이터 · 잡음 · 그래뉼러)는 들어오는 핀을 그리지 않는다.
-        return bOutInput == false || AudioGraphRegistry::getNodeType( _editGraph._listNode[outNodeIndex]._type )._bSource == false;
+        return outbInput == false || AudioGraphRegistry::getNodeType( _editGraph._listNode[outNodeIndex]._type )._bSource == false;
     }
 
     bool AudioGraphViewModel::tryDecodeLinkID( uint32 linkID, uint32& outReaderIndex, uint32& outInputKey ) const

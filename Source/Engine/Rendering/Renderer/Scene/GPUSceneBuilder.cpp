@@ -489,12 +489,12 @@ namespace sw
                         candidate._mesh != nullptr ? candidate._mesh->getSourceAssetHash() : 0u };
     }
 
-    void GPUSceneBuilder::appendDirtySlot( uint32 slot, bool& bInOutTooManyRuns )
+    void GPUSceneBuilder::appendDirtySlot( uint32 slot, bool& inoutbTooManyRuns )
     {
-        if ( bInOutTooManyRuns )
+        if ( inoutbTooManyRuns )
             return;
         if ( GPUInstanceDirtyRange::appendSlot( _snapshot._listDirtyInstanceRange, slot, GPUInstanceDirtyRange::kMaxRunCount ) == false )
-            bInOutTooManyRuns = true;
+            inoutbTooManyRuns = true;
     }
 
     // 길이 유지(긴 함수 정리 기준): 확인 → 칸 쓰기 → 차례 다시 쓰기 → 꼬리 순서가 한 덩어리다 — 확인을 모두 마친 뒤에야 고치기 시작해야 실패가 아무것도 남기지 않는다.
@@ -2192,7 +2192,7 @@ namespace sw
         return true;
     }
 
-    bool GPUSceneBuilder::refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& bInOutTooManyRuns )
+    bool GPUSceneBuilder::refreshAllInstancesParallel( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool bTransparentOrderChanged, bool& inoutbTooManyRuns )
     {
         // 전체 훑기는 청크로 나눠 병렬로 돈다. 슬롯 구간이 연속이라 더티 구간도 청크 안에서 만들고
         // 끝난 뒤 경계만 이어 붙인다.
@@ -2271,12 +2271,12 @@ namespace sw
             if ( chunk._bHighlightChanged != SW_FALSE )
                 _bBatchHighlightStale = SW_TRUE;
             if ( chunk._bTooManyRun != SW_FALSE )
-                bInOutTooManyRuns = true;
+                inoutbTooManyRuns = true;
             totalRunCount += chunk._runCount;
         }
-        if ( bInOutTooManyRuns == false && totalRunCount > GPUInstanceDirtyRange::kMaxRunCount )
-            bInOutTooManyRuns = true;
-        if ( bInOutTooManyRuns )
+        if ( inoutbTooManyRuns == false && totalRunCount > GPUInstanceDirtyRange::kMaxRunCount )
+            inoutbTooManyRuns = true;
+        if ( inoutbTooManyRuns )
             return true;
         for ( const InstanceRefreshChunk& chunk : _listRefreshChunk )
         {
@@ -2293,24 +2293,24 @@ namespace sw
         return true;
     }
 
-    void GPUSceneBuilder::appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& bInOutTooManyRuns )
+    void GPUSceneBuilder::appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& inoutbTooManyRuns )
     {
         // 꼬리는 병렬 구간에서 이미 다시 방출했다 — 투명 칸을 제자리에 새로 썼다. 칸 순이라 투명 칸은 흩어져 있으므로, 발행본과 다른 칸만 구간으로 모은다
         // (정렬 순서만 바뀌고 배치 번호가 그대로인 칸은 올리지 않는다).
         const vector<GPUInstance>& listPendingJob = allocateInstanceWriteSlot();
         for ( const uint32 slot : _listScratchTransparentIndex )
         {
-            if ( bInOutTooManyRuns )
+            if ( inoutbTooManyRuns )
                 return;
             if ( slot >= listPendingJob.size() || slot >= listPublishedInstance.size() )
                 continue;
             if ( Memory::compare( &listPendingJob[slot], &listPublishedInstance[slot], sizeof( GPUInstance ) ) == 0 )
                 continue;
-            appendDirtySlot( slot, bInOutTooManyRuns );
+            appendDirtySlot( slot, inoutbTooManyRuns );
         }
     }
 
-    bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& bInOutTooManyRuns, const GPUBatchMemberFlag* pSkipFlag )
+    bool GPUSceneBuilder::refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& inoutbTooManyRuns, const GPUBatchMemberFlag* pSkipFlag )
     {
         // 부분 훑기는 더티 목록 순서라 직렬 루프다. 회전 인스턴스 수는 증감으로 유지한다. 인스턴스 배열은 칸 순이라 후보 번호가 곧 원소 번호다.
         vector<GPUInstance>& listPendingJob = allocateInstanceWriteSlot();
@@ -2351,7 +2351,7 @@ namespace sw
 
             // 목록은 구성원 고치기가 미리 채웠을 수 있다. 이어짐은 `appendDirtySlot` 이 끝 구간으로만 본다.
             if ( bChanged )
-                appendDirtySlot( static_cast<uint32>( slot ), bInOutTooManyRuns );
+                appendDirtySlot( static_cast<uint32>( slot ), inoutbTooManyRuns );
         }
         return true;
     }

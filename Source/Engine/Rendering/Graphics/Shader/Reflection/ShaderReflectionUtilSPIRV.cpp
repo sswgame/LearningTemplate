@@ -85,11 +85,11 @@ namespace sw
                 /**
                  * @brief 변수의 포인터 → 배열(무제한/고정) → 구조체 순으로 벗겨 "블록 구조체" 타입 id 를 반환합니다.
                  * @details bindless `ConstantBuffer<T> name[]` 는 Uniform 포인터 → OpTypeRuntimeArray → Block 구조체다.
-                 *          @p bOutArray 는 무제한/고정 배열이었으면 true 다(bindCount 0 으로 보고한다).
+                 *          @p outbArray 는 무제한/고정 배열이었으면 true 다(bindCount 0 으로 보고한다).
                  */
-                uint32 resolveBlockStruct( uint32 pointerTypeID, bool& bOutArray ) const
+                uint32 resolveBlockStruct( uint32 pointerTypeID, bool& outbArray ) const
                 {
-                    bOutArray          = false;
+                    outbArray          = false;
                     auto pointerTypeIt = _mapType.find( pointerTypeID );
                     if ( pointerTypeIt == _mapType.end() || pointerTypeIt->second._type != SPIRVType::Type::Pointer )
                         return 0;
@@ -101,7 +101,7 @@ namespace sw
                             return 0;
                         if ( it->second._type == SPIRVType::Type::RuntimeArray || it->second._type == SPIRVType::Type::Array )
                         {
-                            bOutArray = true;
+                            outbArray = true;
                             typeID    = it->second._subTypeID;
                             continue;
                         }

@@ -353,26 +353,26 @@ namespace sw
         return pClient != nullptr ? pClient->_input.findOldestTick() : nullopt;
     }
 
-    bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& bOutExact )
+    bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& outbExact )
     {
-        bOutExact                  = false;
+        outbExact                  = false;
         ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr || takeInput( *pClient, tick, bOutExact ) == false )
+        if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
             return false;
         outInputBuffer = pClient->_lastInput;
         return true;
     }
 
-    bool ReplicationServer::takeInput( ClientState& client, uint32 tick, bool& bOutExact )
+    bool ReplicationServer::takeInput( ClientState& client, uint32 tick, bool& outbExact )
     {
-        bOutExact = false;
+        outbExact = false;
         // 그 틱의 입력이 있으면 그것을 쓴다. 없으면 지난번에 꺼낸 틱 뒤로 늦게 도착한 입력 중 가장 새로운 것을 쓴다. 반복할 값을 새 값으로 바꾸는 것이다.
         const NetInputEntry* pEntry = client._input.findLatestAtOrBefore( tick, client._input.getWindowFirst() );
         if ( pEntry != nullptr )
         {
             client._lastInput = pEntry->_bytes;
             client._bHasInput = SW_TRUE;
-            bOutExact         = pEntry->_tick == tick;
+            outbExact         = pEntry->_tick == tick;
         }
         // 아직 받은 입력이 없으면 쓴 틱도 없다 — 여기서 창을 밀면 호출자가 같은 틱을 다시 물을 때 첫 입력을 영영 꺼내지 못한다.
         if ( client._bHasInput == SW_FALSE )
@@ -382,13 +382,13 @@ namespace sw
         return true;
     }
 
-    bool ReplicationServer::popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& bOutExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID )
+    bool ReplicationServer::popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& outbExact, vector<MeleeHitClaim>& outListClaim, uint32* pOutPawnNetObjectID )
     {
         // 연결마다 틱마다 부른다 — 입력 바이트를 복사하지 않고 연결의 마지막 입력을 그 자리에서 읽고, 주장은 부른 쪽 목록에 바로 채워 그 용량을 다시 쓴다.
         outListClaim.clear();
-        bOutExact                  = false;
+        outbExact                  = false;
         ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr || takeInput( *pClient, tick, bOutExact ) == false )
+        if ( pClient == nullptr || takeInput( *pClient, tick, outbExact ) == false )
             return false;
         ClientState&                             client     = *pClient;
         const int32                              inputBytes = static_cast<int32>( client._lastInput.size() );
@@ -411,7 +411,7 @@ namespace sw
             return false;
         }
         // 되풀이한 입력이면 한 번 누름 · 한 번 맞음이 두 번 되지 않게 발동 칸과 주장을 지운다.
-        if ( bOutExact == false )
+        if ( outbExact == false )
         {
             received._listTrigger.clear();
             outListClaim.clear();

@@ -360,12 +360,12 @@ namespace sw
 
     private:
         friend class hashed_string;
-        friend struct HashedStringTestAccess; ///< 테스트만 `s_pInstance` 의 번호 이름 몫(`_numberedNameCount`)을 직접 읽는다
+        friend struct HashedStringTestAccess; ///< 테스트만 `_s_pInstance` 의 번호 이름 몫(`_numberedNameCount`)을 직접 읽는다
 
         /** @brief 전역 intern 표입니다. 풀이 서기 전이면 멈춥니다. */
         static HashedStringPoolStorage& getPoolStorage() noexcept;
 
-        static HashedStringPoolStorage* s_pInstance; ///< 서 있는 풀(`initialize` ~ `shutdown`). 없으면 nullptr
+        static HashedStringPoolStorage* _s_pInstance; ///< 서 있는 풀(`initialize` ~ `shutdown`). 없으면 nullptr
     };
 
     using NameHash = decltype( hashed_string::computeHash( {} ) ); ///< 이름 해시 형식(`hashed_string::hash_type` 은 비공개라 반환 형식으로 받는다). 미리 구한 해시로 찾는 표의 키다

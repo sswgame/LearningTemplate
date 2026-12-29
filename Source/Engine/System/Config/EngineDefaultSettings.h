@@ -83,16 +83,16 @@ namespace sw
         static const T& requireValue()
         {
             // 등록자를 런타임에 읽는다. 템플릿 정적 멤버는 쓰는 곳이 없으면 생기지 않고, 링커가 쓰지 않는 것을 버린다.
-            return *static_cast<const T*>( EngineDefaultSettingsAutoRegister::requireLoaded( s_autoRegister._slot, SW_FUNCTION_SIGNATURE ) );
+            return *static_cast<const T*>( EngineDefaultSettingsAutoRegister::requireLoaded( _s_autoRegister._slot, SW_FUNCTION_SIGNATURE ) );
         }
 
         static SW_DEFINE_REGISTRATION_SLOT( getSlot, const void, "EngineSettingsSlot" )
 
-            static const EngineDefaultSettingsAutoRegister s_autoRegister;
+            static const EngineDefaultSettingsAutoRegister _s_autoRegister;
     };
 
     template <typename T, shared_ptr<const void> ( *kLoad )( const EngineDefaultAssets& ), bool ( *kIsNeeded )()>
-    const EngineDefaultSettingsAutoRegister EngineSettingsSlot<T, kLoad, kIsNeeded>::s_autoRegister{ getSlot(), kLoad, kIsNeeded };
+    const EngineDefaultSettingsAutoRegister EngineSettingsSlot<T, kLoad, kIsNeeded>::_s_autoRegister{ getSlot(), kLoad, kIsNeeded };
 
     /** @brief `EngineDefaultSettings` 의 읽기 함수입니다 — 엔진 기본 에셋의 칸 @p kPath 가 가리키는 파일을 `T::loadFromAsset` 으로 읽는다. */
     template <typename T, DataPath EngineDefaultAssets::* kPath>

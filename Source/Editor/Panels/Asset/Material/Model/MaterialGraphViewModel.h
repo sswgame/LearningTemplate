@@ -97,7 +97,7 @@ namespace sw::editor
         /** @brief 캔버스 노드 id 의 노드 번호입니다. 지금 사본에 없는 id 면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findNodeIndexByID( uint32 nodeID ) const;
         /** @brief 핀 id 를 풉니다. 지금 사본에 없는 핀이면 false 입니다. */
-        [[nodiscard]] bool tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& bOutInput ) const;
+        [[nodiscard]] bool tryDecodePin( uint32 pinID, uint32& outNodeIndex, uint32& outSlot, bool& outbInput ) const;
         /** @brief 노드의 입력 핀들입니다(종류 선언, 하위 그래프는 그 파일). 편집이 바뀔 때만 다시 만든다. */
         [[nodiscard]] const vector<MaterialGraphPinInfo>& getInputPins( uint32 nodeIndex ) const { return _listNodePin[nodeIndex]._listInput; }
         [[nodiscard]] const vector<MaterialGraphPinInfo>& getOutputPins( uint32 nodeIndex ) const { return _listNodePin[nodeIndex]._listOutput; }

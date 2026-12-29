@@ -197,8 +197,8 @@ namespace sw
         };
         /**
          * @brief `profile.trace` 의 첫 낱말을 가려냅니다(순수 함수). `save` · `record` · `merge` 는 정확히 그 글자이고(대소문자 구분), 그 밖은
-         *        불리언으로 읽히면 `Switch`(값은 @p bOutRecordingOn), 아니면 `Unknown` 입니다. 하위 명령 철자가 불리언 철자와 겹치지 않는다.
+         *        불리언으로 읽히면 `Switch`(값은 @p outbRecordingOn), 아니면 `Unknown` 입니다. 하위 명령 철자가 불리언 철자와 겹치지 않는다.
          */
-        [[nodiscard]] static CommandWord parseCommandWord( string_view word, bool& bOutRecordingOn );
+        [[nodiscard]] static CommandWord parseCommandWord( string_view word, bool& outbRecordingOn );
     };
 } // namespace sw

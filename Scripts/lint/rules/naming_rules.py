@@ -899,7 +899,7 @@ class NamingWordsRule(LintRule):
             "const utf8* kNames[] = { a }; utf8 _items[4]; void g( Row ( &outRows )[3], Row ( &outArrRow )[3] ); vector<uint8> itemList; const expected<vector<Row>> rows = 0; shared_ptr<const vector<Row>> _pListRow;")
         prefix_table = dict(table, _words={"a": ["item", "tag", "corner", "range", "row", "path", "by", "id", "changed", "slot", "name", "names"], "b": []})
         prefix_found = {(row.key, row.name) for row in NameTable(prefix_table).classify_prefixes("a.h", prefix_code, collect_declarations(prefix_code))}
-        assert prefix_found == {("list", "_items"), ("list", "_tags"), ("arr", "_corners"), ("list", "outItems"), ("map", "rowMap"),
+        assert prefix_found == {("list", "_items"), ("list", "_tags"), ("arr", "_corners"), ("outb", "bOutChanged"), ("list", "outItems"), ("map", "rowMap"),
                                 ("kb", "kbShipping"), ("num", "kNumShards"), ("arr", "kRanges"), ("unique", "itemsByID"),
                                 ("arr", "kNames"), ("arr", "outRows"), ("list", "itemList"), ("list", "rows")}, prefix_found   # 음성: 접두어 + 단수 · 접두어 없는 단수 · 컨테이너 자체 이름 · 바이트 버퍼 · 스칼라
         plural_table = {"_words": {"a": ["item", "entry", "child", "box", "leaf", "status"], "b": []}, "_keep": {}, "_scopedWords": {"lane": {"paths": ["Source/Game"], "hint": "h"}},

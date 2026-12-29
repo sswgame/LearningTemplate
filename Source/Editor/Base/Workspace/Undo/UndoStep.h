@@ -306,7 +306,7 @@ namespace sw::editor
         static UndoStep make( const TValues&... values )
         {
             static_assert( sizeof...( TValues ) == sizeof...( TArgs ), "UndoStepFunction::make: argument count differs from the function" );
-            (void)s_autoRegister; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
+            (void)_s_autoRegister; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
             Archive archive;
             ( writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
             UndoStep result;
@@ -316,7 +316,7 @@ namespace sw::editor
         }
 
     private:
-        static inline const UndoStepAutoRegister s_autoRegister{ getHash(), &invoke };
+        static inline const UndoStepAutoRegister _s_autoRegister{ getHash(), &invoke };
     };
 
     /** @brief 함수 꼴에서 문맥 인자를 가려 `UndoStepFunctionBody` 를 고릅니다(첫 인자가 `UndoStepContext&` 인 꼴이 더 좁아 그쪽이 뽑힌다). */

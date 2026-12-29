@@ -127,9 +127,9 @@ namespace sw
         ShooterMoveInput makeInput( const ControlIntent& intent ) const;
         /**
          * @brief 한 걸음의 순수 계산입니다 — 이 컴포넌트의 속도 · 중력 · 반경으로 @p state 에 @p input 을 적용한 다음 상태를 돌려줍니다(멤버는 바꾸지 않는다).
-         * @details `stepMovement` 와 네트워크 예측(`ShooterNetPawnComponent` — 서버 시뮬레이션 · 클라이언트 재시뮬레이션)이 이 한 함수를 쓴다. @p bOutLanded 는 이 걸음에 내려앉았으면 true.
+         * @details `stepMovement` 와 네트워크 예측(`ShooterNetPawnComponent` — 서버 시뮬레이션 · 클라이언트 재시뮬레이션)이 이 한 함수를 쓴다. @p outbLanded 는 이 걸음에 내려앉았으면 true.
          */
-        ShooterMoveState simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime, bool& bOutLanded ) const;
+        ShooterMoveState simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime, bool& outbLanded ) const;
         ShooterMoveState getState() const;
         /** @brief 상태를 바꿉니다(네트워크가 정한 상태). @p moveVelocity 는 지난 걸음의 수평 속도입니다. */
         void setState( const ShooterMoveState& state, const float3& moveVelocity );

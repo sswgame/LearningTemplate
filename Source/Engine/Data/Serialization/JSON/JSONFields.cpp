@@ -471,13 +471,13 @@ namespace sw
         }
 
         // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 XML 속성 읽기와 한 함수다.
-        PropertyConstraints::forEachMissingRequired( listProperty, [&object, &listKeyName, &listProperty]( const size_t propIndex, string& outText, bool& bOutText )
+        PropertyConstraints::forEachMissingRequired( listProperty, [&object, &listKeyName, &listProperty]( const size_t propIndex, string& outText, bool& outbText )
         {
             const JSONValue field = object.get( listKeyName[propIndex] );
             // 비밀 칸의 글은 판정에 쓰이지 않는다(빈 비밀은 위에서 거절했다). 지우지 않는 `string` 사본을 만들지 않는다.
-            bOutText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( listProperty[propIndex]._typeName ) == false &&
+            outbText = field.isValid() && field.isString() && SecretTypeUtil::isSecretType( listProperty[propIndex]._typeName ) == false &&
                        listProperty[propIndex]._metadata->hasFlag( PropertyMetadataFlag::RawJSON ) == false;
-            if ( bOutText )
+            if ( outbText )
                 outText = field.asString();
             return field.isValid();
         }, [&]( const size_t propIndex )

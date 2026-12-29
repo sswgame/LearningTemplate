@@ -442,7 +442,7 @@ namespace sw
         const KartItemFragment* findKartItem( const hashed_string& itemID ) const;
         /** @brief 날거나 놓이는 아이템 @p item 의 탄 정의입니다. 그 탄이 없거나 탄을 쓰지 않는 종류면 nullptr 입니다. `findKartItem` 이 준 조각에만 부른다(아이템 있는 경기). */
         const ProjectileDef*  findItemProjectile( const KartItemFragment& item ) const;
-        KinematicVehicleInput resolveInput( int32 racer, bool& bOutUseItem );
+        KinematicVehicleInput resolveInput( int32 racer, bool& outbUseItem );
         /** @brief 차가 이번 걸음에 낸 일 가운데 경기가 알릴 것을 경기 알림으로 옮깁니다. */
         void pushVehicleEvents( int32 racer );
         void updateProgress( int32 racer );

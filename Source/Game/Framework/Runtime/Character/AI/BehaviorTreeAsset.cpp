@@ -73,7 +73,7 @@ namespace sw
 
         private:
             /** @brief 칸을 읽은 노드 하나를 트리에 더합니다. 틀린 식 · 모르는 동작이면 더하지 않고 오류입니다(이유는 로그). */
-            [[nodiscard]] expected<int32> addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& bInOutValid );
+            [[nodiscard]] expected<int32> addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& inoutbValid );
             /** @brief `<SubTree tree="…">` 를 그 자리에 펼칩니다. 순환 · 없는 파일 · 틀린 파일은 오류입니다. */
             [[nodiscard]] bool expandSubTree( const string& treePath, const optional<int32>& parent, uint32 depth );
 
@@ -122,7 +122,7 @@ namespace sw
             return bValid;
         }
 
-        expected<int32> BehaviorTreeReader::addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& bInOutValid )
+        expected<int32> BehaviorTreeReader::addNode( const BehaviorTreeNodeData& data, const XMLNode& node, const optional<int32>& parent, bool& inoutbValid )
         {
             const string name = data._name.empty() ? string( node.getName() ) : data._name; // 이름이 없으면 원소 이름(편집기 표시와 같다)
             switch ( data._type )
@@ -188,7 +188,7 @@ namespace sw
                     return _tree.addSubTreeSlot( parent, name.c_str(), hashed_string( data._params.find<BehaviorSubTreeParams>()->_slot ) );
                 }
             }
-            bInOutValid = false;
+            inoutbValid = false;
             return unexpected( Error{ ErrorType::InvalidArgument, "the behavior tree node was not added" } ); // 이유는 위에서 로그로 남겼다
         }
 

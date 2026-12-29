@@ -481,10 +481,11 @@ BYTE_ELEMENT = re.compile(r"<\s*(?:const\s+)?(?:std::|sw::)?(?:uint8|int8|utf8|c
 CONTAINER_DECLARATION = re.compile(r"\b(" + "|".join(CONTAINER_PREFIXES) + r")\s*(" + _ANGLE_GROUP + r")[\s>]*(?:const\s*)?[&*\s]*([A-Za-z_]\w*)\s*(?=[;=,{)\[]|SW_[A-Z_]+\s*\()")
 ARRAY_DECLARATION = re.compile(r"([\w>])(?:\s*[&*]\s*|\s+)(?:const\s+)?([A-Za-z_]\w*)\s*\[[^\[\]]*\](?:\s*\[[^\[\]]*\])*\s*(?=[;={,)])")   # `float32 _arrCorner[4];` · `kArrRange[] = {`
 ARRAY_REFERENCE = re.compile(r"[\w>]\s*\(\s*&\s*([A-Za-z_]\w*)\s*\)\s*\[[^\[\]]*\]")   # `FixedChange ( &outArrChange )[3]`
+BOOL_OUTPUT = re.compile(r"\bbool\s*[&*]\s*(b(?:In)?Out(?!Of[A-Z])[A-Z]\w+)")
 
 
 def collect_container_declarations(code: str) -> list[tuple[str, str]]:
-    """주석 · 문자열을 뺀 코드에서 컨테이너 형식으로 선언한 (형식 접두어, 이름) — 칸 · 지역 · 인자. `expected<vector<…>>` · `shared_ptr<vector<…>>` 처럼 감싼 것도 본다. `auto` 로 받은 이름과 바이트 버퍼(`…List` 꼴은 본다)는 빠진다."""
+    """주석 · 문자열을 뺀 코드에서 컨테이너 형식으로 선언한 (형식 접두어, 이름) — 칸 · 지역 · 인자, 그리고 `bOut…` 꼴의 bool 출력. `expected<vector<…>>` · `shared_ptr<vector<…>>` 처럼 감싼 것도 본다. `auto` 로 받은 이름과 바이트 버퍼(`…List` 꼴은 본다)는 빠진다."""
     list_declaration = [(CONTAINER_PREFIXES[match.group(1)], match.group(3)) for match in CONTAINER_DECLARATION.finditer(code)
                         if match.group(3) not in NOT_NAME and (BYTE_ELEMENT.match(match.group(2)) is None or match.group(3).endswith(("List", "Map", "Set")))]
     for match in ARRAY_DECLARATION.finditer(code):
@@ -493,7 +494,7 @@ def collect_container_declarations(code: str) -> list[tuple[str, str]]:
                 and (before is None or before.group(0) not in BYTE_TYPES or "*" in code[match.end(1):match.start(2)]):   # `const utf8* kArrName[]` 은 글의 배열이다
             list_declaration.append(("arr", match.group(2)))
     list_declaration += [("arr", match.group(1)) for match in ARRAY_REFERENCE.finditer(code)]
-    return list_declaration
+    return list_declaration + [("outb", match.group(1)) for match in BOOL_OUTPUT.finditer(code)]
 
 
 def collect_path_names(relative: str, root_depth: int = 1) -> list[tuple[str, str]]:

@@ -357,11 +357,11 @@ namespace sw
         return AutomationWatchRegistry::read( registration, query, outValue );
     }
 
-    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& bOutMatched, string& outMessage ) const
+    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationExpectParams& params, AutomationWatchText text, bool& outbMatched, string& outMessage ) const
     {
         using Internal = AutomationStepArgsUtil;
         AutomationWatchValue value{};
-        bOutMatched = false;
+        outbMatched = false;
         if ( readWatchValue( context, params._watch, params._target, params._key, text, value, outMessage ) == false )
             return false;
         const bool                                bBuild     = text == AutomationWatchText::Build;
@@ -388,7 +388,7 @@ namespace sw
             outMessage = result._message;
         if ( result._bEvaluated == false )
             return false;
-        bOutMatched = result._bMatched;
+        outbMatched = result._bMatched;
         if ( bBuild && result._rule.empty() == false )
             outMessage = AutomationEvaluatorInternal::formatText( "%# %#, got %#", subject, result._rule, valueText );
         return true;

@@ -134,11 +134,11 @@ namespace sw::editor
 
     private:
         /**
-         * @brief @p modifier 의 보일 리그 인스턴스입니다. 플레이 중이면 컴포넌트의 것(@p bOutLive 참), 아니면 창이 리그 파일을 유닛 스켈레톤에 묶어 둔 것입니다(없으면 nullptr).
+         * @brief @p modifier 의 보일 리그 인스턴스입니다. 플레이 중이면 컴포넌트의 것(@p outbLive 참), 아니면 창이 리그 파일을 유닛 스켈레톤에 묶어 둔 것입니다(없으면 nullptr).
          * @details 컴포넌트는 플레이 시작에 리그를 묶는다. 노드 저작은 플레이 밖에서만 되므로(`RigSaveParams::writeToRigFile`) 창이 편집용 인스턴스를
          *          따로 묶는다(`RigSaveParams::bindEditInstance`) — 리그 파일이나 스켈레톤이 다시 읽혔을 때만 다시 묶는다. 언리얼 Control Rig 에디터가 PIE 없이 에셋을 여는 자리다.
          */
-        const RigInstance* getOrCreateShownInstance( const PoseModifierComponent& modifier, bool& bOutLive );
+        const RigInstance* getOrCreateShownInstance( const PoseModifierComponent& modifier, bool& outbLive );
         /** @brief 지난 `gather` 가 보인 인스턴스입니다(명령이 노드 번호를 이름으로 푼다). 없으면 nullptr 입니다. */
         const RigInstance* findShownInstance( const PoseModifierComponent& modifier ) const;
         /** @brief 노드 저작이 쓰는 목록(본 · 대상 · 종류 이름, 고른 노드의 칸)을 리그 · 스켈레톤 · 고른 노드가 바뀌었을 때만 다시 모읍니다. */

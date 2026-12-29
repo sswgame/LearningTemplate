@@ -41,7 +41,7 @@ namespace sw
             }
 
             static bool parseValue( string_view text, float32& outValue ) { return StringUtil::parseFloat( text, outValue ); }
-            static bool parseValue( string_view text, bool& bOutValue ) { return StringUtil::tryParseBool( text, bOutValue ); }
+            static bool parseValue( string_view text, bool& outbValue ) { return StringUtil::tryParseBool( text, outbValue ); }
             static bool parseValue( string_view text, GyroAimMode& outValue )
             {
                 const auto mode = tryParseEnum<GyroAimMode>( text );

@@ -12,16 +12,16 @@
 
 namespace sw
 {
-    HashedStringPoolStorage* HashedStringPool::s_pInstance = nullptr;
+    HashedStringPoolStorage* HashedStringPool::_s_pInstance = nullptr;
 
     HashedStringPoolStorage& HashedStringPool::getPoolStorage() noexcept
     {
         // 이름 풀은 이름 풀 서브시스템이 세운다(`initialize` → `shutdown` 이 표를 비운다) — 그 앞에 만든 이름은 풀이 없다. 정적 초기화 중의 이름
         // (클래스 · 이름공간 범위 hashed_string 상수)이 그 모양이다: 모듈을 나중에 올리는 개발 빌드에서는 숨고, 한 실행 파일로 정적 링크한 배포본(Client)
         // 에서만 main 전에 널을 짚어 메시지 없이 죽었다. 모든 구성에서 까닭을 말하고 멈춘다 — 상수는 주인 객체의 멤버나 `constexpr` 글로 둔다.
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             reportFatalError( "hashed_string was built before the name pool started (a class- or namespace-scope hashed_string constant runs at static init) - keep the text as constexpr and build the name in the owner" );
-        return *s_pInstance;
+        return *_s_pInstance;
     }
 
     // ------------------------------------------------------------------------------
@@ -312,7 +312,7 @@ namespace sw
 
     void HashedStringPool::initialize() noexcept
     {
-        SW_ASSERT( s_pInstance == nullptr );
+        SW_ASSERT( _s_pInstance == nullptr );
 
         // 테이블의 수명은 `initialize` · `shutdown`(이름 풀 서브시스템)이 정하고 프로세스 종료의 정적 소멸에 맡기지 않는다. 함수 지역 static 객체로 두면
         // `exit()` 중 정적 소멸이 그것을 먼저 지우고, 뒤이어 도는 엔진 정리(`shutdown`)가 지워진 테이블을 읽는다. 그래서 정적 저장소에 한 번 세우고 소멸자는 부르지
@@ -327,18 +327,18 @@ namespace sw
         if ( s_instance._entryTable.find( 0 ) == nullptr )
             s_instance.initializeStorage();
 
-        s_pInstance = &s_instance;
+        _s_pInstance = &s_instance;
     }
 
     void HashedStringPool::shutdown() noexcept
     {
         // 단언만으로는 부족하다. Shipping 에서는 SW_ASSERT 가 사라지므로, initialize 전에 불리거나 두 번 불리면 nullptr 을
         // 역참조한다. shutdown 은 여러 번 불려도 안전해야 한다.
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return;
 
-        s_pInstance->clear();
-        s_pInstance = nullptr;
+        _s_pInstance->clear();
+        _s_pInstance = nullptr;
     }
 
     namespace
@@ -365,16 +365,16 @@ namespace sw
 
     HashedStringPool::DeclaredNameTable* HashedStringPool::findDeclaredNameTable( const uint32 domainKey ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return nullptr;
-        return &s_pInstance->_arrDeclaredNameTable[claimDeclaredNameSlot( *s_pInstance, domainKey )];
+        return &_s_pInstance->_arrDeclaredNameTable[claimDeclaredNameSlot( *_s_pInstance, domainKey )];
     }
 
     bool HashedStringPool::tryReadNativeName( const uint32 domainKey, const uint32 hash, uint64& outID, const utf8*& outpName ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return false;
-        const HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
+        const HashedStringPoolStorage::NativeNameCell& cell = _s_pInstance->_arrNativeName[claimDeclaredNameSlot( *_s_pInstance, domainKey )][hash % kNativeNameSlotCount];
         HashedStringPoolStorage::NativeNameSlot        slot;
         if ( cell.readRetrying( slot ) == false || slot._pName == nullptr ) // 빈 글자는 비운 칸(`clearNativeNames`)이다
             return false;
@@ -385,17 +385,17 @@ namespace sw
 
     void HashedStringPool::cacheNativeName( const uint32 domainKey, const uint32 hash, const uint64 id, const utf8* pName ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return;
-        HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
+        HashedStringPoolStorage::NativeNameCell& cell = _s_pInstance->_arrNativeName[claimDeclaredNameSlot( *_s_pInstance, domainKey )][hash % kNativeNameSlotCount];
         (void)cell.tryWrite( HashedStringPoolStorage::NativeNameSlot{ id, pName } ); // 캐시라 다른 스레드가 쓰는 중이면 버린다(다음 읽기가 다시 푼다)
     }
 
     void HashedStringPool::clearNativeNames( const uint32 domainKey ) noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             return;
-        for ( HashedStringPoolStorage::NativeNameCell& cell : s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )] )
+        for ( HashedStringPoolStorage::NativeNameCell& cell : _s_pInstance->_arrNativeName[claimDeclaredNameSlot( *_s_pInstance, domainKey )] )
         {
             cell.writeRetrying( HashedStringPoolStorage::NativeNameSlot{} ); // reset 은 순번을 0 으로 되돌려 읽는 쪽이 옛 순번과 같은 순번을 다시 만날 수 있다. 빈 값을 쓰면 순번이 늘기만 한다
         }
@@ -403,9 +403,9 @@ namespace sw
 
     bool HashedStringPool::tryClaimNumberedName() noexcept
     {
-        if ( s_pInstance == nullptr )
+        if ( _s_pInstance == nullptr )
             reportFatalError( "HashedStringPool: 이름 풀이 서기 전에 번호 이름 몫을 셌다" );
-        atomic<uint32>& count   = s_pInstance->_numberedNameCount;
+        atomic<uint32>& count   = _s_pInstance->_numberedNameCount;
         uint32          current = count.load( std::memory_order_relaxed );
         while ( current < kNumberedNameBudget )
         {

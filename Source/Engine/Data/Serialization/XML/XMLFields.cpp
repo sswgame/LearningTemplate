@@ -316,17 +316,17 @@ namespace sw
             }
 
             /**
-             * @brief 자식 원소 칸 하나를 원소 @p node 에서 읽습니다. @p bOutWritten 은 그 칸을 적었는지입니다.
+             * @brief 자식 원소 칸 하나를 원소 @p node 에서 읽습니다. @p outbWritten 은 그 칸을 적었는지입니다.
              * @details 빈 단일 원소(`<source/>`)는 안 적은 것이다 — 부모와의 차이 파일이 물려받은 원소를 그렇게 비운다(`DataInheritance`). 감싼 목록은 비어 있어도 적은 것이다(빈 목록).
              */
             [[nodiscard]] static bool readElementField( const XMLNode& node, const PropertyInfo& prop, const string& name, void* pInstance, const void* pDefaults, const SerializeContext& serializeContext,
-                                                        ValidationContext& context, bool& bOutWritten )
+                                                        ValidationContext& context, bool& outbWritten )
             {
                 const ISequenceContainerWrapper* const pSequence = prop.findFlatSequence();
                 const bool                             bList     = pSequence != nullptr && pSequence->isOptional() == false;
                 const XMLNode                          child     = node.findChild( name.c_str() );
-                bOutWritten                                      = child.isValid();
-                if ( bOutWritten == false )
+                outbWritten                                      = child.isValid();
+                if ( outbWritten == false )
                     return true;
                 if ( pSequence != nullptr && prop._metadata->hasFlag( PropertyMetadataFlag::RepeatedElement ) )
                     return readElementRows( node, name.c_str(), prop, *pSequence, pInstance, serializeContext, context );
@@ -341,8 +341,8 @@ namespace sw
                     const bool        bKnown   = child.reportUnknownChildren( &pRowName, 1, context );
                     return readElementRows( child, pRowName, prop, *pSequence, pInstance, serializeContext, context ) && bKnown;
                 }
-                bOutWritten = isFilledElement( child );
-                if ( bOutWritten == false )
+                outbWritten = isFilledElement( child );
+                if ( outbWritten == false )
                     return true;
                 const bool            bOptional = pSequence != nullptr;
                 const TypeInfo* const pType     = ValueSerializer::findNestedObjectType( bOptional ? prop._container._elementTypeName : prop._typeName, bOptional ? prop.findElementBinding() : prop.findValueBinding(), serializeContext );
@@ -805,21 +805,21 @@ namespace sw
         }
 
         // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 JSON 키 읽기와 한 함수다.
-        PropertyConstraints::forEachMissingRequired( listProperty, [&]( const size_t propIndex, string& outText, bool& bOutText )
+        PropertyConstraints::forEachMissingRequired( listProperty, [&]( const size_t propIndex, string& outText, bool& outbText )
         {
             if ( Internal::isElementField( listProperty[propIndex] ) )
                 return listWritten[propIndex] != 0;
             if ( textProperty == propIndex )
             {
                 outText  = string( bodyText );
-                bOutText = true;
+                outbText = true;
                 return bodyText.empty() == false;
             }
             const utf8* const pAttribute = node.findAttribute( listAttributeName[propIndex].c_str() );
             if ( pAttribute == nullptr )
                 return false;
             outText  = pAttribute;
-            bOutText = true;
+            outbText = true;
             return true;
         }, [&]( const size_t propIndex )
         {

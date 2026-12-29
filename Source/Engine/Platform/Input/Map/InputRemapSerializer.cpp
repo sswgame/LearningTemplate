@@ -504,29 +504,29 @@ namespace sw
         return text;
     }
 
-    bool InputMapXML::tryReadActionParams( const XMLNode& actionNode, ValidationContext& context, InputMapActionParams& outParams, bool& bInOutValid )
+    bool InputMapXML::tryReadActionParams( const XMLNode& actionNode, ValidationContext& context, InputMapActionParams& outParams, bool& inoutbValid )
     {
         const EnumArray<BindingType, const utf8*> arrElementName = InputRemapSerializerInternal::makeElementNames(); // 포인터 몇 개 — 액션마다 만들어도 싸다
         auto [params, bProperties]                               = XMLFields::readProperties<InputMapActionParams>( actionNode, context );
         const bool bChildren                                     = actionNode.reportUnknownChildren( arrElementName.data(), static_cast<uint32>( arrElementName.size() ), context );
         if ( bProperties == false || bChildren == false )
         {
-            bInOutValid = false;
+            inoutbValid = false;
             return false;
         }
         outParams = params;
         return true;
     }
 
-    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& bInOutValid )
+    void InputMapXML::readAction( InputMap& map, const XMLNode& actionNode, const hashed_string& inheritedLayer, ValidationContext& context, bool& inoutbValid )
     {
         InputMapActionParams params;
-        if ( tryReadActionParams( actionNode, context, params, bInOutValid ) )
-            readActionBindings( map, actionNode, params, inheritedLayer, context, bInOutValid );
+        if ( tryReadActionParams( actionNode, context, params, inoutbValid ) )
+            readActionBindings( map, actionNode, params, inheritedLayer, context, inoutbValid );
     }
 
     void InputMapXML::readActionBindings( InputMap& map, const XMLNode& actionNode, const InputMapActionParams& params, const hashed_string& inheritedLayer, ValidationContext& context,
-                                          bool& bInOutValid )
+                                          bool& inoutbValid )
     {
         using Internal = InputRemapSerializerInternal;
         // 값 종류를 적은 액션은 바인딩보다 먼저 만든다. 바인딩 없이 이름만 있는 액션(에디터의 "Add Action")도 다시 읽혀야 하기 때문이다.
@@ -552,7 +552,7 @@ namespace sw
                                params._name.c_str(), getEnumName( *params._trigger ) );
         }
 
-        const InputMapBindingReadContext action{ map, params._name, actionLayer, params._trigger, context, bInOutValid };
+        const InputMapBindingReadContext action{ map, params._name, actionLayer, params._trigger, context, inoutbValid };
         for ( const XMLNode element : actionNode.children() )
         {
             Internal::readElement( element, action );

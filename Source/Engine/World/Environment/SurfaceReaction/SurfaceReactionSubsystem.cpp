@@ -108,17 +108,17 @@ namespace sw
     }
 
     const SurfaceReactionDef* RigidBodyReactionResolver::findReaction( const SurfaceTypeCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event,
-                                                                       bool& bOutSideB )
+                                                                       bool& outbSideB )
     {
         static const TagContainer kNoTags{}; // 강체에는 부른 쪽 태그가 없다 — 태그 조건 줄은 맞지 않는다
-        bOutSideB                        = false;
+        outbSideB                        = false;
         const SurfaceTypeDef*     pTypeA = surfaceA.empty() ? nullptr : table.findType( surfaceA );
         const SurfaceReactionDef* pRow   = pTypeA != nullptr ? pTypeA->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
         if ( pRow != nullptr )
             return pRow;
         const SurfaceTypeDef* pTypeB = surfaceB.empty() ? nullptr : table.findType( surfaceB );
         pRow                         = pTypeB != nullptr ? pTypeB->findReaction( event, false, kNoTags, SurfaceContact{} ) : nullptr;
-        bOutSideB                    = pRow != nullptr;
+        outbSideB                    = pRow != nullptr;
         return pRow;
     }
 

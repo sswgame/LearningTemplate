@@ -258,11 +258,11 @@ namespace sw
     }
 
     bool ProfilerTimeline::collectLongCapture( vector<ProfilerTimelineThread>& outListThread, vector<uint64>& outListFrameBegin,
-                                               bool& bOutTruncated ) const
+                                               bool& outbTruncated ) const
     {
         outListThread.clear();
         outListFrameBegin        = _listLongFrameBegin;
-        bOutTruncated            = _bLongTruncated.load( std::memory_order_relaxed );
+        outbTruncated            = _bLongTruncated.load( std::memory_order_relaxed );
         const uint32 epoch       = _longEpoch.load( std::memory_order_relaxed );
         const uint32 threadCount = getRegisteredThreadCount();
         for ( uint32 threadIndex = 0; threadIndex < threadCount; ++threadIndex )

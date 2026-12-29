@@ -30,14 +30,14 @@ namespace sw
             /** @brief 섹션 상태 글(`hud a -b`)의 낱말 구분자입니다. 섹션 이름에는 올 수 없다. */
             static constexpr string_view kSeparators = " ,\t";
 
-            /** @brief 단어 @p token 이 @p name 의 것이면 true 이고, 켬과 끔을 @p bOutShown 에 씁니다. */
-            static bool matchesToken( string_view token, string_view name, bool& bOutShown )
+            /** @brief 단어 @p token 이 @p name 의 것이면 true 이고, 켬과 끔을 @p outbShown 에 씁니다. */
+            static bool matchesToken( string_view token, string_view name, bool& outbShown )
             {
                 const bool        bOff     = token.empty() == false && token[0] == '-';
                 const string_view bareName = bOff ? token.substr( 1 ) : token;
                 if ( StringUtil::equals( bareName, name, TextCase::IgnoreCase ) == false )
                     return false;
-                bOutShown = bOff == false;
+                outbShown = bOff == false;
                 return true;
             }
         };

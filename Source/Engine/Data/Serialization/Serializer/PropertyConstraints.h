@@ -34,7 +34,7 @@ namespace sw
         /**
          * @brief 원소 하나에서 빠진 필수 칸마다 @p fnMissing( 칸 색인 ) 을 부릅니다. 필드 읽기(`XMLFields` 속성 · `JSONFields` 키)의 필수 단계이고, 형식마다 다른 것은 칸 글을 찾는 법뿐이다.
          * @details 판정 범위는 `InheritParent` 칸이 비어 있지 않게 적혔으면 `Inherited`, 아니면 `Root` 다(부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다).
-         * @param fnFindField `( 칸 색인, string& outText, bool& bOutText ) -> bool`. 칸이 적혔으면 true 이고, 글 하나로 적혔으면 @p bOutText 를 켜고 글을 넣는다(객체 · 목록 · 비밀은 글이 아니다).
+         * @param fnFindField `( 칸 색인, string& outText, bool& outbText ) -> bool`. 칸이 적혔으면 true 이고, 글 하나로 적혔으면 @p outbText 를 켜고 글을 넣는다(객체 · 목록 · 비밀은 글이 아니다).
          */
         template <typename TList, typename FnFindField, typename FnMissing>
         static void forEachMissingRequired( const TList& listProperty, FnFindField&& fnFindField, FnMissing&& fnMissing )
@@ -82,7 +82,7 @@ namespace sw
         /**
          * @brief `PROPERTY( Required )` 칸 가운데 원문 @p node 에 적히지 않은 것을 경로(`_listBone[2]._parentIndex`)로 모읍니다. 구조체 칸과 목록 원소 안까지 본다.
          * @details 걷기는 이 함수 하나이고 XML · JSON 은 원문 읽기 @p TSource 만 준다(한쪽만 바뀌면 두 포맷이 같은 데이터를 다르게 통과시킨다). TSource 의 정적 함수:
-         *          `tryGetField( node, prop, outChild, outText, bOutText )` 는 칸이 적혔으면 true 이고 글 하나로 적혔으면 @p bOutText 를 켠다.
+         *          `tryGetField( node, prop, outChild, outText, outbText )` 는 칸이 적혔으면 true 이고 글 하나로 적혔으면 @p outbText 를 켠다.
          *          `hasBody( child )` 는 안을 볼 원문이 있는지, `isObject( child )` 는 구조체 칸으로 들어갈지, `collectKeys( child, outListKey )` 는 맵 키 글을 모은다.
          *          `forEachElement( child, prop, fn )` 는 목록 원소마다 `fn( index, element, pRuntimeType )` 를 부르고, 소유 포인터 원소는 런타임 형식을 함께 준다.
          */

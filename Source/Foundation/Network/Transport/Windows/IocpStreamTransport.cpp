@@ -633,8 +633,8 @@ namespace sw
             } );
         }
 
-        /** @brief 완료를 한 배치 기다려 처리합니다. 반환값은 처리한 수이고, 종료 키를 받으면 @p bOutStop 이 켜집니다. */
-        int32 runOnce( int32 timeoutMilli, bool& bOutStop )
+        /** @brief 완료를 한 배치 기다려 처리합니다. 반환값은 처리한 수이고, 종료 키를 받으면 @p outbStop 이 켜집니다. */
+        int32 runOnce( int32 timeoutMilli, bool& outbStop )
         {
             OVERLAPPED_ENTRY arrEntry[Internal::kCompletionBatch];
             ULONG            removed = 0;
@@ -644,7 +644,7 @@ namespace sw
                 // 포트 자체가 실패했다. 이 스레드는 더 받을 수 없다 — 나가고, 맡은 것은 마지막으로 나가는 쪽이 끝낸다(`failPort`).
                 if ( _bPortFailed.exchange( true, std::memory_order_acq_rel ) == false )
                     SW_LOG_ERROR_ID( "IocpStreamTransport.CompletionPortFailed", "GetQueuedCompletionStatusEx failed (%#) - failing every outstanding operation", GetLastError() );
-                bOutStop = true;
+                outbStop = true;
                 return 0;
             }
             int32 handled = 0;
@@ -653,7 +653,7 @@ namespace sw
                 const OVERLAPPED_ENTRY& entry = arrEntry[index];
                 if ( entry.lpCompletionKey == Internal::kStopKey )
                 {
-                    bOutStop = true;
+                    outbStop = true;
                     continue;
                 }
                 ++handled;

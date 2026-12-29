@@ -48,11 +48,11 @@ namespace sw
 #endif
 
             /** @brief 실행 뿌리입니다. 부모가 준 폴더(`kRunRootVariable`)이고, 없으면 이 실행만의 이름(`<pid>-<시작 ns>`, Windows 가 pid 를 다시 써도 겹치지 않는다)이다. */
-            static AbsolutePath resolveRunRoot( const AbsolutePath& runParent, bool& bOutFromParent )
+            static AbsolutePath resolveRunRoot( const AbsolutePath& runParent, bool& outbFromParent )
             {
                 string run;
-                bOutFromParent = Process::tryReadEnvironmentNonEmpty( kRunRootVariable, run );
-                if ( bOutFromParent )
+                outbFromParent = Process::tryReadEnvironmentNonEmpty( kRunRootVariable, run );
+                if ( outbFromParent )
                     return requireAbsolute( run, "run" );
                 StringBuilder<constant::buffer::kMax64> runName;
                 runName.appendFormat( "%#-%#", Process::getCurrentProcessID(), MonotonicClock::now().count() );

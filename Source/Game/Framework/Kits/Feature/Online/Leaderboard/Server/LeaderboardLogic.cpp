@@ -307,17 +307,17 @@ namespace sw
                 return true;
             }
 
-            /** @brief 갱신 방식에 따라 새 값을 정합니다. 쓸 필요가 없으면 @p bOutChanged 가 false 입니다. */
-            static int64 applyUpdate( LeaderboardScoreUpdateMode update, LeaderboardSortOrder order, bool bHasOld, int64 oldValue, int64 value, bool& bOutChanged )
+            /** @brief 갱신 방식에 따라 새 값을 정합니다. 쓸 필요가 없으면 @p outbChanged 가 false 입니다. */
+            static int64 applyUpdate( LeaderboardScoreUpdateMode update, LeaderboardSortOrder order, bool bHasOld, int64 oldValue, int64 value, bool& outbChanged )
             {
-                bOutChanged = true;
+                outbChanged = true;
                 if ( bHasOld == false )
                     return value;
                 switch ( update )
                 {
                     case LeaderboardScoreUpdateMode::Latest:
                     {
-                        bOutChanged = oldValue != value;
+                        outbChanged = oldValue != value;
                         return value;
                     }
                     case LeaderboardScoreUpdateMode::Sum:
@@ -327,7 +327,7 @@ namespace sw
                     default:
                     {
                         const bool bBetter = order == LeaderboardSortOrder::Descending ? value > oldValue : value < oldValue;
-                        bOutChanged        = bBetter;
+                        outbChanged        = bBetter;
                         return bBetter ? value : oldValue;
                     }
                 }

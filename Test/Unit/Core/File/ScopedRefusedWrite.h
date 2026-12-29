@@ -22,7 +22,7 @@ namespace sw::test
         {
         }
 
-        ~ScopedRefusedWrite() { s_refusedPath.clear(); }
+        ~ScopedRefusedWrite() { _s_refusedPath.clear(); }
 
         ScopedRefusedWrite( const ScopedRefusedWrite& )            = delete;
         ScopedRefusedWrite& operator=( const ScopedRefusedWrite& ) = delete;
@@ -30,20 +30,20 @@ namespace sw::test
     private:
         static FileWritePolicy::WriteFilterSubscription bind( string refusedPath )
         {
-            s_refusedPath = std::move( refusedPath ); // 게이트를 걸기 전에 둔다 — 건 순간부터 다른 스레드의 쓰기가 묻는다
+            _s_refusedPath = std::move( refusedPath ); // 게이트를 걸기 전에 둔다 — 건 순간부터 다른 스레드의 쓰기가 묻는다
             return FileWritePolicy::registerWriteFilter( &reject );
         }
 
         static expected<void> reject( const FileWriteTarget& target )
         {
             const string_view path = target.getPath().str();
-            if ( PathUtil::isSameDiskPath( path, s_refusedPath ) )
+            if ( PathUtil::isSameDiskPath( path, _s_refusedPath ) )
                 return sw::unexpected( Error{ ErrorType::AccessDenied, "refused by the test", path } );
             return {};
         }
 
     private:
-        static inline string                     s_refusedPath{};
+        static inline string                     _s_refusedPath{};
         FileWritePolicy::WriteFilterSubscription _subscription;
     };
 } // namespace sw::test

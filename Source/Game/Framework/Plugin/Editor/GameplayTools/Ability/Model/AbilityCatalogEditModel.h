@@ -135,7 +135,7 @@ namespace sw::editor
         void collectReferences();
         void collectIssues();
         /** @brief 항목의 속성 값입니다. 적지 않았으면 물려받은 값입니다. 둘 다 없으면 false 입니다. */
-        [[nodiscard]] bool tryGetValue( int32 element, string_view attribute, string& outValue, bool& bOutInherited ) const;
+        [[nodiscard]] bool tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const;
         void               addReference( int32 from, int32 element, string_view attribute, string_view label, AbilityEntryType targetType, bool bRequired );
 
     private:

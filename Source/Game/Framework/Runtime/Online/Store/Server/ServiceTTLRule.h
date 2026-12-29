@@ -163,9 +163,9 @@ namespace sw
                                                                   ServiceTTLSweepReport& inoutReport );
         [[nodiscard]] static ServiceStoreResult sweepTTLIndex( IServiceStoreConnection& connection, const ServiceTTLRule& rule, UnixMilliseconds cutoff, int32 maxScanCount,
                                                                int32 maxDeleteCount, ServiceTTLSweepReport& outReport );
-        /** @brief 색인 줄 하나가 가리키는 대상을 지우는 트랜잭션을 짜 커밋합니다. 지운 레코드 수를 @p inoutReport 에 더하고, 묶음이 남았으면 @p bOutEntryDone 이 false 입니다. */
+        /** @brief 색인 줄 하나가 가리키는 대상을 지우는 트랜잭션을 짜 커밋합니다. 지운 레코드 수를 @p inoutReport 에 더하고, 묶음이 남았으면 @p outbEntryDone 이 false 입니다. */
         [[nodiscard]] static ServiceStoreResult expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
-                                                                     string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& bOutEntryDone );
+                                                                     string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& outbEntryDone );
     };
 
     /** @brief 쓸기 한 번의 결과입니다. */

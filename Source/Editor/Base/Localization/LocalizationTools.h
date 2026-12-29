@@ -112,10 +112,10 @@ namespace sw
         /**
          * @brief 이미 있는 PO 를 디스크의 표 · 번역 메모리에서 다시 씁니다. 표를 쓰는 길(수집 · PO 가져오기 · 에디터 저장)이 모두 불러 표와 PO 가 함께 새것이 된다.
          * @param culture 비었으면 프로젝트의 모든 문화권
-         * @param mode CheckOnly 면 쓰지 않고, 다른 PO 가 있으면 @p bOutDiffers 를 켠다
+         * @param mode CheckOnly 면 쓰지 않고, 다른 PO 가 있으면 @p outbDiffers 를 켠다
          * @return 표 · 번역 메모리를 못 읽었거나 PO 를 못 썼으면 false 입니다(까닭은 로그).
          */
-        [[nodiscard]] static bool refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& bOutDiffers );
+        [[nodiscard]] static bool refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& outbDiffers );
         /**
          * @brief PO 하나를 프로젝트의 번역 테이블로 가져옵니다. 문화권은 PO 헤더의 `Language` 이고, 번역의 해시는 그 msgid(번역가가 본 원문)의 해시입니다.
          *        그 사이 원문이 바뀌었으면 가져온 번역은 오래된 것으로 남습니다. `#, fuzzy` 는 검토 표시이고, `# ` 줄은 번역가 메모입니다.

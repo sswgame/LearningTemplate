@@ -40,7 +40,7 @@ namespace sw::editor
         const utf8* getPopupTitle() const override { return "Hierarchy / Skeleton View"; }
 
     protected:
-        void drawContent( bool& bInOutKeepOpen ) override;
+        void drawContent( bool& inoutbKeepOpen ) override;
 
     private:
         /** @brief 펴 둔 줄 가운데 화면에 보이는 것만 그립니다. 접은 것은 ViewModel 에 알립니다. */
@@ -62,9 +62,9 @@ namespace sw::editor
     {
     }
 
-    void BoneHierarchyPopup::drawContent( bool& bInOutKeepOpen )
+    void BoneHierarchyPopup::drawContent( bool& inoutbKeepOpen )
     {
-        const ScopedEditorChrome panel = EditorChrome::beginPanel( getPopupTitle(), &bInOutKeepOpen );
+        const ScopedEditorChrome panel = EditorChrome::beginPanel( getPopupTitle(), &inoutbKeepOpen );
         if ( panel.isVisible() == false )
             return;
 

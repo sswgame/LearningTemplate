@@ -121,10 +121,10 @@ namespace sw
         [[nodiscard]] static expected<ExpectImageParams> parseExpectImage( const AutomationStep& step );
 
         /**
-         * @brief 변수의 지금 값이 @p expected 와 같은지 @p bOutMatched 에 적습니다. 실수는 @p tolerance 안이면 같습니다.
+         * @brief 변수의 지금 값이 @p expected 와 같은지 @p outbMatched 에 적습니다. 실수는 @p tolerance 안이면 같습니다.
          * @return @p expected 를 변수의 타입으로 읽지 못하면 false 입니다(enum 은 명령줄과 같이 열거자 이름으로 읽는다 — `GlobalVariableInfo::tryParseEnumValue`).
          */
-        [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& bOutMatched );
+        [[nodiscard]] static bool compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outbMatched );
 
         /** @brief 감시 값 값의 글입니다(수는 `to_string` 의 가장 짧은 표기 — 1.000000 은 1). */
         static string makeValueText( const AutomationWatchValue& value );

@@ -382,13 +382,13 @@ namespace sw
     }
 
     // 아래 읽기 연산자들은 `readLatched` 로 읽는다 — 실패는 끈적한 오류 상태(`isError`)에 남는다.
-    Archive& Archive::operator>>( bool& bOutData )
+    Archive& Archive::operator>>( bool& outbData )
     {
         uint8 byte = 0;
         readLatched( &byte, sizeof( uint8 ) );
         if ( byte > 1 )
             _bError = SW_TRUE;
-        bOutData = byte == 1;
+        outbData = byte == 1;
         return *this;
     }
 

@@ -312,15 +312,15 @@ namespace sw::editor
 
         /**
          * @brief 노멀 분산 거칠기가 읽을 노멀 맵 경로입니다(규칙의 `_normalRoughnessSource`, 원본과 같은 폴더).
-         * @return 칸이 비면 빈 경로이고 거칠기를 고치지 않는다. 폴더를 건너는 이름이면 @p bOutMalformed 가 참이다.
+         * @return 칸이 비면 빈 경로이고 거칠기를 고치지 않는다. 폴더를 건너는 이름이면 @p outbMalformed 가 참이다.
          */
-        [[nodiscard]] AbsolutePath findNormalRoughnessSourceInternal( const AbsolutePath& sourcePath, const TextureImportRule& rule, bool& bOutMalformed )
+        [[nodiscard]] AbsolutePath findNormalRoughnessSourceInternal( const AbsolutePath& sourcePath, const TextureImportRule& rule, bool& outbMalformed )
         {
-            bOutMalformed = false;
+            outbMalformed = false;
             if ( rule._normalRoughnessSource.empty() )
                 return AbsolutePath{};
             const AbsolutePath normalPath = makeChannelSourcePathInternal( sourcePath, rule._normalRoughnessSource );
-            bOutMalformed                 = normalPath.empty();
+            outbMalformed                 = normalPath.empty();
             return normalPath;
         }
 

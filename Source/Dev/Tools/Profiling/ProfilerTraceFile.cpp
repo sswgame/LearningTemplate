@@ -1086,7 +1086,7 @@ namespace sw
         return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
     }
 
-    ProfilerTraceFile::CommandWord ProfilerTraceFile::parseCommandWord( string_view word, bool& bOutRecordingOn )
+    ProfilerTraceFile::CommandWord ProfilerTraceFile::parseCommandWord( string_view word, bool& outbRecordingOn )
     {
         if ( word == "save" )
             return CommandWord::Save;
@@ -1094,7 +1094,7 @@ namespace sw
             return CommandWord::Record;
         if ( word == "merge" )
             return CommandWord::Merge;
-        return StringUtil::tryParseBool( word, bOutRecordingOn ) ? CommandWord::Switch : CommandWord::Unknown;
+        return StringUtil::tryParseBool( word, outbRecordingOn ) ? CommandWord::Switch : CommandWord::Unknown;
     }
 
     SW_DEV_COMMAND( ProfileTrace, "profile.trace",

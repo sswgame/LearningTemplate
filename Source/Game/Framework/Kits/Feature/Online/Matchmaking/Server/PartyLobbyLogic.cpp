@@ -179,9 +179,9 @@ namespace sw
         /**
          * @brief 이전 값으로 새 값을 정합니다. Ok 가 아니면 쓰지 않고 끝냅니다.
          * @param bExists 기록이 있었는지 나타냅니다.
-         * @param bOutRemove 참이면 기록을 지웁니다. 비교 후 지우기로 처리합니다.
+         * @param outbRemove 참이면 기록을 지웁니다. 비교 후 지우기로 처리합니다.
          */
-        virtual MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& bOutRemove ) = 0;
+        virtual MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbRemove ) = 0;
         /** @brief 끝났을 때 불립니다. 결과와 마지막에 쓴 값을 받으며, 지웠으면 빈 값이고 규칙이 실패했으면 읽은 값입니다. */
         virtual void onFinished( MatchmakingServiceResult result, const CacheValue& finalValue ) = 0;
     };
@@ -211,7 +211,7 @@ namespace sw
         {
         }
 
-        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& bOutRemove ) override
+        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbRemove ) override
         {
             PartySnapshot party;
             _removedID      = kInvalidAccountID;
@@ -272,7 +272,7 @@ namespace sw
                     _brokenTicketID       = party._queuedTicketID;            // 멤버가 바뀌면 대기열에서 빠진다
                     party._queuedTicketID = 0;
                     _removedID            = leaving;
-                    bOutRemove            = party._listMemberID.empty();
+                    outbRemove            = party._listMemberID.empty();
                     break;
                 }
                 case PartyLobbyOperation::PartySetTicket:
@@ -321,7 +321,7 @@ namespace sw
         {
         }
 
-        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& bOutRemove ) override
+        MatchmakingServiceResult mutate( bool bExists, const CacheValue& oldValue, CacheValue& outNewValue, bool& outbRemove ) override
         {
             LobbySnapshot lobby;
             _removedID = kInvalidAccountID;
@@ -371,8 +371,8 @@ namespace sw
                     if ( lobby.removeMember( _request._instigatorID ) == false )
                         return MatchmakingResult::NotInLobby;
                     _removedID = _request._instigatorID;
-                    bOutRemove = lobby._listMember.empty();
-                    _bErased   = bOutRemove ? SW_TRUE : SW_FALSE;
+                    outbRemove = lobby._listMember.empty();
+                    _bErased   = outbRemove ? SW_TRUE : SW_FALSE;
                     break;
                 }
                 case PartyLobbyOperation::LobbyKick:

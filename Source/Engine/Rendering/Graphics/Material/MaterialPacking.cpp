@@ -581,7 +581,7 @@ namespace sw
         return MathUtil::align( offset, align );
     }
 
-    bool MaterialPacking::parseBoolToken( string_view token, string_view name, const utf8* pID, bool& bOutValue )
+    bool MaterialPacking::parseBoolToken( string_view token, string_view name, const utf8* pID, bool& outbValue )
     {
         bool bValue{ false };
         if ( StringUtil::trim( token ).empty() || StringUtil::tryParseBool( token, bValue ) == false )
@@ -589,7 +589,7 @@ namespace sw
             SW_LOG_WRITE( sw::LogLevel::Error, pID, "Material value '%#' has an unreadable boolean '%#'", name, token );
             return false;
         }
-        bOutValue = bValue;
+        outbValue = bValue;
         return true;
     }
 

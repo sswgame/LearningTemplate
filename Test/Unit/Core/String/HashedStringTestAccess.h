@@ -19,7 +19,7 @@ namespace sw
         /** @brief 번호 이름 몫에서 센 수입니다(풀이 서기 전이면 0). */
         static uint32 getNumberedNameCount() noexcept
         {
-            const HashedStringPoolStorage* const pStorage = HashedStringPool::s_pInstance;
+            const HashedStringPoolStorage* const pStorage = HashedStringPool::_s_pInstance;
             return pStorage != nullptr ? pStorage->_numberedNameCount.load( std::memory_order_relaxed ) : 0u;
         }
     };

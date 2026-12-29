@@ -39,12 +39,12 @@ namespace sw
         class AdminStaffDirectory final : public IStaffDirectory
         {
         public:
-            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& bOutStaff ) const override
+            ServiceStoreResult readIsStaff( IServiceStoreConnection& connection, AccountID accountID, bool& outbStaff ) const override
             {
                 AdminRole                role    = AdminRole::None;
                 uint64                   version = 0;
                 const ServiceStoreResult read    = AdminStoreLogic::readRole( connection, accountID, role, version );
-                bOutStaff                        = role != AdminRole::None;
+                outbStaff                        = role != AdminRole::None;
                 return read;
             }
         };

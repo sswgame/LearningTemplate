@@ -97,8 +97,8 @@ namespace sw
         void resolveOne( const PhysicsBodyPairKey& pair, PhysicsContactPhase phase, const hashed_string& surfaceA, const hashed_string& surfaceB, const float3& point,
                          const float3& normal, const float3& relativeVelocity, const float3& relativeLinearVelocity, float32 impulse, const SurfaceTypeCatalog& table, float64 now,
                          vector<SurfaceReactionRequest>& outListRequest );
-        /** @brief 사건 @p event 의 줄입니다 — A 쪽 종류를 먼저, 없으면 B 쪽. @p bOutSideB 는 B 쪽에서 찾았는지입니다. */
-        static const SurfaceReactionDef* findReaction( const SurfaceTypeCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event, bool& bOutSideB );
+        /** @brief 사건 @p event 의 줄입니다 — A 쪽 종류를 먼저, 없으면 B 쪽. @p outbSideB 는 B 쪽에서 찾았는지입니다. */
+        static const SurfaceReactionDef* findReaction( const SurfaceTypeCatalog& table, const hashed_string& surfaceA, const hashed_string& surfaceB, SurfaceEvent event, bool& outbSideB );
 
     private:
         RigidBodyReactionSettings                                    _config;

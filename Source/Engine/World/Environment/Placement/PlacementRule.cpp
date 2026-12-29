@@ -112,17 +112,17 @@ namespace sw
                 }
             };
 
-            /** @brief 밀도 × 면적의 후보 수입니다. 영역이 비었거나 밀도가 0 이면 0 이고, 상한을 넘으면 잘라 @p bOutClamped 를 켭니다. */
-            static uint32 computeCandidateCount( const PlacementRule& rule, const AABB2D& region, bool& bOutClamped )
+            /** @brief 밀도 × 면적의 후보 수입니다. 영역이 비었거나 밀도가 0 이면 0 이고, 상한을 넘으면 잘라 @p outbClamped 를 켭니다. */
+            static uint32 computeCandidateCount( const PlacementRule& rule, const AABB2D& region, bool& outbClamped )
             {
-                bOutClamped        = false;
+                outbClamped        = false;
                 const float32 area = ( region._max._x - region._min._x ) * ( region._max._y - region._min._y );
                 if ( area <= 0.0f || rule._density <= 0.0f )
                     return 0;
                 const float64 wantedCount = static_cast<float64>( rule._density ) * static_cast<float64>( area );
                 if ( wantedCount < static_cast<float64>( PlacementScatter::kMaxCandidateCount ) )
                     return MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( wantedCount ) );
-                bOutClamped = true;
+                outbClamped = true;
                 return PlacementScatter::kMaxCandidateCount;
             }
 

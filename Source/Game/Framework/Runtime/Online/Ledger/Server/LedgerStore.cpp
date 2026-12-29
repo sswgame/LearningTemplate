@@ -783,11 +783,11 @@ namespace sw
         inoutTransaction.put( getDeletionQueueTable(), key );
     }
 
-    ServiceStoreResult LedgerStore::readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& bOutDeleted )
+    ServiceStoreResult LedgerStore::readIsAccountDeleted( IServiceStoreConnection& connection, uint64 accountID, bool& outbDeleted )
     {
         ServiceRecord            tombstone;
         const ServiceStoreResult read = connection.readRecord( getTombstoneTable(), LedgerHolder::makeAccountKey( accountID ), tombstone );
-        bOutDeleted                   = read == ServiceStoreResult::Ok;
+        outbDeleted                   = read == ServiceStoreResult::Ok;
         return read == ServiceStoreResult::NotFound ? ServiceStoreResult::Ok : read;
     }
 
@@ -901,9 +901,9 @@ namespace sw
     }
 
     LedgerResult LedgerStore::stageReturnOrBurn( IServiceStoreConnection& connection, string_view burnReason, LedgerTransferRequest& inoutRequest, ServiceTransaction& inoutTransaction,
-                                                 LedgerTransferResult& outResult, bool& bOutBurned )
+                                                 LedgerTransferResult& outResult, bool& outbBurned )
     {
-        bOutBurned                = false;
+        outbBurned                = false;
         const LedgerResult staged = stageTransfer( connection, inoutRequest, inoutTransaction, outResult );
         if ( staged != LedgerResult::AccountDeleted )
             return staged;
@@ -912,7 +912,7 @@ namespace sw
         {
             posting._to = LedgerHolder::makeSink();
         }
-        bOutBurned = true;
+        outbBurned = true;
         return stageTransfer( connection, inoutRequest, inoutTransaction, outResult );
     }
 

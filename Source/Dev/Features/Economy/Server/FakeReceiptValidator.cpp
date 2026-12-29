@@ -16,14 +16,14 @@ namespace sw
         {
             static constexpr size_t kFieldCount = 4; ///< `fake|상품|거래|상태`
 
-            static ReceiptStatus parseStatus( string_view status, uint8& bOutSandbox )
+            static ReceiptStatus parseStatus( string_view status, uint8& outbSandbox )
             {
-                bOutSandbox = SW_FALSE;
+                outbSandbox = SW_FALSE;
                 if ( status == "ok" )
                     return ReceiptStatus::Valid;
                 if ( status == "sandbox" )
                 {
-                    bOutSandbox = SW_TRUE;
+                    outbSandbox = SW_TRUE;
                     return ReceiptStatus::Valid;
                 }
                 if ( status == "refunded" )

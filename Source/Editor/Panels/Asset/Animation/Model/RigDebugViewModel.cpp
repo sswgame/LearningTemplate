@@ -185,10 +185,10 @@ namespace sw::editor
 
     RigDebugViewModel::~RigDebugViewModel() = default;
 
-    const RigInstance* RigDebugViewModel::getOrCreateShownInstance( const PoseModifierComponent& modifier, bool& bOutLive )
+    const RigInstance* RigDebugViewModel::getOrCreateShownInstance( const PoseModifierComponent& modifier, bool& outbLive )
     {
-        bOutLive = modifier.getRigInstance().isInitialized();
-        if ( bOutLive )
+        outbLive = modifier.getRigInstance().isInitialized();
+        if ( outbLive )
             return &modifier.getRigInstance();
         // 플레이 밖 — 리그 파일을 유닛의 데이터 스켈레톤에 묶어 본다. 스켈레톤이 아직 없으면(읽는 중) 묶지 않는다(암묵 스켈레톤에는 본이 하나뿐이라 모든 노드가 오류를 낸다).
         const SkeletalMeshComponent* const pUnit   = RigDebugViewModelInternal::findUnit( modifier );

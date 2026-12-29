@@ -340,10 +340,10 @@ namespace sw
              *          `from_chars` 가 거부하게 합니다.
              * @return 숫자 부분이 남고 기수가 [2, 36] 이면 true
              */
-            static bool splitIntegerToken( string_view token, bool bAllowNegative, int32& inoutBase, string_view& outDigits, bool& bOutNegative )
+            static bool splitIntegerToken( string_view token, bool bAllowNegative, int32& inoutBase, string_view& outDigits, bool& outbNegative )
             {
                 string_view trimmed = StringUtil::trim( token );
-                bOutNegative        = false;
+                outbNegative        = false;
                 if ( trimmed.empty() )
                     return false;
 
@@ -353,7 +353,7 @@ namespace sw
                 }
                 else if ( bAllowNegative && trimmed.front() == '-' )
                 {
-                    bOutNegative = true;
+                    outbNegative = true;
                     trimmed.remove_prefix( 1 );
                 }
                 if ( trimmed.empty() )
@@ -942,19 +942,19 @@ namespace sw
         return wcschr( pStr, ch );
     }
 
-    bool StringUtil::tryParseBool( string_view token, bool& bOutValue )
+    bool StringUtil::tryParseBool( string_view token, bool& outbValue )
     {
         const string_view trimmed    = trim( token );
         const bool        bTrueToken = trimmed == "1" || equals( trimmed, "true", TextCase::IgnoreCase ) || equals( trimmed, "yes", TextCase::IgnoreCase ) || equals( trimmed, "on", TextCase::IgnoreCase );
         if ( bTrueToken )
         {
-            bOutValue = true;
+            outbValue = true;
             return true;
         }
         const bool bFalseToken = trimmed == "0" || equals( trimmed, "false", TextCase::IgnoreCase ) || equals( trimmed, "no", TextCase::IgnoreCase ) || equals( trimmed, "off", TextCase::IgnoreCase );
         if ( bFalseToken )
         {
-            bOutValue = false;
+            outbValue = false;
             return true;
         }
         return false;

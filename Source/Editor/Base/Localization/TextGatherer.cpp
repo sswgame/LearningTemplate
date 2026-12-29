@@ -822,11 +822,11 @@ namespace sw
         return wordCount >= 2;
     }
 
-    GatheredText& TextGatherer::getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& bOutAdded )
+    GatheredText& TextGatherer::getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& outbAdded )
     {
         const auto it = _mapTextIndex.find( key );
-        bOutAdded     = it == _mapTextIndex.end();
-        if ( bOutAdded == false )
+        outbAdded     = it == _mapTextIndex.end();
+        if ( outbAdded == false )
         {
             GatheredText& existing = _listText[it->second];
             TextGathererInternal::appendOrigin( existing._listOrigin, origin );

@@ -179,9 +179,9 @@ namespace
     class UIDestroyFlagButton final : public ButtonWidget
     {
     public:
-        explicit UIDestroyFlagButton( bool& bOutDestroyed )
+        explicit UIDestroyFlagButton( bool& outbDestroyed )
             : ButtonWidget{}
-            , _pDestroyed{ &bOutDestroyed }
+            , _pDestroyed{ &outbDestroyed }
         {
         }
         ~UIDestroyFlagButton() override { *_pDestroyed = true; }

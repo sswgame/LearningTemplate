@@ -166,12 +166,12 @@ namespace sw
         return args;
     }
 
-    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& bOutMatched )
+    bool AutomationStepArgsUtil::compareVariable( const GlobalVariableInfo& info, string_view expected, float32 tolerance, bool& outbMatched )
     {
         const optional<bool> matched = info.matchesText( expected, tolerance );
         if ( matched.has_value() == false )
             return false; // 읽지 못한 기대값으로 알린다
-        bOutMatched = *matched;
+        outbMatched = *matched;
         return true;
     }
 

@@ -98,15 +98,15 @@ namespace sw
              * @return 머리를 읽지 못하거나 읽을 수 없는 버전이면 false 입니다.
              */
             [[nodiscard]] static bool readTaggedHeader( ByteReader& reader, const TypeInfo& typeInfo, const SerializeContext& context, BinaryWireVersion& outWireVersion, uint32& outPropCount,
-                                                        bool& bOutSchemaLayout )
+                                                        bool& outbSchemaLayout )
             {
                 uint32 header{ 0 };
                 header = reader.readPod<uint32>();
                 if ( reader.hasFailed() )
                     return false;
                 const uint32 versionByte       = header >> kTaggedVersionShift;
-                bOutSchemaLayout               = context.usesSchemaLayout() && ( versionByte & kSchemaLayoutBit ) != 0;
-                const uint32 wireVersionNumber = versionByte & ~( kVersionedBit | ( bOutSchemaLayout ? kSchemaLayoutBit : 0u ) );
+                outbSchemaLayout               = context.usesSchemaLayout() && ( versionByte & kSchemaLayoutBit ) != 0;
+                const uint32 wireVersionNumber = versionByte & ~( kVersionedBit | ( outbSchemaLayout ? kSchemaLayoutBit : 0u ) );
                 if ( ( versionByte & kVersionedBit ) == 0 || isReadableWireVersion( wireVersionNumber ) == false )
                 {
                     SW_LOG_WARNING_ID( "BinarySerializer.BinaryStreamWireVersion", "%#: binary stream is wire version %# but this build reads up to %# - not read", typeInfo._name.c_str(), wireVersionNumber,
@@ -149,11 +149,11 @@ namespace sw
 
             /**
              * @brief 태그 하나(태그 해시, 기록 타입 해시, 크기, 페이로드)를 읽어 인스턴스의 프로퍼티에 씁니다.
-             * @param bOutStop 읽기를 여기서 멈춰야 하면 true 이고 반환값이 `deserializeTagged` 의 결과입니다. false 면 다음 태그로 이어 갑니다.
+             * @param outbStop 읽기를 여기서 멈춰야 하면 true 이고 반환값이 `deserializeTagged` 의 결과입니다. false 면 다음 태그로 이어 갑니다.
              */
-            static FieldReadResult readTaggedField( TaggedReadState& state, ByteReader& reader, bool& bOutStop )
+            static FieldReadResult readTaggedField( TaggedReadState& state, ByteReader& reader, bool& outbStop )
             {
-                bOutStop                  = true;
+                outbStop                  = true;
                 const uint32 tagHash      = reader.readPod<uint32>();
                 const uint32 wireTypeHash = reader.readPod<uint32>();
                 FieldPayload payload{};
@@ -181,19 +181,19 @@ namespace sw
                     {
                         warnSkippedFieldOnce( state._typeInfo, tagHash );
                     }
-                    bOutStop = false;
+                    outbStop = false;
                     return FieldReadResult::Read;
                 }
 
                 state._session.markMatched( *matchedIndex );
-                return readMatchedField( state, *pTargetProp, tagHash, wireTypeHash, payload, bOutStop );
+                return readMatchedField( state, *pTargetProp, tagHash, wireTypeHash, payload, outbStop );
             }
 
-            /** @brief 프로퍼티가 정해진 필드 하나의 페이로드를 프로퍼티에 읽습니다(태그 스트림 · 배치 스트림 공통). @p bOutStop 은 `readTaggedField` 와 같다. */
+            /** @brief 프로퍼티가 정해진 필드 하나의 페이로드를 프로퍼티에 읽습니다(태그 스트림 · 배치 스트림 공통). @p outbStop 은 `readTaggedField` 와 같다. */
             static FieldReadResult readMatchedField( TaggedReadState& state, const PropertyInfo& prop, const uint32 tagHash, const uint32 wireTypeHash, const FieldPayload& payload,
-                                                     bool& bOutStop )
+                                                     bool& outbStop )
             {
-                bOutStop = true;
+                outbStop = true;
                 // 저작 파일의 런타임 상태는 로드 오류다(XML · JSON 과 같다).
                 // 태그 스트림은 금지된 필드에서 바로 멈춘다(JSON · XML 은 나머지 칸을 끝까지 본다).
                 if ( PropertySerializer::isForbiddenInFile( prop, state._context ) )
@@ -204,7 +204,7 @@ namespace sw
                 // 이 목적이 다루지 않는 필드(옵트인 세이브의 나머지)는 읽지 않는다. 현재 값을 덮지 않는다(쓰기도 적지 않는다).
                 if ( PropertySerializer::shouldSerializeProperty( state._typeInfo, prop, state._context ) == false )
                 {
-                    bOutStop = false;
+                    outbStop = false;
                     return FieldReadResult::Read;
                 }
 
@@ -227,7 +227,7 @@ namespace sw
                 if ( state._session.hasFieldError() && state._session.shouldContinueAfterUnreadable() == false )
                     return FieldReadResult::FieldFailed;
 
-                bOutStop = false;
+                outbStop = false;
                 return FieldReadResult::Read;
             }
 

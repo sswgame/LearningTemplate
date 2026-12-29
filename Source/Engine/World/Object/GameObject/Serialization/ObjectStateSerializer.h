@@ -331,10 +331,10 @@ namespace sw
         /**
          * @brief 저장된 컴포넌트 핸들 하나가 이 실행에서 가리키는 컴포넌트의 핸들을 반환합니다(클래스 설명의 규칙).
          * @param leafProperty 이 핸들이 든 필드다. 대상 타입(`_handleTargetTypeName`)이 여기 있다.
-         * @param bOutInvalid 대상이 대상 타입이 아니거나 대상 타입을 알 수 없으면 true 로 바꿉니다(오류 로그와 함께). 부르는 쪽이 로드 오류로 처리합니다.
+         * @param outbInvalid 대상이 대상 타입이 아니거나 대상 타입을 알 수 없으면 true 로 바꿉니다(오류 로그와 함께). 부르는 쪽이 로드 오류로 처리합니다.
          */
         ComponentHandle resolveComponentReference( const Entry& entry, const TypeRegistry& registry, ComponentHandle savedHandle, const PropertyInfo& leafProperty,
-                                                   bool& bOutInvalid ) const;
+                                                   bool& outbInvalid ) const;
 
     private:
         vector<Entry>                        _listEntry;

@@ -151,11 +151,11 @@ namespace sw
         /**
          * @brief 우편 하나를 @p inoutTransaction 에 붙입니다. 우편, 보낸 기록, TTL 색인(만료가 있을 때), 재원에서 우편으로 가는 맡김 이동(재원이 발행이 아닐 때)을 붙입니다.
          * @details @p listFeePosting 은 맡김 이동과 같은 분개에 싣는 요금 다리(소포 요금 → 소각)다. 나눠 옮기면 같은 잔액 레코드를 한 트랜잭션에서 두 번 쓰게 된다. 맡김 이동이 없으면 Invalid 다.
-         * @return `Ok` 이면 성공이며, 같은 멱등 키의 우편이 이미 있으면 붙이지 않고 @p bOutReplayed 를 켠다.
+         * @return `Ok` 이면 성공이며, 같은 멱등 키의 우편이 이미 있으면 붙이지 않고 @p outbReplayed 를 켠다.
          *         `Invalid` 는 규칙이나 쓰기 상한을 어겼다는 뜻이고, `InsufficientFunds` 는 재원이 모자란다는 뜻이다. 저장소를 못 읽으면 `Unavailable` 이다.
          */
         [[nodiscard]] static LedgerResult stageSend( IServiceStoreConnection& connection, const ServiceMailMessage& message, ServiceTransaction& inoutTransaction,
-                                                     string& outMailKey, bool& bOutReplayed, const vector<LedgerPosting>& listFeePosting = {} );
+                                                     string& outMailKey, bool& outbReplayed, const vector<LedgerPosting>& listFeePosting = {} );
 
         /** @brief 계정 @p accountID 앞 멱등 키의 보낸 기록을 읽습니다. 있으면 Ok, 없으면 NotFound 입니다. */
         [[nodiscard]] static ServiceStoreResult readSent( IServiceStoreConnection& connection, uint64 accountID, string_view idempotencyKey, string& outMailKey );

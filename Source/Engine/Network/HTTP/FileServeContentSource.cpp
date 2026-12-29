@@ -67,9 +67,9 @@ namespace sw
         return true;
     }
 
-    bool FileServeContentSource::fetch( const string& url, vector<uint8>& outBody, bool& bOutMissing ) const
+    bool FileServeContentSource::fetch( const string& url, vector<uint8>& outBody, bool& outbMissing ) const
     {
-        bOutMissing                    = false;
+        outbMissing                    = false;
         expected<SecureURL> sameOrigin = _baseURL.parseSameOrigin( url );
         if ( sameOrigin.has_value() == false )
         {
@@ -85,8 +85,8 @@ namespace sw
             outBody.assign( response._bodyBytes.data(), response._bodyBytes.data() + response._bodyBytes.size() );
             return true;
         }
-        bOutMissing = response.getType() == HTTPResponseType::NotFound;
-        if ( bOutMissing == false )
+        outbMissing = response.getType() == HTTPResponseType::NotFound;
+        if ( outbMissing == false )
             SW_LOG_WARNING_ID( "FileServe.RequestFailed", "Fileserve request '%#' failed (status %#: %#)", url, response.getStatusCode(), response.getFailureText() );
         return false;
     }

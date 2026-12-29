@@ -808,12 +808,12 @@ namespace sw::editor
             /**
              * @brief 이름 칸을 출처(`PROPERTY( NameSource = … )`, `PropertyNameSource`)의 이름 목록에서 고르는 콤보로 그립니다. 고쳤으면 true 입니다.
              * @details 지금 값이 목록에 없으면(지운 프로필 · 오타) 맨 끝 항목으로 남겨 보인다 — 조용히 첫 이름으로 바꾸지 않는다(검증이 오류를 낸다).
-             *          모르는 출처면 @p bOutUnknownSource 를 세우고 그리지 않는다(부르는 쪽이 글 칸을 그린다).
+             *          모르는 출처면 @p outbUnknownSource 를 세우고 그리지 않는다(부르는 쪽이 글 칸을 그린다).
              */
-            bool drawNameChoice( EditorWidgetID id, const hashed_string& source, hashed_string& value, bool& bOutUnknownSource )
+            bool drawNameChoice( EditorWidgetID id, const hashed_string& source, hashed_string& value, bool& outbUnknownSource )
             {
-                bOutUnknownSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() ) == nullptr;
-                if ( bOutUnknownSource )
+                outbUnknownSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() ) == nullptr;
+                if ( outbUnknownSource )
                 {
                     // 모르는 출처 오류를 남긴다(로그 한 번). 위젯 하나가 모든 행을 그리므로 `_listName`(다른 행의 열린 콤보 목록)은 넘기지 않는다
                     vector<hashed_string> listUnused;

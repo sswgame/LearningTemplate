@@ -81,9 +81,9 @@ namespace sw
     }
 
     ShooterMoveState ShooterBodyMovementComponent::simulate( const vector<ShooterArenaBox>& listBox, const vector<ShooterFloorStep>& listFloor, const ShooterMoveState& state, const ShooterMoveInput& input, float32 deltaTime,
-                                                             bool& bOutLanded ) const
+                                                             bool& outbLanded ) const
     {
-        bOutLanded             = false;
+        outbLanded             = false;
         ShooterMoveState next  = state;
         const float32    speed = ( input._bSprint == SW_TRUE ? _sprintSpeed : _walkSpeed ) * input._speedScale;
         const float3     start = ShooterFloorStep::carryStanding( listFloor, state._position, state._bOnGround == SW_TRUE ); // 딛은 바닥이 먼저 실어 나른다
@@ -98,7 +98,7 @@ namespace sw
         const float32 ground = ShooterFloorStep::computeGround( listFloor, feet, start._y );
         if ( feet._y <= ground )
         {
-            bOutLanded          = next._bOnGround == SW_FALSE;
+            outbLanded          = next._bOnGround == SW_FALSE;
             feet._y             = ground;
             next._verticalSpeed = 0.0f;
             next._bOnGround     = SW_TRUE;

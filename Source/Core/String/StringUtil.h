@@ -461,7 +461,7 @@ namespace sw
          * @brief 불리언 토큰(`true` · `false` · `1` · `0` · `yes` · `no` · `on` · `off`, 대소문자 무시)을 읽습니다. 아니면 false 이고 값은 그대로입니다.
          * @details 앞뒤 공백을 자른 뒤 비교합니다. 폴백 값을 받는 형식은 두지 않습니다 — "ture" 가 조용히 false 가 되지 않게 호출부가 실패를 다룹니다.
          */
-        [[nodiscard]] static bool tryParseBool( string_view token, bool& bOutValue );
+        [[nodiscard]] static bool tryParseBool( string_view token, bool& outbValue );
 
         /**
          * @brief `키=값` 한 토막을 첫 @p separator 에서 나누고 키와 값의 앞뒤 공백을 자릅니다(할당 없음).

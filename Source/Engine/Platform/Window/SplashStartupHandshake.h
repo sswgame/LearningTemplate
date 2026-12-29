@@ -21,10 +21,10 @@ namespace sw
         /** @brief 창을 세우지 못했다. 이미 알렸거나 포기했으면 바꾸지 않는다. */
         void markFailed();
         /**
-         * @brief 알림을 최대 @p timeout 동안 기다립니다. 알림이 왔으면 true 이고 @p bOutReady 가 창이 섰는지다.
+         * @brief 알림을 최대 @p timeout 동안 기다립니다. 알림이 왔으면 true 이고 @p outbReady 가 창이 섰는지다.
          *        시한을 넘기면 실패로 굳히고(뒤늦은 `markReady` 는 false 를 받는다) false 다.
          */
-        [[nodiscard]] bool waitUntilReported( Duration timeout, bool& bOutReady );
+        [[nodiscard]] bool waitUntilReported( Duration timeout, bool& outbReady );
 
     private:
         static constexpr uint8 kPending = 0;

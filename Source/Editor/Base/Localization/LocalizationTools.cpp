@@ -504,11 +504,11 @@ namespace sw
             }
 
             /**
-             * @brief 문화권 @p inoutResult._culture 의 PO 를 번역 표 · 메모리에서 만들어 @p inoutResult._path 와 견주고, 다르면 씁니다. CheckOnly 면 쓰지 않고 @p bOutDiffers 를 켭니다.
+             * @brief 문화권 @p inoutResult._culture 의 PO 를 번역 표 · 메모리에서 만들어 @p inoutResult._path 와 견주고, 다르면 씁니다. CheckOnly 면 쓰지 않고 @p outbDiffers 를 켭니다.
              * @return 번역 표 · 메모리를 못 읽었거나 PO 를 못 썼으면 false 입니다(까닭은 로그).
              */
             [[nodiscard]] static bool writePortableObject( const LocalizationProject& project, const DiskPath& projectPath, const map<string, const SourceTextEntry*>& mapSource,
-                                                           WriteMode mode, LocalizationExchangeResult& inoutResult, bool& bOutDiffers )
+                                                           WriteMode mode, LocalizationExchangeResult& inoutResult, bool& outbDiffers )
             {
                 const string&        culture = inoutResult._culture;
                 TranslationTable     translation;
@@ -528,7 +528,7 @@ namespace sw
                     return true;
                 if ( mode == WriteMode::CheckOnly )
                 {
-                    bOutDiffers = true;
+                    outbDiffers = true;
                     return true;
                 }
                 editor::AssetWriter            writer{ editor::AssetWriteBaseline::None };
@@ -1092,9 +1092,9 @@ namespace sw
         return bAllImported;
     }
 
-    bool LocalizationTools::refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& bOutDiffers )
+    bool LocalizationTools::refreshProjectPo( string_view projectPath, string_view culture, WriteMode mode, bool& outbDiffers )
     {
-        bOutDiffers = false;
+        outbDiffers = false;
         LocalizationProject                 project;
         vector<SourceStringTable>           listTable;
         map<string, const SourceTextEntry*> mapSource;
@@ -1111,7 +1111,7 @@ namespace sw
             const bool bChosen = culture.empty() || culture == projectCulture;
             if ( bChosen == false || FileUtil::exists( result._path ) == false )
                 continue; // PO 를 새로 만드는 것은 `--export-po` 뿐이다
-            bAllWritten = LocalizationToolsInternal::writePortableObject( project, absolute, mapSource, mode, result, bOutDiffers ) && bAllWritten;
+            bAllWritten = LocalizationToolsInternal::writePortableObject( project, absolute, mapSource, mode, result, outbDiffers ) && bAllWritten;
         }
         return bAllWritten;
     }

@@ -363,11 +363,11 @@ namespace sw
                 outValue           = static_cast<float32>( wide );
                 return bNumber;
             }
-            [[nodiscard]] static bool parse( const JSONDocumentInternal::JSONImpl& json, bool& bOutValue )
+            [[nodiscard]] static bool parse( const JSONDocumentInternal::JSONImpl& json, bool& outbValue )
             {
                 if ( json.is_boolean() == false )
                     return false;
-                bOutValue = json.get<bool>();
+                outbValue = json.get<bool>();
                 return true;
             }
             [[nodiscard]] static bool parse( const JSONDocumentInternal::JSONImpl& json, string& outValue )

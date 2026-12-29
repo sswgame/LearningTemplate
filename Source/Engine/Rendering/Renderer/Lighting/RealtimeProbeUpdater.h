@@ -249,8 +249,8 @@ namespace sw
             uint64           _sizeBytes{ 0 };
         };
 
-        /** @brief 바뀐 장면을 칠할 일을 짜고 버퍼를 갖춥니다. 버퍼를 만들지 못하면 오류를 남기고 false 입니다. @p bOutChanged 는 다시 칠할 것(가리개 · 발광의 변화)이 있는지입니다. */
-        [[nodiscard]] bool prepareVoxelize( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& bOutChanged );
+        /** @brief 바뀐 장면을 칠할 일을 짜고 버퍼를 갖춥니다. 버퍼를 만들지 못하면 오류를 남기고 false 입니다. @p outbChanged 는 다시 칠할 것(가리개 · 발광의 변화)이 있는지입니다. */
+        [[nodiscard]] bool prepareVoxelize( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& outbChanged );
         /** @brief 칠할 일의 입력 행 · 인덱스를 올리고 위치 복사를 쌓습니다. 버퍼를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool uploadVoxelize( const RHIUploadPhase& phase, const SceneVoxelizePlan& plan, bool bCreateMissingMeshes );
 

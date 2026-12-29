@@ -144,10 +144,10 @@ namespace sw::editor
         }
     }
 
-    bool AbilityCatalogEditModel::tryGetValue( int32 element, string_view attribute, string& outValue, bool& bOutInherited ) const
+    bool AbilityCatalogEditModel::tryGetValue( int32 element, string_view attribute, string& outValue, bool& outbInherited ) const
     {
         const string* pOwn = getDocument().findCellValue( element, attribute );
-        bOutInherited      = false;
+        outbInherited      = false;
         if ( pOwn != nullptr )
         {
             outValue = *pOwn;
@@ -157,7 +157,7 @@ namespace sw::editor
         if ( pInherited == nullptr )
             return false;
         outValue      = pInherited;
-        bOutInherited = true;
+        outbInherited = true;
         return true;
     }
 
