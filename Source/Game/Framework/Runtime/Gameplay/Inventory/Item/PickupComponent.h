@@ -120,11 +120,11 @@ namespace sw
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         InventorySlot _taken{}; ///< 주워 간 조각. 델리게이트 인라인 버퍼(40 B)에 담지 못해 여기 둔다 — 같은 id 의 다른 개체를 빼지 않게 내용째 든다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _takenBy{}; ///< 조각을 받은 가방 주인 오브젝트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<RewindMark> _takenMark{}; ///< 가방 주인이 되감기 기록을 가졌으면 주운 순간의 표시
         PROPERTY( RuntimeState )
         InventorySlot _item{}; ///< 든 조각(개체 상태째)
@@ -136,7 +136,7 @@ namespace sw
         int32 _count{ 1 };
         PROPERTY( DisplayName = "Pick Up On Touch", Tooltip = "Touching it picks it up (needs a trigger body); off: only this object's interaction" )
         uint8 _bPickUpOnTouch : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLootTurnTaken : 1; ///< 주울 때 협동 파티의 줍기 차례를 넘겼다(되감으면 되돌린다)
     };
 } // namespace sw

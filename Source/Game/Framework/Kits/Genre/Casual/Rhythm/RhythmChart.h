@@ -186,13 +186,13 @@ namespace sw
 
     private:
         vector<RhythmNote> _listNote;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RhythmTimingPoint>   _listTimingPoint; ///< 박 순서이며 곧 시각 순서이다
         vector<RhythmMeasureChange> _listMeasureChange;
         string                      _title;
         string                      _artist;
         float32                     _offset;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _baseBpm;
         float32 _endTime;
         int32   _level;

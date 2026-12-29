@@ -51,9 +51,9 @@ namespace sw
     private:
         PROPERTY( Category = "Link", DisplayName = "Half Depth", Tooltip = "Half thickness of the body along the door normal", Min = 0.0, Units = m )
         float32 _halfDepth{ 0.5f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _copy{};
-        PROPERTY( Transient, ReadOnly )
+        PROPERTY( NoSave, ReadOnly )
         uint8 _bMirrored : 1;
     };
 } // namespace sw

@@ -48,7 +48,7 @@ namespace sw
         float32 _thickness{ 0.1f };
         PROPERTY( RuntimeState, Category = "Light Bridge", DisplayName = "Length", Tooltip = "Runtime", Units = m )
         float32 _length{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _targetLength; ///< 틱이 잰 길이(틱 뒤 `resize` 가 읽는다)
     };
 } // namespace sw

@@ -83,11 +83,11 @@ namespace sw
         float2 _repeatSize{ 0.0f, 0.0f };
         PROPERTY( Category = "Parallax", DisplayName = "Reference Point", Tooltip = "Camera position at which the layer sits where it was authored", Units = m )
         float2 _referencePoint{ 0.0f, 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _origin; ///< 저작한 자리(`getZeroOriginPosition` — 시작할 때 잡습니다). 저장하지 않습니다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTransformSlotRef _transform; ///< 자기 루트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasOrigin; ///< `_origin` 을 잡았는가
     };
 } // namespace sw

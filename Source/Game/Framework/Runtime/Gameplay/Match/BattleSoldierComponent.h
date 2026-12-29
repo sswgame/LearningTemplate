@@ -98,13 +98,13 @@ namespace sw
         HealthReading getHealthReading() const;
 
         /** @brief 병과를 바꿉니다. 앞 병과의 아이템을 빼고 새 병과의 아이템을 넣습니다. 없는 병과면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Match", Exec )
+        [[nodiscard]] FUNCTION( Category = "Match", DevCommand )
         bool selectClass( const string& classID );
         /** @brief 곧바로 죽입니다. 이미 죽었으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Match", Exec )
+        [[nodiscard]] FUNCTION( Category = "Match", DevCommand )
         bool eliminate();
         /** @brief 체력을 모두 깎습니다(기절 규칙이면 쓰러지고 아니면 죽는다). 서 있지 않거나 무적이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Match", Exec )
+        [[nodiscard]] FUNCTION( Category = "Match", DevCommand )
         bool wound();
         /** @brief 지휘관의 이동 명령입니다. */
         void orderMove( const float3& position );
@@ -186,11 +186,11 @@ namespace sw
         vector<int32> _listPendingReward{}; ///< 놓을 보상의 첨자. 처치가 이 병사의 틱 뒤 처리보다 늦으면 다음 틱이 놓는다
         PROPERTY( RuntimeState )
         vector<float3> _listPendingRewardPosition{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ComponentHandle> _listSoldierScratch{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Component*> _listNearScratch{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SlotHandle _spatialEntry{}; ///< 씬 공간 색인의 항목
 
         PROPERTY( Interface = IHittable )

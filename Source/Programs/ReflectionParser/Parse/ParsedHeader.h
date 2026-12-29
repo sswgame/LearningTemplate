@@ -187,25 +187,25 @@ namespace sw
         /** @brief 리플렉션 이름(직렬화 키)입니다. 기본은 멤버 이름이고 `PROPERTY( Name = "..." )` 로 바꿉니다. */
         string _name;
         /** @brief C++ 식별자입니다. 필드 이름, 또는 접근자 프로퍼티면 값 참조를 돌려주는 메서드 이름입니다. 코드젠이 `offsetof` · `decltype` · 호출에 씁니다. */
-        string _memberName;
-        /** @brief `PROPERTY( ExternalKey = "_Color" )` 의 글입니다. 적었으면 `_name` 이 이 글이 되고 직렬화 키도 그대로다(`DeclarationValidator::applyExternalKey`). */
-        string                       _externalKey;
+        string                       _memberName;
         string                       _typeName;
         vector<string>               _listAlias;
         string                       _category;
         string                       _displayName;
         string                       _tooltip;
-        string                       _defaultValue;
+        string                       _inspector; ///< `Inspector = Hidden | Custom` — 인스펙터의 반사 칸에서 빼는 방식(낱말은 `DeclarationValidator::applyDisplayMeta` 가 본다)
         string                       _assetType;
-        string                       _catalogKeyTag; ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
-        string                       _repNotify;     ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
-        string                       _nameSource;    ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
-        string                       _itemElement;   ///< `ItemElement = "node"` — 자식 원소 목록의 줄 이름(적지 않으면 `item`)
-        string                       _editCondition; ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
-        string                       _fileFilter;    ///< `FileFilter = "*.png;*.dds"`
-        string                       _watch;         ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
-        string                       _interfaceName; ///< `Interface = I` — 칸이 아닌 포트 표지라 `MemberCollector::recordField` 가 따로 읽는다
-        string                       _units;         ///< `Units = m` — 단위 표(`ReflectUnit.h`)에 있어야 한다. 런타임 메타데이터 `PropertyMetadata::_unit` 으로 실린다. `Duration` 칸은 시간 단위가 필수다
+        string                       _catalogKeyTag;    ///< `CatalogKey<T>` 칸의 항목 종류 이름 `T`(`PropertyResolver::resolveCatalogKeyProperty`)
+        string                       _repNotify;        ///< `RepNotify = fn` — 같은 타입의 메서드 이름(모양은 `validateMemberFunctions` 가 본다)
+        string                       _nameSource;       ///< `NameSource = CollisionProfile` — 이름 칸이 고르는 표의 출처 이름(`PropertyNameSource`)
+        string                       _itemElement;      ///< `ItemElement = "node"` — 자식 원소 목록의 줄 이름(적지 않으면 `item`)
+        string                       _xmlForm;          ///< `XMLForm = Repeated | Text` — XML 에서 칸을 적는 꼴(낱말은 `DeclarationValidator::validatePropertyFlags` 가 본다)
+        string                       _editCondition;    ///< `EditCondition = "…"` — 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다
+        string                       _visibleCondition; ///< `VisibleCondition = "…"` — 식과 판정은 `_editCondition` 과 같고 거짓이면 숨긴다. 둘 중 하나만 적는다
+        string                       _fileFilter;       ///< `FileFilter = "*.png;*.dds"`
+        string                       _watch;            ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
+        string                       _interfaceName;    ///< `Interface = I` — 칸이 아닌 포트 표지라 `MemberCollector::recordField` 가 따로 읽는다
+        string                       _units;            ///< `Units = m` — 단위 표(`ReflectUnit.h`)에 있어야 한다. 런타임 메타데이터 `PropertyMetadata::_unit` 으로 실린다. `Duration` 칸은 시간 단위가 필수다
         vector<pair<string, string>> _listCustomMeta;
         /** @brief 타입 핸들(`TComponentHandle<T>`)의 대상 타입 `T` 입니다. 타입 핸들이 아니면 비어 있습니다. 이때 위 타입 이름은 내장 `ComponentHandle` 로 바뀌어 있습니다. */
         string _handleTargetTypeName;
@@ -228,42 +228,26 @@ namespace sw
         float32 _step;     ///< `Step` 양자화 간격입니다(`_bHasStep`)
         uint32  _maxCount; ///< `MaxCount` 문자열 · 컨테이너 최대 길이입니다(`_bHasMaxCount`)
         uint32  _line;     ///< 선언 줄입니다. 생성 오류 메시지에 씁니다
-        uint8   _bIsBitField   : 1;
-        uint8   _bReadOnly     : 1;
-        uint8   _bXMLAttribute : 1;
-        uint8   _bAssetPath    : 1;
+        uint8   _bIsBitField : 1;
+        uint8   _bReadOnly   : 1;
+        uint8   _bAssetPath  : 1;
         /** @brief 값이 쓰는 자리인 `DataPath` 칸입니다(PROPERTY(WriteTarget)). `AssetReferenceFields.list` 의 셋째 열이 `write` 다. */
         uint8 _bWriteTarget : 1;
         uint8 _bHasMinRange : 1;
         uint8 _bHasMaxRange : 1;
-        uint8 _bTransient   : 1;
-        /** @brief 값이 비어 있으면 직렬화에서 생략합니다(PROPERTY(SkipIfEmpty)). */
-        uint8 _bSkipIfEmpty : 1;
+        uint8 _bNoSave      : 1;
         /** @brief 데이터 파일이 반드시 적어야 하는 칸입니다(PROPERTY(Required)). */
         uint8 _bRequired : 1;
         /** @brief 목록 원소의 열쇠 칸입니다(PROPERTY(InheritKey), DataInheritance). */
         uint8 _bInheritKey : 1;
-        /** @brief 부모가 없는 원소만 반드시 적는 칸입니다(PROPERTY(RequiredAtRoot)). */
-        uint8 _bRequiredAtRoot : 1;
-        /** @brief 부모 원소를 가리키는 칸입니다(PROPERTY(InheritParent)). */
-        uint8 _bInheritParent : 1;
         /** @brief 바깥 문서의 숫자 · 숫자 글을 둘 다 받는 칸입니다(PROPERTY(LooseNumber)). */
         uint8 _bLooseNumber : 1;
-        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸입니다(PROPERTY(ExtraAttributes)). 컨테이너가 아닌 칸에 달면 파서 오류입니다. */
+        /** @brief 선언하지 않은 이름의 속성을 모두 받는 목록 칸(`ExtraAttributeList<T>`)입니다. 형식에서 온 사실이다(애노테이션 줄이 아니다). */
         uint8 _bExtraAttributes : 1;
-        /** @brief XML 자식 원소로 적는 구조체 · 목록 칸입니다(PROPERTY(ChildElement)). */
+        /** @brief 글 · 수 목록이나 칸이 하나인 구조체를 XML 자식 원소로 적습니다(PROPERTY(ChildElement)). 칸이 둘 이상인 구조체는 표시 없이 자식 원소다. */
         uint8 _bChildElement : 1;
-        /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(PROPERTY(RepeatedElement)). */
-        uint8 _bRepeatedElement : 1;
-        /** @brief 적었으면 원소가 하나 이상이어야 하는 목록입니다(PROPERTY(NonEmpty)). */
+        /** @brief 반드시 적고 원소가 하나 이상이어야 하는 목록입니다(PROPERTY(NonEmpty)). `_bRequired` 도 켜진다(`DeclarationValidator::applyNonEmpty`). */
         uint8 _bNonEmpty : 1;
-        /** @brief 원소의 본문 글이 값인 칸입니다(PROPERTY(ElementText)). */
-        uint8 _bElementText : 1;
-        /** @brief JSON 값의 원문을 받는 글 칸입니다(PROPERTY(RawJSON)). 글 칸이 아니면 파서 오류입니다. */
-        uint8 _bRawJSON         : 1;
-        uint8 _bHideInInspector : 1;
-        /** @brief 인스펙터 확장이 직접 그리는 칸입니다(PROPERTY(InspectorExtension)). */
-        uint8 _bInspectorExtension : 1;
         /**
          * @brief 값이 객체 밖에 있습니다 — `PROPERTY` 가 필드가 아니라 값 참조(`T&`)를 돌려주는 인자 없는 메서드에 붙었습니다.
          * @details 코드젠은 오프셋 대신 그 메서드를 부르는 `PropertyInfo::_pValueAccessor` 를 냅니다(`_memberName` 이 메서드 이름).
@@ -276,7 +260,6 @@ namespace sw
         uint8 _bRepNotifyTakesOldValue : 1;
         uint8 _bHasUIMinRange          : 1;
         uint8 _bHasUIMaxRange          : 1;
-        uint8 _bEditConditionHides     : 1;
         uint8 _bColorHDR               : 1;
         uint8 _bMultiline              : 1;
         uint8 _bHasStep                : 1;
@@ -287,13 +270,16 @@ namespace sw
         uint8 _bRuntimeState : 1;
         /** @brief 이름 · 경로 칸의 C++ 문자열 기본값이 의도한 엔진 기본값입니다(PROPERTY(DefaultName)). 기본값이 없는 칸에 달면 파서 오류입니다. */
         uint8 _bDefaultName : 1;
-        /** @brief `CustomState` 를 다른 키와 함께 적었습니다(혼자 적으면 칸이 되지 않아 이 DTO 가 없다). `validatePropertyFlags` 가 멈춘다. */
-        uint8 _bCustomState : 1;
+        /** @brief `CustomSave` 를 다른 키와 함께 적었습니다(혼자 적으면 칸이 되지 않아 이 DTO 가 없다). `validatePropertyFlags` 가 멈춘다. */
+        uint8 _bCustomSave : 1;
         /**
          * @brief 이름 · 경로 칸(`CursorReader::isNameFieldType`)인데 헤더 초기값에 비어 있지 않은 문자열 리터럴이 있습니다. 선언에서 온 사실이다(애노테이션 줄이 아니다).
-         * @details 데이터가 그 칸을 적지 않으면 그 이름이 조용히 쓰인다 — `Required` · `Transient` · `DefaultName` 이 없으면 `validatePropertyFlags` 가 멈춘다.
+         * @details 데이터가 그 칸을 적지 않으면 그 이름이 조용히 쓰인다 — `Required` · `NoSave` · `DefaultName` 이 없으면 `validatePropertyFlags` 가 멈춘다.
          */
-        uint8                   _bHasNameLiteralDefault : 1;
+        uint8 _bHasNameLiteralDefault : 1;
+        /** @brief `_name` 이 `PROPERTY( Name = "…" )` 로 적은 글입니다. 데이터의 키도 그대로다(`getAttributeName`). */
+        uint8                   _bExactName : 1;
+        [[maybe_unused]] uint8  _reserved   : 4;
         [[maybe_unused]] uint16 _padding;
 
         ParsedPropertyInfo() noexcept;
@@ -303,8 +289,16 @@ namespace sw
          * @details 생성기(`ReflectionParserEmit`)는 libclang include 경로가 없어 AST 를 읽는 `DeclarationValidator` 를 include 하지 못한다. 그래서 DTO 에 둔다.
          */
         [[nodiscard]] int64 getDurationUnitNanoseconds() const noexcept { return ReflectUnit::getNanosecondsOf( ReflectUnit::getTypeOf( _units ) ); }
+        /** @brief 속성으로 읽는 문서(`XMLFields` · JSON 키)에서 이 칸의 이름입니다(런타임 `PropertyInfo::getAttributeName` 과 같은 규칙). */
+        [[nodiscard]] string getAttributeName() const { return _bExactName == SW_TRUE ? _name : ReflectionNameUtil::makePropertyAttributeName( _name ); }
+        /** @brief 인스펙터가 판정할 조건식입니다 — `EditCondition` 과 `VisibleCondition` 가운데 적은 것이고, 둘 다 없으면 빈 글입니다. */
+        const string& getConditionText() const noexcept { return _visibleCondition.empty() ? _editCondition : _visibleCondition; }
         /** @brief 값의 정규 타입 이름입니다. 컨테이너면 원소 타입입니다. */
         const string& getLeafTypeName() const noexcept { return _container._bIsContainer == SW_TRUE ? _container._elementTypeName : _typeName; }
+        /** @brief 부모 바로 아래 되풀이하는 자식 원소의 목록입니다(`XMLForm = Repeated`). */
+        bool isRepeatedElement() const noexcept { return _xmlForm == "Repeated"; }
+        /** @brief 원소의 본문 글이 값인 칸입니다(`XMLForm = Text`). */
+        bool isElementText() const noexcept { return _xmlForm == "Text"; }
     };
 
     /**
@@ -352,9 +346,9 @@ namespace sw
         string                       _displayName;
         string                       _tooltip;
         string                       _editorPreview;         ///< `EditorPreview = "..."` — 에디터 뷰포트 미리보기가 이 메서드를 찾는 종류
-        string                       _devCommand;            ///< `DevCommand = "game.save"` — 이 이름의 개발 명령
+        optional<string>             _devCommand;            ///< `DevCommand` 또는 `DevCommand = "game.save"` — 개발 명령. 이름을 적지 않으면 빈 글이다(콘솔 `exec` 로만 부른다)
         string                       _watch;                 ///< `Watch = "Save.Written"` — 이 이름의 자동화 감시 값
-        string                       _clock;                 ///< `Clock = Wall` — 감시 값이 바깥 일을 따라 바뀐다(벽시계 감시 값). `Wall` 만 받는다
+        string                       _wallWatch;             ///< `WallWatch = "Save.Written"` — 바깥 일을 따라 바뀌는 감시 값(벽시계). `_watch` 와 함께 적지 않는다
         string                       _maxCallsPerSecondName; ///< `MaxCallsPerSecond = kName` — 상수 이름이면 생성 코드가 그 이름을 그대로 쓴다(못 찾으면 컴파일 오류)
         vector<pair<string, string>> _listCustomMeta;
         uint32                       _maxCallsPerSecond; ///< `MaxCallsPerSecond = 5` — 원격 호출의 함수별 초당 상한. 0 이면 적지 않았다
@@ -367,21 +361,31 @@ namespace sw
         uint8                        _bConst               : 1;
         uint8                        _bCallInEditor        : 1;
         uint8                        _bSynthesized         : 1; ///< 소스에 선언이 없어 파서가 더한 기본 생성자(집합체 · 암시 생성자 타입)
-        uint8                        _bExec                : 1; ///< 콘솔 `exec` 로 부를 수 있다(`FUNCTION( Exec )`)
         uint8                        _bReturnsExpected     : 1; ///< optional 이 아닌 `expected<T, E>` 를 돌려준다
         uint8                        _bReturnsExpectedVoid : 1; ///< 그 가운데 `expected<void>` 다(개발 명령이 실패 까닭을 싣는 꼴)
         uint8                        _bReturnsVoid         : 1; ///< 돌려주는 값이 없다(clang 정규 형식이 `void` · 생성자). 반환 형식 철자로 가르지 않는다
         uint8                        _bDevOnly             : 1; ///< `FUNCTION( DevOnly )` — 개발 구성 메서드(`ParsedTypeInfo::_listDevMethod`). 인자 · 반환 형식을 반사하지 않고 선언 서명으로 부른다
-        [[maybe_unused]] uint8       _reservedReturn       : 3;
+        [[maybe_unused]] uint8       _reservedReturn       : 4;
         [[maybe_unused]] uint8       _padding;
 
         ParsedFunctionInfo() noexcept;
+
+        /** @brief 자동화 감시 값(`Watch` · `WallWatch`)이면 true 입니다. */
+        bool isWatch() const noexcept { return _watch.empty() == false || _wallWatch.empty() == false; }
+        /** @brief 이름을 적은 개발 명령(`DevCommand = "…"`)이면 true 입니다. */
+        bool hasDevCommandName() const noexcept { return _devCommand.has_value() && _devCommand->empty() == false; }
+        /** @brief 메서드 표의 줄이 개발 구성에만 드는지입니다. 배포에서도 이름으로 부르는 메서드(리플레이 명령 `Command` · 원격 호출)는 개발 명령이어도 배포에 남습니다. */
+        bool isDevOnlyRow() const noexcept
+        {
+            const bool bCalledInShipping = _bCommand == SW_TRUE || _netRole != FunctionNetRole::Local;
+            return _devCommand.has_value() && bCalledInShipping == false;
+        }
     };
 
     /**
      * @brief `PROPERTY()` 가 붙은 멀티캐스트 델리게이트 필드 — 이름으로 찾아 묶을 수 있는 이벤트입니다.
      * @details 값이 아니라 구독 목록이라 직렬화하지 않습니다. 애노테이션은 프로퍼티 표 그대로 읽고(`_annotation`), 표시 메타
-     *          (`Category` · `DisplayName` · `Tooltip` · `Meta` · `HideInInspector`)만 받습니다 — 나머지는 오류입니다.
+     *          (`Category` · `DisplayName` · `Tooltip` · `Meta` · `Inspector = Hidden`)만 받습니다 — 나머지는 오류입니다.
      */
     struct ParsedEventInfo
     {
@@ -416,7 +420,7 @@ namespace sw
         vector<pair<string, string>> _listCustomMeta;
         vector<ParsedPropertyInfo>   _listProperty;
         /**
-         * @brief 개발 구성에서만 칸이 되는 상태 선언 멤버(`PROPERTY( Transient )` · `PROPERTY( CustomState )` 단독)입니다(`MemberCollector::collectDevProperties`).
+         * @brief 개발 구성에서만 칸이 되는 상태 선언 멤버(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )` 단독)입니다(`MemberCollector::collectDevProperties`).
          * @details 생성 코드가 따로 표(`kArrDevProperty` · `withDevProperties`)를 `#if !defined( SW_SHIPPING )` 안에 낸다 — 배포의 칸 · 서술자는 그대로이고, 런타임도 병합 목록에 넣지 않아
          *          직렬화 · 인스펙터 · 되돌리기 같은 칸 걷기가 보지 않는다(`TypeInfo::_listDevProperty`). 일반 칸 목록과 따로 두어 그 목록을 읽는 검사 · 레이아웃 스키마 · 목록 산출물이 바뀌지 않는다.
          */
@@ -469,8 +473,7 @@ namespace sw
         string                       _name;
         string                       _fullyQualifiedName;
         vector<string>               _listAlias;
-        vector<pair<string, string>> _listValueAlias;        ///< `ValueAlias = "Old:Current"` — 이름을 바꾼 열거자의 (옛 이름, 지금 열거자)
-        vector<pair<string, string>> _listRemovedEnumerator; ///< `Removed = "Old:Replacement"` — 지운 열거자의 (옛 이름, 대신 읽을 열거자)
+        vector<pair<string, string>> _listValueAlias; ///< `ValueAlias = "Old:Current"` — 이름을 바꾸거나 지운 열거자의 (옛 이름, 대신 읽을 지금 열거자)
         vector<pair<string, string>> _listCustomMeta;
         vector<ParsedEnumeratorInfo> _listEnumerator;
         string                       _invalidEnumerator;

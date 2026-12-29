@@ -66,9 +66,9 @@ namespace sw::editor
         vector<EditorGizmoTarget>  _listDragTarget; ///< 그룹 드래그의 대상과 그룹 기준 상대 행렬(누른 순간) — 드래그 중간 값
         static constexpr uint32    kGroupMatrixSize = 16;
         float32                    _arrGroupMatrix[kGroupMatrixSize]; ///< 그룹 기즈모 행렬(ImGuizmo 가 고친다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _lastDrawFrame; ///< 기즈모를 마지막으로 그린 ImGui 프레임 번호. -1 이면 아직 그린 적이 없다(자체 테스트가 개발 구성 칸으로 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32                 _lastObjectCount; ///< 그 프레임에 기즈모를 단 오브젝트 수(자체 테스트가 읽는다)
         EditorGizmoDragTracker _tracker;         ///< 명령 순서(잡기 → 끌기들 → 놓기, 대상이 바뀌면 닫고 다시 잡기)
         uint8                  _bHovered : 1;

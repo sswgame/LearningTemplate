@@ -200,11 +200,11 @@ namespace sw
         PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section name prefix of this road in the baked mesh (written by the cook)" )
         hashed_string _bakedSection{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SplineRoadPreviewState _previewState;
         PROPERTY( Category = "Terrain", DisplayName = "Flatten Terrain", Tooltip = "Flatten the terrain under the road to the road height (non-destructive: the original heights are kept)" )
         uint8 _bFlattenTerrain : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReportedBakeMissing : 1; ///< 구운 메시도 미리보기도 없다는 오류를 한 번 남겼다
     };
 } // namespace sw

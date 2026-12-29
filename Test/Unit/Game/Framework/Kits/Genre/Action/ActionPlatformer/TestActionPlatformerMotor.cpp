@@ -81,16 +81,16 @@ namespace
         /** @brief 갈고리 줄 길이입니다(`_ropeLength` 는 `PROPERTY( RuntimeState )` 칸). */
         static float32 getRopeLength( const sw::ActionPlatformerMotor& body ) { return sw::test::ReflectedFieldRead::read<float32>( body, "_ropeLength" ); }
 
-        /** @brief 이번 틱에 @p event 비트가 났는지 봅니다(`_events` 는 `PROPERTY( Transient )` 칸). */
+        /** @brief 이번 틱에 @p event 비트가 났는지 봅니다(`_events` 는 `PROPERTY( NoSave )` 칸). */
         static bool hasEvent( const sw::ActionPlatformerMotor& body, sw::ActionMotorEvent event ) { return sw::EnumUtil::hasAnyFlag( sw::test::ReflectedFieldRead::read<sw::ActionMotorEvent>( body, kEventsField ), event ); }
         /** @brief 갈고리 걸린 자리입니다(`_anchor` 는 `PROPERTY( RuntimeState )` 칸). */
         static const sw::float2& getAnchor( const sw::ActionPlatformerMotor& body ) { return sw::test::ReflectedFieldRead::readReference<sw::float2>( body, "_anchor" ); }
         /** @brief 기반 몸입니다(`_motor` 는 `PROPERTY( RuntimeState )` 칸). */
         static const sw::PlatformerMotor2D& getMotor( const sw::ActionPlatformerMotor& body ) { return sw::test::ReflectedFieldRead::readReference<sw::PlatformerMotor2D>( body, "_motor" ); }
-        /** @brief 격자 칸 수입니다(`_topology` 는 `PROPERTY( Transient )` 칸). */
+        /** @brief 격자 칸 수입니다(`_topology` 는 `PROPERTY( NoSave )` 칸). */
         static const sw::GridTopology& getTopology( const sw::ActionTerrainGrid& grid ) { return sw::test::ReflectedFieldRead::readReference<sw::GridTopology>( grid, "_topology" ); }
 
-        /** @brief 갈고리 지점을 더합니다(운영은 칠한 글에서 채운다. `_listGrapplePoint` 는 `PROPERTY( Transient )` 칸). */
+        /** @brief 갈고리 지점을 더합니다(운영은 칠한 글에서 채운다. `_listGrapplePoint` 는 `PROPERTY( NoSave )` 칸). */
         static void addGrapplePoint( sw::ActionTerrainGrid& grid, const sw::float2& point ) { sw::test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( grid, "_listGrapplePoint" ).push_back( point ); }
 
         static sw::ActionMotorInput makeDrillInput( float32 moveX, float32 moveY )

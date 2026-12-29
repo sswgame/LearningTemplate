@@ -47,9 +47,9 @@ namespace sw
         float32 _acceleration{ 12.0f };
         PROPERTY( Category = "Move", DisplayName = "Max Speed", Min = 0.0, Units = "m/s", Tooltip = "Bodies this fast along the move are not pushed further" )
         float32 _maxSpeed{ 3.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listPending{}; ///< 자식 순회 버퍼(용량 재사용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listChild{};
     };
 } // namespace sw

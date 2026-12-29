@@ -108,7 +108,7 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Beam Color", Tooltip = "Flashlight beam markers" )
         SRGBColor _beamColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
     };
 

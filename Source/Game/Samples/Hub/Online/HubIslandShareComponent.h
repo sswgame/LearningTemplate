@@ -89,15 +89,15 @@ namespace sw
         hashed_string _removeButton{};
         PROPERTY( Category = "Share", DisplayName = "Fetch Confirm Window", Units = s, Min = 0.1, Tooltip = "Fetching replaces the current island; the second press within this time sends the request" )
         Duration _fetchConfirmWindow{ Duration::fromSeconds( 5 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<HubIslandShareReplyState> _replyState; ///< 요청 답이 약한 참조로 잡는다(컴포넌트가 먼저 사라지면 답을 버린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _fetchConfirmKey{}; ///< 받기를 한 번 누른 섬의 키
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _fetchConfirm{}; ///< 받기를 한 번 더 누를 수 있는 남은 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _pendingCommand{ 0 }; ///< 이번 틱에 누른 버튼(`Command`). 틱 뒤에 꺼낸다
-        PROPERTY( Transient, ReadOnly, Watch = "Hub.IslandShareFetches", Tooltip = "Shared islands received and handed to the voxel world" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Hub.IslandShareFetches", Tooltip = "Shared islands received and handed to the voxel world" )
         int32 _fetchCount{ 0 };
     };
 } // namespace sw

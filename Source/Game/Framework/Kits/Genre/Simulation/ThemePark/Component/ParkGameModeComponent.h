@@ -187,22 +187,22 @@ namespace sw
         PROPERTY( Required, Category = "Sound", DisplayName = "Built Sound" )
         hashed_string _builtSound;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavGrid _walkGrid; ///< 시뮬레이션이 빌린다(먼저 만들고 나중에 사라진다). 배치 데이터로 `startGame` 이 다시 세워 싣지 않는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ThemeParkSimulation _simulation; ///< 리플렉션 읽기 뒤 `valueInitialized` 가 설정으로 연 다음에 읽는다
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 공원 금고. 한 판 임시 상태라 디렉터가 보관하고 빌려 준다(디렉터 계약 ③). 시뮬레이션은 빌리기만 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32                                  _startingCash;   ///< 이 판을 연 돈(배치 데이터) — 나갈 때 번 돈을 센다
         shared_ptr<const CoasterLayoutCatalog> _pLayoutCatalog; ///< 연 배치가 쥔 판 그대로(다시 읽힌 판은 다음 판이 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ThemeParkRules _settings; ///< 배치 데이터의 규칙이라 싣지 않는다(입장료는 시뮬레이션이 싣는다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<RidePlacement> _listPlacement; ///< 배치 데이터로 서고, 손 본문은 건설한 놀이기구 번호만 싣는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<unique_ptr<CoasterState>> _listCoaster; ///< 트랙은 배치에서 다시 만들고 열차 거리 · 속도만 손으로 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _parkYaw; ///< `getParkYaw`
 
         PROPERTY( Interface = IMinigameResultSource )

@@ -1,4 +1,4 @@
-// ExecFunctionCommandTest — `exec` 는 FUNCTION( Exec ) 를 단 메서드만 부르고, 인자 글을 그 형식으로 바꾸며, 틀린 인자 · 허용하지 않은 메서드는 까닭과 함께 거절한다(nogpu).
+// ExecFunctionCommandTest — `exec` 는 FUNCTION( DevCommand ) 를 단 메서드만 부르고, 인자 글을 그 형식으로 바꾸며, 틀린 인자 · 허용하지 않은 메서드는 까닭과 함께 거절한다(nogpu).
 #include "pch.h"
 
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -18,7 +18,7 @@ SW_TEST_FILE_BEGIN( TestExecFunctionCommand )
 using namespace sw;
 
 /**
- * @brief [ExecFunctionCommandTest] Exec 메서드는 인자 글로 불리고, 인자가 모자라거나 형식이 틀리거나 Exec 가 아닌 메서드면 부르지 않고 까닭을 답한다
+ * @brief [ExecFunctionCommandTest] 개발 명령 메서드는 인자 글로 불리고, 인자가 모자라거나 형식이 틀리거나 개발 명령이 아닌 메서드면 부르지 않고 까닭을 답한다
  */
 SW_TEST_CASE( ExecFunctionCommandTest, OnlyExecFunctionsAreCalled )
 {
@@ -38,7 +38,7 @@ SW_TEST_CASE( ExecFunctionCommandTest, OnlyExecFunctionsAreCalled )
 }
 
 /**
- * @brief [ExecFunctionCommandTest] bool 을 돌려주는 Exec 메서드가 false 를 돌려주면 명령도 실패다 — 클립이 없는 애니메이터의 재생
+ * @brief [ExecFunctionCommandTest] bool 을 돌려주는 개발 명령이 false 를 돌려주면 명령도 실패다 — 클립이 없는 애니메이터의 재생
  */
 SW_TEST_CASE( ExecFunctionCommandTest, FalseReturnFailsTheCommand )
 {

@@ -13,6 +13,7 @@
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -207,11 +208,28 @@ namespace sw
                 return ObjectStateSerializer::save( pObject, SerializeFormat::XML, params );
             }
 
-            /** @brief 기본값과 같아도 저장이 남기는 칸(필수 칸)입니다. 타입을 모르면 비어 있습니다. */
-            static vector<string> collectKeptPropertyNames( const hashed_string& typeName )
+            /** @brief @p component 에서 기본값 원소 @p defaults 와 같아 빠진 칸 가운데 저장이 늘 쓰는 칸(`PropertySerializer::isAlwaysWritten`)을 @p element 에 씁니다. 타입을 모르면 없습니다. */
+            static void appendKeptProperties( const XMLNode& element, const XMLNode& component, const XMLNode& defaults )
             {
-                const TypeInfo* pTypeInfo = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( typeName );
-                return pTypeInfo != nullptr ? DataInheritanceSchema::makeFromType( *pTypeInfo )._listKeptAttribute : vector<string>{};
+                const TypeInfo* const pTypeInfo = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( component.getName() ) );
+                if ( pTypeInfo == nullptr )
+                    return;
+                for ( const PropertyInfo& prop : pTypeInfo->getProperties() )
+                {
+                    if ( PropertySerializer::isAlwaysWritten( prop ) == false )
+                        continue;
+                    const utf8* pName        = prop._name.c_str();
+                    const utf8* pValue       = component.findAttribute( pName );
+                    const utf8* pDefault     = defaults.findAttribute( pName );
+                    const bool  bBothWritten = pValue != nullptr && pDefault != nullptr;
+                    if ( bBothWritten && StringUtil::equals( pValue, pDefault ) )
+                        element.setAttribute( pName, pValue );
+                    const XMLNode child        = component.findChild( pName );
+                    const XMLNode defaultChild = defaults.findChild( pName );
+                    const bool    bBothElement = child.isValid() && defaultChild.isValid();
+                    if ( bBothElement && child.toString() == defaultChild.toString() )
+                        (void)element.appendClone( child );
+                }
             }
 
             /** @brief 인스턴스 원소에서 기준 원소와 다른 속성 · 자식 원소를 모읍니다. */
@@ -683,78 +701,76 @@ namespace sw
         return false;
     }
 
-    bool PrefabOverrides::omitDefaultValues( string_view stateXML, string& outStateXML )
+    void PrefabOverrides::omitDefaultValues( vector<string>& inoutListStateXML )
     {
-        outStateXML.clear();
-        XMLDocument stateDoc;
-        if ( stateDoc.parse( stateXML ) == false )
-            return false;
-        const XMLNode stateRoot = stateDoc.getRoot();
-
-        GameObjectManager      scratch;
-        XMLDocument            defaultDoc;
-        const expected<string> defaultState   = PrefabOverridesInternal::makeDefaultText( scratch, hashed_string{} );
-        const bool             bDefaultParsed = defaultState.has_value() && defaultDoc.parse( *defaultState );
-        if ( bDefaultParsed == false )
-            return false;
-
-        XMLDocument   outDoc;
-        const XMLNode outRoot = outDoc.appendRoot( stateRoot.getName() );
-        // 판 · 이름은 늘 쓴다(읽기가 찾는다). 컴포넌트 목록은 아래에서 원소마다 줄인다.
-        for ( const utf8* pRootField : { sw::kSchemaVersionKey, PrefabOverridesInternal::kObjectName } )
-        {
-            const utf8* pValue = stateRoot.findAttribute( pRootField );
-            if ( pValue != nullptr )
-                outRoot.setAttribute( pRootField, pValue );
-        }
-        vector<XMLAttribute> listAttribute;
-        vector<XMLNode>      listChild;
-        PrefabOverridesInternal::collectDifferences( stateRoot, defaultDoc.getRoot(), true, listAttribute, listChild );
-        PrefabOverridesInternal::appendContent( outRoot, listAttribute, listChild );
-
-        const XMLNode                 outList = outRoot.appendChild( PrefabOverridesInternal::kComponentList );
-        const XMLNode                 list    = stateRoot.findChild( PrefabOverridesInternal::kComponentList );
+        // 타입마다 견본 오브젝트를 한 번만 짓고 저장한다 — 만들지 못한 타입은 빈 글이고, 빈 이름은 컴포넌트가 없는 오브젝트다.
+        GameObjectManager             scratch;
         unordered_map<string, string> mapDefaultText;
-        for ( const XMLNode component : list.children() )
+        const auto                    findDefaultText = [&]( const utf8* pTypeName ) -> const string&
         {
-            if ( component.isElement() == false )
+            auto defaultIt = ContainerUtil::find( mapDefaultText, string_view{ pTypeName } );
+            if ( defaultIt == mapDefaultText.end() )
+            {
+                expected<string> defaultText = PrefabOverridesInternal::makeDefaultText( scratch, hashed_string( pTypeName ) );
+                defaultIt                    = mapDefaultText.emplace( string{ pTypeName }, defaultText.has_value() ? std::move( *defaultText ) : string{} ).first;
+            }
+            return defaultIt->second;
+        };
+
+        for ( string& stateXML : inoutListStateXML )
+        {
+            if ( stateXML.empty() )
                 continue;
-            const hashed_string typeName( component.getName() );
-            // 같은 타입의 컴포넌트마다 견본 오브젝트를 새로 짓고 저장하지 않는다 — 타입마다 한 번 구한 글(만들지 못한 타입은 빈 글)을 되쓴다.
-            auto holderIt = ContainerUtil::find( mapDefaultText, string_view{ component.getName() } );
-            if ( holderIt == mapDefaultText.end() )
-            {
-                expected<string> holderText = PrefabOverridesInternal::makeDefaultText( scratch, typeName );
-                holderIt                    = mapDefaultText.emplace( string{ component.getName() }, holderText.has_value() ? std::move( *holderText ) : string{} ).first;
-            }
-            XMLDocument   holderDoc;
-            const XMLNode defaultElement = holderIt->second.empty() == false && holderDoc.parse( holderIt->second )
-                                             ? holderDoc.getRoot().findChild( PrefabOverridesInternal::kComponentList ).findChild( component.getName() )
-                                             : XMLNode{};
-            if ( defaultElement.isValid() == false )
-            {
-                (void)outList.appendClone( component ); // 만들지 못한 타입 — 기본값을 모른다
+            XMLDocument   stateDoc;
+            XMLDocument   defaultDoc;
+            const string& defaultState = findDefaultText( "" );
+            const bool    bParsed      = defaultState.empty() == false && stateDoc.parse( stateXML ) && defaultDoc.parse( defaultState );
+            if ( bParsed == false )
                 continue;
-            }
-            PrefabOverridesInternal::collectDifferences( component, defaultElement, false, listAttribute, listChild );
-            const XMLNode element = outList.appendChild( component.getName() );
-            // 지역 id 는 기본값과 견줄 칸이 아니라 컴포넌트의 정체다 — 덮어쓰기 비교(collectDifferences)는 빼지만 저장 글에는 늘 남긴다.
-            // 빼면 다시 읽은 컴포넌트의 id 가 0 이라 부착 키(#16진)를 찾지 못해 기본값 빼기 대조가 늘 졌다(PrefabAsset.DefaultOmitMismatch).
-            const utf8* pLocalID = component.findAttribute( PrefabOverridesInternal::kLocalID );
-            if ( pLocalID != nullptr )
-                element.setAttribute( PrefabOverridesInternal::kLocalID, pLocalID );
-            for ( const string& required : PrefabOverridesInternal::collectKeptPropertyNames( typeName ) )
+            const XMLNode stateRoot = stateDoc.getRoot();
+
+            XMLDocument   outDoc;
+            const XMLNode outRoot = outDoc.appendRoot( stateRoot.getName() );
+            // 판 · 이름은 늘 쓴다(읽기가 찾는다). 컴포넌트 목록은 아래에서 원소마다 줄인다.
+            for ( const utf8* pRootField : { sw::kSchemaVersionKey, PrefabOverridesInternal::kObjectName } )
             {
-                const utf8* pValue       = component.findAttribute( required.c_str() );
-                const utf8* pDefault     = defaultElement.findAttribute( required.c_str() );
-                const bool  bBothWritten = pValue != nullptr && pDefault != nullptr;
-                if ( bBothWritten && StringUtil::equals( pValue, pDefault ) )
-                    element.setAttribute( required.c_str(), pValue );
+                const utf8* pValue = stateRoot.findAttribute( pRootField );
+                if ( pValue != nullptr )
+                    outRoot.setAttribute( pRootField, pValue );
             }
-            PrefabOverridesInternal::appendContent( element, listAttribute, listChild );
+            vector<XMLAttribute> listAttribute;
+            vector<XMLNode>      listChild;
+            PrefabOverridesInternal::collectDifferences( stateRoot, defaultDoc.getRoot(), true, listAttribute, listChild );
+            PrefabOverridesInternal::appendContent( outRoot, listAttribute, listChild );
+
+            const XMLNode outList = outRoot.appendChild( PrefabOverridesInternal::kComponentList );
+            const XMLNode list    = stateRoot.findChild( PrefabOverridesInternal::kComponentList );
+            for ( const XMLNode component : list.children() )
+            {
+                if ( component.isElement() == false )
+                    continue;
+                const string& holderText = findDefaultText( component.getName() );
+                XMLDocument   holderDoc;
+                const XMLNode defaultElement = holderText.empty() == false && holderDoc.parse( holderText )
+                                                 ? holderDoc.getRoot().findChild( PrefabOverridesInternal::kComponentList ).findChild( component.getName() )
+                                                 : XMLNode{};
+                if ( defaultElement.isValid() == false )
+                {
+                    (void)outList.appendClone( component ); // 만들지 못한 타입 — 기본값을 모른다
+                    continue;
+                }
+                PrefabOverridesInternal::collectDifferences( component, defaultElement, false, listAttribute, listChild );
+                const XMLNode element = outList.appendChild( component.getName() );
+                // 지역 id 는 기본값과 견줄 칸이 아니라 컴포넌트의 정체다 — 덮어쓰기 비교(collectDifferences)는 빼지만 저장 글에는 늘 남긴다.
+                // 빼면 다시 읽은 컴포넌트의 id 가 0 이라 부착 키(#16진)를 찾지 못해 기본값 빼기 대조가 늘 졌다(PrefabAsset.DefaultOmitMismatch).
+                const utf8* pLocalID = component.findAttribute( PrefabOverridesInternal::kLocalID );
+                if ( pLocalID != nullptr )
+                    element.setAttribute( PrefabOverridesInternal::kLocalID, pLocalID );
+                PrefabOverridesInternal::appendKeptProperties( element, component, defaultElement );
+                PrefabOverridesInternal::appendContent( element, listAttribute, listChild );
+            }
+            stateXML = outRoot.toString();
         }
-        outStateXML = outRoot.toString();
-        return outStateXML.empty() == false;
     }
 
     bool PrefabOverrides::appendPartOverrides( string& inoutOverrideXML, const vector<PrefabPartOverride>& listPartOverride )

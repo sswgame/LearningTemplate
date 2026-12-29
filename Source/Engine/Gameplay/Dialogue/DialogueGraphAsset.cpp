@@ -125,7 +125,7 @@ namespace sw
 
     bool DialogueGraphAsset::saveToFile( const AbsolutePath& absPath ) const
     {
-        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
+        return ReflectedXMLFile::saveDesc( absPath, *this );
     }
 
     bool DialogueGraphAsset::loadFromDetachedText( string_view xml )
@@ -295,7 +295,7 @@ namespace sw
 
     string DialogueGraphAsset::toXML() const
     {
-        return XMLSerializer::serialize( this, *StaticType() );
+        return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
     }
 
     const DialogueAssetNode* DialogueGraphAsset::findStartNode() const

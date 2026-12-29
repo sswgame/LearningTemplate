@@ -33,7 +33,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 다음 칸으로 돌리고 그 방송을 냅니다. */
-        FUNCTION( Category = "Audio", Exec )
+        FUNCTION( Category = "Audio", DevCommand )
         void turnDial();
 
         FUNCTION( Watch = "Radio.Station", Tooltip = "0 off, otherwise the station number" )

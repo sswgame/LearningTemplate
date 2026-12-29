@@ -303,35 +303,35 @@ namespace sw
         PROPERTY( Required, Category = "Control", DisplayName = "Social Buttons", Tooltip = "Intent button on the rider pawn per SocialVerb (every key must be written)" )
         EnumArray<SocialVerb, hashed_string> _arrSocialButton;
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<WesternOutlaw> _outlaw;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<WesternStore> _store;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<WesternEncounter>    _encounter;
         BoundAssetRef<SpawnTable>     _pEncounterTable; ///< 매복의 감독이 빌려 쓴다
         BoundAssetRef<WesternCatalog> _pWesternCatalog;
         BoundAssetRef<ItemCatalog>    _pItemCatalog; ///< 음식 · 옷 · 사냥 무기 조각(게임 범위의 아이템 카탈로그)
         BoundAssetRef<ShopCatalog>    _pShopCatalog;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LawEvent> _listLawEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ReputationEvent> _listHonorEvent; ///< `reportEvents` 의 임시 목록(용량만 넘긴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LawWitness> _listWitness; ///< `updateLawSight` 가 프레임마다 다시 채우는 목격자 목록(용량을 다시 쓴다 — 상태가 아니다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SocialVerb> _listRequestedVerb; ///< 이번 프레임에 누른 말 걸기 모두(틱 뒤에 차례로 쓴다)
         PROPERTY( RuntimeState )
         float3 _lastKnownPosition{}; ///< 법이 마지막으로 확인한 자리(절대 자리)
         PROPERTY( RuntimeState )
         uint8 _bPositionKnown{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameSeconds{ 0.0f }; ///< 이번 프레임의 게임 시간(초, 틱 뒤의 보안관 걷기가 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAutoMountRequested : 1; ///< 자동 플레이가 기수를 태우라고 한 번 청했다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bGoodsDirty : 1; ///< 진열 메시를 다시 맞춰야 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bPossessDirty : 1; ///< 불러온 주인공의 폰에 조종자를 다시 빙의시켜야 한다
         [[maybe_unused]] uint8 _reserved      : 5;
 

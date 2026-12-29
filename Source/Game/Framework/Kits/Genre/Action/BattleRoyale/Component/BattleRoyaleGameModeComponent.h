@@ -455,31 +455,31 @@ namespace sw
         BoundAssetRef<ProjectileCatalog>   _pProjectileCatalog;
         BoundAssetRef<ItemCatalog>         _pItemCatalog;
         BoundAssetRef<LootCatalog>         _pLootCatalog; ///< 전리품 지점 · 보급 상자가 있을 때만 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BattleRoyaleSceneTerrain _terrain; ///< 판(`_match`)이 빌린다 — 먼저 만들고 나중에 사라진다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<BattleRoyaleMatch> _match; ///< 열린 판만 있다. 읽을 때는 카탈로그로 다시 연 판에 읽는다(`optionalValue`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BattleRoyaleFlightPath _flightPath; ///< 씨앗과 카탈로그로 정해진다 — 싣지 않는다
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<Person> _listPerson; ///< 낙하 수치(카탈로그)와 든 총(무기 표)을 먼저 세운 뒤 읽으므로 손 본문이 싣는다
         PROPERTY( RuntimeState )
         vector<BattleRoyaleGroundItem> _listGroundItem{}; ///< 개수 바닥 1 은 `BattleRoyaleGroundItem::_count` 의 `PROPERTY( Min )` 이 본다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BattleRoyaleEvent> _listEvent;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BattleRoyaleZoneEvent> _listZoneEvent;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _flightTime{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _spectatorTarget{ constant::invalid_index::kInt32 }; ///< 죽은 뒤 고른 관전 대상(없음 값이면 아직 고르지 않음). 클라이언트의 화면 선택이라 싣지 않는다
         PROPERTY( RuntimeState )
         BattleRoyalePhase _phase{ BattleRoyalePhase::Drop };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _groundItemRevision; ///< 뷰가 다시 세울지 정하는 번호라 싣지 않고, 읽으면 하나 올린다
         PROPERTY( RuntimeState )
         vector<BattleRoyaleHazard> _listHazard{};
@@ -493,26 +493,26 @@ namespace sw
         int32 _killer{ constant::invalid_index::kInt32 };
         PROPERTY( RuntimeState )
         Countdown _deathcam{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _heardHold{}; ///< 아래 넷은 화면 표시라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _heardPosition{};
-        PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.ShotsHeard", Tooltip = "Gunshots the player heard" )
+        PROPERTY( NoSave, ReadOnly, Watch = "BattleRoyale.ShotsHeard", Tooltip = "Gunshots the player heard" )
         int32 _shotsHeard{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.StepsHeard", Tooltip = "Footsteps the player heard" )
+        PROPERTY( NoSave, ReadOnly, Watch = "BattleRoyale.StepsHeard", Tooltip = "Footsteps the player heard" )
         int32 _stepsHeard{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonXP", Tooltip = "Battle pass experience this match gave" )
+        PROPERTY( NoSave, ReadOnly, Watch = "BattleRoyale.SeasonXP", Tooltip = "Battle pass experience this match gave" )
         int32 _seasonXP{ 0 };
         // 시즌 단계는 계정 통계(`PlayerStatsSubsystem`)에서 온다. 판의 규칙이 읽지 않고 계정마다 달라 상태에 싣지 않는다(실으면 다른 계정의 재생이 갈린다).
-        PROPERTY( Transient, ReadOnly, Watch = "BattleRoyale.SeasonTier", Tooltip = "Battle pass tier of this account, read when a match opens and when it ends" )
+        PROPERTY( NoSave, ReadOnly, Watch = "BattleRoyale.SeasonTier", Tooltip = "Battle pass tier of this account, read when a match opens and when it ends" )
         int32 _seasonTier{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BattleRoyaleCommand _command{}; ///< 누른 채인 값과 다음 걸음이 쓸 누름 — 클라이언트 입력이라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFireQueued : 1; ///< 다음 걸음이 쓸 사격 누름(반자동 총)
         PROPERTY( RuntimeState )
         uint8 _bFirstPerson : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bHeardShot : 1;
         [[maybe_unused]] uint8 _reserved   : 5;
 

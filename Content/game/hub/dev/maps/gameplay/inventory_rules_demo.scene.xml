@@ -72,10 +72,10 @@
 									<item>Reduced</item>
 									<item>Full</item>
 								</_listChoice>
-								<_listAgeLimit>
+								<AgeLimit>
 									<ContentAgeLimit _belowAge="18" _maxValue="1" />
 									<ContentAgeLimit _belowAge="12" _maxValue="0" />
-								</_listAgeLimit>
+								</AgeLimit>
 							</ContentRuleDef>
 						</_listRule>
 					</ContentRulesComponent>

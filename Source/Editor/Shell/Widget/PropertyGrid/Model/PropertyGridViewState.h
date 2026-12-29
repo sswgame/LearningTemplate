@@ -85,7 +85,7 @@ namespace sw::editor
         uint8                      _bReadOnly          : 1;                  ///< `ReadOnly` 메타 — 값을 글로만 보인다
         uint8                      _bDisabled          : 1;                  ///< 편집을 막는다(`EditCondition` 거짓 · 막힌 컨테이너의 원소)
         uint8                      _bModified          : 1;                  ///< 기본값과 다르다(되돌리기 단추) — 깊이 0 행만
-        uint8                      _bCanReset          : 1;                  ///< 기본값이 있다(CDO 나 메타 기본값 글) — 행 메뉴의 Reset
+        uint8                      _bCanReset          : 1;                  ///< 기본 인스턴스(CDO)가 있다 — 행 메뉴의 Reset
         uint8                      _bMixed             : 1;                  ///< 다중 선택에서 값이 갈린다
         uint8                      _bFavoriteTarget    : 1;                  ///< 행 메뉴에 즐겨찾기 토글을 둔다(대상 자신의 프로퍼티)
         uint8                      _bFavorite          : 1;                  ///< 즐겨찾기한 프로퍼티

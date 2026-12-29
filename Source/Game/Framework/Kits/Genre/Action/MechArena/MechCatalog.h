@@ -242,7 +242,7 @@ namespace sw
         AssetRef<PrefabAsset> _decalPrefab{}; ///< 몸 위에 올리는 데칼 프리팹. 비면 데칼이 없다
     };
 
-    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near" modifier="melee:1.2 shot:0.9"/>`). 이름은 `MechModifierName::kArrClassName` 이다. */
+    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near"><Modifier melee="1.2" shot="0.9"/></Class>`). 이름은 `MechModifierName::kArrClassName` 이다. */
     REFLECT()
     struct MechClassDef
     {
@@ -250,7 +250,7 @@ namespace sw
 
         PROPERTY( Required, Name = "id" )
         MechRangeClass _rangeClass{ MechRangeClass::Mid };
-        PROPERTY()
+        PROPERTY( Name = "Modifier" )
         StatBlock _modifier{};
     };
 
@@ -266,7 +266,7 @@ namespace sw
 
     /**
      * @class MechCatalog
-     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near" modifier="melee:1.2 shot:0.9"/><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>
+     * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<MechCatalog deckCostLimit="1200"><Class id="Near"><Modifier melee="1.2" shot="0.9"/></Class><Mech id=".." name=".." class="Near" rank="S" cost="400" ...>
      *        <Mode id="ms" speed="9"><Weapon id="rifle" type="Shot" weapon="beam_rifle" down="30" homing="90"/>
      *        <Weapon id="saber" type="Melee" combo="saber" range="4"/></Mode></Mech><Skill id=".." trigger="HealthBelow"><Stats attack="1.2"/></Skill></MechCatalog>`
      * @details `<Mode>` 없이 `<Weapon>` 이 `<Mech>` 바로 아래에 있으면 형태 하나("default")로 읽고, 그 형태의 속도는 `<Mech speed>` 다(`<Mode>` 가 있으면 `<Mech speed>` 는 오류다).

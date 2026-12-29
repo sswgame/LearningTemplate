@@ -105,11 +105,11 @@ namespace sw
         PROPERTY( Category = "Contact", DisplayName = "Touch Distance", Min = 0.0, Units = m, Tooltip = "How far past a character's capsule a wall counts as touched (thorns, electric fences)" )
         float32 _touchDistance{ 0.15f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<unique_ptr<SurfaceZone>> _listSurfaceZone; ///< 종류마다(처음 닿을 때 만든다). 기록이 처리기 기억을 가리키므로 자리가 움직이지 않게 힙에 둔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ContactRecord> _listCollision; ///< 지난 갱신 뒤 강체 접촉 사건이 적은 것
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ContactRecord>              _listContactScratch;    ///< `updateContacts` 가 이번 프레임에 닿은 표면을 모으는 재사용 버퍼
         SharedAssetRef<SurfaceTypeCatalog> _surfaceTypes;          ///< 기본 표면 종류 표(처음 갱신에서 한 번 받는다 — 프레임마다 경로를 찾지 않는다)
         Subscription                       _collisionSubscription; ///< 막는 접촉 시작 구독(`recordCollision`)

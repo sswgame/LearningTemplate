@@ -52,9 +52,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ChildElement, ItemElement = "entry", Name = "roots" )
+        PROPERTY( ItemElement = "entry", Name = "roots" )
         vector<AnimationBoneMaskEntryParams> _listRoot{};
-        PROPERTY( ChildElement, ItemElement = "entry", Name = "bones" )
+        PROPERTY( ItemElement = "entry", Name = "bones" )
         vector<AnimationBoneMaskEntryParams> _listBone{};
     };
 

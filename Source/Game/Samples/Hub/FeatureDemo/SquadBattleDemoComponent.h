@@ -140,23 +140,23 @@ namespace sw
         BoundAssetRef<RunUpgradeCatalog> _pBoons{};
 
         // 판 안의 상태는 저장하지 않는다. 복원하면 `startGame` 이 새 판을 연다(`WeaponState` 의 정의를 다시 묶지 않는다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SquadBattle _battle{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _elapsed{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         bool _bRunning{ false }; // NOLINT(sw-bool-flag): 저장하지 않는 판 상태다
-        PROPERTY( Transient, ReadOnly, Watch = "Squad.GearDamage", Tooltip = "Damage bonus percent the worn gear gave the current round" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Squad.GearDamage", Tooltip = "Damage bonus percent the worn gear gave the current round" )
         int32 _gearDamagePercent{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _listBasePosition{}; ///< 분대원 모형 자리, 마지막은 일러스트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _listBaseScale{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listSpringOffset{}; ///< `_listBasePosition` 과 같은 차례의 가로 변위(m)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listSpringSpeed{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listLastAmmo{};
 
         PROPERTY( RuntimeState )

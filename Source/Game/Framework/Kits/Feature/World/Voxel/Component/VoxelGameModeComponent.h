@@ -135,15 +135,15 @@ namespace sw
         FUNCTION( Watch = "Voxel.IslandSlot", Tooltip = "Selected island slot (0-based); save and load use it" )
         int32 getIslandSlot() const { return _islandSlot; }
         /** @brief 지금 섬을 지형 시드와 함께 로컬 저장에 씁니다. 틱이 끝난 뒤에만 부릅니다. */
-        FUNCTION( Category = "Voxel", Exec )
+        FUNCTION( Category = "Voxel", DevCommand )
         void saveIsland();
         /** @brief 저장한 섬을 읽어 옵니다. 읽기가 끝난 뒤의 걸음에 적용합니다. */
-        FUNCTION( Category = "Voxel", Exec )
+        FUNCTION( Category = "Voxel", DevCommand )
         void loadIsland();
         // 두 수는 로컬 저장소의 쓰기 · 읽기 완료(디스크 워커)를 따라 오른다 — 벽시계 감시 값이라 프레임 · 게임 초 시한으로 기다리면 시나리오 읽기 오류다. 활동 수는 없다(요청 하나가 곧 끝이다).
-        FUNCTION( Watch = "Voxel.IslandSaves", Clock = Wall, Tooltip = "Islands written to the local store" )
+        FUNCTION( WallWatch = "Voxel.IslandSaves", Tooltip = "Islands written to the local store" )
         int32 getIslandSaveCount() const { return _islandSaveCount; }
-        FUNCTION( Watch = "Voxel.IslandLoads", Clock = Wall, Tooltip = "Saved islands applied to the world" )
+        FUNCTION( WallWatch = "Voxel.IslandLoads", Tooltip = "Saved islands applied to the world" )
         int32 getIslandLoadCount() const { return _islandLoadCount; }
         /** @brief 이 지도와 맞지 않아 버린 섬 바이트의 수입니다. */
         int32 getIslandRejectCount() const { return _islandRejectCount; }
@@ -207,46 +207,46 @@ namespace sw
         CatalogKey<VoxelBlockDef> _lavaSolidBlock{};
         PROPERTY( Category = "Fluid", DisplayName = "Fluid Step", Tooltip = "Seconds between water flow steps", Min = 0.05, Units = s )
         Duration _fluidStep{ Duration::fromSeconds( 0.25 ) };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         VoxelFluid _fluid;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _fluidTimer;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         VoxelSignal _signal;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _signalTimer;
         PROPERTY( Required, Category = "Mobs", DisplayName = "Spawn Table", Tooltip = "Interval and cap of the night mobs (*.spawns.xml)" )
         AssetRef<SpawnTable> _mobSpawns{};
         PROPERTY( Required, Category = "Mobs", DisplayName = "Mob Rules", Tooltip = "Body, combat and spawn conditions; every value is required" )
         VoxelMobRules _mobRules{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const SpawnTable> _pSpawnTable;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         VoxelMobManager _mobs;
         PROPERTY( Required, Category = "Cart", DisplayName = "Rail Block", Tooltip = "Block the rail cart rolls on" )
         CatalogKey<VoxelBlockDef> _railBlock{};
         PROPERTY( Required, Category = "Cart", DisplayName = "Cart Rules", Tooltip = "Speed rules of the rail cart; every value is required" )
         VoxelRailCartRules _cartRules{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         VoxelRailCart _cart;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VoxelBlockIndex _railIndex{ kVoxelAirBlock };
 
         PROPERTY( Interface = ITimeOfDaySource )
         TimeOfDayPort<VoxelGameModeComponent> _timeOfDayPort{ *this };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _hourOfDay{ VoxelLight::kNoonHour }; ///< 걸음마다 판 시계에서 옮겨 적는다(다른 틱이 판 상태를 직접 읽지 않게)
 
         BoundAssetRef<VoxelBlockCatalog> _pCatalog; ///< 게임 기능 Voxel 이 건 블록 카탈로그 — 월드가 빌린다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         VoxelWorld _world;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AutoPlayPossession _autoPlay; ///< 자동 플레이 AI 조종자(스폰한 오브젝트라 정리 목록에 든다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<AbsolutePosition> _spawnPosition{}; ///< 판을 열 때(가운데 둘레가 올라와 있을 때) 찾아 둔 처음 자리. 멀리서 죽어도 여기로 돌아온다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _centerChunkX; ///< 상주 범위의 가운데 청크입니다(몸이 든 청크).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _centerChunkZ;
 
         PROPERTY( Category = "Island", DisplayName = "Save Island Button", Tooltip = "Player pawn button that saves the island (empty: code only)" )
@@ -257,13 +257,13 @@ namespace sw
         hashed_string _nextIslandSlotButton{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _islandSlot{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _listLoadedByte{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _islandSaveCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _islandLoadCount{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "Voxel.IslandRejects", Tooltip = "Island bytes refused because they do not fit this map" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Voxel.IslandRejects", Tooltip = "Island bytes refused because they do not fit this map" )
         int32        _islandRejectCount{ 0 };
         Subscription _islandReadRequest{};
         Subscription _islandWriteRequest{};

@@ -138,7 +138,7 @@ namespace sw
         }
         for ( const UserSettingsFileValue& value : file._values._listValue )
         {
-            outContent._listEntry.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON ), value._rawJSON } );
+            outContent._listEntry.push_back( UserSettingsFileEntry{ value._key, Internal::toText( value._rawJSON._text ), value._rawJSON._text } );
         }
         for ( size_t ownerIndex = 0; ownerIndex < listOwner.size(); ++ownerIndex )
         {

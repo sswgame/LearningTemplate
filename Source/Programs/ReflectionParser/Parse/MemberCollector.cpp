@@ -230,8 +230,9 @@ namespace sw
             }
             // `sw::vector` 는 std 구성(`SW_ENABLE_STL_CONTAINER`)에서 std::vector 의 별칭이라 정규 형식이 `std::vector` 다. 표에 둘 다 있다.
             // 링(`RingBuffer<T, N>`)은 오래된 값부터 도는 가변 길이 시퀀스다. 첫 인자가 원소이고 개수 상한은 `MaxCount`(용량)로 적는다.
-            const bool bVector = VectorUtil::contains( typeidentity::kArrVectorTemplate, identity ) || identity == typeidentity::kRingBuffer;
-            const bool bArray  = VectorUtil::contains( typeidentity::kArrArrayTemplate, identity );
+            const bool bVectorLike = identity == typeidentity::kRingBuffer || identity == typeidentity::kExtraAttributeList;
+            const bool bVector     = VectorUtil::contains( typeidentity::kArrVectorTemplate, identity ) || bVectorLike;
+            const bool bArray      = VectorUtil::contains( typeidentity::kArrArrayTemplate, identity );
             if ( bVector || bArray )
             {
                 result->_type    = bVector ? LayoutValueType::Vector : LayoutValueType::StaticArray;
@@ -582,12 +583,12 @@ namespace sw
         outSpelling        = CursorReader::findAnnotateAttribute( cursor, annotation::kProperty._pPrefix );
         if ( outSpelling.empty() == false )
         {
-            // 인자가 `Transient` · `CustomState` 하나뿐이면 상태 선언이다(`annotation::kTransientKey`). 배포에는 칸이 없고, 개발 구성 칸은 검증 뒤 `collectDevProperties` 가 만든다.
+            // 인자가 `NoSave` · `CustomSave` 하나뿐이면 상태 선언이다(`annotation::kNoSaveKey`). 배포에는 칸이 없고, 개발 구성 칸은 검증 뒤 `collectDevProperties` 가 만든다.
             const string_view arguments = StringUtil::trim( AnnotationLookup::annotationArgumentText( outSpelling, annotation::kProperty._pPrefix ) );
             field._declaration          = StateDeclaration::Property;
-            if ( arguments == annotation::kTransientKey )
-                field._declaration = StateDeclaration::Transient;
-            else if ( arguments == annotation::kCustomStateKey )
+            if ( arguments == annotation::kNoSaveKey )
+                field._declaration = StateDeclaration::NoSave;
+            else if ( arguments == annotation::kCustomSaveKey )
                 field._declaration = StateDeclaration::Custom;
             const vector<string> listToken = AnnotationLookup::splitAnnotationArgs( arguments );
             for ( const string& token : listToken )
@@ -699,6 +700,11 @@ namespace sw
                 return;
             }
         }
+        if ( DeclarationValidator::isInspectorModeAllowed( event._annotation, true, CursorReader::makeSourceSite( cursor ), owner ) == false )
+        {
+            _bHasError = SW_TRUE;
+            return;
+        }
 
         // 함수 타입은 MulticastDelegate 의 첫 템플릿 인자다. 반환은 void 만 받는다 — broadcast 는 반환값을 모으지 않는다.
         const CXType functionType = MemberCollectorInternal::findEventFunctionType( fieldType );
@@ -797,9 +803,8 @@ namespace sw
         const bool bEnumWithMarker = prop._layoutType->_type == LayoutValueType::Enum && prop._layoutType->_enum != nullptr && prop._layoutType->_enum->_countEnumerator.empty() == false;
         if ( bEnumWithMarker )
         {
-            const string& marker     = prop._layoutType->_enum->_countEnumerator;
-            const bool    bAnnotated = TypeSpelling::getScopeLeaf( StringUtil::trim( prop._defaultValue ) ) == string_view( marker ); // `PROPERTY( Default = "Count" )`
-            if ( bAnnotated || CursorReader::hasEnumeratorDefault( cursor, prop._memberName, marker ) )
+            const string& marker = prop._layoutType->_enum->_countEnumerator;
+            if ( CursorReader::hasEnumeratorDefault( cursor, prop._memberName, marker ) )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEndMarkerDefault", CursorReader::makeSourceSite( cursor ),
                                         "PROPERTY() '%#' 의 초기값이 끝 표식 '%#' 이다 - 읽기가 거절하는 값이라 쓴 값을 되읽지 못한다. \"적지 않음\" 은 optional<%#> 로, 그 밖의 칸은 실제 열거자로 둔다", owner,
@@ -869,7 +874,8 @@ namespace sw
     bool MemberCollector::resolveAndValidateProperty( ParsedPropertyInfo& prop, const CXType valueType, const string& owner ) const
     {
         const ParserSession& session = *_pSession;
-        return DeclarationValidator::applyExternalKey( prop, _pType->_site, owner ) && PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner, _pType->_site ) &&
+        return DeclarationValidator::applyNonEmpty( prop, _pType->_site, owner ) &&
+               PropertyResolver::resolveComponentHandleProperty( prop, valueType, session, owner, _pType->_site ) &&
                PropertyResolver::resolveAssetPathProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isWriteTargetAllowed( prop, _pType->_site, owner ) &&
                PropertyResolver::resolveCatalogKeyProperty( prop, valueType, session, owner, _pType->_site ) && DeclarationValidator::isInterpAllowed( prop, session._typeNameMap, _pType->_site, owner ) &&
                DeclarationValidator::isRuntimeStateAllowed( prop, session._typeNameMap, session._containerTypeMap, _pType->_site, owner ) &&
@@ -1130,7 +1136,7 @@ namespace sw
     void MemberCollector::collectDevProperties( const CXCursor recordCursor )
     {
         const auto isStateDeclaration = []( const CollectedField& field )
-        { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient; };
+        { return field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::NoSave; };
         if ( ContainerUtil::containsIf( _listMember, isStateDeclaration ) == false )
             return;
         vector<string> listBaseFieldName;
@@ -1152,7 +1158,7 @@ namespace sw
             (void)PropertyResolver::tryResolveAliasSpelling( field._type, session, resolvedSpelling ); // 벗겼든 아니든 표기를 쓴다
             prop._typeName    = session._typeNameMap.normalize( resolvedSpelling );
             prop._bIsBitField = clang_Cursor_isBitField( field._cursor ) != 0 ? SW_TRUE : SW_FALSE;
-            prop._bTransient  = SW_TRUE; // 병합 목록 밖이라 칸 걷기가 보지 않지만, 칸 하나를 직렬화기에 넘겨도 싣지 않게 표시해 둔다
+            prop._bNoSave     = SW_TRUE; // 병합 목록 밖이라 칸 걷기가 보지 않지만, 칸 하나를 직렬화기에 넘겨도 싣지 않게 표시해 둔다
             // 자리만 든 칸은 컨테이너 정보를 읽지 않는다 — 원소가 반사 형식이 아니어도(반사 안 된 구조체의 vector) 칸이 된다.
             if ( category == DevPropertyCategory::Value && PropertyResolver::fillContainerDetails( prop, fieldType, session ) == false )
                 continue;
@@ -1192,7 +1198,7 @@ namespace sw
         }
         const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isCheckSkipped( headerPath );
         const bool bSerializer        = bStateType && MemberCollectorInternal::hasStateSerializer( recordCursor );
-        // 상태를 싣지 않는 형식의 단독 `Transient` 는 개발 구성 칸을 내는 선언이다(테스트 · 개발 코드가 `requireCodeProperty` 로 읽는다). 칸이 되지 않는 멤버면 뜻이 없다.
+        // 상태를 싣지 않는 형식의 단독 `NoSave` 는 개발 구성 칸을 내는 선언이다(테스트 · 개발 코드가 `requireCodeProperty` 로 읽는다). 칸이 되지 않는 멤버면 뜻이 없다.
         vector<string> listBaseFieldName;
         if ( bStateType == false )
             MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );
@@ -1200,23 +1206,23 @@ namespace sw
         for ( const CollectedField& field : _listMember )
         {
             const string owner        = TypeSpelling::joinScope( _pType->_fullyQualifiedName, field._name );
-            const bool   bMarked      = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::Transient;
-            const bool   bDevProperty = bStateType == false && field._declaration == StateDeclaration::Transient && classifyDevProperty( field, listBaseFieldName ) != DevPropertyCategory::None;
+            const bool   bMarked      = field._declaration == StateDeclaration::Custom || field._declaration == StateDeclaration::NoSave;
+            const bool   bDevProperty = bStateType == false && field._declaration == StateDeclaration::NoSave && classifyDevProperty( field, listBaseFieldName ) != DevPropertyCategory::None;
             const bool   bUnused      = bMarked && bStateType == false && bDevProperty == false;
             if ( bUnused )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateDeclarationUnused", _pType->_site,
-                                        "'%#' writes PROPERTY( CustomState ) alone, or PROPERTY( Transient ) alone on a member that cannot be a dev-build property (reference, const, C array, "
+                                        "'%#' writes PROPERTY( CustomSave ) alone, or PROPERTY( NoSave ) alone on a member that cannot be a dev-build property (reference, const, C array, "
                                         "bit field wider than 1 bit, name of a base member or RemovedField), but '%#' is neither a component nor a type with RuntimeState / SaveGame "
-                                        "properties - remove it (a Transient value read through reflection also names its use: ReadOnly, Watch, HideInInspector ...).",
+                                        "properties - remove it (a NoSave value read through reflection also names its use: ReadOnly, Watch, Inspector ...).",
                                         owner, _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
             }
             if ( field._declaration == StateDeclaration::Custom && bSerializer == false )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORCustomStateWithoutSerializer", _pType->_site,
-                                        "PROPERTY( CustomState ) on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.", owner,
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORCustomSaveWithoutSerializer", _pType->_site,
+                                        "PROPERTY( CustomSave ) on '%#' - neither '%#' nor a base declares serializeState / serializeGameState, so nothing carries the value.", owner,
                                         _pType->_fullyQualifiedName );
                 bValid = false;
                 continue;
@@ -1229,9 +1235,9 @@ namespace sw
                 continue;
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORStateUndeclared", _pType->_site,
                                     "'%#' has no state declaration - a value the game must get back (save, streaming, rollback, hot reload; also a value the rules write after a tick "
-                                    "and the next tick reads) is PROPERTY( RuntimeState ), or PROPERTY( CustomState ) when serializeState must carry it by hand "
+                                    "and the next tick reads) is PROPERTY( RuntimeState ), or PROPERTY( CustomSave ) when serializeState must carry it by hand "
                                     "(definition pointer <-> id, read after the owner re-initializes, grid resize, world origin rebasing); "
-                                    "a value the next tick rewrites before reading (cache, per-frame scratch, handle) is PROPERTY( Transient ).",
+                                    "a value the next tick rewrites before reading (cache, per-frame scratch, handle) is PROPERTY( NoSave ).",
                                     owner );
             bValid = false;
         }

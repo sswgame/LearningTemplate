@@ -55,9 +55,9 @@ namespace
 		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0" group="Surface" />
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_listAlwaysDefine>
+		<_alwaysDefines>
 			<item>MATERIAL_DOMAIN_SURFACE</item>
-		</_listAlwaysDefine>
+		</_alwaysDefines>
 	</_permutations>
 </MaterialDef>
 )";

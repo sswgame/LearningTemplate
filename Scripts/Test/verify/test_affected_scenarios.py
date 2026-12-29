@@ -102,17 +102,18 @@ class ScenarioReachTest(unittest.TestCase):
         self.assertEqual(find_source_reach({"Source/a.cpp": 'SW_LOG_ERROR_ID( "Nav.Other", "x" );'}, map_scenario, {}, {}), [])
 
     def test_source_of_command_line_names_reaches_the_scenario(self) -> None:
-        """개발 명령 · 반사 개발 명령 · Exec 메서드 · HUD 섹션은 시나리오 명령 줄의 낱말로(다른 프로세스로 넘기는 줄의 뒤 낱말도), 허용한 로그 id 는 `<AllowLog>` 로 닿는다."""
+        """개발 명령 · 반사 개발 명령(이름 · 메서드 이름) · HUD 섹션은 시나리오 명령 줄의 낱말로(다른 프로세스로 넘기는 줄의 뒤 낱말도), 허용한 로그 id 는 `<AllowLog>` 로 닿는다."""
         scenario = "dev/game/automation/g/shop.scenario.xml"
         text = ('<Scenario><DevCommand line="exec Shop pickRow 2"/><DevCommand line="netplay.command clients hud.print economy"/><DevCommand line="shop.restock all"/>'
                 '<DevCommand line="shop.audit"/><AllowLog id="Shop.Empty"/><!-- <DevCommand line="shop.close"/> --></Scenario>')
         map_scenario = {scenario: extract_tokens(scenario, text).uses}
         for source in ('SW_DEV_COMMAND( restock, "shop.restock", "shop.restock <what>", "Refills (all; none)", &run );', 'FUNCTION( DevCommand = "shop.audit", Tooltip = "x" )\nvoid audit();',
-                       '[[nodiscard]] FUNCTION( Category = "Demo", Exec ) bool pickRow( int32 row );', 'FUNCTION( Exec, Tooltip = "Exec (row)" )\nexpected<void> pickRow( int32 row );',
+                       '[[nodiscard]] FUNCTION( Category = "Demo", DevCommand ) bool pickRow( int32 row );', 'FUNCTION( DevCommand, Tooltip = "Exec (row)" )\nexpected<void> pickRow( int32 row );',
+                       'FUNCTION( DevCommand = "shop.pick", Tooltip = "x" )\nexpected<void> pickRow( int32 row );',
                        'SW_DEBUG_HUD_SECTION( economy, "economy", "Economy", 1, 0, &write );', 'SW_LOG_WARN_ID( "Shop.Empty", "x" );'):
             self.assertEqual([reach.list_scenario for reach in find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {})], [(scenario,)], source)
-        for source in ('SW_DEV_COMMAND( close, "shop.close", "shop.close", "x", &run );', 'FUNCTION( Tooltip = "Exec" ) bool pickRow( int32 row );',
-                       'FUNCTION( Category = "Demo", Exec ) bool pick( int32 row );'):
+        for source in ('SW_DEV_COMMAND( close, "shop.close", "shop.close", "x", &run );', 'FUNCTION( Tooltip = "DevCommand" ) bool pickRow( int32 row );',
+                       'FUNCTION( Category = "Demo", DevCommand ) bool pick( int32 row );'):
             self.assertEqual(find_source_reach({"Source/a.cpp": source}, map_scenario, {}, {}), [], source)
         self.assertEqual(set(affected_tests.REGISTRATION_USES), set(DEV_REGISTRATION_TYPES), "등록 종류를 더하면 시나리오가 그 이름을 쓰는 꼴도 정한다")
 

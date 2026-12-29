@@ -106,11 +106,11 @@ namespace sw
         void releaseEntry( Entry* pEntry ) SW_EXCLUDES_LOCK( _mutex );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable mutex  _mutex;
         atomic<uint32> _generation{ 0 };
         /** @brief 등록 줄입니다. 해제가 `_mutex` · `_generation` 을 쓰므로 그 둘보다 뒤에 두어 먼저 닫는다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RegistrationList<Entry> _listEntry SW_GUARDED_BY( _mutex ){ "TickBatchRegistrySubsystem",
                                                                     SW_DELEGATE_METHOD( RegistrationList<Entry>::ReleaseFunction, &TickBatchRegistrySubsystem::releaseEntry, this ) };
 

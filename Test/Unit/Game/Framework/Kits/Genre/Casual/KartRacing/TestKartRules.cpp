@@ -28,11 +28,11 @@ SW_TEST_FILE_BEGIN( TestKartRules )
 
 namespace
 {
-    /** @brief 고스트가 다음에 돌릴 프레임 번호입니다(`_frameIndex` 는 `PROPERTY( Transient )` 칸). */
+    /** @brief 고스트가 다음에 돌릴 프레임 번호입니다(`_frameIndex` 는 `PROPERTY( NoSave )` 칸). */
     int32 getFrameIndex( const sw::KartGhostPlayer& player ) { return sw::test::ReflectedFieldRead::read<int32>( player, "_frameIndex" ); }
-    /** @brief 경기가 빌린 트랙입니다(`_pTrack` 은 `PROPERTY( Transient )` 칸). 열지 못했으면 nullptr 입니다. */
+    /** @brief 경기가 빌린 트랙입니다(`_pTrack` 은 `PROPERTY( NoSave )` 칸). 열지 못했으면 nullptr 입니다. */
     const sw::KartTrack* getTrack( const sw::KartRace& race ) { return sw::test::ReflectedFieldRead::readReference<const sw::KartTrack*>( race, "_pTrack" ); }
-    /** @brief AI 운전수가 받은 설정입니다(`_settings` 는 `PROPERTY( Transient )` 칸). */
+    /** @brief AI 운전수가 받은 설정입니다(`_settings` 는 `PROPERTY( NoSave )` 칸). */
     const sw::KartAIRules& getAISettings( const sw::KartAIDriver& driver ) { return sw::test::ReflectedFieldRead::readReference<sw::KartAIRules>( driver, "_settings" ); }
 
     // 아이템은 공통 아이템 카탈로그의 `KartItem` 조각이고, 카트 카탈로그는 순위별 뽑기 표만 둔다.

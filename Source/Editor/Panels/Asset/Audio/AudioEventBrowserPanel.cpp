@@ -303,7 +303,7 @@ namespace sw::editor
             _grid.drawProperties( target, nullptr, {} );
         }
 
-        // 라이브러리의 파라미터 · 감쇠 프리셋 — 이벤트 목록은 위에서 고르고 고치므로 `HideInInspector` 다.
+        // 라이브러리의 파라미터 · 감쇠 프리셋 — 이벤트 목록은 위에서 고르고 고치므로 `Inspector = Hidden` 이다.
         if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EditorAudioEvents", "LibrarySettings" ) } ) )
         {
             EditorPropertyGridTarget target{};

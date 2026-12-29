@@ -5,5 +5,7 @@
 	<Unit id="raider" hp="25" damage="4" range="1" speed="2"/>
 	<Site id="home" x="0" type="Village" owner="0" slots="1"/>
 	<Site id="outpost" x="16" type="Outpost"/>
-	<Site id="keep" x="34" type="Fortress" owner="1" gate="40" garrison="raider:2"/>
+	<Site id="keep" x="34" type="Fortress" owner="1" gate="40">
+		<Garrison unitID="raider" count="2"/>
+	</Site>
 </ConquestCatalog>

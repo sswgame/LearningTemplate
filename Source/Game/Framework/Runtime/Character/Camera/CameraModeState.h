@@ -43,7 +43,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SplinePath _dollyPath{}; ///< 돌리 레일 곡선. 처음 평가할 때 `<Dolly>` 의 점으로 한 번 만든다
         PROPERTY( RuntimeState )
         float3 _panOffset{}; ///< 이동 키가 옮긴 초점(월드)
@@ -81,9 +81,9 @@ namespace sw
         uint8 _bAimValid{ SW_FALSE };
         PROPERTY( RuntimeState )
         uint8 _bHasPreviousFocus{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bArmBlocked{ SW_FALSE }; ///< 지난 평가에서 암이 막혀 당겨졌다(진단 · 테스트)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bDollyPathBuilt{ SW_FALSE };
         PROPERTY( RuntimeState )
         uint8 _bHasBobFocus{ SW_FALSE };

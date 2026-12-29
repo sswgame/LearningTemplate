@@ -43,7 +43,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 붕괴를 시작합니다. 이미 시작했으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Gimmick", Exec )
+        [[nodiscard]] FUNCTION( Category = "Gimmick", DevCommand )
         bool collapse();
 
         /** @brief 앞선의 이번 속도입니다. 가장 가까운 도주자가 @p maxLead(0 = 끔)보다 앞서면 @p catchUpScale 배입니다. */
@@ -93,9 +93,9 @@ namespace sw
         int32 _caughtCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Collapse.Escaped", Tooltip = "Runners that reached the escape distance" )
         int32 _escapedCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listFound;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _pendingStepCount{ 0 };
         PROPERTY( RuntimeState )
         uint8 _bStarted : 1;

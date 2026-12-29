@@ -67,10 +67,10 @@ namespace sw
         optional<ShopResult> buy( string_view productID, int32 count );
 
         /** @brief 인벤토리 화면을 엽니다. 이미 열렸거나 캐릭터가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openInventory();
         /** @brief 상점 화면을 엽니다. 이미 열렸거나 판이 열리지 않았으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openShop();
 
         const Wallet&        getWallet() const { return _wallet; }
@@ -121,23 +121,23 @@ namespace sw
 
         BoundAssetRef<ShopCatalog> _pShops;
         BoundAssetRef<ItemCatalog> _pItemCatalog; ///< 게임 범위의 아이템 카탈로그. 가게가 빌린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameplayContext _shopContext; ///< 가게가 주소를 빌려 조건을 평가하는 문맥(`requireShop`)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ShopManager> _shop; ///< 비어 있으면 열리지 않은 판이다(카탈로그를 받아야 만들 수 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ShopEvent> _listShopEvent; ///< 이번 프레임의 가게 알림(용량만 넘긴다)
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 공급자가 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _currency;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<LocalShopPurchaseProvider> _provider;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _inventoryScreen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _shopScreen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Inventory* _pCommandBag{ nullptr }; ///< 입구를 지난 구매를 내는 동안만 캐릭터 가방을 가리킨다(`runRecordedPurchase`)
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort{ *this };

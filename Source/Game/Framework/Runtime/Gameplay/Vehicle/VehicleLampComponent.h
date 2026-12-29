@@ -60,7 +60,7 @@ namespace sw
         float32 _blinkTime{ 0.0f };
         PROPERTY( RuntimeState )
         uint8 _bBroken : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bLit     : 1;
         [[maybe_unused]] uint8 _reserved : 6;
     };

@@ -103,15 +103,15 @@ namespace sw
         PROPERTY( Required, Category = "Prefabs", DisplayName = "Projectile Pool Size", Tooltip = "Projectile views kept switched off for reuse instead of being destroyed", Min = 1 )
         uint32 _projectilePoolSize{ 0 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabPool _projectilePool;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listProjectileView; ///< 꺼낸 탄 모습(판의 탄 목록 순서)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _decalView{}; ///< 플레이어 기체의 도색 데칼
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _decalPath; ///< `_decalView` 를 세운 프리팹 — 도색이 바뀌면 다시 세운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache;
     };
 

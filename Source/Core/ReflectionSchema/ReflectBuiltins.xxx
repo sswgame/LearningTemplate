@@ -118,6 +118,8 @@ SW_REFLECT_BUILTIN_CONTAINER( vector, Sequence, Vector, State )
 SW_REFLECT_BUILTIN_CONTAINER( TArray, Sequence, Vector, State )
 // 인라인 버퍼 vector(Core `small_vector`, 할당자만 다른 vector 별칭)도 같은 래퍼다. 줄이 없으면 그 칸이 컨테이너로 읽히지 않는다
 SW_REFLECT_BUILTIN_CONTAINER( small_vector, Sequence, Vector, State )
+// 선언하지 않은 이름을 모두 받는 목록(Engine `ExtraAttributeList`)도 vector 다. 파서가 이 이름을 보고 그 칸을 열린 이름 목록으로 적는다(`PropertyMetadataFlag::ExtraAttributes`)
+SW_REFLECT_BUILTIN_CONTAINER( ExtraAttributeList, Sequence, Vector, State )
 SW_REFLECT_BUILTIN_CONTAINER( deque, Sequence, Deque, State )
 // 최근 N 개를 쥐는 링(Core `RingBuffer`, 한 스레드 모델)은 오래된 값부터 번호가 붙는 시퀀스다. 용량이 가득이면 더 읽어 넣지 않는다(`RingBufferWrapper`)
 SW_REFLECT_BUILTIN_CONTAINER( RingBuffer, Sequence, RingBuffer, State )

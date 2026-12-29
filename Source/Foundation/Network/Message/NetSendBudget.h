@@ -75,10 +75,10 @@ namespace sw
             return maxBytes < 0 ? 0 : ( maxBytes < limit ? maxBytes : limit );
         }
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _maxBits;
         int32 _limitBits; ///< 채널 상한 — 첫 항목의 예산
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _usedBits;
         uint8 _bReserved; ///< 항목을 하나 실었다
     };

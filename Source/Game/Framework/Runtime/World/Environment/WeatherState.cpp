@@ -63,9 +63,6 @@ namespace sw
             context.addError( "WeatherState.WeatherInvalidFieldsSkipped", "weather '%#' has invalid fields - skipped", pID );
             return false;
         }
-        const XMLNode valueNode = node.findChild( "Values" );
-        if ( valueNode && weather._values.readAttributes( valueNode, context ) == false )
-            return false;
         return GameDataXML::addUnique( weather, context, *this );
     }
 

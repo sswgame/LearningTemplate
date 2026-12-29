@@ -43,7 +43,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
             const bool bKey   = pEntry->_name == "Test.ReflectedLabelFind";
             SW_EXPECT_TRUE( bField || bWall || bKey || pEntry->_name == "Test.ReflectedHasLabel" );
             SW_EXPECT_EQUAL( bField, pEntry->_bProperty == SW_TRUE );
-            // `Clock = Wall` 은 글 길이 감시 값에만 적었다
+            // `WallWatch` 는 글 길이 감시 값에만 적었다
             SW_EXPECT_EQUAL( bWall, pEntry->_bWallClock == SW_TRUE );
             // 인자 하나를 받는 감시 함수만 단계의 key 를 받는다
             SW_EXPECT_EQUAL( bKey, pEntry->_bTakesKey == SW_TRUE );
@@ -113,7 +113,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
     GameObjectManager emptyManager;
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &emptyManager, {}, {} ), value ) );
 
-    // 함수 감시 값의 `Clock = Wall` 은 등록의 벽시계 칸으로 간다
+    // `WallWatch` 는 등록의 벽시계 칸으로 간다
     const AutomationWatchRegistration* const pWallWatch = AutomationWatchRegistry::find( "Test.ReflectedLabelLength" );
     SW_REQUIRE_NOT_NULL( pWallWatch );
     SW_EXPECT_TRUE( pWallWatch->_bWallClock );
@@ -152,7 +152,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
 /**
  * @brief [ReflectedDevEntrySubsystemTest] 로컬 저장소의 완료(디스크 워커)를 따르는 세이브 감시 값은 벽시계로 선언돼 있다 — 프레임 · 게임 초 시한의 `<WaitUntil>` 이 시나리오 읽기 오류가 된다.
  * @details 실행기 배속 뒤로 프레임 시한 120 은 호스트 프레임 15 개라 디스크 쓰기를 기다리던 `game.gameplay.hide_seek` 이 졌다. `Save.Written` · `Save.Loaded` 는 시계를 적지 못하는
- *          `PROPERTY( Watch )` 였다. 변이: 세 감시 값 가운데 하나에서 `Clock = Wall` 을 빼거나 자동 저장 수를 `SW_AUTOMATION_WATCH` 로 되돌리면 진다.
+ *          `PROPERTY( Watch )` 였다. 변이: 세 감시 값 가운데 하나를 `Watch` 로 되돌리거나 자동 저장 수를 `SW_AUTOMATION_WATCH` 로 되돌리면 진다.
  */
 SW_TEST_CASE( ReflectedDevEntrySubsystemTest, LocalStoreWatchesFollowTheWallClock )
 {

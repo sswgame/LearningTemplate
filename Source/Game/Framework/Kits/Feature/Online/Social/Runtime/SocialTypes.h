@@ -78,7 +78,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         AccountID _otherID{ kInvalidAccountID };
-        PROPERTY( Name = "_sinceMs" )
+        PROPERTY( Name = "sinceMs" )
         UnixMilliseconds _since{};
         PROPERTY()
         SocialLinkState _state{ SocialLinkState::None };
@@ -169,7 +169,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
-        PROPERTY( Name = "_joinedMs" )
+        PROPERTY( Name = "joinedMs" )
         UnixMilliseconds _joined{};
         PROPERTY()
         GuildRole _role{ GuildRole::Member };
@@ -190,7 +190,7 @@ namespace sw
         uint64 _guildID{ 0 };
         PROPERTY()
         AccountID _masterID{ kInvalidAccountID };
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
         PROPERTY()
         int32 _memberCount{ 0 };
@@ -257,7 +257,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         AccountID _accountID{ kInvalidAccountID };
-        PROPERTY( Name = "_appliedMs" )
+        PROPERTY( Name = "appliedMs" )
         UnixMilliseconds _applied{};
     };
 
@@ -310,7 +310,7 @@ namespace sw
         int64 _cost{ 0 };
         PROPERTY()
         int32 _minLevel{ 1 };
-        PROPERTY( Name = "_activeUntilMs" )
+        PROPERTY( Name = "activeUntilMs" )
         UnixMilliseconds _activeUntil{}; ///< 0 이면 꺼져 있다
     };
 
@@ -346,7 +346,7 @@ namespace sw
         int64 _ownerScore{ 0 };
         PROPERTY()
         int64 _attackerScore{ 0 };
-        PROPERTY( Name = "_warEndsMs" )
+        PROPERTY( Name = "warEndsMs" )
         UnixMilliseconds _warEnds{};
         PROPERTY()
         GuildBaseTier _tier{ GuildBaseTier::Node };

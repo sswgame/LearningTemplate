@@ -48,7 +48,7 @@ namespace
     constexpr const utf8* kScavengerGameModeItems   = R"(<ItemCatalog><Item id="lockpick" category="Tool"/><Item id="boots" category="Tool"/><Item id="flashlight" category="Tool"/><Item id="shovel" category="Tool"/><Item id="walkie" category="Tool"/></ItemCatalog>)";
     constexpr const utf8* kScavengerGameModeShops   = R"(<ShopCatalog><Shop id="terminal" currency="Credits" buybackLimit="0"><Stock item="lockpick" price="15" count="1"/><Stock item="boots" price="100"/></Shop></ShopCatalog>)";
     constexpr const utf8* kScavengerGameModeWeather = R"(<WeatherCatalog transition="1"><Weather id="clear" minDuration="86400" maxDuration="86400"><Values scrapValue="1" threat="1"/></Weather>
-  <Weather id="eclipse" seasons="rust:100000000" minDuration="86400" maxDuration="86400"><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
+  <Weather id="eclipse" minDuration="86400" maxDuration="86400"><Season season="rust" weight="100000000"/><Values scrapValue="2" threat="3"/></Weather></WeatherCatalog>)";
     constexpr float32     kScavengerGameModeStep    = 1.0f / 30.0f;
 
     /** @brief 카탈로그를 건 게임 범위와 위협 표를 둔 임시 도메인입니다. 테스트 본문이 `ScopedGameScope` 로 겁니다. */

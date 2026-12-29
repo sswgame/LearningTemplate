@@ -60,7 +60,7 @@ namespace
   </Sequence>
   <Document id="diary" title="Diary" clues="knife,gloves"/>
   <Document id="note"/>
-  <Deduction id="culprit" answer="butler" links="knife:gloves" flag="solved" wrongSanity="15"/>
+  <Deduction id="culprit" answer="butler" flag="solved" wrongSanity="15"><Link first="knife" second="gloves"/></Deduction>
 </SurvivalHorrorCatalog>)";
 
     /** @brief 규칙 줄 @p rulesXML 과 나머지(`kSurvivalHorrorBodyXML`)로 카탈로그 글을 만듭니다. 규칙은 카탈로그를 읽을 때만 들어오므로 바꾼 규칙은 `<Rules>` 로 써서 새 카탈로그로 읽는다. */
@@ -542,7 +542,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesMalformedLink )
 {
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x"><Link first="knife"/></Deduction></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**
@@ -552,7 +552,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesSelfLink )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.DeductionSelfLink" );
     SurvivalHorrorCatalog catalog;
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x" links="knife:knife"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x"><Link first="knife" second="knife"/></Deduction></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
 
 /**

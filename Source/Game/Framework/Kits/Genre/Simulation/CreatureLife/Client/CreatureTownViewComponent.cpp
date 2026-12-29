@@ -184,12 +184,12 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "Inherit Partner", Tooltip = "Object whose raising subject is the other parent" )
         hashed_string _inheritPartner{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<hashed_string> _objectViews; ///< 타일 번호(y × 너비 + x) → 오브젝트 id(빈 셀이면 빈 id)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<CreatureView>      _creatureViews;     ///< 온 순서 → 생물
         shared_ptr<const CreatureLifeCatalog> _pValidatedCatalog; ///< 뷰 표를 견준 카탈로그의 판 — 마을이 새 판에 묶이면 다시 견준다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bViewsRejected : 1; ///< 뷰 표에 빠진 줄이 있어 모습을 세우지 않는다
         [[maybe_unused]] uint8 _reserved       : 7;
     };

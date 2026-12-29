@@ -449,8 +449,6 @@ namespace sw
                             out.appendFormat( "  Max=%#", prop._maxRange );
                         if ( prop._bHasMaxCount == SW_TRUE )
                             out.appendFormat( "  MaxCount=%#", prop._maxCount );
-                        if ( prop._defaultValue.empty() == false )
-                            out.appendFormat( "  Default=\"%#\"", prop._defaultValue );
                         if ( prop._bAssetPath == SW_TRUE )
                             out.appendFormat( "  [asset %#]", prop._assetType.empty() ? "any" : prop._assetType.c_str() );
                         appendAnnotationFlags( out, prop );
@@ -461,7 +459,11 @@ namespace sw
                         if ( prop._units.empty() == false )
                             out.appendFormat( "  Units=%#", prop._units );
                         if ( prop._editCondition.empty() == false )
-                            out.appendFormat( "  EditCondition=\"%#\"%#", prop._editCondition, prop._bEditConditionHides == SW_TRUE ? "(hides)" : "" );
+                            out.appendFormat( "  EditCondition=\"%#\"", prop._editCondition );
+                        if ( prop._visibleCondition.empty() == false )
+                            out.appendFormat( "  VisibleCondition=\"%#\"", prop._visibleCondition );
+                        if ( prop._inspector.empty() == false )
+                            out.appendFormat( "  Inspector=%#", prop._inspector );
                         if ( prop._fileFilter.empty() == false )
                             out.appendFormat( "  FileFilter=\"%#\"", prop._fileFilter );
                         if ( prop._watch.empty() == false )
@@ -484,12 +486,12 @@ namespace sw
                         appendAnnotationFlags( out, method );
                         if ( method._editorPreview.empty() == false )
                             out.appendFormat( "  [EditorPreview=%#]", method._editorPreview );
-                        if ( method._devCommand.empty() == false )
-                            out.appendFormat( "  [DevCommand=%#]", method._devCommand );
+                        if ( method._devCommand.has_value() )
+                            out.appendFormat( "  [DevCommand=%#]", *method._devCommand );
                         if ( method._watch.empty() == false )
                             out.appendFormat( "  [Watch=%#]", method._watch );
-                        if ( method._clock.empty() == false )
-                            out.appendFormat( "  [Clock=%#]", method._clock );
+                        if ( method._wallWatch.empty() == false )
+                            out.appendFormat( "  [WallWatch=%#]", method._wallWatch );
                         if ( method._bConstructor == SW_TRUE )
                             out.append( "  [constructor]" );
                         out.append( "\n" );
@@ -900,7 +902,7 @@ namespace sw
                 if ( prop._bAssetPath == SW_FALSE )
                     continue;
                 // 속성으로 읽는 문서(`XMLFields::readProperties`)는 C++ 이름이 아니라 속성 이름(`_shaderPath` → `shaderPath`)으로 적는다. 그 이름과 별칭도 낸다.
-                const string        attribute = prop._externalKey.empty() ? ReflectionNameUtil::makePropertyAttributeName( prop._name ) : prop._name;
+                const string        attribute = prop.getAttributeName();
                 vector<string_view> listFieldName{ prop._name };
                 if ( attribute != prop._name )
                     listFieldName.push_back( attribute );

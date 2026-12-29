@@ -54,7 +54,7 @@ namespace sw
         ParallelActiveRule _activeRule{ ParallelActiveRule::None };
         PROPERTY( Category = "Parallel", DisplayName = "Mirror Position", Tooltip = "The echo follows the source, keeping the authored offset" )
         bool _bMirrorPosition{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
-        PROPERTY( Transient, ReadOnly, Category = "Parallel", DisplayName = "Echo Active", Tooltip = "Runtime" )
+        PROPERTY( NoSave, ReadOnly, Category = "Parallel", DisplayName = "Echo Active", Tooltip = "Runtime" )
         bool _bEchoActive{ false }; // NOLINT(sw-bool-flag): 리플렉션 칸이라 주소를 쓴다
         PROPERTY( RuntimeState, Category = "Parallel", DisplayName = "Offset", Tooltip = "Runtime, echo minus source at the start" )
         float3 _offset{};

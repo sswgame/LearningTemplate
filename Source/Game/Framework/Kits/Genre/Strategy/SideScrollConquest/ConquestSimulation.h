@@ -284,21 +284,21 @@ namespace sw
         void                          pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ConquestSite> _listSite;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ConquestBuilding> _listBuilding;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ConquestUnit> _listUnit;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<ConquestEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listOrderX; ///< 걸음 머리에 산 병사 번호를 (팀, x, 번호) 순으로 놓은 색인. `findNearestUnitIndex` 가 이분 탐색한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listOrderSlot; ///< 병사 번호 → `_listOrderX` 의 자리(색인에 없으면 -1)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listLadder; ///< 산 사다리 병사 번호(`isLaddered` 가 병사 전체 대신 이것만 훑는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RespawnSpawnPoint> _listHomePoint; ///< 지휘관이 죽어 있는 동안 걸음마다 채우는 부활 자리 그릇(걸음마다 새로 만들지 않는다)
         const ConquestCatalog*    _pCatalog;
         PROPERTY( RuntimeState )

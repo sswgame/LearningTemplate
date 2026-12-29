@@ -62,13 +62,13 @@ namespace sw
         PROPERTY( Category = "Fog", DisplayName = "Fog", Tooltip = "Density, height falloff, directional inscattering and volumetric values" )
         FogSettings _settings;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _densityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _sightScale; ///< 날씨가 정하는 AI 시야 배율
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SRGBColor _colorTint; ///< 시간대 x 날씨가 정하는 안개 색조(저장하지 않는다)
     };
 } // namespace sw

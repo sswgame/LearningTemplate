@@ -719,7 +719,7 @@ SW_TEST_CASE( ActionRogueRunTest, PermanentUpgradeUnlocksABoon )
     sw::ActionPlatformerCatalog catalog;
     sw::RunUpgradeCatalog       upgrades;
     sw::string                  upgradeText = kUpgradeXML;
-    upgradeText.insert( upgradeText.find( "</RunUpgradeCatalog>" ), R"(<Upgrade id="keen" name="Keen" type="Boon" requires="vitality"><Stats melee="1"/></Upgrade>)" );
+    upgradeText.insert( upgradeText.find( "</RunUpgradeCatalog>" ), R"(<Upgrade id="keen" name="Keen" type="Boon"><Require id="vitality"/><Stats melee="1"/></Upgrade>)" );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kRogueXML, "ActionRogueRunTest" ) );
     SW_REQUIRE_TRUE( upgrades.loadFromDetachedText( upgradeText, "ActionRogueRunTest" ) );
     const sw::ActionRogueDef& def = *catalog.findRogue( sw::hashed_string( "descent" ) );

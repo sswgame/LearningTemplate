@@ -44,9 +44,9 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Flicker", DisplayName = "Step", Tooltip = "Runtime" )
         int32 _step{ 0 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _baseIntensity;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _appliedScale;
     };
 

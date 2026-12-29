@@ -97,7 +97,7 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
 }
 
 /**
- * @brief [FitSolverTest] 상호작용 인자(`args="이름:수"`)를 칸으로 읽고, 옛 꼴(`이름=수`) · 숫자가 아닌 값은 읽기 오류이며 앞 표를 지키는지 검증
+ * @brief [FitSolverTest] 상호작용 인자(`<Argument name value>`)를 칸으로 읽고, 모르는 인자 · 숫자가 아닌 값은 읽기 오류이며 앞 표를 지키는지 검증
  * @details 음성 대조: 인자 칸을 읽지 않으면 `findArgument` 가 비어 연산자가 프로필 값으로 돈다.
  */
 SW_TEST_CASE( FitSolverTest, InteractionArgumentsAreReadFromText )
@@ -105,20 +105,20 @@ SW_TEST_CASE( FitSolverTest, InteractionArgumentsAreReadFromText )
     FitSolver solver;
     FitTables tables;
     SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
-        <Interaction inner="Rigid" outer="Rigid" operator="Report" args="tolerance:0.25"/></FitTables>)",
+        <Interaction inner="Rigid" outer="Rigid" operator="Report"><Argument name="tolerance" value="0.25"/></Interaction></FitTables>)",
                                                   "test", solver.getOperatorRegistry() ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), tables.getInteractions().size() );
     const optional<float32> tolerance = tables.getInteractions()[0].findArgument( hashed_string( "tolerance" ) );
     SW_REQUIRE_TRUE( tolerance.has_value() );
     SW_EXPECT_NEAR( 0.25f, *tolerance, 1.0e-6f );
 
-    SW_EXPECT_LOG( "Character.FitArgumentUnknown" ); // `이름=수` 는 그 글 전체가 이름이라 연산자가 모르는 인자다
+    SW_EXPECT_LOG( "Character.FitArgumentUnknown" ); // 연산자가 모르는 인자다
     SW_EXPECT_FALSE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
-        <Interaction inner="Rigid" outer="Rigid" operator="Report" args="tolerance=0.25"/></FitTables>)",
+        <Interaction inner="Rigid" outer="Rigid" operator="Report"><Argument name="tolerence" value="0.25"/></Interaction></FitTables>)",
                                                   "test", solver.getOperatorRegistry() ) );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_FALSE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
-        <Interaction inner="Rigid" outer="Rigid" operator="Report" args="tolerance:much"/></FitTables>)",
+        <Interaction inner="Rigid" outer="Rigid" operator="Report"><Argument name="tolerance" value="much"/></Interaction></FitTables>)",
                                                   "test", solver.getOperatorRegistry() ) );
     SW_EXPECT_EQUAL( size_t( 1 ), tables.getInteractions().size() );
 }

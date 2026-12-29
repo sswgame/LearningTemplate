@@ -64,7 +64,7 @@ namespace sw
         hashed_string _currency{};
         PROPERTY( RuntimeState )
         Wallet _wallet{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore;
     };
 } // namespace sw

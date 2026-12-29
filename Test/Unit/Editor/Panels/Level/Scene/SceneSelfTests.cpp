@@ -38,7 +38,7 @@ namespace sw::editor
 
     namespace
     {
-        /** @brief 화면 밖 행 건너뛰기를 칸으로 껐다 켭니다(`PROPERTY( Transient )` 개발 구성 칸). 위치가 같은지 본다. */
+        /** @brief 화면 밖 행 건너뛰기를 칸으로 껐다 켭니다(`PROPERTY( NoSave )` 개발 구성 칸). 위치가 같은지 본다. */
         struct HierarchyPanelTestAccess
         {
             static constexpr const utf8* kSkipOffscreenRowsField = "_bSkipOffscreenRows";

@@ -3,6 +3,7 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -22,6 +23,7 @@
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectPropertyVisitor.h"
+#include "Foundation/Reflection/ReflectedInstance.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
@@ -244,6 +246,34 @@ namespace sw
             vector<XMLNode> _listNodeStack;
         };
 
+        /**
+         * @class XMLDefaultSamples
+         * @brief 기본값과 같은 칸을 뺄 때(`SerializeWriteParams::withoutDefaults`) 견줄 기본 인스턴스입니다. 형식마다 하나를 만들어 되쓴다(목록 원소마다 다시 짓지 않는다).
+         * @details 빼지 않는 쓰기와 기본 생성자가 없는 형식은 견줄 것이 없어 빈 주소다 — 그때 모든 칸을 쓴다. 언리얼 CDO 자리다.
+         */
+        class XMLDefaultSamples
+        {
+        public:
+            explicit XMLDefaultSamples( const bool bOmitDefaults )
+                : _bOmitDefaults{ bOmitDefaults ? SW_TRUE : SW_FALSE }
+            {
+            }
+
+            [[nodiscard]] ObjectAddress getOrCreate( const TypeInfo& typeInfo )
+            {
+                if ( _bOmitDefaults == SW_FALSE || typeInfo.canConstruct() == false )
+                    return ObjectAddress{ nullptr };
+                auto sampleIt = _mapTypeToSample.find( &typeInfo );
+                if ( sampleIt == _mapTypeToSample.end() )
+                    sampleIt = _mapTypeToSample.emplace( &typeInfo, ReflectedInstance::create( typeInfo ) ).first;
+                return ObjectAddress{ sampleIt->second.get() };
+            }
+
+        private:
+            unordered_map<const TypeInfo*, ReflectedInstance> _mapTypeToSample{};
+            uint8                                             _bOmitDefaults : 1;
+        };
+
         struct XMLSerializerInternal
         {
             /**
@@ -279,9 +309,10 @@ namespace sw
             class ContainerWriter final : public IContainerWriter
             {
             public:
-                ContainerWriter( XMLDocumentBackend& backend, const SerializeContext& context, const NestedContainerInfo& shape )
+                ContainerWriter( XMLDocumentBackend& backend, const SerializeContext& context, XMLDefaultSamples& samples, const NestedContainerInfo& shape )
                     : _backend{ backend }
                     , _context{ context }
+                    , _samples{ samples }
                     , _shape{ shape }
                 {
                 }
@@ -331,7 +362,7 @@ namespace sw
                     if ( pRuntimeType == nullptr )
                         return;
                     _backend.beginMap( pRuntimeType->_name.c_str() );
-                    writeXMLProperties( object, *pRuntimeType, _backend, _context );
+                    writeXMLProperties( object, _samples.getOrCreate( *pRuntimeType ), *pRuntimeType, _backend, _context, _samples );
                     _backend.endMap();
                 }
 
@@ -339,7 +370,7 @@ namespace sw
                 {
                     _backend.beginMap( typeInfo._name.c_str() );
                     // 값 구조체 원소의 값 주소는 그 구조체 타입의 객체 주소다.
-                    writeXMLProperties( ObjectAddress{ value.get() }, typeInfo, _backend, _context );
+                    writeXMLProperties( ObjectAddress{ value.get() }, _samples.getOrCreate( typeInfo ), typeInfo, _backend, _context, _samples );
                     _backend.endMap();
                 }
 
@@ -356,7 +387,8 @@ namespace sw
             private:
                 XMLDocumentBackend&     _backend;
                 const SerializeContext& _context;
-                NestedContainerInfo     _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
+                XMLDefaultSamples&      _samples; ///< 구조체 원소가 견줄 기본 인스턴스
+                NestedContainerInfo     _shape;   ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
 
             /** @brief 지금 노드 "안의" 컨테이너를 읽습니다 — 자식 태그 이름에 기대지 않고 차례로 훑습니다(다형 원소만 이름 = 타입). */
@@ -486,9 +518,12 @@ namespace sw
                 NestedContainerInfo            _shape; ///< 맨 바깥 단계의 원소 · 키 묶음(`findBinding`)
             };
 
-            // 주소는 프로퍼티를 가진 객체다. 구조체 칸은 그 값 주소를 안쪽 타입의 객체 주소로 적어 다시 부른다.
-            static void writeXMLProperties( const ObjectAddress instance, const TypeInfo& typeInfo, XMLDocumentBackend& backend,
-                                            const SerializeContext& context )
+            /**
+             * @brief 객체의 칸을 지금 노드에 씁니다. 구조체 칸은 그 값 주소를 안쪽 타입의 객체 주소로 적어 다시 부릅니다.
+             * @details @p defaults 와 값이 같은 칸은 쓰지 않는다(없는 칸의 읽기가 그 값이다). 구조체 칸은 그 칸의 기본값, 컨테이너 · optional 의 구조체 원소는 그 형식의 기본값과 견준다 — 읽기가 원소를 만드는 값이다.
+             */
+            static void writeXMLProperties( const ObjectAddress instance, const ObjectAddress defaults, const TypeInfo& typeInfo, XMLDocumentBackend& backend,
+                                            const SerializeContext& context, XMLDefaultSamples& samples )
             {
                 const void* const pInstance = instance.get();
                 // 칸 차례(기반부터)는 걷기 한 곳이 정한다 — 쓰기 · 읽기 · 문서가 같은 차례를 본다(`ReflectPropertyVisitor`).
@@ -500,16 +535,17 @@ namespace sw
                         return ReflectVisitFlow::Continue;
 
                     const ValueAddress          propValue{ field._pValue }; // 걷기가 이미 구한 값 주소다
-                    const bool                  bSkipsEmpty = prop._metadata->hasFlag( PropertyMetadataFlag::SkipIfEmpty ) && context.shouldWriteEmptyValues() == false;
-                    const PropertyFieldCategory category    = PropertySerializer::classifyProperty( prop );
+                    const PropertyFieldCategory category = PropertySerializer::classifyProperty( prop );
+                    // 없는 optional 칸은 기본값이 아니라 빈 값으로 읽힌다 — 값이 있으면 기본값과 같아도 쓴다.
+                    const bool bCanOmit = defaults.get() != nullptr && category != PropertyFieldCategory::Optional && PropertySerializer::isAlwaysWritten( prop ) == false;
+                    if ( bCanOmit && PropertySerializer::isPropertyValueEqual( prop, instance, defaults, context ) )
+                        return ReflectVisitFlow::Continue;
                     if ( category == PropertyFieldCategory::Container )
                     {
                         // 프로퍼티 이름이 곧 컨테이너 요소다. 그 안에 원소들이 들어간다.
-                        if ( bSkipsEmpty && prop._container._pWrapper->getSize( propValue.get() ) == 0 )
-                            return ReflectVisitFlow::Continue; // 글 칸과 같은 규칙 — 스키마가 생략을 허락한 빈 목록은 쓰지 않는다
                         backend.beginMap( prop._name.c_str() );
                         const NestedContainerInfo& shape = prop._container;
-                        ContainerWriter            writer( backend, context, shape );
+                        ContainerWriter            writer( backend, context, samples, shape );
                         ContainerVisitor::write( propValue, shape, writer, context );
                         backend.endMap();
                         return ReflectVisitFlow::Continue;
@@ -519,19 +555,16 @@ namespace sw
                         return ReflectVisitFlow::Continue;
                     if ( const TypeInfo* const pNestedType = findElementStruct( prop, category, context ) )
                     {
-                        const void* const pStruct = category == PropertyFieldCategory::Optional ? PropertySerializer::findOptional( prop )->getElementConst( propValue.get(), 0 ) : propValue.get();
+                        const bool          bOptional      = category == PropertyFieldCategory::Optional;
+                        const void* const   pStruct        = bOptional ? PropertySerializer::findOptional( prop )->getElementConst( propValue.get(), 0 ) : propValue.get();
+                        const ObjectAddress structDefaults = bOptional || defaults.get() == nullptr ? samples.getOrCreate( *pNestedType ) : ObjectAddress{ prop.getRawPointer( defaults.get() ) };
                         backend.beginMap( prop._name.c_str() );
-                        writeXMLProperties( ObjectAddress{ pStruct }, *pNestedType, backend, context );
+                        writeXMLProperties( ObjectAddress{ pStruct }, structDefaults, *pNestedType, backend, context, samples );
                         backend.endMap();
                         return ReflectVisitFlow::Continue;
                     }
                     // 그 밖의 칸은 속성 하나다. 갈래마다의 글은 `formatPropertyText` 가 정한다.
-                    const string text = PropertySerializer::formatPropertyText( prop, instance, context );
-                    // 기본은 "모두 쓴다" 이다. 그래야 파일에 없음과 명시적으로 비어 있음이
-                    // 구분된다. 생략해도 좋다고 스키마가 선언한 필드만 비었을 때 뺀다.
-                    const bool bSkipped = bSkipsEmpty && category == PropertyFieldCategory::Value && text.empty();
-                    if ( bSkipped == false )
-                        backend.writeAttribute( prop._name.c_str(), text.c_str() );
+                    backend.writeAttribute( prop._name.c_str(), PropertySerializer::formatPropertyText( prop, instance, context ).c_str() );
                     return ReflectVisitFlow::Continue;
                 } );
             }
@@ -899,7 +932,8 @@ namespace sw
             const string verString = to_string( params.getVersion() );
             backend.writeAttribute( kSchemaVersionKey, verString.c_str() );
         }
-        XMLSerializerInternal::writeXMLProperties( ObjectAddress{ pInstance }, typeInfo, backend, context );
+        XMLDefaultSamples samples{ params.shouldOmitDefaults() };
+        XMLSerializerInternal::writeXMLProperties( ObjectAddress{ pInstance }, samples.getOrCreate( typeInfo ), typeInfo, backend, context, samples );
         return backend.endSerialize();
     }
 
@@ -952,17 +986,13 @@ namespace sw
         if ( absPath.empty() )
             return false;
         // 직렬화가 글을 못 만들면 빈 글이다 - 그대로 쓰면 있던 파일이 비워진다.
-        const string text = serialize( pInstance, typeInfo, params, context );
-        if ( text.empty() )
+        const string completeText = serialize( pInstance, typeInfo, params, context );
+        if ( completeText.empty() )
         {
             SW_LOG_ERROR_ID( "Serialization.EmptyOutput", "Serializing %# produced no XML - %# was not written", typeInfo._name.c_str(), absPath.c_str() );
             return false;
         }
-        // 빈 칸을 뺐을 수 있다(`SkipIfEmpty`) — 같은 객체를 빈 칸까지 쓴 짝을 함께 넘긴다.
-        SerializeContext completeContext = context;
-        completeContext.setWriteEmptyValues( true );
-        const string completeText = serialize( pInstance, typeInfo, params, completeContext );
-        return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( text, completeText ) );
+        return AssetComposer::saveText( absPath, AssetSaveText::makeWithComplete( serialize( pInstance, typeInfo, params.withoutDefaults(), context ), completeText ) );
     }
 
 } // namespace sw

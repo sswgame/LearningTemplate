@@ -47,7 +47,7 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "Ping Action", Tooltip = "InputMap action that pings the paired stranger" )
         hashed_string _pingAction{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<RunHUDViewModel> _viewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
     };
 

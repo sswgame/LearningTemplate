@@ -91,7 +91,7 @@ namespace
         }
 
         [[nodiscard]] TurnRelayClient& relay( int32 index ) { return _listClient[static_cast<size_t>( index )]->_relay; }
-        /** @brief 클라이언트 @p index 가 받아 둔 토큰입니다(`TurnRelayClient::_token` 의 `PROPERTY( Transient )` 칸). */
+        /** @brief 클라이언트 @p index 가 받아 둔 토큰입니다(`TurnRelayClient::_token` 의 `PROPERTY( NoSave )` 칸). */
         [[nodiscard]] uint64 getToken( int32 index ) { return test::ReflectedFieldRead::read<uint64>( relay( index ), kTokenField ); }
 
         [[nodiscard]] static vector<TurnRelayEvent> pollAll( TurnRelayClient& client )

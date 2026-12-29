@@ -190,16 +190,14 @@ namespace sw
             {
                 if ( fullBody.empty() )
                     return fullBody;
-                string     trimmedBody;
-                const bool bTrimmed = PrefabOverrides::omitDefaultValues( fullBody, trimmedBody );
-                if ( bTrimmed == false )
-                    return fullBody;
+                vector<string> listTrimmed{ fullBody };
+                PrefabOverrides::omitDefaultValues( listTrimmed );
                 PrefabAsset trimmedAsset;
                 string      fullState;
                 string      trimmedState;
-                const bool  bBothStates = trimmedAsset.setNameAndState( asset.getName(), trimmedBody, SerializeFormat::XML ) && asset.tryMakeBaseState( fullState ) && trimmedAsset.tryMakeBaseState( trimmedState );
+                const bool  bBothStates = trimmedAsset.setNameAndState( asset.getName(), listTrimmed.front(), SerializeFormat::XML ) && asset.tryMakeBaseState( fullState ) && trimmedAsset.tryMakeBaseState( trimmedState );
                 if ( bBothStates && fullState == trimmedState )
-                    return trimmedBody;
+                    return listTrimmed.front();
                 SW_LOG_WARNING_ID( "PrefabAsset.DefaultOmitMismatch", "Prefab '%#' reads differently without its default values - all fields are written", asset.getName() );
                 return fullBody;
             }

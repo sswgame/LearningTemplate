@@ -295,7 +295,7 @@ namespace sw
          *          - 판이 옛것이면 그 타입의 패치 사슬(`SW_TYPE_VERSION_PATCH`)로 머리 뒤 바이트를 올리고 이어 읽는다(`header` 와 같은 길 — 올린 바이트에서 바깥 칸도 읽힌다).
          *          - 판이 같은데 배치 해시가 다르면 칸을 바꾸고 판을 올리지 않은 것이다 — 틀리게 읽지 않고 타입 이름과 함께 거절한다.
          *          - 새 판(내리기)이거나 단계가 빠졌으면 거절한다.
-         *          칸 형식: 수 · bool · 비트필드 깃발(잇닿은 것을 8 개까지 한 바이트에 묶는다) · 열거(이름이 아닌 값, 열거자 밖은 거절) · `string` · `hashed_string` · float2/3/4 · quaternion · int2 · 반사 구조체(그 구조체의 Transient 가 아닌 칸 전부를
+         *          칸 형식: 수 · bool · 비트필드 깃발(잇닿은 것을 8 개까지 한 바이트에 묶는다) · 열거(이름이 아닌 값, 열거자 밖은 거절) · `string` · `hashed_string` · float2/3/4 · quaternion · int2 · 반사 구조체(그 구조체의 NoSave 가 아닌 칸 전부를
          *          머리 없이 안에 — 구조체 배치는 바깥 타입의 해시에 든다) · 자기 코덱을 낸 값 형식(`findStateValue`) · 이것들의 시퀀스. 그 밖의 형식은 프로세스를 멈춘다(칸을 리플렉션 밖으로 빼고 손 본문에서 `value` 로 싣는다).
          *          읽은 뒤 `PROPERTY( Min · Max )` 를 지키지 않으면 거절한다. 컴포넌트는 `Component::kStateBytesRoot` 를 켠 형식만 받는다(없으면 컴파일이 진다).
          *          그런 컴포넌트는 기반으로 받아 동적 형식이 따로라 보통 `reflectedAs` 를 쓴다(`GameModeComponent::serializeState`).
@@ -364,7 +364,7 @@ namespace sw
         static void validateStateLayout( const TypeInfo& type, ValidationContext& context );
         /**
          * @brief 칸 배치의 정규 글입니다. `computeReflectedLayoutHash` 가 해시하는 글과 같은 걷기다(칸마다 `이름:형식;`, 시퀀스 `[원소]` · `[fixed 원소]`, 구조체 `{안쪽}`).
-         * @details @p bStateRoleOnly 가 참이면 최상위는 상태 칸만(상태 바이트), 거짓이면 Transient 가 아닌 칸 전부다(영속 레코드). 실을 수 없는 칸 · 너무 깊은 구조체는
+         * @details @p bStateRoleOnly 가 참이면 최상위는 상태 칸만(상태 바이트), 거짓이면 NoSave 가 아닌 칸 전부다(영속 레코드). 실을 수 없는 칸 · 너무 깊은 구조체는
          *          형식 이름만 남기고 @p context 에 오류로 적는다. 출시 대조의 배치 글(`--write-state-layouts`)이 쓴다.
          */
         [[nodiscard]] static string describeReflectedLayout( const TypeInfo& type, bool bStateRoleOnly, ValidationContext& context );
@@ -782,7 +782,7 @@ namespace sw
         void reflectedObject( const TypeInfo& type, void* pObject, uint64 layoutHash );
         /** @brief `reflectedAs` 의 본문입니다. @p dynamicType 이 @p staticFullyQualifiedName 이거나 그 파생인지 본 뒤 `reflectedObject` 로 넘깁니다. */
         void reflectedDerived( const TypeInfo& dynamicType, const hashed_string& staticFullyQualifiedName, void* pObject );
-        /** @brief 칸만(머리 없이) 씁니다 · 읽습니다. @p bStateRoleOnly 면 `RuntimeState` 칸만(최상위), 아니면 Transient 가 아닌 칸 전부(안쪽 구조체)입니다. */
+        /** @brief 칸만(머리 없이) 씁니다 · 읽습니다. @p bStateRoleOnly 면 `RuntimeState` 칸만(최상위), 아니면 NoSave 가 아닌 칸 전부(안쪽 구조체)입니다. */
         void reflectedProperties( const TypeInfo& type, void* pObject, bool bStateRoleOnly, uint32 depth );
 
         template <typename T>

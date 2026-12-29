@@ -261,9 +261,9 @@ namespace sw
 
     private:
         const BossRaidCatalog* _pCatalog{ nullptr };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         array<BossRaidCommand, kPartySize> _arrRemoteCommand{}; ///< 원격 사람이 맡은 공격대원의 명령(`commandMember`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _remoteMask{ 0 }; ///< 비트 = 원격 사람이 맡은 공격대원 번호. 연결에 딸린 것이라 저장하지 않는다 — 다음 명령이 다시 켠다
 
         PROPERTY( RuntimeState )

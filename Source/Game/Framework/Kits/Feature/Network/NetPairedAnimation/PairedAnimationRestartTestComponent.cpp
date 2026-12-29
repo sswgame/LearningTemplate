@@ -41,9 +41,9 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Restart Delay", Min = 0.0, Tooltip = "Seconds the session may stay ended before the next one starts", Units = s )
         Duration _restartDelay;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _endedElapsed; ///< 세션이 재생 중이 아니었던 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStarts; ///< 이 프로세스가 시작한다(클라이언트가 아니고 데이터 결함으로 멈추지 않았다)
     };
 

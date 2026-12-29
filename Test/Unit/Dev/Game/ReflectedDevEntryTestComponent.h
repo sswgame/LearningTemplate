@@ -25,8 +25,8 @@ namespace sw
         {
         }
 
-        // 벽시계 칸(`Clock = Wall`)을 읽는지 보려고 단다 — 글 길이가 바깥 일을 따르는 것은 아니다.
-        FUNCTION( Watch = "Test.ReflectedLabelLength", Clock = Wall, Tooltip = "Label length of the reflected dev entry test component" )
+        // 벽시계 칸(`WallWatch`)을 읽는지 보려고 단다 — 글 길이가 바깥 일을 따르는 것은 아니다.
+        FUNCTION( WallWatch = "Test.ReflectedLabelLength", Tooltip = "Label length of the reflected dev entry test component" )
         uint32 getLabelLength() const { return static_cast<uint32>( _label.size() ); }
         FUNCTION( Watch = "Test.ReflectedHasLabel", Tooltip = "Whether the reflected dev entry test component has a label" )
         bool hasLabel() const { return _label.empty() == false; }
@@ -55,9 +55,9 @@ namespace sw
         }
 
     private:
-        PROPERTY( Transient, ReadOnly, Watch = "Test.ReflectedCount", Tooltip = "Count of the reflected dev entry test component" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Test.ReflectedCount", Tooltip = "Count of the reflected dev entry test component" )
         int32               _count{ 0 }; ///< 테스트가 getter 없이 읽는 값(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _label;      ///< 글 뷰 인자 명령이 쓰는 값(저장하지 않는다)
     };
 } // namespace sw

@@ -9,7 +9,7 @@
 
 namespace sw::fixture
 {
-    // 이름 · 경로 칸의 C++ 문자열 기본값이 받아들여지는 꼴 — 엔진 기본값(DefaultName), 형식뿐인 초기값(Required), 저장하지 않는 칸(Transient), 빈 글, 이름 칸이 아닌 타입.
+    // 이름 · 경로 칸의 C++ 문자열 기본값이 받아들여지는 꼴 — 엔진 기본값(DefaultName), 형식뿐인 초기값(Required), 저장하지 않는 칸(NoSave), 빈 글, 이름 칸이 아닌 타입.
     REFLECT()
     struct NameDefaultDeclaredType
     {
@@ -18,7 +18,7 @@ namespace sw::fixture
         string _layer{ "Default" };
         PROPERTY( Required )
         string _bone{ "root" };
-        PROPERTY( Transient, HideInInspector )
+        PROPERTY( NoSave, Inspector = Hidden )
         string _cache = "scratch";
         PROPERTY( Tooltip = "Annotation text is not a default" )
         string _empty{ "" };

@@ -67,9 +67,9 @@ namespace sw
         string _body{}; ///< 상한은 `ServiceMailConstant::kMaxBodySize` 와 같다
         PROPERTY( MaxCount = ServiceMailConstant::kMaxSenderNameSize )
         string _senderName{}; ///< 상한은 `ServiceMailConstant::kMaxSenderNameSize` 와 같다
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
-        PROPERTY( Name = "_expiresMs" )
+        PROPERTY( Name = "expiresMs" )
         UnixMilliseconds _expires{};
         PROPERTY()
         ServiceMailState _state{ ServiceMailState::Unread };
@@ -105,7 +105,7 @@ namespace sw
         vector<LedgerBalance> _listBalance{}; ///< 바뀐 보낸 계정 잔액
         PROPERTY()
         LedgerAssetAmount _fee{}; ///< 이 소포의 요금(착불이면 받는 쪽 몫)
-        PROPERTY( Name = "_arrivalMs" )
+        PROPERTY( Name = "arrivalMs" )
         UnixMilliseconds _arrival{};
         PROPERTY()
         MailboxResult _result{ MailboxResult::Ok };

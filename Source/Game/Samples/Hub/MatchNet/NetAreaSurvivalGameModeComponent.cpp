@@ -44,7 +44,7 @@ namespace sw
         void               advanceMatch( GameSeconds frameTime ) override;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AreaSurvivalNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
 

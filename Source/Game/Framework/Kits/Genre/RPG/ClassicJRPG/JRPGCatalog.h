@@ -14,6 +14,7 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -64,8 +65,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ExtraAttributes )
-        vector<JRPGStatEntry> _listEntry{};
+        PROPERTY()
+        ExtraAttributeList<JRPGStatEntry> _listEntry{};
     };
 
     /** @brief 주문과 특기가 하는 일입니다. */
@@ -251,7 +252,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( RepeatedElement, Name = "Stage" )
+        PROPERTY( XMLForm = Repeated, Name = "Stage" )
         vector<JRPGSkillBookLevel> _listStage{};
     };
 
@@ -293,7 +294,7 @@ namespace sw
         vector<hashed_string> _listElement{}; ///< 방어 속성. 약점 · 저항은 상성표(`ElementChart`)가 정한다
         PROPERTY( Name = "locks" )
         vector<hashed_string> _listLock{}; ///< 시전 중에 적용되는 잠금(피해 유형 하나씩이며, 같은 유형이 여럿일 수 있다)
-        PROPERTY( RepeatedElement, Name = "Hit" )
+        PROPERTY( XMLForm = Repeated, Name = "Hit" )
         vector<JRPGEnemyHit> _listHit{}; ///< `<Hit>` 자식들. 있으면 보통 공격이 이 연속 공격이다
         JRPGStats            _stats{};   ///< 원소의 속성
         PROPERTY( Min = 0 )

@@ -89,13 +89,6 @@ namespace sw
             {
                 return type.findProperty( ParsedEditCondition::split( text )._subject ) != nullptr;
             }
-
-            /** @brief @p type 이 부모를 가리키는 칸(`InheritParent`)을 선언했는지 봅니다. */
-            static bool hasInheritParent( const ParsedTypeInfo& type )
-            {
-                return ContainerUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
-                { return prop._bInheritParent == SW_TRUE; } );
-            }
         };
     } // namespace
 
@@ -150,24 +143,18 @@ namespace sw
         for ( const ParsedPropertyInfo& prop : type._listProperty )
         {
             const string owner = TypeSpelling::joinScope( type._fullyQualifiedName, prop._name );
-            // 기본값은 칸 하나에 넣는 대입으로 생성된다(`_pApplyDefault`) — 컨테이너는 읽기가 원소를 채우므로 기본값 자리가 없다.
-            if ( prop._defaultValue.empty() == false && prop._container._bIsContainer == SW_TRUE )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYDefaultContainer", type._site, "PROPERTY( Default = \"%#\" ) on '%#' - a container has no single default value. Initialize it in C++.",
-                                        prop._defaultValue, owner );
-                bValid = false;
-            }
             // 기반이 없으면 조건식의 이름은 이 타입의 프로퍼티여야 한다. 기반이 있으면 생성된 판정의 멤버 접근이 컴파일에서 본다.
-            const bool bConditionOnRootType = prop._editCondition.empty() == false && type._baseCount == 0;
-            if ( bConditionOnRootType && DeclarationValidatorInternal::hasEditConditionSubject( type, prop._editCondition ) == false )
+            const string& conditionText        = prop.getConditionText();
+            const bool    bConditionOnRootType = conditionText.empty() == false && type._baseCount == 0;
+            if ( bConditionOnRootType && DeclarationValidatorInternal::hasEditConditionSubject( type, conditionText ) == false )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEditConditionName", type._site, "PROPERTY( EditCondition = \"%#\" ) on '%#' - names a property '%#' does not declare.",
-                                        prop._editCondition, owner, type._fullyQualifiedName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEditConditionName", type._site, "PROPERTY( EditCondition | VisibleCondition = \"%#\" ) on '%#' - names a property '%#' does not declare.",
+                                        conditionText, owner, type._fullyQualifiedName );
                 bValid = false;
             }
             // 이름 · 경로 칸의 C++ 문자열 기본값은 데이터가 그 칸을 안 적을 때 조용히 쓰인다(발 뼈 `foot.l` 이 실제 스켈레톤의 `foot_l` 과 어긋나 측정이 늘 0 이었다).
             // 데이터마다 다른 값이면 Required 로 데이터에 적고, 엔진이 정한 기본값이면 DefaultName 으로 그 뜻을 선언에 적는다.
-            const bool bNameDefaultUndeclared = prop._bHasNameLiteralDefault == SW_TRUE && prop._bRequired == SW_FALSE && prop._bTransient == SW_FALSE && prop._bDefaultName == SW_FALSE;
+            const bool bNameDefaultUndeclared = prop._bHasNameLiteralDefault == SW_TRUE && prop._bRequired == SW_FALSE && prop._bNoSave == SW_FALSE && prop._bDefaultName == SW_FALSE;
             if ( bNameDefaultUndeclared )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNameDefaultUndeclared", type._site, "PROPERTY() on '%#' - a name/path field with a C++ string default is used silently when data omits it. Remove the "
@@ -183,21 +170,22 @@ namespace sw
                 bValid = false;
             }
             // 줄을 자리 순서로 채우는 칸은 한 겹 순서 있는 목록뿐이다 — 집합 · 맵 · 중첩 목록은 읽기가 받을 시퀀스가 없다.
-            const bool bOrderedList = prop._container.isFlatOrderedSequence();
-            if ( prop._bExtraAttributes == SW_TRUE && bOrderedList == false )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYExtraAttributesNotList", type._site, "PROPERTY( ExtraAttributes ) on '%#' - the field must be a list of structs (name, value).", owner );
-                bValid = false;
-            }
+            const bool bOrderedList        = prop._container.isFlatOrderedSequence();
             const bool bUnorderedContainer = prop._container._bIsContainer == SW_TRUE && bOrderedList == false;
             if ( prop._bChildElement == SW_TRUE && bUnorderedContainer )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYChildElementNotList", type._site, "PROPERTY( ChildElement ) on '%#' - a set, a map or a nested container has no rows. Use a struct, an optional struct or an ordered list.", owner );
                 bValid = false;
             }
-            if ( prop._bRepeatedElement == SW_TRUE && bOrderedList == false )
+            const bool bKnownForm = prop._xmlForm.empty() || prop.isRepeatedElement() || prop.isElementText();
+            if ( bKnownForm == false )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepeatedElementNotList", type._site, "PROPERTY( RepeatedElement ) on '%#' - the field must be a list. Write ChildElement for one struct.", owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYXMLForm", type._site, "PROPERTY( XMLForm = %# ) on '%#' - XMLForm is Repeated or Text.", prop._xmlForm, owner );
+                bValid = false;
+            }
+            if ( prop.isRepeatedElement() && bOrderedList == false )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRepeatedElementNotList", type._site, "PROPERTY( XMLForm = Repeated ) on '%#' - the field must be a list.", owner );
                 bValid = false;
             }
             if ( prop._bNonEmpty == SW_TRUE && bOrderedList == false )
@@ -205,54 +193,33 @@ namespace sw
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNonEmptyNotList", type._site, "PROPERTY( NonEmpty ) on '%#' - the field must be a list. Write Required for one value.", owner );
                 bValid = false;
             }
-            // 원문을 담을 수 있는 것은 글뿐이다. 이름(`hashed_string`)은 대소문자를 잃는다.
-            const bool bText = prop._layoutType != nullptr && prop._layoutType->_type == LayoutValueType::String;
-            if ( prop._bRawJSON == SW_TRUE && bText == false )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRawJSONNotText", type._site, "PROPERTY( RawJSON ) on '%#' - the field must be a string. It keeps the written JSON value as text.", owner );
-                bValid = false;
-            }
             // 한 칸을 적는 자리는 하나다 — 속성 · 감싼 원소 · 되풀이하는 원소 · 본문 가운데 둘을 고르면 읽기가 어느 쪽을 볼지 정하지 못한다.
-            const int32 placeCount = static_cast<int32>( prop._bExtraAttributes ) + static_cast<int32>( prop._bChildElement ) + static_cast<int32>( prop._bRepeatedElement ) + static_cast<int32>( prop._bElementText );
+            const int32 placeCount = static_cast<int32>( prop._bExtraAttributes ) + static_cast<int32>( prop._bChildElement ) + static_cast<int32>( prop._xmlForm.empty() == false );
             if ( placeCount > 1 )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYElementPlaceTwice", type._site, "PROPERTY( ... ) on '%#' - ExtraAttributes, ChildElement, RepeatedElement and ElementText exclude each other. Keep one.",
-                                        owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYElementPlaceTwice", type._site, "PROPERTY( ... ) on '%#' - ExtraAttributeList, ChildElement and XMLForm exclude each other. Keep one.", owner );
                 bValid = false;
             }
-            const bool bWrappedList = prop._bChildElement == SW_TRUE && prop._container._bIsContainer == SW_TRUE;
+            const bool bWrappedList = bOrderedList && prop._xmlForm.empty() && prop._bExtraAttributes == SW_FALSE;
             if ( prop._itemElement.empty() == false && bWrappedList == false )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYItemElementNotWrapped", type._site, "PROPERTY( ItemElement = \"%#\" ) on '%#' - it names the rows of a wrapped list. Write it with ChildElement on a list field.",
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYItemElementNotWrapped", type._site, "PROPERTY( ItemElement = \"%#\" ) on '%#' - it names the rows of a wrapped list. Write it on a list field without XMLForm.",
                                         prop._itemElement, owner );
                 bValid = false;
             }
-            if ( prop._bRequired == SW_TRUE && prop._bRequiredAtRoot == SW_TRUE )
+            // 혼자 적은 `CustomSave` 는 이 목록에 오지 않는다(개발 구성 칸은 `_listDevProperty`, `MemberCollector::collectDevProperties`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
+            if ( prop._bCustomSave == SW_TRUE )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRequiredTwice", type._site, "PROPERTY( Required, RequiredAtRoot ) on '%#' - Required already covers every element. Keep one.", owner );
-                bValid = false;
-            }
-            // 부모를 가리키는 칸이 없으면 "부모가 없을 때만" 은 늘 참이다 — Required 로 적는다(기반 타입의 칸은 등록이 합쳐 보므로 기반이 있으면 넘긴다).
-            const bool bRequiredAtRootOfRootType = prop._bRequiredAtRoot == SW_TRUE && type._baseCount == 0;
-            if ( bRequiredAtRootOfRootType && DeclarationValidatorInternal::hasInheritParent( type ) == false )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRequiredAtRootNoParent", type._site,
-                                        "PROPERTY( RequiredAtRoot ) on '%#' - '%#' has no PROPERTY( InheritParent ) field, so every element is a root. Write Required.", owner, type._fullyQualifiedName );
-                bValid = false;
-            }
-            // 혼자 적은 `CustomState` 는 이 목록에 오지 않는다(개발 구성 칸은 `_listDevProperty`, `MemberCollector::collectDevProperties`). 온 것은 다른 키와 함께 적었거나 메서드에 단 것이다.
-            if ( prop._bCustomState == SW_TRUE )
-            {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYCustomStateWithKey", type._site,
-                                        "PROPERTY( CustomState, ... ) '%#' - 주인의 손 직렬화(serializeState)가 싣는 값 멤버는 리플렉션 칸이 아니다. CustomState 만 남기거나, 칸이면 CustomState 를 지운다.", owner );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYCustomSaveWithKey", type._site,
+                                        "PROPERTY( CustomSave, ... ) '%#' - 주인의 손 직렬화(serializeState)가 싣는 값 멤버는 리플렉션 칸이 아니다. CustomSave 만 남기거나, 칸이면 CustomSave 를 지운다.", owner );
                 bValid = false;
             }
             if ( prop._bRuntimeState == SW_FALSE )
                 continue;
-            if ( prop._bTransient == SW_TRUE )
+            if ( prop._bNoSave == SW_TRUE )
             {
-                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateTransient", type._site, "PROPERTY( RuntimeState, Transient ) on '%#' - RuntimeState is written to snapshots and saves, Transient is never "
-                                                                                                     "written. Keep one.",
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYRuntimeStateNoSave", type._site, "PROPERTY( RuntimeState, NoSave ) on '%#' - RuntimeState is written to snapshots and saves, NoSave is never "
+                                                                                                  "written. Keep one.",
                                         owner );
                 bValid = false;
             }
@@ -278,7 +245,7 @@ namespace sw
         vector<string> listKey{};
         for ( const ParsedPropertyInfo& prop : listProperty )
         {
-            string key = prop._externalKey.empty() ? ReflectionNameUtil::makePropertyAttributeName( prop._name ) : prop._name;
+            string key = prop.getAttributeName();
             for ( size_t otherIndex = 0; otherIndex < listKey.size(); ++otherIndex )
             {
                 if ( StringUtil::equals( key, listKey[otherIndex], TextCase::IgnoreCase ) )
@@ -321,47 +288,39 @@ namespace sw
 
     bool DeclarationValidator::validateEnumeratorRedirects( const ParsedEnumInfo& enumInfo )
     {
-        bool                                      bValid       = true;
-        const vector<pair<string, string>>* const arrList[]    = { &enumInfo._listValueAlias, &enumInfo._listRemovedEnumerator };
-        const utf8* const                         arrKeyName[] = { "ValueAlias", "Removed" };
-        vector<string_view>                       listSeenOld{};
-        for ( size_t listIndex = 0; listIndex < SW_COUNT_OF( arrList ); ++listIndex )
+        bool                bValid = true;
+        vector<string_view> listSeenOld{};
+        for ( const auto& [oldName, targetName] : enumInfo._listValueAlias )
         {
-            for ( const auto& [oldName, targetName] : *arrList[listIndex] )
+            if ( oldName.empty() || targetName.empty() )
             {
-                const utf8* const pKey = arrKeyName[listIndex];
-                if ( oldName.empty() || targetName.empty() )
-                {
-                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMExpectsOld", enumInfo._site, "ENUM( %# ) on '%#' expects \"Old:Target\", got '%#:%#'.", pKey, enumInfo._fullyQualifiedName, oldName,
-                                            targetName );
-                    bValid = false;
-                    continue;
-                }
-                const ParsedEnumeratorInfo* pTarget = DeclarationValidatorInternal::findEnumeratorIgnoreCase( enumInfo, targetName );
-                if ( pTarget == nullptr || pTarget->_name != targetName )
-                {
-                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMNotEnumerator", enumInfo._site, "ENUM( %# = \"%#:%#\" ) on '%#' - '%#' is not an enumerator of it (spell it as declared).", pKey, oldName,
-                                            targetName, enumInfo._fullyQualifiedName, targetName );
-                    bValid = false;
-                }
-                const ParsedEnumeratorInfo* pCurrent = DeclarationValidatorInternal::findEnumeratorIgnoreCase( enumInfo, oldName );
-                if ( pCurrent != nullptr )
-                {
-                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMStillEnumerator", enumInfo._site, "ENUM( %# = \"%#:%#\" ) on '%#' - '%#' is still an enumerator; an old name must be one that no longer exists.",
-                                            pKey, oldName, targetName, enumInfo._fullyQualifiedName, pCurrent->_name );
-                    bValid = false;
-                }
-                for ( const string_view seen : listSeenOld )
-                {
-                    if ( StringUtil::equals( seen, oldName, TextCase::IgnoreCase ) )
-                    {
-                        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMDeclaresOld", enumInfo._site, "ENUM() on '%#' declares the old enumerator name '%#' twice (ValueAlias and Removed together count once).",
-                                                enumInfo._fullyQualifiedName, oldName );
-                        bValid = false;
-                    }
-                }
-                listSeenOld.push_back( oldName );
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMExpectsOld", enumInfo._site, "ENUM( ValueAlias ) on '%#' expects \"Old:Target\", got '%#:%#'.", enumInfo._fullyQualifiedName, oldName, targetName );
+                bValid = false;
+                continue;
             }
+            const ParsedEnumeratorInfo* pTarget = DeclarationValidatorInternal::findEnumeratorIgnoreCase( enumInfo, targetName );
+            if ( pTarget == nullptr || pTarget->_name != targetName )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMNotEnumerator", enumInfo._site, "ENUM( ValueAlias = \"%#:%#\" ) on '%#' - '%#' is not an enumerator of it (spell it as declared).", oldName,
+                                        targetName, enumInfo._fullyQualifiedName, targetName );
+                bValid = false;
+            }
+            const ParsedEnumeratorInfo* pCurrent = DeclarationValidatorInternal::findEnumeratorIgnoreCase( enumInfo, oldName );
+            if ( pCurrent != nullptr )
+            {
+                SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMStillEnumerator", enumInfo._site, "ENUM( ValueAlias = \"%#:%#\" ) on '%#' - '%#' is still an enumerator; an old name must be one that no longer exists.",
+                                        oldName, targetName, enumInfo._fullyQualifiedName, pCurrent->_name );
+                bValid = false;
+            }
+            for ( const string_view seen : listSeenOld )
+            {
+                if ( StringUtil::equals( seen, oldName, TextCase::IgnoreCase ) )
+                {
+                    SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMDeclaresOld", enumInfo._site, "ENUM( ValueAlias ) on '%#' declares the old enumerator name '%#' twice.", enumInfo._fullyQualifiedName, oldName );
+                    bValid = false;
+                }
+            }
+            listSeenOld.push_back( oldName );
         }
         return bValid;
     }
@@ -444,10 +403,19 @@ namespace sw
             // 아는 단위는 커스텀 메타 글이 아니라 런타임 메타데이터의 열거로 싣는다(`CodeGenerator::emitPropertyMetadata`).
         }
 
-        if ( prop._editCondition.empty() == false && DeclarationValidatorInternal::isEditConditionWellFormed( prop._editCondition ) == false )
+        if ( isInspectorModeAllowed( prop, false, site, owner ) == false )
+            return false;
+        // 판정 함수는 하나라(`PropertyMetadata::_pEditCondition`) 둘을 함께 적으면 하나가 조용히 버려진다.
+        if ( prop._editCondition.empty() == false && prop._visibleCondition.empty() == false )
         {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEditConditionUse", site, "PROPERTY( EditCondition = \"%#\" ) on '%#' - use name, !name, name == Value or name != Value.", prop._editCondition,
-                                    owner );
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYConditionTwice", site, "PROPERTY( EditCondition, VisibleCondition ) on '%#' - a field has one condition: EditCondition locks it, VisibleCondition hides it. Keep one.", owner );
+            return false;
+        }
+        const string& conditionText = prop.getConditionText();
+        if ( conditionText.empty() == false && DeclarationValidatorInternal::isEditConditionWellFormed( conditionText ) == false )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYEditConditionUse", site, "PROPERTY( EditCondition | VisibleCondition = \"%#\" ) on '%#' - use name, !name, name == Value or name != Value.",
+                                    conditionText, owner );
             return false;
         }
 
@@ -457,6 +425,30 @@ namespace sw
             SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYFixedArray", site, "PROPERTY() on '%#' is a fixed array of containers - use a container of containers (vector<array<…>>) instead.", owner );
             return false;
         }
+        return true;
+    }
+
+    bool DeclarationValidator::isInspectorModeAllowed( const ParsedPropertyInfo& prop, const bool bEvent, const string_view site, const string_view owner )
+    {
+        // 이벤트는 그릴 값이 없어 확장이 대신 그릴 칸(Custom)도 없다.
+        const bool bCustomAllowed = bEvent == false && prop._inspector == "Custom";
+        const bool bHidden        = prop._inspector.empty() || prop._inspector == "Hidden";
+        if ( bHidden || bCustomAllowed )
+            return true;
+        SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYInspectorMode", site, "PROPERTY( Inspector = %# ) on '%#' - Inspector is %#.", prop._inspector, owner, bEvent ? "Hidden on an event" : "Hidden or Custom" );
+        return false;
+    }
+
+    bool DeclarationValidator::applyNonEmpty( ParsedPropertyInfo& prop, const string_view site, const string_view owner )
+    {
+        if ( prop._bNonEmpty == SW_FALSE )
+            return true;
+        if ( prop._bRequired == SW_TRUE )
+        {
+            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYNonEmptyRequired", site, "PROPERTY( Required, NonEmpty ) on '%#' - NonEmpty is already required. Keep NonEmpty.", owner );
+            return false;
+        }
+        prop._bRequired = SW_TRUE;
         return true;
     }
 
@@ -515,20 +507,6 @@ namespace sw
                                 "PROPERTY( WriteTarget ) '%#' (%#, %#): 쓰는 자리는 DataPath 칸(값 하나 · 한 겹 시퀀스)만 된다. AssetRef<T> 는 이미 있는 에셋을 가리킨다.", prop._name, owner,
                                 prop._typeName );
         return false;
-    }
-
-    bool DeclarationValidator::applyExternalKey( ParsedPropertyInfo& prop, const string_view site, const string_view owner )
-    {
-        if ( prop._externalKey.empty() )
-            return true;
-        if ( prop._name != prop._memberName )
-        {
-            SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORPROPERTYExternalKeyName", site, "PROPERTY( ExternalKey = \"%#\" ) on '%#' also writes Name - the external key is the reflection name, write one.",
-                                    prop._externalKey, owner );
-            return false;
-        }
-        prop._name = prop._externalKey;
-        return true;
     }
 
     bool DeclarationValidator::isRuntimeStateAllowed( const ParsedPropertyInfo& prop, const TypeNameMap& typeNameMap, const ContainerTypeMap& containerTypeMap,

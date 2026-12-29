@@ -145,7 +145,7 @@ namespace sw
         void releaseLockIfRecovered();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RegenGaugeRules _settings;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _value{ 0.0f };
@@ -159,7 +159,7 @@ namespace sw
         Countdown _overheatPenalty{};
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bLocked{ SW_FALSE }; ///< 탈진 · 과열 잠금
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSettingsGiven{ SW_FALSE }; ///< 주인이 설정을 줬다. 아니면 최대를 몰라 읽기 검사를 `replaceSettings` 로 미룬다(`HealthStateMachine` 과 같다)
     };
 } // namespace sw

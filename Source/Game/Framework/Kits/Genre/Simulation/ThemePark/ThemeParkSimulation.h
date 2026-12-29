@@ -524,9 +524,9 @@ namespace sw
         void scatterQueue( ParkRide& inoutRide );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ThemeParkRules _settings; ///< `initialize` 가 넣는 설정이다. 손 본문은 바꿀 수 있는 입장료 칸 하나만 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NeedCatalog _needCatalog; ///< 손님 수치 정의. `initialize` 가 설정에서 세운다
         PROPERTY( RuntimeState )
         vector<ParkRide> _listRide{};
@@ -538,9 +538,9 @@ namespace sw
         vector<float3> _listLitter{};
         PROPERTY( RuntimeState )
         vector<ParkExhibit> _listExhibit{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _listLitterClaim{}; ///< `_listLitter` 와 같은 번호 — 이번 걸음에 맡은 청소부가 있으면 SW_TRUE. `updateStaff` 가 걸음마다 비운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _listRideClaim{}; ///< `_listRide` 와 같은 번호 — 이번 걸음에 맡은 직원의 일(`ParkStaffRole`)마다 한 비트. `updateStaff` 가 걸음마다 비운다
         PROPERTY( RuntimeState, Min = 0 )
         float32 _accidentPenalty{ 0.0f }; ///< 사고가 깎고 있는 평가(시간이 지나며 돌아온다)
@@ -554,18 +554,18 @@ namespace sw
         uint32 _birthCount{ 0 };
         PROPERTY( RuntimeState )
         uint32 _mechanicRepairCount{ 0 };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         RateAccumulator _arrival; ///< 손님 도착(명). 공원이 차면 1 위로 쌓여 상태 코덱(1 미만만 받는다) 대신 손 본문이 싣는다
         PROPERTY( RuntimeState )
         ParkStepCount  _stepCount{}; ///< 공원을 연 뒤 돈 고정 걸음 수
         Wallet*        _pWallet;     ///< 빌린 지갑(공원 돈 — `initialize` 뒤 늘 있다)
         LandRegistry*  _pLand;       ///< 빌린 공유 땅(없으면 단독 동작)
         const NavGrid* _pWalkGrid;   ///< 빌린 걷기 격자(`initialize` 뒤 늘 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GridPathfinder _pathfinder; ///< 길 찾기의 작업 배열 — 싣지 않는다
         PROPERTY( RuntimeState, Min = 0, Max = ThemeParkSimulation::kMaxParkRating )
         int32 _parkRating{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint16 _landOwner;
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _guestIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)

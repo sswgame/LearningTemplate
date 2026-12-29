@@ -60,9 +60,9 @@
 					<ContentRulesComponent _localID="8802144070180012002">
 						<_listRule>
 							<ContentRuleDef _id="content.microphone" _name="Microphone" _category="Content" _minValue="0" _maxValue="1" _defaultValue="1">
-								<_listAgeLimit>
+								<AgeLimit>
 									<ContentAgeLimit _belowAge="14" _maxValue="0" />
-								</_listAgeLimit>
+								</AgeLimit>
 							</ContentRuleDef>
 						</_listRule>
 					</ContentRulesComponent>

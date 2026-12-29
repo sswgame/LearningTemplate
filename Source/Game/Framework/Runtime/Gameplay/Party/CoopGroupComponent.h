@@ -250,16 +250,16 @@ namespace sw
         PROPERTY( Category = "Co-op", DisplayName = "Loot Seed", Tooltip = "Seed of the server's loot rolls", Min = 1 )
         uint32 _lootSeed{ 1 };
         // 접속에 딸린 것이라 싣지 않는다. 상태를 되살려도 접속은 되돌아오지 않는다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Seat> _listSeat{}; ///< `_listSeatDef` 와 같은 차례, 접속마다 다시 채운다
         PROPERTY( RuntimeState )
         vector<CoopSeatSave> _listSeatSave{}; ///< `_listSeatDef` 와 같은 차례
         // 보낼 요청과 서버에서 받은 표식은 연결에 딸려 있어 싣지 않는다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CoopPing> _listOutgoingMark{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CoopPing> _listHostMark{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CoopPing> _listReplicatedMark{};
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};

@@ -110,7 +110,7 @@ namespace
 
     constexpr const utf8* kSkillTreeXML = R"(<SkillTreeCatalog><Tree id="combat">
   <Skill id="base" maxRank="2" cost="1"><Stats attack="5"/></Skill>
-  <Skill id="power" cost="2" level="3" requires="base:2" ability="PowerStrike"/>
+  <Skill id="power" cost="2" level="3" ability="PowerStrike"><Require skillID="base" rank="2"/></Skill>
   <Skill id="stance_a" cost="1" spent="2" group="stance"/>
   <Skill id="stance_b" cost="1" spent="2" group="stance"/>
 </Tree><Tree id="tiers">
@@ -1251,14 +1251,14 @@ SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
     sw::SkillTreeCatalog  catalog;
     constexpr const utf8* kBrokenXML = R"(<SkillTreeCatalog><Tree id="t">
   <Skill id="base" maxRank="3"/>
-  <Skill id="plain" requires="base"/>
-  <Skill id="zero" requires="base:0"/>
+  <Skill id="plain"><Require skillID="base"/></Skill>
+  <Skill id="zero"><Require skillID="base" rank="0"/></Skill>
   <Skill id="base" maxRank="9"/>
 </Tree></SkillTreeCatalog>)";
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( kBrokenXML, "MonsterHuntTest" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() );
 
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="t"><Skill id="base" maxRank="3"/><Skill id="plain" requires="base"/></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="t"><Skill id="base" maxRank="3"/><Skill id="plain"><Require skillID="base"/></Skill></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
     const sw::SkillTreeDef* pTree = catalog.find( "t" );
     SW_REQUIRE_TRUE( pTree != nullptr );
     const sw::SkillDef* pPlain = pTree->findSkill( "plain" );
@@ -1267,7 +1267,7 @@ SW_TEST_CASE( SkillTreeCatalogTest, ReportsBrokenSkills )
     SW_EXPECT_EQUAL( 1, pPlain->_listRequirement[0]._rank );
 
     // 없는 선행 스킬(missing)은 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
-    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="lost"><Skill id="orphan" requires="missing:1"/></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
+    SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SkillTreeCatalog><Tree id="lost"><Skill id="orphan"><Require skillID="missing" rank="1"/></Skill></Tree></SkillTreeCatalog>)", "MonsterHuntTest" ) );
     SW_EXPECT_TRUE( catalog.find( "lost" ) == nullptr );
     SW_EXPECT_TRUE( catalog.find( "t" ) != nullptr );
 }
@@ -1280,13 +1280,13 @@ SW_TEST_CASE( SkillTreeCatalogTest, FindsUnlearnableSkills )
     SW_EXPECT_LOG( "SkillTree.SkillNeverLearnable" );
     sw::SkillTreeCatalog  catalog;
     constexpr const utf8* kXML = R"(<SkillTreeCatalog><Tree id="t">
-  <Skill id="late" requires="early:2"/>
+  <Skill id="late"><Require skillID="early" rank="2"/></Skill>
   <Skill id="early" maxRank="2"/>
-  <Skill id="ringA" requires="ringB"/>
-  <Skill id="ringB" requires="ringA"/>
-  <Skill id="self" requires="self"/>
-  <Skill id="tooHigh" requires="early:3"/>
-  <Skill id="afterRing" requires="ringA,early"/>
+  <Skill id="ringA"><Require skillID="ringB"/></Skill>
+  <Skill id="ringB"><Require skillID="ringA"/></Skill>
+  <Skill id="self"><Require skillID="self"/></Skill>
+  <Skill id="tooHigh"><Require skillID="early" rank="3"/></Skill>
+  <Skill id="afterRing"><Require skillID="ringA"/><Require skillID="early"/></Skill>
 </Tree></SkillTreeCatalog>)";
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( kXML, "MonsterHuntTest" ) ); // 못 배우는 스킬은 문맥 오류라 파일째 거절한다(전부 아니면 없음)
     SW_EXPECT_TRUE( catalog.find( "t" ) == nullptr );

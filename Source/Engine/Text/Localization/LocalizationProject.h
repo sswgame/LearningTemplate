@@ -124,7 +124,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ElementText )
+        PROPERTY( XMLForm = Text )
         string _text;
     };
 
@@ -234,7 +234,7 @@ namespace sw
         string _attribute;
         PROPERTY()
         string _context;
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "elements" )
+        PROPERTY( ChildElement, NonEmpty, Name = "elements" )
         vector<string> _listElement;
         PROPERTY( Required )
         LocalizationAssetValueType _type{ LocalizationAssetValueType::Text };
@@ -271,13 +271,13 @@ namespace sw
         vector<string> _listCulture;
         PROPERTY( ChildElement, Name = "stagedCultures" )
         vector<string> _listStagedCulture;
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "stringTables" )
+        PROPERTY( ChildElement, NonEmpty, Name = "stringTables" )
         vector<string> _listStringTable;
         PROPERTY( ChildElement, Name = "codeRoots" )
         vector<string> _listCodeRoot;
         PROPERTY( ChildElement, Name = "assetRoots" )
         vector<DataPath> _listAssetRoot; ///< 글을 모을 에셋 폴더(폴더는 정체성이 없어 경로 글이다)
-        PROPERTY( ChildElement, Name = "assetRules", ItemElement = "rule" )
+        PROPERTY( Name = "assetRules", ItemElement = "rule" )
         vector<LocalizationAssetRule> _listAssetRule;
         /**
          * @brief 이 프로젝트가 키를 빌려 쓰는 다른 프로젝트입니다(키트 프로젝트 → 엔진 프로젝트). 수집이 그 원문 표를 참조로만 본다 — 키를 옮겨 오지 않는다.

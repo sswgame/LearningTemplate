@@ -65,7 +65,7 @@ namespace
     };
 } // namespace
 
-/** @brief [CookReflectionDigestTest] 저장 역할 · 원소 형식 · 선언 기본값 · 에셋 경로 표시가 바뀌면 지문이 다르고, SaveGame 만 바꾸면 같다 */
+/** @brief [CookReflectionDigestTest] 저장 역할 · 원소 형식 · 에셋 경로 표시가 바뀌면 지문이 다르고, SaveGame 만 바꾸면 같다 */
 SW_TEST_CASE( CookReflectionDigestTest, RolesAndMetadataChangeTheDigest )
 {
     const test::ScopedTestModule scopedModule( "TestCookDigest" );
@@ -83,15 +83,13 @@ SW_TEST_CASE( CookReflectionDigestTest, RolesAndMetadataChangeTheDigest )
     SW_EXPECT_EQUAL( plain, computeEdited( []( PropertyMetadata& metadata )
     { metadata._flags |= PropertyMetadataFlag::SaveGame; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
-    { metadata._flags |= PropertyMetadataFlag::Transient; } ) );
+    { metadata._flags |= PropertyMetadataFlag::NoSave; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
     { metadata._flags |= PropertyMetadataFlag::RuntimeState; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
     { metadata._flags |= PropertyMetadataFlag::Required; } ) );
     SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
     { metadata._flags |= PropertyMetadataFlag::AssetPath; } ) );
-    SW_EXPECT_TRUE( plain != computeEdited( []( PropertyMetadata& metadata )
-    { metadata._defaultValue = "7"; } ) );
 
     type._listProperty[0]._container._elementTypeName = hashed_string( "float32" );
     SW_EXPECT_TRUE( plain != DigestTestUtil::computeWith( type ) );

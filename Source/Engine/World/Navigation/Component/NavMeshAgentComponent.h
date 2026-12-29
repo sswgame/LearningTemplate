@@ -195,73 +195,73 @@ namespace sw
         PROPERTY( Category = "Movement", DisplayName = "Drive Mode", Tooltip = "Who uses the crowd velocity: this agent moves the transform, the character controller, or nothing (steer only - a controller turns it into intent)" )
         NavAgentDriveMode _driveMode{ NavAgentDriveMode::Transform };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavMeshAgentMover         _mover;
         SceneNavigationSubsystem* _pSceneNavigation; ///< 등록한 씬의 내비게이션(등록 동안)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float3 _destination;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _pendingWarp;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _velocity;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _desiredVelocity;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _agentPosition;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _nextCorner;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _writtenPosition; ///< 마지막으로 오브젝트에 쓴 자리(바깥의 순간이동 판정)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavLinkTraversal _linkTraversal; ///< 건너는 오프 메시 링크(`_bOnOffMeshLink`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _linkType; ///< 건너는 링크의 종류 이름
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _listRoutePoint; ///< 먼 경로 — 중간 목표 너머의 대략 점(`NavStreamRoute`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _routeTarget; ///< 먼 경로 — 군중에 건 중간 목표
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _pendingCrowdState; ///< 키 복원이 준 군중 상태 — 다음 갱신이 군중에 넣은 직후 입힌다(`NavAgentCrowdSync::applyAgentState`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavCrowdAgentID _crowdAgentID;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavCrowdAgentID _pendingCrowdSlot; ///< 키 복원이 준 기록 쪽 군중 슬롯. 다음 갱신이 이 슬롯에 다시 넣는다(`NavAgentCrowdSync::syncAgentIntoCrowd`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32       _navIndex;        ///< `SceneNavigationSubsystem` 의 목록 자리
         Subscription _navRegistration; ///< `SceneNavigationSubsystem` 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _crowdIndex; ///< 든 군중(에이전트 종류) 자리
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 바깥이 순간이동시켰는지 읽는 자리(`Transform`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _writtenTransformVersion; ///< 마지막으로 오브젝트에 쓴 뒤의 월드 변경 번호 — 같으면 바깥이 옮기지 않았다(거리 판정을 건너뜀)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _routeRevision; ///< 먼 경로를 계획한 때의 내비메시 판 번호(바뀌면 타일이 오르내렸다 — 다시 계획)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _routeReplanCount; ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단 — getter 없이 반사로 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavMoveStatus _moveStatus;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavExternalMove _pendingOutsideMove; ///< 키 복원이 준, 뜬 때 아직 받지 않은 바깥 이동(`Transform`) — 군중 상태를 입힌 갱신이 받는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _bHasDestination : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bDestinationDirty : 1; ///< 다음 갱신에 군중에 넣을 목적지 · 멈춤
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bWarpPending : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bOnNavMesh : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasWritten : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bParamsDirty : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bOnOffMeshLink : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRouteIntermediate : 1; ///< 군중 목표가 목적지가 아니라 중간 목표다(`NavStreamRoute`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bVirtualMove : 1; ///< 내려간 타일 위를 가상 이동한다(`NavStreamRoute`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bVirtualOverLoaded : 1; ///< 가상 이동이 지난 갱신에 오른 타일 위였다(새로 든 것을 알아본다)
         PROPERTY( Category = "Movement", Tooltip = "Turns the object to face its velocity" )
         uint8                  _bUpdateRotation : 1;

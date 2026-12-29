@@ -11,6 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -29,14 +30,14 @@ namespace sw
         PROPERTY( Required )
         hashed_string _name{};
         PROPERTY( Required )
-        float32 _value{ 0.0f }; ///< 목록 글에서 수를 빼면(`gold`) 오류다
+        float32 _value{ 0.0f };
     };
 
     /**
      * @class StatBlock
      * @brief 넣은 순서를 지키는 작은 이름 → 값 목록입니다(보통 열 개 안팎이라 선형 조회가 맵보다 빠르다).
-     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다. 능력치 종류를 데이터가 정해 칸으로 선언할 수 없으므로 값 목록이 모든 속성을 받는다(`PROPERTY( ExtraAttributes )`).
-     *          다른 칸과 한 원소에 적을 때는 `PROPERTY` 칸으로 두고 `cost="gold:5 wood:2"` 로 적는다(`XMLFields` 의 목록 칸).
+     * @details XML 은 `<Stats armor="5" speed="-0.1"/>` 처럼 속성 이름이 곧 능력치 이름입니다. 능력치 종류를 데이터가 정해 칸으로 선언할 수 없으므로 값 목록이 모든 속성을 받는다(`ExtraAttributeList`).
+     *          다른 형식의 `PROPERTY( Name = "Cost" )` 칸이면 자식 원소 `<Cost gold="5" wood="2"/>` 다.
      */
     REFLECT( ReadValidate = validateRead )
     class SW_GAME_API StatBlock
@@ -90,24 +91,27 @@ namespace sw
         float32& getOrCreateValue( const hashed_string& name );
 
     private:
-        PROPERTY( RuntimeState, ExtraAttributes )
-        vector<StatValue> _listValue{};
+        PROPERTY( RuntimeState )
+        ExtraAttributeList<StatValue> _listValue{};
     };
 
     /**
      * @brief 랭크마다 자라는 능력치입니다. 자식 `<Stats>` 가 랭크 1 의 값이고 `<PerRank>` 가 랭크 2 부터 랭크마다 더하는 값이다.
-     * @details 한 판의 선택지(`RunUpgradeDef`)와 가면(`ActionMaskDef`)이 같은 꼴로 적는다.
+     * @details 한 판의 선택지(`RunUpgradeDef`)와 가면(`ActionMaskDef`)이 물려받아 같은 꼴로 적는다.
      */
+    REFLECT()
     struct SW_GAME_API RankStatBlock
     {
-        StatBlock _base{};    ///< `<Stats>`
-        StatBlock _perRank{}; ///< `<PerRank>`
+        REFLECT_BODY();
+
+        PROPERTY( Name = "Stats" )
+        StatBlock _stats{};
+        PROPERTY( Name = "PerRank" )
+        StatBlock _statsPerRank{};
 
         /** @brief @p rank 에서의 값을 @p outStats 에 더합니다. 랭크 0 이하면 아무것도 더하지 않습니다. */
         void addStats( int32 rank, StatBlock& outStats ) const;
-        /** @brief @p node 의 자식 `<Stats>` · `<PerRank>` 를 읽습니다(없는 자식은 빈 값). 틀린 수가 있으면 false 입니다(`StatBlock::readAttributes`). */
-        [[nodiscard]] bool readChildren( const XMLNode& node, ValidationContext& context );
         /** @brief 두 벌의 이름을 모두 봅니다(`StatBlock::validateNames`). */
-        [[nodiscard]] bool validateNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const;
+        [[nodiscard]] bool validateStatNames( vector_reference<const utf8* const> listName, const utf8* pOwnerName, ValidationContext& context ) const;
     };
 } // namespace sw

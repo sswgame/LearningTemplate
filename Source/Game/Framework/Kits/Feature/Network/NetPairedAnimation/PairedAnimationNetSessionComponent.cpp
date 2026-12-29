@@ -49,9 +49,9 @@ namespace sw
         void reportPairedAnimationStats();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PairedAnimationReplicationServer _server;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PairedAnimationReplicationClient _client;
     };
 

@@ -35,7 +35,7 @@ namespace sw
 
         PROPERTY()
         string _name{};
-        PROPERTY( ExternalKey = "_base" )
+        PROPERTY( Name = "_base" )
         string _base{};
     };
 

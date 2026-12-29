@@ -21,7 +21,9 @@
 		<Stats spell="1"/>
 		<PerRank spell="1"/>
 	</Upgrade>
-	<Upgrade id="cracked_glaze" name="Cracked Glaze" type="Boon" tags="paint" tagBonus="paint" requires="spare_strap" curseRooms="1">
+	<Upgrade id="cracked_glaze" name="Cracked Glaze" type="Boon" tags="paint" curseRooms="1">
+		<TagBonus id="paint"/>
+		<Require id="spare_strap"/>
 		<Stats melee="2"/>
 		<Curse taken="1"/>
 	</Upgrade>

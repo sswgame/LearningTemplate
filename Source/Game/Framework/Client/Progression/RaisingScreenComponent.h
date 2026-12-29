@@ -41,10 +41,10 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 화면을 엽니다. 이미 열렸거나 대상이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool openScreen();
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool pickRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. 상태 줄, 능력치 줄, 활동 줄(데이터 차례) 순서입니다. */
         void populateRows( vector<PanelRow>& outListRow );
@@ -63,7 +63,7 @@ namespace sw
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Raising", DisplayName = "Subject", Tooltip = "Name of the raised object (empty: this object)" )
         hashed_string _subject{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
     };

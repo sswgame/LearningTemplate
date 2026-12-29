@@ -76,11 +76,11 @@ namespace sw
         PROPERTY( Category = "Training", DisplayName = "Combo Window", Tooltip = "Longest gap between hits of one combo", Min = 0.0, Units = s )
         Duration _comboWindow{ Duration::fromMilliseconds( 1500 ) };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TrainingRecord _record{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _healthSubscription{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _sinceHit{ 0.0f };
     };
 
@@ -246,9 +246,9 @@ namespace sw
         int32 _completedCount{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _sparHits{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _offlineCompletedCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _saveLoadedSubscription{};
         PROPERTY( Category = "Training", DisplayName = "Repeat", Tooltip = "Restart the finished drill while it can be paid and fatigue allows (idle training)" )
         uint8 _bRepeat : 1;

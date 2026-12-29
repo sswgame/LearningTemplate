@@ -27,18 +27,6 @@ namespace sw
         auto [rule, bRead] = XMLFields::readProperties<ContentRuleDef>( node, context );
         if ( bRead == false )
             return false;
-        for ( const XMLNode child : node.children() )
-        {
-            if ( child.isElement() == false )
-                continue;
-            if ( string_view( child.getName() ) != "AgeLimit" )
-            {
-                context.addError( "Xml.UnknownElement", "<Rule> has unknown element <%#>", child.getName() );
-                return false;
-            }
-            if ( GameDataXML::readInto( child, context, rule._listAgeLimit ) == false )
-                return false;
-        }
         const bool bDefaultInRange = rule._minValue <= rule._defaultValue && rule._defaultValue <= rule._maxValue;
         if ( bDefaultInRange == false )
         {

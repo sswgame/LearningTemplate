@@ -29,7 +29,7 @@ namespace sw
             inoutTransaction.put( ServiceOpaqueTable( table.c_str() ), key, SecretBytes( bytes.data(), bytes.size() ), expectedVersion ); // 뜻을 읽지 않는 바이트 표 — 표 형식을 거치지 않는다
         }
         static const vector<uint8>& getBytes( const ServiceRecord& record ) { return ServiceOpaqueTable::getBytes( record ).reveal(); }
-        /** @brief 쓰기의 바이트입니다(개발 구성 칸 `PROPERTY( Transient )` 로 읽는다). */
+        /** @brief 쓰기의 바이트입니다(개발 구성 칸 `PROPERTY( NoSave )` 로 읽는다). */
         static const vector<uint8>& getBytes( const ServiceWrite& write ) { return test::ReflectedFieldRead::readReference<SecretBytes>( write, kWriteBytesField ).reveal(); }
 
         /** @brief 목록 한 쪽을 읽습니다. 보호 멤버 `listRecords` 대신 기반 참조로 `ServiceRecordReader` 를 거친다. */

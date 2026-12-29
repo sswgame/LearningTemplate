@@ -16,11 +16,12 @@
  *          Member : 값이 들어가는 ParsedReflection.h 의 멤버입니다. **멤버 타입이 곧 값의 종류입니다.**
  *                     uint8 비트필드   → 플래그  (단독 토큰 `X` 와 `X = true/false` 둘 다)
  *                     string · 목록    → 문자열  (`X = "..."`)
+ *                     optional<string> → 선택 글 (단독 토큰 `X` 와 `X = "..."` 둘 다. 단독이면 빈 글이다)
  *                     float32          → 실수    (`X = 1.5`)
  *                     ParsedRangeExpr  → 범위    (`X = 1.5` 또는 숫자 · 필드 이름 목록 `X = "-_halfSize, 0"`)
  *                     uint32           → 개수    (`X = 16`, 1 이상의 정수 또는 C++ 정수 상수 이름)
  *                     FunctionNetRole  → 넷 역할 (단독 토큰 `Server` 등. 토큰 자체가 값입니다)
- *                   그대로 넣는 줄(`REGISTER_ANNOTATION_FIELD`)은 uint8 과 string 만 받습니다. 나머지는 `_FN` 입니다.
+ *                   그대로 넣는 줄(`REGISTER_ANNOTATION_FIELD`)은 uint8 · string · optional<string> 만 받습니다. 나머지는 `_FN` 입니다.
  *          Fn     : `void Fn( 대상&, string_view 값 )`. `AnnotationLookup.cpp` 의 `AnnotationLookupInternal` 에 있습니다.
  *          Emit   : Display — 어느 멤버(이벤트 포함)에나 붙는 표시 메타입니다. Editor 와 같은 블록에 씁니다.
  *                             이벤트(`MulticastDelegate` 필드)의 PROPERTY 가 받는 필드는 이 열이 Display 인 줄과 `Name` 뿐입니다
@@ -72,10 +73,8 @@ REGISTER_ANNOTATION_FIELD( Enum, Count, _countEnumerator, Manual )
 // 비트 플래그 연산자(|, &, ^, ~)를 만든다. 직렬화용 EnumInfo::_bIsBitFlag 도 켠다
 REGISTER_ANNOTATION_FIELD( Enum, Flags, _bIsBitFlag, Manual )
 REGISTER_ANNOTATION_FIELD_FN( Enum, Alias, _listAlias, appendAlias, Manual )
-// 열거자 이름 변경: ValueAlias="OldIdle:Idle, OldMoving:Moving"
+// 이름을 바꾸거나 지운 열거자를 읽을 지금 열거자: ValueAlias="OldIdle:Idle, OldRunning:Moving". 선언 없이 없앤 열거자를 저장된 데이터에서 읽으면 그 칸은 실패한다
 REGISTER_ANNOTATION_FIELD_FN( Enum, ValueAlias, _listValueAlias, appendValueAlias, Manual )
-// 지운 열거자를 대신 읽을 열거자: Removed="OldRunning:Moving". 선언 없이 지운 열거자를 저장된 데이터에서 읽으면 그 칸은 실패한다
-REGISTER_ANNOTATION_FIELD_FN( Enum, Removed, _listRemovedEnumerator, appendRemovedEnumerator, Manual )
 
 // ── ENUMERATOR (열거자 하나 — 언리얼 UMETA, 유니티 InspectorName). 열거자 이름 뒤에 `Red ENUMERATOR( DisplayName = "빨강" ),` 로 적는다 ──
 REGISTER_ANNOTATION_FIELD( Enumerator, DisplayName, _displayName, Display )
@@ -94,11 +93,14 @@ REGISTER_ANNOTATION_FIELD_FN( Enumerator, Meta, _listCustomMeta, appendCustomMet
 REGISTER_ANNOTATION_FIELD( Property, Category, _category, Display )
 REGISTER_ANNOTATION_FIELD( Property, DisplayName, _displayName, Display )
 REGISTER_ANNOTATION_FIELD( Property, Tooltip, _tooltip, Display )
-REGISTER_ANNOTATION_FIELD( Property, HideInInspector, _bHideInInspector, Display )
+// 인스펙터의 반사 칸으로 그리지 않는다. Hidden 은 늘 숨기고, Custom 은 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이라 확장이 그려지는 단일 선택에서만
+// 뺀다(다중 선택에서는 반사 칸으로 그린다, 언리얼 `HideProperty`). 다른 낱말은 파서 오류이고, 이벤트는 Hidden 만 받는다
+REGISTER_ANNOTATION_FIELD( Property, Inspector, _inspector, Display )
 REGISTER_ANNOTATION_FIELD_FN( Property, Meta, _listCustomMeta, appendCustomMeta, Display )
-// 다른 프로퍼티가 참일 때만 고친다: "bEnabled" · "!bLocked" · "mode == Orbit" · "mode != Off". 거짓이면 인스펙터가 막는다(EditConditionHides 면 숨긴다)
+// 다른 프로퍼티가 참일 때만 고친다: "bEnabled" · "!bLocked" · "mode == Orbit" · "mode != Off". 거짓이면 인스펙터가 막는다
 REGISTER_ANNOTATION_FIELD( Property, EditCondition, _editCondition, Editor )
-REGISTER_ANNOTATION_FIELD( Property, EditConditionHides, _bEditConditionHides, Editor )
+// 같은 식이 거짓이면 인스펙터가 숨긴다. 한 칸에 EditCondition 과 함께 적으면 파서 오류
+REGISTER_ANNOTATION_FIELD( Property, VisibleCondition, _visibleCondition, Editor )
 // float3/float4 색을 HDR(1 을 넘는 값)로 고친다. 색 선택기이기도 하다
 REGISTER_ANNOTATION_FIELD( Property, ColorHDR, _bColorHDR, Editor )
 // 여러 줄 글 칸(string)
@@ -107,26 +109,19 @@ REGISTER_ANNOTATION_FIELD( Property, Multiline, _bMultiline, Editor )
 REGISTER_ANNOTATION_FIELD( Property, FileFilter, _fileFilter, Editor )
 // 이 이름의 자동화 감시 값이다(`Watch = "Save.Written"`). 수 · bool 필드를 getter 없이 그대로 읽는다(언리얼 감시 창이 UPROPERTY 를 읽는 자리). 찾는 대상은 FUNCTION( Watch ) 와 같다. 에디터 메타데이터라 배포에는 없다
 REGISTER_ANNOTATION_FIELD( Property, Watch, _watch, Editor )
-// 인스펙터 확장(`IComponentInspector::drawSection`)이 직접 그리는 칸이다. 확장이 그려지는 단일 선택에서만 반사 칸에서 빼고, 다중 선택에서는 반사 칸으로 그린다(언리얼 `HideProperty`).
-// 늘 숨길 칸은 HideInInspector 다
-REGISTER_ANNOTATION_FIELD( Property, InspectorExtension, _bInspectorExtension, Editor )
-REGISTER_ANNOTATION_FIELD( Property, Default, _defaultValue, Runtime )
 // 에셋 칸의 대상 종류입니다. 파서가 `AssetRef<T>` 칸에 스스로 적는다(손으로 적으면 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, AssetType, _assetType, Runtime )
 // 카탈로그 키 칸의 항목 종류입니다. 파서가 `CatalogKey<T>` 칸에 스스로 적는다(손으로 적지 않는다)
 REGISTER_ANNOTATION_FIELD( Property, CatalogKeyTag, _catalogKeyTag, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, ReadOnly, _bReadOnly, Runtime )
-REGISTER_ANNOTATION_FIELD( Property, XMLAttribute, _bXMLAttribute, Runtime )
 // 에셋 경로 칸입니다. 파서가 `AssetRef<T>` · `DataPath` 칸에 스스로 켠다(손으로 적으면 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, AssetPath, _bAssetPath, Runtime )
 // 값이 쓰는 자리(산출물 폴더 · 저장 파일)인 `DataPath` 칸이다. 참조 검사는 그 경로가 있는지 보지 않고, 에셋 옮기기는 경로를 고친다(생성 표 `AssetReferenceFields.list` 의 셋째 열 `write`).
 // 칸의 쓰임을 선언에 적는 자리는 언리얼 `UPROPERTY( meta = ( AllowedClasses ) )` 와 같다. `DataPath` 가 아닌 칸에 적으면 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, WriteTarget, _bWriteTarget, Manual )
 // 어디에도 쓰지 않는 값이다. 인자가 이것 하나뿐이면 상태 선언일 뿐 리플렉션 칸을 만들지 않는다(반사 표에 없는 형식의 캐시 · 핸들도 적는다).
-// 칸으로 읽히는 값은 쓰임을 적은 키(ReadOnly · Watch · Interp · HideInInspector …)를 함께 적는다
-REGISTER_ANNOTATION_FIELD( Property, Transient, _bTransient, Runtime )
-// 값이 비어 있으면 쓸 때 생략한다(읽기에는 영향 없음)
-REGISTER_ANNOTATION_FIELD( Property, SkipIfEmpty, _bSkipIfEmpty, Runtime )
+// 칸으로 읽히는 값은 쓰임을 적은 키(ReadOnly · Watch · Interp · Inspector …)를 함께 적는다
+REGISTER_ANNOTATION_FIELD( Property, NoSave, _bNoSave, Runtime )
 // 데이터 파일이 이 칸을 반드시 적어야 한다(빠지면 로드 오류 — 초기값은 형식일 뿐 기본값이 아니다)
 REGISTER_ANNOTATION_FIELD( Property, Required, _bRequired, Runtime )
 // 이름 · 경로 칸(글 · hashed_string · DataPath · AssetID · TagID · AssetRef 와 그 vector — 형식 정체 `typeidentity::kArrNameFieldType`)의 C++ 문자열 기본값이 엔진이 정한 기본값이다 — 헤더 초기값에 둔다.
@@ -134,40 +129,32 @@ REGISTER_ANNOTATION_FIELD( Property, Required, _bRequired, Runtime )
 REGISTER_ANNOTATION_FIELD( Property, DefaultName, _bDefaultName, Manual )
 // 이 칸이 목록 원소의 열쇠다 — 부모를 가리키는 데이터(`_base`)가 목록을 이 칸의 값으로 합친다(DataInheritance)
 REGISTER_ANNOTATION_FIELD( Property, InheritKey, _bInheritKey, Runtime )
-// 부모가 없는 원소만 이 칸을 반드시 적는다 — 부모를 가리키는 칸(InheritParent)이 적힌 원소는 부모의 값을 물려받는다
-REGISTER_ANNOTATION_FIELD( Property, RequiredAtRoot, _bRequiredAtRoot, Runtime )
-// 이 칸이 부모 원소를 가리킨다 — 적혀 있으면 RequiredAtRoot 칸은 물려받은 값으로 채워진 것이다
-REGISTER_ANNOTATION_FIELD( Property, InheritParent, _bInheritParent, Runtime )
 // 바깥 문서(`JSONFields::readExternal`)의 이 글 · 수 칸은 숫자 · 숫자 글을 둘 다 받는다. 다른 칸은 JSON 형식이 칸 형식과 맞아야 읽힌다(Newtonsoft 의 기본 숫자 ↔ 글 변환을 칸마다 켜는 자리)
 REGISTER_ANNOTATION_FIELD( Property, LooseNumber, _bLooseNumber, Runtime )
 // 이 포트 멤버가 내보내는 리플렉션 인터페이스(`PROPERTY( Interface = IHealthSource )`)다. 혼자 적고 리플렉션 칸을 만들지 않는다(직렬화 · 인스펙터에 포트가 실리지 않는다)
 REGISTER_ANNOTATION_FIELD( Property, Interface, _interfaceName, Manual )
-// 선언하지 않은 이름의 속성을 모두 받는 목록 칸이다 — 원소 구조체의 첫 칸이 속성 이름, 둘째 칸이 값이다. 이름의 종류를 데이터가 정하는 원소(능력치 · 노드 매개변수)에만 쓴다(System.Text.Json `JsonExtensionData` 자리). 컨테이너가 아니면 파서 오류
-REGISTER_ANNOTATION_FIELD( Property, ExtraAttributes, _bExtraAttributes, Runtime )
-// XML 에서 속성이 아니라 자식 원소로 적는 칸이다(`XMLFields`, C# `[XmlElement]` · `[XmlArray]` 자리). 구조체는 `<칸 …/>` 하나, 목록은 감싼 `<칸><item …/>…</칸>` 이다. JSON 에서는 보통 칸이다
+// 칸이 둘 이상인 구조체와 그 목록은 표시 없이 XML 자식 원소다(`XMLFields`). 기본이 속성인 칸(글 · 수 목록, 칸이 하나인 구조체)을 자식 원소로 적을 때만 단다(C# `[XmlElement]` · `[XmlArray]` 자리). 구조체는 `<칸 …/>` 하나, 목록은 감싼 `<칸><item …/>…</칸>` 이다. JSON 에서는 보통 칸이다
 REGISTER_ANNOTATION_FIELD( Property, ChildElement, _bChildElement, Runtime )
-// 자식 원소 목록 칸(ChildElement)의 줄 이름이 `item` 이 아닐 때 적는다(C# `[XmlArrayItem]` 자리) — `<nodes><node …/></nodes>` 는 ItemElement = "node"
+// 자식 원소로 적는 목록 칸의 줄 이름이 `item` 이 아닐 때 적는다(C# `[XmlArrayItem]` 자리, 글 · 수 목록에 적으면 그 목록도 자식 원소다) — `<nodes><node …/></nodes>` 는 ItemElement = "node"
 REGISTER_ANNOTATION_FIELD( Property, ItemElement, _itemElement, Runtime )
-// 감싸는 원소 없이 부모 바로 아래 되풀이하는 자식 원소의 목록이다(`<clip …/><clip …/>`, C# 목록 칸의 `[XmlElement]` 자리). 줄 이름은 칸 이름이다. 컨테이너가 아니면 파서 오류
-REGISTER_ANNOTATION_FIELD( Property, RepeatedElement, _bRepeatedElement, Runtime )
-// 적었으면 원소가 하나 이상이어야 하는 목록이다(JSON Schema `minItems: 1` 자리) — 빈 목록은 적다 만 것이라 읽기 오류다. 반드시 적는 목록이면 Required 를 함께 적는다. 컨테이너가 아니면 파서 오류
+// XML 에서 칸을 적는 꼴을 형식의 기본과 다르게 고른다. JSON 에서는 보통 칸이고, 다른 낱말은 파서 오류다.
+// Repeated: 감싸는 원소 없이 부모 바로 아래 되풀이하는 자식 원소의 목록이다(`<clip …/><clip …/>`, C# 목록 칸의 `[XmlElement]` 자리). 줄 이름은 칸 이름이다. 컨테이너가 아니면 파서 오류
+// Text: 원소의 본문 글이 이 칸의 값이다(`<layer name="cost">1 2 3</layer>` 의 `1 2 3`, C# `[XmlText]` 자리). 형식마다 하나이고, 빈 본문은 적지 않은 것이다
+REGISTER_ANNOTATION_FIELD( Property, XMLForm, _xmlForm, Manual )
+// 반드시 적고 원소가 하나 이상이어야 하는 목록이다(JSON Schema `required` + `minItems: 1` 자리). Required 를 겸하므로 함께 적으면 파서 오류다. 컨테이너가 아니면 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, NonEmpty, _bNonEmpty, Runtime )
-// 원소의 본문 글이 이 칸의 값이다(`<layer name="cost">1 2 3</layer>` 의 `1 2 3`, C# `[XmlText]` 자리). 형식마다 하나이고, 빈 본문은 적지 않은 것이다. JSON 에서는 보통 칸이다
-REGISTER_ANNOTATION_FIELD( Property, ElementText, _bElementText, Runtime )
-// 글 칸이 JSON 값의 원문을 받고 그대로 쓴다(Jackson `@JsonRawValue` 자리) — 이 빌드가 모르는 값을 형식까지 보존하거나 다른 형식이 다시 읽을 객체에 쓴다. 글(`string`) 칸이 아니면 파서 오류
-REGISTER_ANNOTATION_FIELD( Property, RawJSON, _bRawJSON, Runtime )
 // 네트워크 복제 대상(`PropertyRoleUtil::collectReplicatedProperties`). RepNotify 를 적으면 Replicated 이기도 하다
 REGISTER_ANNOTATION_FIELD( Property, Replicated, _bReplicated, Runtime )
 // 받은 값으로 바꾼 뒤 부를 같은 타입의 메서드 — void fn() 또는 void fn( const T& oldValue ). 없거나 모양이 다르면 파서 오류
 REGISTER_ANNOTATION_FIELD_FN( Property, RepNotify, _repNotify, applyRepNotify, Runtime )
 // 타입(기반 포함)에 하나라도 있으면 세이브(`SerializePurpose::SaveGame`)가 이것만 쓴다. 하나도 없는 타입은 전부 쓴다
 REGISTER_ANNOTATION_FIELD( Property, SaveGame, _bSaveGame, Runtime )
-// 플레이 중에만 의미가 있는 상태 — 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않고, 저작 파일에 있으면 로드 오류다. Transient · Required 와 함께 쓰면 파서 오류
+// 플레이 중에만 의미가 있는 상태 — 저작 저장(`SerializePurpose::Authoring`)이 쓰지 않고, 저작 파일에 있으면 로드 오류다. NoSave · Required 와 함께 쓰면 파서 오류
 REGISTER_ANNOTATION_FIELD( Property, RuntimeState, _bRuntimeState, Runtime )
 // 이 형식(이나 기반)의 손 직렬화(`serializeState` · `serializeGameState`)가 싣는 값 멤버다(언리얼 커스텀 `Serialize` 자리). 반사로 실을 수 있으면 RuntimeState 를 쓰고,
 // 이 키는 반사로 못 싣는 값(정의 포인터 ↔ id, 여러 비트 필드, 주인이 다시 초기화한 뒤 읽는 칸)에만 쓴다.
 // 혼자 적고 리플렉션 칸을 만들지 않는다. 다른 키와 함께 쓰거나 손 직렬화 함수가 없으면 파서 오류
-REGISTER_ANNOTATION_FIELD( Property, CustomState, _bCustomState, Manual )
+REGISTER_ANNOTATION_FIELD( Property, CustomSave, _bCustomSave, Manual )
 // 시퀀서 값 트랙이 섞을 수 있다 — 실수 · 정수 · float2/3/4 · quaternion 만(그 밖의 타입은 파서 오류)
 REGISTER_ANNOTATION_FIELD( Property, Interp, _bInterp, Runtime )
 // 이름 칸(hashed_string 과 그 vector)이 고르는 이름 표의 출처(`PropertyNameSource` 에 올린 이름: CollisionProfile · CollisionChannel · PhysicsMaterial · SortingLayer · NavArea).
@@ -189,12 +176,9 @@ REGISTER_ANNOTATION_FIELD_FN( Property, UIMax, _uiMaxRange, applyUIMaxRange, Man
 REGISTER_ANNOTATION_FIELD( Property, Units, _units, Manual )
 // 여러 개면 Alias="hp, HitPoints" (따옴표가 필요하다. 그래야 콤마가 토큰 구분자로 읽히지 않는다)
 REGISTER_ANNOTATION_FIELD_FN( Property, Alias, _listAlias, appendAlias, Manual )
-// 리플렉션 이름(직렬화 키)을 멤버 이름과 다르게 준다. 값이 객체 밖에 있는 프로퍼티(참조를 돌려주는 메서드에 붙인 PROPERTY)가 옛 필드 이름을 이어 쓸 때 쓴다
-REGISTER_ANNOTATION_FIELD( Property, Name, _name, Manual )
-// 바깥 형식이 정한 키를 그대로 쓴다(유니티 셰이더 프로퍼티 `_Color`, 부하 시나리오 `_minWait`). 리플렉션 이름도 이 글이다.
-// `Name` 은 앞 밑줄을 떼는 C++ 이름 꼴로 읽혀(`_startMs` → `startMs`) 이런 키를 적지 못한다. 둘을 함께 적으면 파서 오류다
-// (Newtonsoft `[JsonProperty( "…" )]` 와 같은 자리)
-REGISTER_ANNOTATION_FIELD( Property, ExternalKey, _externalKey, Manual )
+// 리플렉션 이름(직렬화 키)을 멤버 이름과 다르게 준다. 적은 글이 그대로 데이터의 키다(Newtonsoft `[JsonProperty( "…" )]` 자리) — 앞 밑줄 · 불리언 `b` 를 떼는 규칙은 C++ 멤버 이름에만 걸린다.
+// 바깥 형식이 정한 키(유니티 셰이더 프로퍼티 `_Color`, 부하 시나리오 `_minWait`)와, 값이 객체 밖에 있는 프로퍼티(참조를 돌려주는 메서드에 붙인 PROPERTY)의 이름도 여기에 적는다
+REGISTER_ANNOTATION_FIELD_FN( Property, Name, _name, applyPropertyName, Manual )
 
 // ── FUNCTION ─────────────────────────────────────────────────────
 // 개발 구성에서만 부를 수 있는 메서드다(비공개 포함, 단독으로만 적는다). 배포 구성에는 호출 함수 · 이름이 없고, 인자 · 반환 형식이 반사 형식이 아니어도 된다. 테스트 · 개발 코드가 `TypeInfo::requireDevMethod` 로 부른다(언리얼 UFUNCTION 이 비공개여도 `ProcessEvent` 로 불리는 자리)
@@ -203,14 +187,14 @@ REGISTER_ANNOTATION_FIELD( Function, Category, _category, Display )
 REGISTER_ANNOTATION_FIELD( Function, DisplayName, _displayName, Display )
 REGISTER_ANNOTATION_FIELD( Function, Tooltip, _tooltip, Display )
 REGISTER_ANNOTATION_FIELD( Function, CallInEditor, _bCallInEditor, Editor )
-// 콘솔 명령 `exec <오브젝트> <메서드> [인자…]` 로 부를 수 있는 메서드다(`ExecFunctionCommand`, 언리얼 UFUNCTION(Exec)). 에디터 메타데이터라 배포에는 없다
-REGISTER_ANNOTATION_FIELD( Function, Exec, _bExec, Editor )
-// 이 이름의 개발 명령이다(`DevCommand = "game.save"`). 컴포넌트는 활성 씬에서 그 형식을 가진 첫 오브젝트, 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`)을 부른다. 에디터 메타데이터라 배포에는 없다
+// 개발 명령이다. 콘솔 `exec <오브젝트> <메서드> [인자…]` 로 부르고(`ExecFunctionCommand`, 언리얼 UFUNCTION(Exec)), 이름을 적으면(`DevCommand = "game.save"`) 그 이름으로도 부른다 —
+// 컴포넌트는 활성 씬에서 그 형식을 가진 첫 오브젝트, 서브시스템은 이름이 형식 이름과 같은 것(`kSubsystemName`)을 부른다. 메서드 줄은 개발 구성에만 든다.
+// 배포가 이름으로 부르는 표지(Command · 넷 역할)를 함께 적은 메서드만 줄이 배포에 남는다(`ParsedFunctionInfo::isDevOnlyRow`)
 REGISTER_ANNOTATION_FIELD( Function, DevCommand, _devCommand, Editor )
 // 이 이름의 자동화 감시 값이다(`Watch = "Test.ReflectedLabelLength"`). 필드 하나를 돌려주기만 하면 PROPERTY( Watch ) 로 둔다. 인자 없는 const 함수가 수 · bool 을 돌려준다. 찾는 대상은 DevCommand 와 같다. 에디터 메타데이터라 배포에는 없다
 REGISTER_ANNOTATION_FIELD( Function, Watch, _watch, Editor )
-// 감시 값이 엔진 프레임 대신 바깥 일(씬 로드 워커 · 저장소)을 따라 바뀐다(`Clock = Wall`, `SW_AUTOMATION_WALL_WATCH` 자리). `Wall` 하나만 받고 Watch 와만 쓴다. 에디터 메타데이터라 배포에는 없다
-REGISTER_ANNOTATION_FIELD( Function, Clock, _clock, Editor )
+// 엔진 프레임 대신 바깥 일(씬 로드 워커 · 저장소)을 따라 바뀌는 감시 값이다(`WallWatch = "Save.Written"`, `SW_AUTOMATION_WALL_WATCH` 자리). 받는 함수 꼴은 Watch 와 같고, 둘을 함께 적으면 파서 오류
+REGISTER_ANNOTATION_FIELD( Function, WallWatch, _wallWatch, Editor )
 // 에디터 뷰포트 미리보기가 타입 이름 대신 이 값으로 메서드를 찾는다(EditorViewportPreview). 예: EditorPreview = "DialogueLine"
 REGISTER_ANNOTATION_FIELD( Function, EditorPreview, _editorPreview, Editor )
 REGISTER_ANNOTATION_FIELD_FN( Function, Meta, _listCustomMeta, appendCustomMeta, Display )

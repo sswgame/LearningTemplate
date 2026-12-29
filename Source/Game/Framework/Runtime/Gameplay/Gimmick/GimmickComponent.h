@@ -93,9 +93,9 @@ namespace sw
         bool isSpawnedBy( GameObjectHandle spawner, const hashed_string& node ) const { return _spawner == spawner && _node == node; }
 
     private:
-        PROPERTY( RuntimeState, HideInInspector )
+        PROPERTY( RuntimeState, Inspector = Hidden )
         GameObjectHandle _spawner{}; ///< 세운 기믹의 오브젝트
-        PROPERTY( RuntimeState, HideInInspector )
+        PROPERTY( RuntimeState, Inspector = Hidden )
         hashed_string _node{}; ///< 세운 Spawner 노드의 id. 번호가 아니라 id 라 회로를 고쳐 노드 순서가 바뀌어도 제 노드의 수로 남는다
     };
 
@@ -253,45 +253,45 @@ namespace sw
         PROPERTY( Category = "Circuit", DisplayName = "Wires" )
         vector<GimmickWireDesc> _listWire{};
         /** @brief 기믹 그래프 창의 주석 상자입니다(회로는 읽지 않는다 — `GraphCommentBox`). */
-        PROPERTY( Category = "Circuit", HideInInspector, Tooltip = "Comment boxes of the gimmick graph editor; the circuit does not read them" )
+        PROPERTY( Category = "Circuit", Inspector = Hidden, Tooltip = "Comment boxes of the gimmick graph editor; the circuit does not read them" )
         vector<GraphCommentBox> _listComment{};
         PROPERTY( RuntimeState, Category = "Circuit", DisplayName = "Rest Poses", Tooltip = "Actuator rest poses captured at first play (runtime)" )
         vector<GimmickRestPose> _listRestPose{};
-        PROPERTY( RuntimeState, HideInInspector )
+        PROPERTY( RuntimeState, Inspector = Hidden )
         GimmickState _state{};
         /** @brief 잡은 체크포인트입니다. 비어 있으면 잡은 것이 없다. 키 · 세이브 뒤의 `restoreCheckpoint` 가 기록과 같은 자리로 돌아가도록 상태에 싣는다. */
-        PROPERTY( RuntimeState, HideInInspector )
+        PROPERTY( RuntimeState, Inspector = Hidden )
         GimmickState _checkpoint{};
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Gimmick _circuit;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<const GimmickSceneBinding*> _listBinding; ///< 노드마다 바인딩 줄(`resolveNodeBindings`). 씬에서 할 일이 없는 종류 · 묶지 못한 노드는 nullptr
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BoundParams> _listBoundParam; ///< 노드마다 바인딩이 읽는 매개변수 칸(`linkParams`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TagContainer> _listNodeTag; ///< 노드마다 근접 트리거의 태그(`resolveNodeBindings` 가 `tag` 매개변수에서 한 번 만든다). 근접 노드가 아니거나 태그가 없으면 비어 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listTagged; ///< 근접 노드가 태그 색인의 답을 받는 버퍼(용량 재사용, `TagIndex::findObjectsWithTags`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listPulsePort; ///< 노드마다 펄스 작동기의 출력 포트 번호(피해 틱 · 스폰 · 재생). 상태 작동기 · 트리거는 무효 값(음수)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listPendingPulse; ///< 이번 틱 스텝들이 켠 펄스 노드((스텝, 노드) 순서). 틱 뒤 `applyPendingActuators` 가 돌리고 비운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TriggerRead> _listTriggerRead; ///< 이번 틱에 읽은 충격 트리거 몫. 틱 뒤에 그만큼 비운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listPlateWeight; ///< 노드마다 압력판의 겹친 무게 사본(`refreshPlateWeights`, 틱 밖 · 틱 뒤에 받는다). 압력판이 아니면 0
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ValidationContext _issues;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IdentityToken _contentRevision; ///< `getContentRevision`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };
 } // namespace sw

@@ -58,7 +58,7 @@ namespace sw
         int32 _level{ 0 }; ///< 담을 때의 성장 레벨(성장이 없으면 0). 보관함의 진화 조건이 본다
         PROPERTY()
         EvolutionRecord _evolution{}; ///< 되돌리기 기록. 보관 · 소환 · 진화를 건너 남는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _receipt{ 0 }; ///< 담은 생물의 오브젝트 id. 되감기가 그 생물을 되살릴 때 이 기록을 찾아 지운다
     };
 
@@ -198,22 +198,22 @@ namespace sw
         uint8 _bPendingHealth : 1;
         PROPERTY( RuntimeState )
         uint8 _bDowned : 1; ///< 쓰러진 벌을 이미 매겼다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bControlRefused : 1; ///< 조종자 프리팹이 조종자를 세우지 못했다. 프레임마다 다시 시도하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSeatsReserved : 1;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _checkedLevel{ 0 }; ///< 진화를 마지막으로 본 레벨 · 충성도. 달라지면 다시 본다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _checkedLoyalty{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _reservedRider{}; ///< 좌석을 마지막으로 내준 탑승자
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _controller{}; ///< 세운 길든 조종자 오브젝트(파생 — 세이브에 없다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<ControllerComponent> _appliedControl{}; ///< 마지막으로 빙의시킨 조종자. 폰의 조종자가 이것과 다르면 다시 맞춘다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _damageSubscription{};
     };
 } // namespace sw

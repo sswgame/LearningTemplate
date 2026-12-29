@@ -249,9 +249,9 @@ namespace sw
         void pushEvent( HealthEventType type, float32 amount, optional<int32> instigatorID );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HealthRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<HealthEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _health{ 0.0f };
@@ -283,9 +283,9 @@ namespace sw
         LifeState _state{ LifeState::Alive };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bReviving{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bDamageImmune; ///< `setDamageImmune` — 상태 바이트에 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSettingsGiven{ SW_FALSE }; ///< 주인이 설정을 줬다. 아니면(목록을 읽으며 새로 만든 원소) 상한을 몰라 읽기 검사를 `replaceSettings` 로 미룬다
     };
 } // namespace sw

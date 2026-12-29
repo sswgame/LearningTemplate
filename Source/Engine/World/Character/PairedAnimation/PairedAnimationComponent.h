@@ -104,25 +104,25 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Role", Tooltip = "Role this object's skeletal animator plays in the paired animation" )
         string _role{};
 
-        PROPERTY( RuntimeState, HideInInspector )
+        PROPERTY( RuntimeState, Inspector = Hidden )
         vector<GameObjectHandle> _listRoleObject{}; ///< 시작한 세션의 역할(에셋 순서)마다 참가 오브젝트, 바인딩 없는 역할은 빈 핸들. 상태 코덱의 진행과 짝이다
 
         shared_ptr<const PairedAnimationDef> _def;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _sessionID; ///< 마지막으로 시작한 세션 id(없으면 0)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _resumeSnapshotBytes; ///< 읽었지만 참가자가 준비되기를 기다리는 세션 진행. 그 동안 쓰기는 이것을 그대로 쓴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<PairedAnimationDef> _defReload; ///< 에셋을 받을 때의 `SharedAssetCache<PairedAnimationDef>::getReloadCount`. 달라지면 시작 전에 다시 받는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint16 _startRetryFrames; ///< 플레이 시작 때 참가자의 클립이 아직 로딩 중이라(`ParticipantNotReady`) 시작을 미룬 틱 수. 상한을 넘으면 오류다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSystemUser; ///< 씬의 `PairedAnimationSystem` 사용자로 올렸다(끝에서 내린다)
         PROPERTY( Category = "Animation", DisplayName = "Start On Play", Tooltip = "Start the session by itself right after play begins; other roles bind to components naming the same asset and that role" )
         uint8 _bStartOnPlay : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bStartPending : 1; ///< 플레이가 시작돼 첫 틱에 시작을 미뤄야 한다
         [[maybe_unused]] uint8 _reserved      : 6;
     };

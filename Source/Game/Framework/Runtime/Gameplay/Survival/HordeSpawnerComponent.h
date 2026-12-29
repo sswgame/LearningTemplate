@@ -75,9 +75,9 @@ namespace sw
     private:
         PROPERTY( Category = "Horde", DisplayName = "Pacing", Tooltip = "Optional AI director profile; its phases scale the batch by tension" )
         AssetRef<AIDirectorProfile> _pacing;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const AIDirectorProfile> _pProfile;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AIDirector _director{};
         PROPERTY( Category = "Horde", DisplayName = "Prefab", Tooltip = "Threat prefab to spawn" )
         AssetRef<PrefabAsset> _prefab;
@@ -114,11 +114,11 @@ namespace sw
         int32 _lossCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1, Watch = "Horde.Cleared", Tooltip = "1 after the last wave is put down" )
         uint8 _bCleared{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameTime{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Component*> _listNearScratch{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AIDirectorEvent> _listEventScratch{};
     };
 } // namespace sw

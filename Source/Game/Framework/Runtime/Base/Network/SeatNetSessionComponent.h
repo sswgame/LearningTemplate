@@ -69,23 +69,23 @@ namespace sw
         void pushHeard( SeatVoiceBlock&& block );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatSessionServer _server{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatSessionClient _client{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SeatVoiceBlock> _listHeard{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MonotonicNanoseconds _lastUpdateTime{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _sentStateIndex{ 0 }; ///< 서버: 상태를 마지막으로 보낸 `서버 틱 / kStateStride`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VoiceChatEncoder _toneEncoder{}; ///< 시험음(`seat.voicetone`)의 흐름
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _hostVoiceSequence{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _toneSequence{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "Seat.VoiceHeard", Tooltip = "Voice blocks the local player has heard" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Seat.VoiceHeard", Tooltip = "Voice blocks the local player has heard" )
         int32 _heardCount{ 0 };
     };
 } // namespace sw

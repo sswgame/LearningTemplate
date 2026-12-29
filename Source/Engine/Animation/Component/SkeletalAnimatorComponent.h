@@ -235,7 +235,7 @@ namespace sw
         /**
          * @brief 상태(또는 그래프 밖 클립)를 기본 섞기 길이(`_blend`)로 재생합니다. 클립을 찾았으면 true 입니다(`crossfade` 와 같다).
          */
-        FUNCTION( Category = "Playback", Exec )
+        FUNCTION( Category = "Playback", DevCommand )
         bool play( const hashed_string& stateName, LoopMode loopMode = LoopMode::Loop );
         /**
          * @brief 상태(또는 그래프 밖 클립)로 @p blendSeconds 동안 섞으며 넘어갑니다. 0 이면 바로 바꿉니다. 클립을 찾았으면 true 입니다(유니티 `Animator.CrossFade` 자리).
@@ -667,16 +667,16 @@ namespace sw
         PROPERTY( Category = "Sync", DisplayName = "Sync Weight", Tooltip = "Leader is the member with the largest weight", Min = 0.0 )
         float32 _syncWeight{ 1.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SkeletalAnimatorClipSource _clipSource; ///< 상태 이름을 블렌드 스페이스 상태 · 클립으로 해석한다(`_graphPlayer` 가 빌린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationGraphAsset _graph;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationGraphPlayer _graphPlayer;
         PROPERTY( RuntimeState )
         AnimationParameterSet        _parameters{}; ///< 게임 코드가 쓰는 파라미터 그 자체다(트리거 포함) — 비추지 않고 바로 싣는다
         SharedAssetRef<AnimationSet> _animationSet; ///< `_animationSetPath` 의 셋(`refreshAnimationSet`)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         /** @brief 시작 때 요청한 클립 하나입니다. */
         struct ClipLoad
@@ -685,91 +685,91 @@ namespace sw
             SharedAssetHandle<AnimationClip> _load;
         };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapClip;
         /** @brief `setClip` 이 건 클립입니다. 셋을 다시 걸면 `_mapClip` 은 비우므로 따로 둔다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<hashed_string, SharedAssetRef<AnimationClip>> _mapRuntimeClip;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ClipLoad> _listClipLoad; ///< 시작 때 요청해 아직 표에 넣지 않은 클립(`requestClipLoads`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _deferredPlayState; ///< 클립을 기다리는 동안 미룬 `play` 의 상태
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _deferredPlayBlend; ///< 미룬 `play` 의 섞기 길이
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LoopMode _deferredPlayLoopMode; ///< 미룬 `play` 의 반복 방식
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<const AnimationClip*, vector<optional<uint32>>> _mapTrackToBone;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<AnimationClip> _clipReload;         ///< 클립을 빌린 것을 지은 때의 클립 캐시 다시 읽기 횟수(`refreshReloadedClips`)
         IdentityToken                   _trackMapSkeletonID; ///< `_mapTrackToBone` 을 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LayerState> _listLayer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LayerState> _listGraphLayer; ///< 그래프 "layers" 의 레이어다. 코드 레이어보다 먼저 얹는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<unique_ptr<SkeletalBlendSpaceState>> _listBlendSpace; ///< 그래프의 블렌드 스페이스 상태다(상태 기계가 포인터를 빌린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationPoseNodeSet  _poseNodes;         ///< 그래프의 포즈 노드 상태다 — 상태마다 인스턴스 하나(몽타주는 섹션 위치를 든다). 블렌드 스페이스 상태를 입력으로 빌린다
         const vector<uint32>* _pListMirroredBone; ///< 이번 기본 포즈 단계의 짝 본 번호 표(`SkeletalMeshComponent::getOrCreateMirroredBones`, 없으면 nullptr)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<unique_ptr<LinkedLayerGraph>> _listLinkedGraph; ///< `_listLinkedLayer` 의 그래프를 읽은 것이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Pose> _listScratchSamplePose;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<const Pose*> _listScratchSamplePosePointer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listScratchSampleWeight;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationNotifyDispatch _notifyDispatch; ///< 받는 쪽과 이번 프레임에 울린 알림(다음 평가까지 유효)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<const IAnimationPlayable*> _listActivePlayable; ///< 받는 쪽에 넘길 재생 중인 항목이다(재사용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<IRootMotionModifier*>           _listRootMotionModifier;
         SubscriptionList<IRootMotionModifier*> _rootMotionModifierSubscriptions; ///< `_listRootMotionModifier` 의 등록 구독을 내준다(풀리면 `releaseRootMotionModifier`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CurveAccumulator _curves; ///< 이번 프레임 커브(이름 → 값)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _scratchPose;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _scratchTrackPose;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _scratchLayerPose;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _listBaseModelScratch; ///< 메시 공간 덮기의 기준 포즈 모델 공간(프레임마다 다시 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _listLayerModelScratch; ///< 메시 공간 덮기의 레이어 포즈 모델 공간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _scratchLinkedPose;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _listScratchTrackMask; ///< 본 LOD 마스크를 트랙 순서로 옮긴 것(샘플마다 재사용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PoseHistory _baseHistory; ///< 화면에 보인 지난 기본 포즈(레이어 전)다. 페이드가 끊기면 · inertialization 이 여기서 출발한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _carryOverPose; ///< 끊긴 순간의 포즈다. 새 페이드 길이 동안 현재 포즈로 섞이며 사라진다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PoseInertializer _inertializer; ///< inertialization 전이의 남은 차이다(기본 포즈에 더한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SequencerOverride> _listSequencerOverride;          ///< 열린 시퀀서 덮어쓰기(연 순서)
         SubscriptionList<>        _sequencerOverrideSubscriptions; ///< `openSequencerOverride` 가 낸 구독
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IDAllocator<uint64> _sequencerOverrideIDAllocator;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BoneTransform          _rootMotionDelta;
         AnimationPhaseTaskLink _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _lastDeltaSeconds; ///< 마지막 시간 단계의 델타 시간(배율 적용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _initialTime; ///< 시작 상태의 첫 시각(초, 저장하지 않는 런타임 값)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _carryOverElapsed;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _carryOverDuration;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _seenInterruptCount; ///< 플레이어의 중단 횟수를 마지막으로 확인한 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _seenInertializationCount; ///< 플레이어의 inertialization 횟수를 마지막으로 확인한 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _lastTimeFrameIndex; ///< 마지막 시간 단계의 프레임 번호다. 사이가 비면(쉬었다) 지난 포즈가 낡았다
         PROPERTY( Category = "Animation", DisplayName = "Extract Root Motion", Tooltip = "Move the object by the clip's root motion track" )
         uint8 _bExtractRootMotion : 1;
@@ -778,19 +778,19 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Root Motion Through Controller",
                   Tooltip = "Move by root motion through the sibling character controller (collides, climbs steps) instead of writing the transform" )
         uint8 _bRootMotionThroughController : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPoseShownThisFrame : 1; ///< 이번 프레임에 포즈를 만들었거나 지난 포즈가 화면에 그대로 보인다(다음 시간 단계가 기록의 유효를 판정한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bCarryingOver : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bInertializationPending : 1; ///< 새 inertialization 이 다음 포즈 계산에서 시작되기를 기다린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bClipsPending : 1; ///< 시작 때 요청한 클립을 읽는 중이다(`isWaitingForAnimationAssets`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStartPending : 1; ///< 클립이 다 읽히면 시작 상태를 재생한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPlayDeferred : 1; ///< 클립이 다 읽히면 미룬 play 를 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bPlaybackRestorePending : 1; ///< 읽은 되살릴 값(`_playback`)으로 그래프가 선 뒤 플레이어를 되돌린다(`restorePlayback`)
         [[maybe_unused]] uint8 _reserved                : 6;
     };

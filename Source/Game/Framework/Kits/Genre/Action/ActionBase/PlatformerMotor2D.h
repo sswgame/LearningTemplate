@@ -253,7 +253,7 @@ namespace sw
         void tryJump( bool bWallLeft, bool bWallRight );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PlatformerSettings _settings;
         PROPERTY( RuntimeState )
         float2 _position{};
@@ -279,7 +279,7 @@ namespace sw
         int32 _wallSide{ 0 }; ///< -1 왼쪽 · 0 없음 · 1 오른쪽(벽 점프 가로 속도에 곱한다)
         PROPERTY( RuntimeState, Min = -1, Max = 1 )
         int32 _facing{ 1 }; ///< -1 · 1(0 은 `validateRead` 가 거절한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PlatformerEvent _events;
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bGrounded{ SW_FALSE };

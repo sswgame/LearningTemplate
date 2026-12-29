@@ -321,7 +321,7 @@ namespace sw
         [[nodiscard]] bool syncModuleProjectsInternal();
 
     private:
-        PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)
+        PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)
         mutable shared_mutex         _mutex;
         string _currentLanguage      SW_GUARDED_BY( _mutex );
         string _fallbackLanguage     SW_GUARDED_BY( _mutex );
@@ -330,7 +330,7 @@ namespace sw
         TimeZoneTable _timeZoneTable SW_GUARDED_BY( _mutex );
         /// @brief 지금 문화권의 형식 데이터입니다. 사슬을 다시 셀 때만 새 스냅숏으로 바꾸고, 포맷은 포인터만 복사해 잠금 밖에서 읽는다(ICU `Locale` 처럼 불변 공유).
         shared_ptr<const CultureInfo> _currentCulture SW_GUARDED_BY( _mutex );
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MountedProject> _listProject            SW_GUARDED_BY( _mutex );
         map<string, TranslationTable> _mapLooseTable   SW_GUARDED_BY( _mutex );
         unique_ptr<LocalizedTextArena>                 _pTextArena; ///< 테이블이 문자열을 두는 저장소 — 테이블보다 먼저 서고 나중에 사라진다
@@ -338,7 +338,7 @@ namespace sw
         vector<string> _listLookupCulture              SW_GUARDED_BY( _mutex );
         /// @brief 충돌 검사(`validateKeyHashesLocked`)의 키 해시입니다. 실행은 늘 `LocalizationKeyIndex::computeHash` 이고, 실제 64 비트 충돌은 만들 수 없어
         ///        테스트(`LocalizationManagerTestAccess`)만 바꿔 검사가 지는 길을 지나간다. 실행 표의 해시는 이것과 상관없다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LocalizationKeyIndex::KeyHashFunction _pCheckKeyHash;
 
         mutable mutex                         _missingMutex;

@@ -58,7 +58,7 @@ namespace sw
         DeterministicRandom32 _random;
         const JRPGCatalog*    _pCatalog;
         uint32                _seed; ///< 걸은 거리 조우가 걸음 수를 뽑는 씨앗. 주인이 같은 씨앗으로 다시 만들므로 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(판정은 `StepEncounterCounter::roll`). 테스트가 반사 칸으로 읽는다
     };
 
@@ -405,9 +405,9 @@ namespace sw
         vector<int32> _listGauge{}; ///< 멤버 인덱스마다의 궁극기 게이지
         PROPERTY( RuntimeState, Min = 0 )
         vector<int32> _listResource{}; ///< 멤버 인덱스마다의 직업 고유 자원
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<JRPGBattleEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         JRPGBattleRules         _settings; ///< 만들 때 받은 설정이다
         const JRPGCatalog*      _pCatalog;
         const ElementChart*     _pChart;

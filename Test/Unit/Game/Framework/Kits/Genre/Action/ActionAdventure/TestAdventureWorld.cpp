@@ -47,7 +47,7 @@ namespace
 
     struct AdventureWorldTestUtil
     {
-        static constexpr const utf8* kRootDefField = "_rootDef"; ///< `AdventureWorldMap` 의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kRootDefField = "_rootDef"; ///< `AdventureWorldMap` 의 `PROPERTY( NoSave )` 칸
 
         static int32 getOrbsPerExchange( const sw::AdventureWorldMap& world ) { return sw::test::ReflectedFieldRead::readReference<sw::AdventureWorldRootDef>( world, kRootDefField )._orbsPerExchange; }
 

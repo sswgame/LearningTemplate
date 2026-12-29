@@ -200,9 +200,9 @@ namespace sw
 
     private:
         const IClock& _clock;
-        PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 연결 수 · 끝나지 않은 요청 수를 읽는다(개발 구성 칸)
+        PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 연결 수 · 끝나지 않은 요청 수를 읽는다(개발 구성 칸)
         mutable mutex _mutex;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<uint64, unique_ptr<Session>> _mapSession   SW_GUARDED_BY( _mutex ); ///< 연결 id → 연결
         unordered_map<string, uint64> _mapKeyToSession           SW_GUARDED_BY( _mutex ); ///< 새 요청을 받는 연결(호스트:포트). 프로토콜이 정해지기 전이거나 HTTP/2 인 것만 든다
         unordered_map<uint64, uint64> _mapHandleToSession        SW_GUARDED_BY( _mutex ); ///< 스트림 연결(packed) → 연결 id

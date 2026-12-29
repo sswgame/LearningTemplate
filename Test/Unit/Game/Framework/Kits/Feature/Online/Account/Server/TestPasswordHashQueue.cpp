@@ -22,7 +22,7 @@ namespace
 {
     struct PasswordHashQueueTestInternal
     {
-        static constexpr const utf8* kRunningCountField = "_runningCount"; ///< `PasswordHashQueue` 의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kRunningCountField = "_runningCount"; ///< `PasswordHashQueue` 의 `PROPERTY( NoSave )` 칸
 
         /** @brief 지금 도는 해시 수입니다. */
         static int32 getRunningCount( const PasswordHashQueue& queue ) { return test::ReflectedFieldRead::read<int32>( queue, kRunningCountField ); }

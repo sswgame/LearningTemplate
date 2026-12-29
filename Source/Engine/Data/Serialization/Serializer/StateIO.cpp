@@ -179,12 +179,12 @@ namespace sw
                                                owner._fullyQualifiedName.c_str(), prop._name.c_str(), prop._typeName.c_str() );
             }
 
-            /** @brief 이 깊이에서 싣는 칸인지 봅니다. 최상위는 상태 역할 칸만, 안쪽 구조체는 Transient 가 아닌 칸 전부입니다. */
+            /** @brief 이 깊이에서 싣는 칸인지 봅니다. 최상위는 상태 역할 칸만, 안쪽 구조체는 NoSave 가 아닌 칸 전부입니다. */
             static bool isCarried( const PropertyInfo& prop, const bool bStateRoleOnly )
             {
                 if ( bStateRoleOnly )
                     return prop._metadata->hasFlag( PropertyMetadataFlag::RuntimeState );
-                return prop._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false;
+                return prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) == false;
             }
 
             /** @brief 실을 수 없는 칸 하나입니다. @p pContext 가 있으면 오류로 적고(검증기 `validateStateLayout`), 없으면 멈춥니다(실제 저장 · 읽기). */

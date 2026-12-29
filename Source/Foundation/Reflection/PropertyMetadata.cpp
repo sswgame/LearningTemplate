@@ -28,8 +28,6 @@ namespace sw
 
     PropertyMetadata::PropertyMetadata() noexcept
         : _pEditor{ nullptr }
-        , _defaultValue{}
-        , _pApplyDefault{ nullptr }
         , _assetType{}
         , _catalogKeyTag{}
         , _repNotify{}

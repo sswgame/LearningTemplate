@@ -120,12 +120,12 @@ namespace sw
         PROPERTY( Category = "Buoyancy", DisplayName = "Linear Drag", Min = 0.0, Tooltip = "Drag force per m/s of a fully submerged pontoon", Meta = "Units=N*s/m" )
         float32 _linearDrag{ 200.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listFlood; ///< 폰툰마다 잃은 부력 비율(비었으면 모두 0)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _submergedPontoonCount;
         /** @brief 힘을 거는 강체입니다(`onRegister` 가 찾는다). */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<RigidBodyComponent> _rigidBody;
     };
 } // namespace sw

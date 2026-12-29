@@ -33,6 +33,7 @@
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 #include "Engine/World/Physics/Scene/PhysicsCommandSlot.h"

@@ -29,7 +29,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 부품 풀의 쉬는 목록을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 부품 풀의 쉬는 목록을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct SocketPartPoolTestAccess
     {
         static constexpr const utf8* kRestingField = "_mapResting";

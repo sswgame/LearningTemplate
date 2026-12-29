@@ -307,19 +307,19 @@ namespace sw
         int32                       _limitedTypeCount; ///< 상한이 있는 종류 수
         NetMessageTypeStatsTable    _typeStats;        ///< `poll` 가 메시지마다 더한다(꺼내는 반복 안의 덧셈 둘 — 따로 훑지 않는다).
         NetInbound                  _inbound;          ///< `poll` 가 다시 쓰는 버퍼.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _malformedCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _overLimitCount; ///< 수신 상한을 넘어 버린 비신뢰 메시지 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter _otherWorldCount; ///< 앞 월드의 것이라 버린 메시지 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter                                    _deliveryFailedCount; ///< 보류했다가 전하지 못한 메시지 수
         uint64                                        _unclaimedNotificationCount;
         unordered_map<int32, vector<PeerWireVersion>> _mapPeerWireVersion;     ///< 연결마다 상대가 알린 표 판. 연결이 닫히면 지운다
         unordered_map<int32, PresenceCount>           _mapPresenceCount;       ///< 연결마다 들고 남을 알린 수. 연결이 닫히면 지운다
         vector<int32>                                 _listRejectedConnection; ///< 이번 `poll` 에서 판이 달라 끊은 연결 — 남은 메시지를 넘기지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<vector<HeldMessage>> _listHeldByConnection; ///< 연결 번호마다 보류 중인 메시지(온 순서). 앞지르기는 같은 연결 안에서만 따지므로 연결의 줄만 본다. 바깥 줄은 줄이지 않는다
         ClockFunction               _pClock;               ///< 보류 시한의 시계
         uint32                      _sessionSerial;        ///< 지금 세션의 번호(`closeSession` 이 올린다)

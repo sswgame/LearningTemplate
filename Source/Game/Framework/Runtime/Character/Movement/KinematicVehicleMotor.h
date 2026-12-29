@@ -366,9 +366,9 @@ namespace sw
         void           pushEvent( KinematicVehicleEvent::Type type, int32 value );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KinematicVehicleSettings _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<KinematicVehicleEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         FixedStepTimer        _timer{ constant::time::kDefaultFixedStepSeconds, 0.25f };
@@ -396,9 +396,9 @@ namespace sw
         uint8 _bAirborne{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _glideGravity{ 0.0f }; ///< 활공 중의 낙하 중력(0 이면 활공이 아니다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBoostQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 부스트 눌림
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bJumpQueued : 1; ///< `advance` 가 걸음 없는 프레임에 받은 점프 눌림
         [[maybe_unused]] uint8 _reserved    : 6;
     };

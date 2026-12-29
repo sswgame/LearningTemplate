@@ -52,7 +52,7 @@ namespace sw
     private:
         PROPERTY( Category = "Socket", DisplayName = "Socket", Tooltip = "Socket (of this object's socket set or skeleton) or bone name to follow" )
         hashed_string _socketName{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMissingReported : 1; ///< 소켓을 찾지 못한 오류를 이미 남겼다
     };
 } // namespace sw

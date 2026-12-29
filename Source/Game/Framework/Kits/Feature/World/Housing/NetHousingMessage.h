@@ -391,7 +391,7 @@ namespace sw
         vector<PlotEntry>            _listPlot;
         vector<PendingEdit>          _listPending;
         vector<SnapshotRequestEntry> _listSnapshotRequest;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Transfer>       _listTransfer; ///< 아직 다 보내지 못한 조각 전송(신뢰 창이 차 다음 틱으로 넘긴 것 포함)
         vector<ConnectionLoad> _listLoad;     ///< 이번 틱에 줄에 넣은 요청 수(연결마다) — `update` 가 비운다
         vector<int32>          _listJoined;   ///< 다음 `update` 에서 모든 부지의 상태를 받을 연결
@@ -399,7 +399,7 @@ namespace sw
         vector<int32>          _listConnected;
         vector<float3>         _listReachTarget;
         HousingServerDesc      _config;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingReplicationStats _stats;
         NetMessageWriter        _writer;
         INetPeers*              _pHost;
@@ -498,7 +498,7 @@ namespace sw
         vector<uint64>           _listStalePlot;        ///< 쌓인 일을 상한에서 버린, 아직 없는 부지 — 생기면 상태를 다시 받는다
         vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
         vector<OwnerEntry>       _listOwner;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingReplicationStats _stats;
         NetMessageWriter        _writer;
         INetPeers*              _pHost;

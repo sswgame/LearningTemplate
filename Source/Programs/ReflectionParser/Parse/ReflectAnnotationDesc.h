@@ -82,18 +82,18 @@ namespace sw
         inline constexpr const utf8* kFixedArrayTypeName = "array";
 
         /**
-         * @brief 인자가 이 키 하나뿐인 `PROPERTY` 는 상태 선언입니다(`MemberCollector::recordField`). 배포에는 칸이 없고, 형식이 칸이 될 수 있으면 개발 구성에만 숨은 Transient 칸이 된다
+         * @brief 인자가 이 키 하나뿐인 `PROPERTY` 는 상태 선언입니다(`MemberCollector::recordField`). 배포에는 칸이 없고, 형식이 칸이 될 수 있으면 개발 구성에만 숨은 NoSave 칸이 된다
          *        (`MemberCollector::collectDevProperties`).
          * @details 선언이 필요한 값 멤버에는 반사 표에 없는 형식(리소스 · atomic · REFLECT 없는 구조체)도 있어 그런 멤버는 개발 구성에서도 표지로 남는다. 배포에서도 칸으로 읽히는
-         *          `Transient` 값은 쓰임을 적은 키(`ReadOnly` · `Watch` · `Interp` …)를 함께 적는다.
+         *          `NoSave` 값은 쓰임을 적은 키(`ReadOnly` · `Watch` · `Interp` …)를 함께 적는다.
          */
-        inline constexpr const utf8* kTransientKey   = "Transient";
-        inline constexpr const utf8* kCustomStateKey = "CustomState";
+        inline constexpr const utf8* kNoSaveKey     = "NoSave";
+        inline constexpr const utf8* kCustomSaveKey = "CustomSave";
         /** @brief `PROPERTY( Interface = I )` — 혼자 적는다. 그 멤버는 칸이 아니라 인터페이스 `I` 를 내보내는 포트다. */
         inline constexpr const utf8* kInterfaceKey = "Interface";
         /** @brief `REFLECT_BODY( DevOnly )` 의 지정자 철자 — `REFLECT( DevOnly )` 와 같아야 한다. */
         inline constexpr const utf8* kDevOnlySpecifier = "DevOnly";
-        /** @brief `PROPERTY( CustomState )` 멤버를 싣는 손 직렬화 메서드 이름입니다(컴포넌트 · 값 형식의 `serializeState`, 게임 모드 디렉터의 `serializeGameState`). */
+        /** @brief `PROPERTY( CustomSave )` 멤버를 싣는 손 직렬화 메서드 이름입니다(컴포넌트 · 값 형식의 `serializeState`, 게임 모드 디렉터의 `serializeGameState`). */
         inline constexpr const utf8* kSerializeStateMethod     = "serializeState";
         inline constexpr const utf8* kSerializeGameStateMethod = "serializeGameState";
         /**
@@ -135,7 +135,7 @@ namespace sw
          */
         inline constexpr const utf8* kArrNameFieldType[] = { kHashedString, kDataPath, kAssetID, kTagID, kFlagName, kAssetRef };
         /**
-         * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( Transient )` · `PROPERTY( CustomState )`)을 묻지 않는다
+         * @brief 값이 아니라 구독 · 연결 · 공유 에셋 · 잠금인 형식입니다 — 싣고 되살릴 값이 없어 상태 선언(`PROPERTY( NoSave )` · `PROPERTY( CustomSave )`)을 묻지 않는다
          *        (포인터 · 참조 · const 값 · `shared_ptr<const T>` 도 같다, `MemberCollectorInternal::hasStateValue`).
          */
         inline constexpr const utf8* kArrNonStateType[] = { kSubscription, kSubscriptionList, kDelegate, kMulticastDelegate,

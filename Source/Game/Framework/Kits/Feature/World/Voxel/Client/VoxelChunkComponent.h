@@ -67,13 +67,13 @@ namespace sw
         PROPERTY( Required, Category = "Chunk", DisplayName = "Water Mesh", Tooltip = "Component name of the translucent water mesh" )
         hashed_string _waterMeshName{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VoxelChunkMesh _scratchMesh;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<uint32> _requestedRevision;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRebuildRequested : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bApplyScheduled : 1;
         [[maybe_unused]] uint8 _reserved        : 6;
     };

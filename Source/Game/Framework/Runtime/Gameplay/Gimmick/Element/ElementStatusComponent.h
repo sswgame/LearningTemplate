@@ -46,7 +46,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 자극을 이름으로 가합니다(Fire, Water, Ice, Electric). 바뀌었으면 true 입니다. 알 수 없는 이름이거나 테이블이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Element", Exec )
+        [[nodiscard]] FUNCTION( Category = "Element", DevCommand )
         bool applyStimulus( const hashed_string& stimulus );
         /** @brief 상태가 있으면 true 입니다(Burning, Charged). */
         FUNCTION( Watch = "Element.HasStatus", Tooltip = "1 while the element status named key (Burning, Charged) is on the target" )
@@ -78,12 +78,12 @@ namespace sw
         PROPERTY( Category = "Element", DisplayName = "Start Status", Tooltip = "Stimulus applied at play start (Fire for a lit torch)" )
         hashed_string _startStimulus{};
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ElementGrid> _grid; ///< 테이블을 받은 뒤에만 있다(`rebuild`). 상태는 `serializeState` 가 `DeferredStateRestore::serializeSlot` 으로 싣는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore                 _restore; ///< 테이블을 읽기 전에 받은 복원 바이트
         shared_ptr<const ElementRuleCatalog> _pTable;  ///< `_grid` 가 가리키는 공유 테이블(쥔 동안 산다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<ElementRuleCatalog> _tableReload; ///< 테이블을 찾았을 때의 `SharedAssetCache<ElementRuleCatalog>::getReloadCount` 값. 달라지면 다시 만든다
     };
 } // namespace sw

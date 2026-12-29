@@ -136,21 +136,21 @@ namespace sw
     private:
         PROPERTY( Category = "Socket", DisplayName = "Return Blend", Tooltip = "Curve and length of the blend from the released transform back to the socket" )
         BlendCurveDef _returnBlend{};
-        PROPERTY( Category = "Socket", DisplayName = "State", ReadOnly, Transient )
+        PROPERTY( Category = "Socket", DisplayName = "State", ReadOnly, NoSave )
         SocketBindingState _state{ SocketBindingState::ReleasedAnimated };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4x4 _socketInHolder;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4x4 _returnFrom;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _socketName;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _holder;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ComponentHandle     _physicsBodyComponent;
         ISocketPhysicsBody* _pPhysicsBody;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _returnElapsed;
     };
 } // namespace sw

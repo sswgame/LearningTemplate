@@ -174,10 +174,10 @@ namespace
         const TypeInfo* pType = registry.findType( typeName );
         if ( pType != nullptr && pType->isPrimitive() == false )
         {
-            // 상태가 싣는 안쪽 칸(Transient 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
+            // 상태가 싣는 안쪽 칸(NoSave 가 아닌 칸) 가운데 바꿀 수 있는 첫 칸이다. 첫 칸이 바꿀 수 없는 형식이어도 구조체는 바뀐다.
             for ( const PropertyInfo& inner : pType->getProperties() )
             {
-                if ( inner._metadata->hasFlag( PropertyMetadataFlag::Transient ) == false && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
+                if ( inner._metadata->hasFlag( PropertyMetadataFlag::NoSave ) == false && changeStateValue( registry, inner, pValue, inner._typeName, inner.getRawPointer( pValue ) ) )
                     return true;
             }
             return false;

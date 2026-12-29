@@ -219,9 +219,9 @@ namespace sw
         BoundAssetRef<BehaviorTreeAsset> _pCommanderTree;
         PROPERTY( Interface = IBehaviorTreeDebugSource )
         BehaviorTreeDebugSourcePort<SkirmishGameModeComponent> _commanderDebugSource{ *this };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         SkirmishMatch _match;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RTSEvent> _listStepEvent; ///< 이번 걸음의 알림 — 읽으면 비운다
         PROPERTY( RuntimeState )
         GameSpeedControl _speed{}; ///< 배속 · 일시정지(2 인 대전에서는 쓰지 않는다). 읽은 배속의 범위는 그 형식의 읽기 검사가 본다

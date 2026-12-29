@@ -89,8 +89,8 @@ namespace sw
         PROPERTY()
         uint8 _bSecond : 1;
 
-        PROPERTY( Default = "7" )
-        int32 _withDefault = 0;
+        PROPERTY()
+        optional<int32> _limit{};
 
         PROPERTY()
         DataPath _path;
@@ -140,7 +140,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "_timeMs" )
+        PROPERTY( Name = "timeMs" )
         UnixMilliseconds _time{};
 
         PROPERTY()
@@ -153,7 +153,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY()
+        PROPERTY( Name = "timeMs" )
         int64 _timeMs = 0;
 
         PROPERTY()
@@ -193,5 +193,32 @@ namespace sw
 
         PROPERTY()
         vector<int32> _listFree;
+    };
+
+    /** @brief 기본값이 0 이 아닌 칸 샘플입니다(`XMLSerializerPropertyTest.FileTextOmitsDefaultValues`). 구조체 칸은 그 형식의 기본값과 다른 값에서 시작한다. */
+    REFLECT()
+    struct SerializerSampleDefaults
+    {
+        REFLECT_BODY();
+
+        PROPERTY( InheritKey )
+        string _key;
+
+        PROPERTY( Required )
+        int32 _needed = 3;
+
+        PROPERTY()
+        int32 _plain = 7;
+
+        PROPERTY()
+        optional<int32> _limit{ 4 };
+
+        PROPERTY()
+        SerializerSamplePart _part;
+
+        PROPERTY()
+        vector<SerializerSamplePart> _listPart;
+
+        SerializerSampleDefaults() { _part._count = 9; }
     };
 } // namespace sw

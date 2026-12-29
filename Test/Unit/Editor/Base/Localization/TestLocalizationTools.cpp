@@ -123,7 +123,7 @@ SW_TEST_CASE( LocalizationToolsTest, DialogueEvidenceTextIsGathered )
  */
 SW_TEST_CASE( LocalizationToolsTest, CatalogTextWithoutARuleIsAGatherWarning )
 {
-    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\" requires=\"whip:2 area:1\"/>"
+    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\"><Require id=\"whip\" rank=\"2\"/><Require id=\"area\" rank=\"1\"/></Upgrade>"
                                "<Upgrade id=\"long_wick\" name=\"Long Wick\"/></RunUpgradeCatalog>";
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( LocalizationProject{}, gatherer, catalogText, "game/test/t.runupgrades.xml" );
@@ -150,7 +150,7 @@ SW_TEST_CASE( LocalizationToolsTest, CatalogRulesGatherTextAndExemptNotText )
                                                    "</LocalizationProject>",
                                                    "t.locproject.xml" )
                          .has_value() );
-    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\" requires=\"whip:2 area:1\"/></RunUpgradeCatalog>";
+    const string catalogText = "<RunUpgradeCatalog><Upgrade id=\"iron_tongue\" name=\"Iron Tongue\"><Require id=\"whip\" rank=\"2\"/><Require id=\"area\" rank=\"1\"/></Upgrade></RunUpgradeCatalog>";
     TextGatherer gatherer;
     LocalizationTools::gatherAssetFile( project, gatherer, catalogText, "game/test/t.runupgrades.xml" );
 

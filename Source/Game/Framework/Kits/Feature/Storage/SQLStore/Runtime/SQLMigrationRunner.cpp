@@ -37,7 +37,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "_name", Required )
+        PROPERTY( Name = "name", Required )
         string _stem{}; ///< `NNNN_이름`
         PROPERTY( Required )
         SQLMigrationCompatibility _compatibility{ SQLMigrationCompatibility::Backward };

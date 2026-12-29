@@ -7,10 +7,14 @@
 <MonsterCatalog>
 	<!-- 게임 기능 ActionCombat 가 받는 이름 Combatant 의 오브젝트에 주는 어빌리티 세트(AbilityCatalog) -->
 	<Combatant abilitySet="ActionCombat.Combatant"/>
-	<Monster id="demo_grunt" name="Demo Grunt" archetype="MeleePatrol" drop="exp:5 gold:2">
+	<Monster id="demo_grunt" name="Demo Grunt" archetype="MeleePatrol">
+		<Drop rewardID="exp" amount="5"/>
+		<Drop rewardID="gold" amount="2"/>
 		<Stats hp="50" maxHP="50" atk="6" def="4" speed="0" radius="0.5" invincibility="0"/>
 	</Monster>
-	<Monster id="demo_boss" name="Demo Boss" archetype="ChargerRush" drop="exp:40 gold:20">
+	<Monster id="demo_boss" name="Demo Boss" archetype="ChargerRush">
+		<Drop rewardID="exp" amount="40"/>
+		<Drop rewardID="gold" amount="20"/>
 		<Stats hp="120" maxHP="120" atk="12" def="4" speed="0" radius="0.7" invincibility="0"/>
 	</Monster>
 </MonsterCatalog>

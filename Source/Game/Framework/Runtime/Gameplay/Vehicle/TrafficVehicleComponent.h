@@ -96,11 +96,11 @@ namespace sw
         int32 _finishedLaneCount{ 0 };
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{ DeterministicRandom32::kDefaultSeed };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `drive` 가 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _tickDistance{ 0.0f }; ///< 이번 틱이 시작될 때의 `_distance`. 합류 차례를 정한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SlotHandle _spatialEntry{}; ///< 씬 공간 색인의 항목(반 크기는 차 길이의 절반)
         PROPERTY( RuntimeState )
         uint8 _bFar : 1;

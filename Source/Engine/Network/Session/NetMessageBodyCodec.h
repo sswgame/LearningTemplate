@@ -150,7 +150,7 @@ namespace sw
         }
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetSendBudget _budget;
         BitWriter     _scratch; ///< 크기를 재는 버퍼. 항목마다 다시 쓴다
     };

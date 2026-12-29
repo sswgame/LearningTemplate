@@ -103,7 +103,7 @@ namespace sw
 
         // 그리기 값을 채울 때 경로가 바뀌면 다시 받는다. 받은 참조는 에셋이 다시 읽히면 새 판을 가리킨다.
         mutable SharedAssetRef<StrandGroomAsset> _groomAsset{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable string _groomAssetPath{};
     };
 } // namespace sw

@@ -43,9 +43,9 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = 256 )
         string _cursor{};
-        PROPERTY( Name = "_activatedMs" )
+        PROPERTY( Name = "activatedMs" )
         UnixMilliseconds _activated{}; ///< 이 판을 처음 본 시각. 배포 창을 잰다
-        PROPERTY( Name = "_passStartMs" )
+        PROPERTY( Name = "passStartMs" )
         UnixMilliseconds _passStart{}; ///< 이 바퀴를 시작한 시각
         PROPERTY()
         uint32 _version{ 0 };

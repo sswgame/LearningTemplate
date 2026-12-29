@@ -57,13 +57,13 @@ namespace sw
         PROPERTY( Category = "Lamps", DisplayName = "Light Distance", Min = 0.0, Tooltip = "Light sources are lit only within this distance of the game camera", Units = m )
         float32 _lightDistance{ 60.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _lampFlags{ 0 };
         PROPERTY( RuntimeState )
         int32 _turnIntent{ 0 };
         PROPERTY( Category = "Lamps", DisplayName = "Hazard" )
         uint8 _bHazard : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bLightSource : 1;
         [[maybe_unused]] uint8 _reserved     : 6;
     };

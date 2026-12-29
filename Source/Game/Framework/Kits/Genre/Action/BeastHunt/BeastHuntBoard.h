@@ -80,9 +80,9 @@ namespace sw
         PROPERTY()
         string _terrain{}; ///< 아래 줄부터 `/` 로 나눈 줄마다 `.` · `^` · `~`
 
-        PROPERTY( RepeatedElement, Name = "Piece" )
+        PROPERTY( XMLForm = Repeated, Name = "Piece" )
         vector<BeastHuntPieceDef> _listPiece{};
-        PROPERTY( RepeatedElement, Name = "Place" )
+        PROPERTY( XMLForm = Repeated, Name = "Place" )
         vector<BeastHuntPlacementDef> _listPlacement{};
 
         /** @brief 지형 글 · 말 배치가 판과 맞는지 봅니다. 틀리면 그 이유를 돌려주고, 맞으면 빈 글입니다. */

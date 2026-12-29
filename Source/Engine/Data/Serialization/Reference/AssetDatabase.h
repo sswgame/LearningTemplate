@@ -383,11 +383,11 @@ namespace sw
         string _guid; ///< 정체성(`AssetGUID` 글 표기)
         PROPERTY( Required )
         string _source; ///< 원본의 자리(`AssetSourceAddress` 글 표기)
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<AssetImportOverride> _listImportOverride; ///< 이 에셋만의 임포트 예외(비면 쓰지 않는다)
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<AssetImportOutput> _listOutput; ///< 임포트 산출물 표(이름 순 — 임포터가 결과에 맞춘다). 임포트하지 않는 원본은 비어 있다
-        PROPERTY( SkipIfEmpty )
+        PROPERTY()
         vector<AssetMaterialRemap> _listMaterialRemap; ///< 머티리얼 슬롯 리맵(비면 쓰지 않는다 — 모델이 낸 머티리얼을 그대로 쓴다). 복사는 임포트 예외처럼 지킨다
 
         /** @brief XML 글로 씁니다. */

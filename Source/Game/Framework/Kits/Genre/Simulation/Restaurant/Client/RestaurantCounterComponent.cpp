@@ -107,13 +107,13 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Order Color" )
         SRGBColor _orderColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _bodies;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _row; ///< 고른 줄(재료 · 요리)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _rowEdge; ///< 놓아야 다음 줄을 고른다
     };
 

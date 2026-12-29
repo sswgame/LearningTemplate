@@ -98,11 +98,11 @@ namespace sw
         GameObjectHandle _sequence{};
         PROPERTY( Category = "Sequence", DisplayName = "Audience", Tooltip = "Everyone: play for all players, progress flag in the session state; Activator: play only for the player who entered, progress flag in that player's state" )
         SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SequenceTriggerPlay> _listPlay; ///< 튼 재생(끝난 것은 다음 발동이 거둔다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listPrivateDirector; ///< 세워 둔 플레이어만의 디렉터(쉬면 다시 쓴다, 저장하지 않는 파생 오브젝트)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _activationCount; ///< 이번 실행에서 튼 횟수(넷 키트가 오른 것을 본다)
     };
 } // namespace sw

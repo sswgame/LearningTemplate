@@ -158,7 +158,7 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( RepeatedElement, Name = "Slot" )
+        PROPERTY( XMLForm = Repeated, Name = "Slot" )
         vector<SmartObjectSlotDef> _listSlot{};
     };
 

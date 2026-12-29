@@ -277,7 +277,7 @@ namespace sw
         vector<int32> _listAliveCount{}; ///< 항목마다
         PROPERTY( RuntimeState )
         vector<TagID> _listAllowedTag{}; ///< 낼 항목의 태그(비면 모두). 상태는 표 철자로 싣는다(`StateIO::declaredName`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<SpawnEvent> _eventBuffer;
         const SpawnTable*              _pTable;
         PROPERTY( RuntimeState )

@@ -69,7 +69,6 @@ namespace sw
         outMetadata._maxRange       = _maxRange;
         outMetadata._unit           = _unit;
         outMetadata._maxCount       = _maxCount;
-        outMetadata._pApplyDefault  = _pApplyDefault;
         outMetadata._pReadMinRange  = _pReadMinRange;
         outMetadata._pReadMaxRange  = _pReadMaxRange;
         outMetadata._pEditCondition = _pEditCondition;

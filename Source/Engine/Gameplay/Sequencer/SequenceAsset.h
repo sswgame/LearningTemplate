@@ -237,19 +237,19 @@ namespace sw
         PROPERTY( Tooltip = "Item name (event name for Event items)" )
         string _name;
         /** @brief 스폰: 구간 시작 몇 프레임 전(`_prerollFrames`)부터 꺼 둔 채 만들어 구간 동안 켤 프리팹입니다(언리얼 Spawnable). 다른 종류는 비운다. 저장 꼴은 GUID 참조다(`AssetRefBase`). */
-        PROPERTY( SkipIfEmpty, Tooltip = "Spawn: prefab spawned inactive before the span and shown during it" )
+        PROPERTY( Tooltip = "Spawn: prefab spawned inactive before the span and shown during it" )
         AssetRef<PrefabAsset> _spawnPrefab;
         /** @brief 카메라 컷: 대상의 카메라 디렉터가 켤 프리셋 id 입니다. 비우면 카메라를 그대로 씁니다. 외형: 대상이 입을 외형 프리셋 id 입니다(필수). */
-        PROPERTY( SkipIfEmpty, Tooltip = "Camera cut: preset id the target's camera director turns on (empty: camera as is). Appearance: preset id the target wears (required)" )
+        PROPERTY( Tooltip = "Camera cut: preset id the target's camera director turns on (empty: camera as is). Appearance: preset id the target wears (required)" )
         string _preset;
         /** @brief 애니메이션: 구간 동안 섞을 클립입니다 — 대상 애니메이션 셋의 클립 이름(`SkeletalAnimatorComponent::makeClipPath`, 파일이 아니다). 다른 종류는 비운다. */
-        PROPERTY( SkipIfEmpty, Tooltip = "Animation: clip blended over the target's animation during the span (a clip name of the target's animation set)" )
+        PROPERTY( Tooltip = "Animation: clip blended over the target's animation during the span (a clip name of the target's animation set)" )
         string _clip;
         /** @brief 소리: 시작 프레임을 지날 때 낼 오디오 이벤트 이름입니다. 다른 종류는 비운다. */
-        PROPERTY( SkipIfEmpty, Tooltip = "Audio: audio event posted when the start frame is crossed and stopped when the span ends" )
+        PROPERTY( Tooltip = "Audio: audio event posted when the start frame is crossed and stopped when the span ends" )
         string _sound;
         /** @brief 자막: 올릴 줄의 현지화 키(`Namespace.Key`)입니다. 다른 종류는 비운다. */
-        PROPERTY( SkipIfEmpty, Meta = "Localizable", Tooltip = "Subtitle: localization key (Namespace.Key) or text of the line shown for the span" )
+        PROPERTY( Meta = "Localizable", Tooltip = "Subtitle: localization key (Namespace.Key) or text of the line shown for the span" )
         string _text;
         /** @brief 대상 바인딩(`SequenceBinding::_id`)입니다. 0 은 없음이며, 종류가 대상을 요구하면 읽기 오류입니다. */
         PROPERTY( Tooltip = "Binding id of the object the item drives (0: none; Spawn: the binding the spawned object fills)" )

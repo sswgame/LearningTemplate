@@ -419,66 +419,66 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Pawn Hit Height", Min = 0.001, Units = m, Tooltip = "Top of a player's hit capsule above the feet (server rewind)" )
         float32 _pawnHitHeight{ 1.8f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubPawnNetSession _session;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ClientPawnPrediction<ShooterMoveState, ControlIntent> _predictedPawn; ///< 클라이언트 — 자기 몸의 고정 틱 · 발동 · 예측 · 보정
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _bytesScratch;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MeleeHitClaim> _listClaim; ///< 클라이언트는 다음 입력에 실을 주장, 서버는 이번 입력에서 꺼낸 주장
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ServerPawn> _listServerPawn; ///< 서버 — 자리마다 하나(자리 0 이 씬의 몸)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RemotePawnTable<RemotePawn> _remotePawnTable; ///< 클라이언트 — 보이는 남의 몸
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listConnectionScratch;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LagRecord> _listLagScratch;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PhysicsCastHit3D> _listRewindCastScratch; ///< 서버 — 되감은 바디마다 `raycastAll` 결과를 받는 그릇
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ShooterFloorStep> _listFloorScratch;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listEnemyNetObjectID; ///< 서버 — 지난 틱에 복제한 적(사라지면 관심 영역에서도 뺀다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listNetObjectScratch;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LagCompensationHistory _lagHistory; ///< 서버 — 틱마다 산 적 · 산 플레이어의 자리
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _stride; ///< 이 컴포넌트의 틱 하나가 월드의 서버 틱 몇 개인지
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _tick; ///< 서버는 월드의 서버 시계에서 낸 시뮬레이션 틱, 클라이언트는 예측한 입력 틱
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _pawnNetObjectID; ///< 클라이언트 — 서버가 알려 준 내 몸의 복제 객체(0 이면 아직)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _rewoundShotCount; ///< 서버 — 랙 보정으로 판정한 광선 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _rewoundHitCount; ///< 서버 — 되감아 맞힌 광선 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _rewoundBulletHitCount; ///< 서버 — 날아가는 탄이 되감은 몸에 맞은 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float64 _lastRewindTicks; ///< 서버 — 마지막 판정이 되감은 틱 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _sentClaimCount; ///< 클라이언트 — 보낸 주장 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _confirmedClaimCount; ///< 서버 — 인정한 주장 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _rejectedClaimCount; ///< 서버 — 거절한 주장 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PawnBasedPosition _floor; ///< 클라이언트 — 자기 몸이 디딘 바닥과 그 바닥 기준 자리
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MovingPlatformTickOffset _floorTickOffset; ///< 클라이언트 — 서버가 정해 준 바닥 틱 차이
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _pendingStepCount; ///< 클라이언트 — 이번 프레임 틱 뒤에 돌 입력 틱 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSeatsReported : 1; ///< 서버 — 자리 수를 매칭에 알렸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bCustomRoom : 1; ///< 서버 — 방 설정을 바꾼 판이다. 점수를 순위표에 내지 않는다
         [[maybe_unused]] uint8 _reserved    : 6;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubSessionKickServer _sessionKick; ///< 서버 — 이 판의 내보내기. 역할을 놓을 때 닫는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ShooterMatchSaveState _matchSave; ///< 서버 — 경기 상태의 저장 · 복구
     };
 } // namespace sw

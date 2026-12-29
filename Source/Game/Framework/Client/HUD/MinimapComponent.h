@@ -83,10 +83,10 @@ namespace sw
         uint8 _bRotateWithView : 1;
         PROPERTY( Category = "Minimap", DisplayName = "Capture Camera", Tooltip = "Object with a capture camera that paints the map picture; kept above this object, its height is authored on the camera" )
         GameObjectHandle _captureCamera{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _followTarget; ///< 빙의를 따라가 지금 보는 폰(무효면 이 오브젝트)
         Subscription     _possessionSubscription;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _listDotMarker; ///< 점(패널의 자식 차례)마다 마지막으로 보인 표시의 컴포넌트 id — 바뀐 때만 크기 · 색을 다시 쓴다
     };
 } // namespace sw

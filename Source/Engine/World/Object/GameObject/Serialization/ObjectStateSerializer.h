@@ -321,7 +321,7 @@ namespace sw
         /** @brief 부착 참조의 소유자 필드가 가리키는 오브젝트를 반환합니다. 자기 자신이면 항목의 오브젝트이고, 못 찾으면 nullptr 입니다. */
         GameObject* findAttachOwner( const Entry& entry, const hashed_string& ownerName, uint64 ownerID ) const;
         /**
-         * @brief 상태를 읽은 항목 하나의 컴포넌트마다 `GameObjectHandle` 을 모든 깊이에서 이 실행의 오브젝트로 바꿉니다. 그 읽기의 목적이 다루지 않은 필드(`Transient`,
+         * @brief 상태를 읽은 항목 하나의 컴포넌트마다 `GameObjectHandle` 을 모든 깊이에서 이 실행의 오브젝트로 바꿉니다. 그 읽기의 목적이 다루지 않은 필드(`NoSave`,
          *        저작 읽기의 `RuntimeState`)는 읽지 않았으므로 건드리지 않습니다. 상태 없이 기록한 항목(`addReferenceTarget`)은 읽은 값이 없어 바꾸지 않습니다.
          * @return `Saved` 배치에서 옮기지 못한 자리(구조체 · 컨테이너를 원소로 가진 set 안, 구조체 키 안)가 있으면 필드 이름과 함께 오류 로그를 남기고 false 입니다.
          */

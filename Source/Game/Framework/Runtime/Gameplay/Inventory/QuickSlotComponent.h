@@ -58,15 +58,15 @@ namespace sw
         /** @brief 지금 쓸 수 있으면 true 입니다(소지 · 쿨다운 · 비용). 매크로가 단계를 고를 때 묻습니다. */
         bool canUseEntry( const QuickSlotEntry& entry ) const;
 
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", DevCommand )
         bool use( int32 local ) { return useSlot( local ) == QuickSlotResult::Ok; }
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", DevCommand )
         bool assignItem( int32 index, const hashed_string& itemID ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Item, itemID } ); }
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", DevCommand )
         bool assignAbility( int32 index, const hashed_string& abilityID ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Ability, abilityID } ); }
-        [[nodiscard]] FUNCTION( Category = "QuickSlot", Exec )
+        [[nodiscard]] FUNCTION( Category = "QuickSlot", DevCommand )
         bool assignMacro( int32 index, const hashed_string& macroName ) { return _bar.assign( index, QuickSlotEntry{ QuickSlotType::Macro, macroName } ); }
-        FUNCTION( Category = "QuickSlot", Exec )
+        FUNCTION( Category = "QuickSlot", DevCommand )
         void cyclePage( int32 direction ) { _bar.cyclePage( direction ); }
 
         /** @brief 어빌리티 @p fromID 를 올린 칸을 @p toID 로 바꿉니다. */
@@ -89,9 +89,9 @@ namespace sw
         vector<QuickSlotEntry> _listDefault{};
         PROPERTY( RuntimeState )
         QuickSlotBar _bar{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         QuickSlotResult _lastResult;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫힌다
     };
 } // namespace sw

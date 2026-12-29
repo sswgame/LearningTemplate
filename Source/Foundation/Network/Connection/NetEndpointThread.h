@@ -72,7 +72,7 @@ namespace sw
         NetEndpoint*          _pHost;
         NetEndpointThreadDesc _settings;
         /** @brief `update` 를 돈 수입니다(테스트가 개발 구성 칸으로 읽는다). */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint64> _updateCount;
     };
 } // namespace sw

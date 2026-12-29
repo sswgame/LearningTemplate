@@ -24,7 +24,7 @@ SW_TEST_FILE_BEGIN( TestCreatureTownReadState )
 
 namespace
 {
-    // CreatureTown 의 PROPERTY( CustomState ) 칸 이름
+    // CreatureTown 의 PROPERTY( CustomSave ) 칸 이름
     constexpr const utf8* kHabitatListField = "_listHabitat";
 
     const sw::vector<sw::HabitatInstance>& getHabitats( const sw::CreatureTown& town )

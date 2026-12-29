@@ -56,10 +56,10 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 연락처 화면을 엽니다. 이미 열렸으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool openPhone();
         /** @brief 연락처 @p index 에 겁니다(화면의 줄 · 시나리오). 받지 않는 연락처면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool callContact( int32 index );
         /** @brief 지금 줄 목록을 만듭니다. */
         void populateRows( vector<PanelRow>& outListRow );
@@ -79,11 +79,11 @@ namespace sw
         hashed_string _openButton{};
         PROPERTY( Category = "Phone", DisplayName = "Contacts" )
         vector<PhoneContact> _listContact{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<vector<GameActionCall>> _listCall; ///< `_listContact` 의 `_actions` 를 읽은 것
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _callCount{ 0 };
     };
 } // namespace sw

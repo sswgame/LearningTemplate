@@ -250,17 +250,17 @@ namespace sw
         /** @brief 구금 기록에서 플레이어의 열쇠입니다. 씬 오브젝트 id 가 아니라 `remapObjectIDs` 를 부르지 않습니다. */
         static constexpr uint64 kPlayerPrisoner = 1;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WesternHonor _honor;
         PROPERTY( RuntimeState )
         LawState _law; ///< 읽기 전에 카탈로그로 새로 만든다. 카탈로그 검사는 그 형식의 `validateRead` 다
         PROPERTY( RuntimeState )
         CustodyState _custody; ///< 법과 같다. 갇힘은 규칙뿐이고 감옥 벽은 없다(shortcut: 감옥 맵이 생기면 `HoldingCellComponent` 로 가둔다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<LawEvent> _lawEventBuffer; ///< `pollLawEvents`
         PROPERTY( RuntimeState )
         WesternSurvival _survival; ///< 법과 같다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LawPerceptionSight _sight;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{}; ///< 전리품 난수
@@ -280,7 +280,7 @@ namespace sw
         GameFlags*       _pFlags;      ///< 빌린 플래그(늘 있다)
         WeatherState*    _pWeather;    ///< 빌린 날씨(늘 있다)
         Inventory*       _pInventory;  ///< 빌린 가방(전리품을 적은 동물이 없으면 nullptr 일 수 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string         _regionID;
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 빌린 아이템 카탈로그(음식 · 옷 · 사냥 무기 조각)
@@ -289,17 +289,17 @@ namespace sw
         float64 _lastClockHours{ 0.0 }; ///< 지난 `update` 의 시계(날 × 24 + 시)
         PROPERTY( RuntimeState, Min = 0 )
         float32 _fedHours{ 0.0f }; ///< 다음 `update` 의 흐른 시간 가운데 코어를 깎지 않는 몫(형기 — 감옥은 먹여 준다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _regionBaseTemperature;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameGameHours{ 0.0f }; ///< 지난 `update` 에서 흐른 게임 시간(시)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _frameDayCount{ 0 }; ///< 지난 `update` 에서 넘어간 날 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<float3> _sighting{}; ///< 법이 방금 확인한 로컬 자리. 디렉터가 같은 일감 안에서 가져가 절대 자리로 싣는다(`WesternGameModeComponent::recordSighting`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<WesternCarcass> _droppedCarcass{}; ///< 방금 한 사냥이 땅에 남긴 사체. 행동 자리가 같은 일감 안에서 가져간다(`takeDroppedCarcass`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameMountDamage{ 0.0f }; ///< 지난 `update` 에서 탄 말이 맞을 총상
         PROPERTY( RuntimeState )
         int32 _centsCarry{ 0 }; ///< 팔고 남은 센트(1 달러 아래)

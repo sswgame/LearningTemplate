@@ -112,8 +112,8 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, AnnotationsReachPropertyMetadata )
     SW_EXPECT_TRUE( pEmissive->_metadata->getEditor()._bColorHDR == SW_TRUE );
     SW_EXPECT_TRUE( pNotes->_metadata->getEditor()._bMultiline == SW_TRUE );
     SW_EXPECT_EQUAL( sw::string( "*.png;*.dds" ), pTexture->_metadata->getEditor()._fileFilter );
-    SW_EXPECT_EQUAL( sw::string( "!_bEnabled" ), pFallback->_metadata->getEditor()._editCondition );
-    SW_EXPECT_TRUE( pFallback->_metadata->getEditor()._bEditConditionHides == SW_TRUE );
+    SW_EXPECT_EQUAL( sw::string( "!_bEnabled" ), pFallback->_metadata->getEditor()._visibleCondition );
+    SW_EXPECT_TRUE( pFallback->_metadata->getEditor()._editCondition.empty() );
 }
 
 SW_TEST_FILE_END()

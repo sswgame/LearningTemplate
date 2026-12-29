@@ -36,9 +36,9 @@ namespace sw
         hashed_string _regionStatID{};
         PROPERTY( Category = "Tome", DisplayName = "Region Name", Tooltip = "Region name shown at the head of the page", Meta = "Localizable" )
         string _regionName{};
-        PROPERTY( Transient, ReadOnly, Watch = "Tome.Found", Tooltip = "Collectibles found, as of the last shown page" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Tome.Found", Tooltip = "Collectibles found, as of the last shown page" )
         uint32 _foundCount{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "Tome.PagesShown", Tooltip = "Times the page was shown this run" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Tome.PagesShown", Tooltip = "Times the page was shown this run" )
         uint32 _shownCount{ 0 };
     };
 } // namespace sw

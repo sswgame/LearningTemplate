@@ -94,7 +94,7 @@ namespace sw
         uint8 _bAutoZero : 1; ///< 표적 거리에 맞춰 영점을 잡는다(조준경). 총에 영점 눈금(`WeaponDef::_zeroStep`)이 있을 때만 듣는다
 
         ConditionExpr _fitsExpr;
-        PROPERTY( RepeatedElement, Name = "Modifier" )
+        PROPERTY( XMLForm = Repeated, Name = "Modifier" )
         vector<ShotModifierDef> _listModifier{};
 
         WeaponAttachmentDef();
@@ -202,13 +202,13 @@ namespace sw
         uint8 _bChambered : 1; ///< 탄이 남은 채 재장전하면 약실에 한 발이 더 남는다
 
         ConditionExpr _acceptsExpr; ///< `_accepts` 를 읽을 때 컴파일한 것
-        PROPERTY( RepeatedElement, Name = "Modifier" )
+        PROPERTY( XMLForm = Repeated, Name = "Modifier" )
         vector<ShotModifierDef> _listModifier{}; ///< `<Modifier>` 줄 — 탄 값에 이 무기가 얹는 배율 · 합
-        PROPERTY( RepeatedElement, Name = "Recoil" )
+        PROPERTY( XMLForm = Repeated, Name = "Recoil" )
         vector<WeaponRecoilStep> _listRecoil{}; ///< `<Recoil>` 줄 — 발마다의 반동. 비면 `_recoilPitch` 와 좌우 번갈아
         /// `<TriggerEffect trigger="Right" mode="Weapon" …/>` 줄 — 이 총을 든 사람의 패드 방아쇠에 거는 적응형 효과(방아쇠마다 한 줄까지). 없으면 효과가 없다.
         /// 거는 것은 총을 든 화면 쪽이다(`InputSubsystem::claimTriggerEffects`). 무기 상태 · 서버는 읽지 않는다.
-        PROPERTY( RepeatedElement, Name = "TriggerEffect" )
+        PROPERTY( XMLForm = Repeated, Name = "TriggerEffect" )
         vector<TriggerEffectDef> _listTriggerEffect{};
 
         WeaponDef();
@@ -424,15 +424,15 @@ namespace sw
     private:
         // 상태는 모두 리플렉션 상태 칸이라 상태 바이트와 오브젝트 스냅숏 · 상태 해시가 같은 칸을 싣는다(주인 컴포넌트의 상태 칸으로 들어가도 쿨다운이 빠지지 않는다).
         // 정의와 조합은 데이터라 싣지 않고, 묶은 id 만 싣는다(언리얼 Lyra 의 무기 인스턴스가 정의 클래스를 참조로 드는 자리).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WeaponDef _def; ///< 부착물 배율을 얹은 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WeaponDef _baseDef; ///< 데이터 그대로의 정의
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ResolvedShot _shot;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ProjectileDef _baseProjectile; ///< 부착물을 바꿀 때 조합을 다시 만드는 탄 정의
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<WeaponAttachmentDef> _listAttachment; ///< `_listAttachmentID` 로 다시 묶는 정의
         PROPERTY( RuntimeState )
         vector<hashed_string> _listAttachmentID{};
@@ -463,11 +463,11 @@ namespace sw
         int32 _magazineAmmo{ 0 };
         PROPERTY( RuntimeState, Min = 0 )
         int32 _reserveAmmo{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFireSound : 1; ///< 낼 소리(`queueSound` 가 비운다) — 싣지 않는다(아래도)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReloadSound : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bEmptySound : 1;
         PROPERTY( RuntimeState )
         uint8 _bOverheated : 1; ///< 식을 때까지 쏘지 못한다

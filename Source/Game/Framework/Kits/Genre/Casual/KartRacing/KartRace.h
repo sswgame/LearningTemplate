@@ -156,7 +156,7 @@ namespace sw
         FixedStepTimer        _timer;
         const KartGhost*      _pGhost;
         const KartTrack*      _pTrack;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32                    _frameIndex;
         int32                    _boostIndex;
         int32                    _lastBoostPad;
@@ -480,17 +480,17 @@ namespace sw
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<KartRacer> _listRacer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<KartRaceEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KartRaceRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         const KartTrack* _pTrack;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<ItemSources> _items; ///< 아이템을 켠 경기만 있다(`initialize` 가 세 카탈로그가 함께 올 때만 만든다)
         KartGhost*            _pGhost;
         PROPERTY( RuntimeState )
@@ -517,7 +517,7 @@ namespace sw
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )
         Countdown _countdown{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _ghostRacer;
         PROPERTY( RuntimeState )
         MatchPhase _phase{ MatchPhase::Waiting }; ///< 리플렉션 열거라 열거자 밖 값을 칸이 거절한다

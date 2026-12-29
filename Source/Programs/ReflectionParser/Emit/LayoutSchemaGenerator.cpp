@@ -129,7 +129,7 @@ namespace sw
             }
 
             /**
-             * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 Transient 아닌 정수 · 실수여야 합니다.
+             * @brief 범위 이름을 안쪽 범위부터 바깥으로 찾습니다. 찾은 필드는 앞에 선언된 NoSave 아닌 정수 · 실수여야 합니다.
              * @param bIntegerSite 범위를 받는 값이 정수입니다. 그러면 범위 필드도 정수여야 합니다. 실수 필드를 정수로 바꾸면 소수부가 잘리기 때문입니다.
              * @param bDurationSite 범위를 받는 값이 시간 길이입니다. 시간 길이끼리만 범위가 된다(둘 다 int64 나노초라 그대로 견준다).
              */
@@ -155,7 +155,7 @@ namespace sw
                         const LayoutValueType type      = candidate._layoutType != nullptr ? candidate._layoutType->_type : LayoutValueType::Ineligible;
                         const bool            bDuration = candidate._layoutType != nullptr && candidate._layoutType->_bDuration == SW_TRUE;
                         const bool            bNumeric  = type == LayoutValueType::Integer || type == LayoutValueType::Float32 || type == LayoutValueType::Float64;
-                        const bool            bStored   = candidate._bTransient == SW_FALSE && candidate._bIsBitField == SW_FALSE;
+                        const bool            bStored   = candidate._bNoSave == SW_FALSE && candidate._bIsBitField == SW_FALSE;
                         // 시간 길이 칸의 메모리는 나노초이고 다른 수 칸은 제 단위다. 한쪽만 시간 길이면 같은 수가 다른 길이를 뜻한다.
                         if ( bDuration != bDurationSite )
                         {
@@ -521,7 +521,7 @@ namespace sw
                 if ( VectorUtil::contains( state._listInlineFullyQualifiedName, pNested->_fullyQualifiedName ) )
                     return false;
                 const bool bHasPrivateField = ContainerUtil::containsIf( pNested->_listProperty, []( const ParsedPropertyInfo& prop )
-                { return prop._bTransient == SW_FALSE && prop._bPublic == SW_FALSE; } );
+                { return prop._bNoSave == SW_FALSE && prop._bPublic == SW_FALSE; } );
                 return bHasPrivateField == false;
             }
 
@@ -645,7 +645,7 @@ namespace sw
              */
             static void emitProperty( LayoutSchemaEmitState& state, const ParsedTypeInfo& owner, const ParsedPropertyInfo& prop, LayoutCanonicalBuilder& outCanonical, vector<LayoutSchemaNode>& outListNode )
             {
-                if ( prop._bTransient == SW_TRUE )
+                if ( prop._bNoSave == SW_TRUE )
                     return;
                 if ( prop._layoutType == nullptr )
                 {
@@ -743,7 +743,7 @@ namespace sw
                 if ( leaf._bPacked == SW_TRUE )
                 {
                     fixed_string<constant::buffer::kMax512> message;
-                    formatstring( message, "packed type '%#' is not in the layout encoding table - mark the field Transient or add a packed encoding to the generator", leaf._typeName );
+                    formatstring( message, "packed type '%#' is not in the layout encoding table - mark the field NoSave or add a packed encoding to the generator", leaf._typeName );
                     state.reportError( prop, message.view() );
                     return;
                 }
@@ -852,10 +852,10 @@ namespace sw
         {
             if ( prop._bReplicated == SW_FALSE )
                 continue;
-            if ( prop._bTransient == SW_TRUE )
+            if ( prop._bNoSave == SW_TRUE )
             {
                 SW_PARSER_LOG_ERROR_AT( "LayoutSchemaGenerator.ERRORReplicatedTransient", ParsedHeader::makeSourceSite( _sourceFilePath, prop._line ),
-                                        "replicated schema of '%#::%#': a Replicated field cannot be Transient", type._fullyQualifiedName, prop._memberName );
+                                        "replicated schema of '%#::%#': a Replicated field cannot be NoSave", type._fullyQualifiedName, prop._memberName );
                 return false;
             }
             replicatedType._listProperty.push_back( prop );

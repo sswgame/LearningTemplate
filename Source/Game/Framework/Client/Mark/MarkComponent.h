@@ -42,14 +42,14 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 조준 자리(카메라 광선, 없으면 캐릭터 앞 `MarkRules::_reach`)에 @p typeName(`PingType` 이름) 표식을 세웁니다. 도배 제한 · 모르는 이름이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Mark", Exec )
+        [[nodiscard]] FUNCTION( Category = "Mark", DevCommand )
         bool markAhead( const string& typeName );
         /** @brief 월드 자리에 표식을 세웁니다(같은 자리면 거둔다). @p target 이 있으면 그 대상을 따라갑니다. */
         [[nodiscard]] bool markAt( PingType type, const float3& position, const GameObjectHandle& target = GameObjectHandle{} );
         /** @brief @p target 을 따라가는 표식(협동 클라이언트는 서버에 청해 둔 것)이 있으면 true 입니다(같은 대상을 다시 세우면 거두므로 먼저 묻는다). */
         bool hasTargetMark( const GameObjectHandle& target ) const;
         /** @brief 핑 휠을 엽니다. */
-        [[nodiscard]] FUNCTION( Category = "Mark", Exec )
+        [[nodiscard]] FUNCTION( Category = "Mark", DevCommand )
         bool openMarkWheel();
         /** @brief 핑 휠의 칸 번호(`PingType` 차례)를 고릅니다. */
         void selectType( int32 index );
@@ -106,17 +106,17 @@ namespace sw
         hashed_string _spotButton{};
         PROPERTY( Category = "Mark", DisplayName = "Spot Magnification", Min = 1.0, Tooltip = "Magnification of the first-person view while the spot button is held" )
         float32 _spotMagnification{ 4.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PingBoard _board;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PingBoard _sentBoard; ///< 협동 클라이언트가 서버에 청한 표식. 그리지 않는다 — 서버 보드를 같은 규칙으로 미리 돌려 다시 청해 거두지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listMarker;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listOutlined;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CoopPing> _listTeamMark; ///< 지금 그린 팀 표식
         PROPERTY( RuntimeState )
         uint8                  _bSpotting : 1; ///< 지난번에 쌍안경을 들었다 — 내릴 때 화각을 되돌린다

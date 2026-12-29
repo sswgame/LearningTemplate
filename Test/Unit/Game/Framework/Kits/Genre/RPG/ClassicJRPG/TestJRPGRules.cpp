@@ -38,7 +38,7 @@ namespace
     int32 readComboPoints( const sw::JRPGBattle& battle )
     { return sw::test::ReflectedFieldRead::read<int32>( battle, kComboPointsField ); }
 
-    // JRPGRandomEncounter 의 PROPERTY( Transient ) 칸 이름
+    // JRPGRandomEncounter 의 PROPERTY( NoSave ) 칸 이름
     constexpr const utf8* kCounterField = "_counter";
 
     int32 getStepsSinceEncounter( const sw::JRPGRandomEncounter& walker )

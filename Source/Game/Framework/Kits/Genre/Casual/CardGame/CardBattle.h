@@ -40,7 +40,7 @@ namespace sw
         Energy,
     };
 
-    /** @brief 효과 하나입니다. 데이터는 `종류:양` 이다(`effects="Damage:6,Block:4"`). */
+    /** @brief 효과 하나입니다. 데이터는 원소 하나다(`<Effect type="Damage" amount="6"/>`). */
     REFLECT()
     struct CardBattleEffect
     {
@@ -62,7 +62,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Name = "effects" )
+        PROPERTY( XMLForm = Repeated, Name = "Effect" )
         vector<CardBattleEffect> _listEffect{};
         PROPERTY( Min = 0 )
         int32 _cost{ 1 };
@@ -96,7 +96,7 @@ namespace sw
         vector<hashed_string> _listCard{}; ///< 카드 정의 id(같은 카드는 장수만큼 적는다) — 카탈로그의 카드인지는 참조 표(`data_catalog_references.xml`)가 본다
     };
 
-    /** @brief 상대 하나입니다(`<Enemy id="slime" name="Slime" hp="30" intents="Damage:6,Block:4"/>`). */
+    /** @brief 상대 하나입니다(`<Enemy id="slime" name="Slime" hp="30"><Intent type="Damage" amount="6"/><Intent type="Block" amount="4"/></Enemy>`). */
     REFLECT()
     struct CardBattleEnemyDef
     {
@@ -106,7 +106,7 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Name = "intents" )
+        PROPERTY( XMLForm = Repeated, Name = "Intent" )
         vector<CardBattleEffect> _listIntent{}; ///< 턴마다 차례대로 하는 일(Damage · Block)
         PROPERTY( Name = "hp", Required, Min = 1 )
         int32 _hp{ 1 };
@@ -167,8 +167,8 @@ namespace sw
 
     /**
      * @class CardBattleCatalog
-     * @brief `<CardBattleCatalog><Card id="strike" name="Strike" cost="1" effects="Damage:6"/><Deck id="starter" cards="strike,strike"/>
-     *        <Enemy id="slime" name="Slime" hp="30" intents="Damage:6"/></CardBattleCatalog>` 를 읽습니다.
+     * @brief `<CardBattleCatalog><Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card><Deck id="starter" cards="strike,strike"/>
+     *        <Enemy id="slime" name="Slime" hp="30"><Intent type="Damage" amount="6"/></Enemy></CardBattleCatalog>` 를 읽습니다.
      *        `effects` · `intents` 는 쉼표로 나눈 `종류:양`(Damage, Block, Draw, Energy — 상대의 할 일은 Damage · Block)입니다. 덱과 상대는 없어도 됩니다.
      */
     class SW_KIT_API CardBattleCatalog : public GameCatalog<CardBattleCardDef, XMLCatalog<CardBattleCatalog>>
@@ -294,13 +294,13 @@ namespace sw
 
     private:
         /// 카드 번호에서 카탈로그 index 로 가는 매핑이다. 손 본문이 정의 id 로 싣고 읽을 때 지금 카탈로그의 index 로 다시 찾는다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<int32> _listDefIndex;
         PROPERTY( RuntimeState )
         CardBattleEnemy _enemy{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CardBattleRules _settings; ///< 만들 때 받는 설정이라 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CardBattleImprint> _listImprint; ///< 만들 때 받는 각인이라 싣지 않는다
         const CardBattleCatalog*  _pCatalog;
         PROPERTY( RuntimeState, Min = 0 )

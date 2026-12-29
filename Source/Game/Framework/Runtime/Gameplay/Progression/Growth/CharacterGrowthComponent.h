@@ -196,7 +196,7 @@ namespace sw
          * @brief 다른 캐릭터의 계정 기록을 읽어 연계 이펙트를 맞춥니다. `onBeginPlay`(캐릭터가 들어올 때)와 명시적인 명령에서만 부릅니다.
          * @details 통계 서브시스템은 시뮬레이션 상태가 아니라(`presentation`) 플레이 중 변화를 따라가지 않는다. 걸린 이펙트는 어빌리티 상태가 싣는다.
          */
-        FUNCTION( Category = "Growth", Exec )
+        FUNCTION( Category = "Growth", DevCommand )
         void refreshLinks();
 
         FUNCTION( Watch = "Growth.Level", Tooltip = "Character level of the target" )
@@ -274,7 +274,7 @@ namespace sw
         [[nodiscard]] bool trySpendResetCost( int64 cost );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         CharacterGrowthState _state{};
 
         PROPERTY()
@@ -304,13 +304,13 @@ namespace sw
         PROPERTY()
         vector<GrowthLinkDef> _listLink{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SharedAssetRef<SkillTreeCatalog> _pSkillTreeShared{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         const SkillTreeCatalog* _pCatalogOverride{ nullptr };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _abilityEndedSubscription{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PlayerStats* _pStatsOverride{ nullptr };
     };
 

@@ -169,13 +169,13 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Wound Color" )
         SRGBColor _woundColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _fighterViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _blockViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _boardEdgeX;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _boardEdgeY;
     };
 

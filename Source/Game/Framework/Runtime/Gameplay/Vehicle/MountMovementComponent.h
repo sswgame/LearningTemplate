@@ -176,11 +176,11 @@ namespace sw
         MountGait _gait{ MountGait::Idle };
         PROPERTY( RuntimeState )
         MountGait _maxGait{ MountGait::Gallop };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _netPosition; ///< 네트가 움직이는 동안의 시뮬레이션 자리(트랜스폼은 그릴 자리다)
         PROPERTY( RuntimeState )
         uint8 _bGallopAllowed : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
         PROPERTY( Category = "Mount", DisplayName = "Use Root Motion", Tooltip = "Animation root motion moves the mount; this component only sets the animator parameters" )
         uint8                  _bUseRootMotion : 1;

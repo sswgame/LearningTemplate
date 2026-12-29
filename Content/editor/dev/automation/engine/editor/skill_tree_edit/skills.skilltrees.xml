@@ -5,7 +5,9 @@
 		<!-- 기본기 -->
 		<Skill id="basic" maxRank="3"/>
 		<Skill id="stance"/>
-		<Skill id="power" requires="basic:2"/>
+		<Skill id="power">
+			<Require skillID="basic" rank="2"/>
+		</Skill>
 	</Tree>
 	<Tree id="craft">
 		<Skill id="forge"/>

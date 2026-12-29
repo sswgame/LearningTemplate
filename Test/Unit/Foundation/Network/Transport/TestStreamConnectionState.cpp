@@ -28,7 +28,7 @@ namespace
         StreamSendQueue& getSendQueue() { return _sendQueue; }
     };
 
-    /** @brief 보낼 줄의 개발 구성 칸(`PROPERTY( Transient )`)을 읽는 테스트 창구입니다. */
+    /** @brief 보낼 줄의 개발 구성 칸(`PROPERTY( NoSave )`)을 읽는 테스트 창구입니다. */
     struct StreamSendQueueTestAccess
     {
         static constexpr const utf8* kFreeBufferField = "_listFreeBuffer";

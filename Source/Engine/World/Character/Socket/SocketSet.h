@@ -125,7 +125,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Type" )
+        PROPERTY( XMLForm = Repeated, Name = "Type" )
         vector<SocketTypeParams> _listType{};
     };
 
@@ -194,9 +194,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "VirtualBone" )
+        PROPERTY( XMLForm = Repeated, Name = "VirtualBone" )
         vector<VirtualBoneDef> _listVirtualBone{};
-        PROPERTY( RepeatedElement, Name = "Socket" )
+        PROPERTY( XMLForm = Repeated, Name = "Socket" )
         vector<SocketParams> _listSocket{};
     };
 

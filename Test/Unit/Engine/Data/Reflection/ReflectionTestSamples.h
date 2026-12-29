@@ -22,6 +22,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineMinimal.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
 #include "Engine/Data/Serialization/Serializer/ReflectedAny.h"
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Data/Serialization/XML/NamedText.h"
@@ -242,8 +243,8 @@ namespace sw
         string _heroName = "nobody";
 
         /** @brief 세이브 대상이 아니다 — 세이브 읽기는 이 값을 덮지도 기본값으로 되돌리지도 않는다. */
-        PROPERTY( Default = "7" )
-        int32 _sessionScore = 0;
+        PROPERTY()
+        int32 _sessionScore = 7;
 
         PROPERTY( Interp )
         float32 _opacity = 1.0f;
@@ -252,7 +253,7 @@ namespace sw
         float3 _offset{};
 
         /** @brief 직렬화기는 quaternion 을 싣지 않는다 — 런타임에 섞기만 하는 값이다. */
-        PROPERTY( Interp, Transient )
+        PROPERTY( Interp, NoSave )
         quaternion _rotation = quaternion::Identity;
 
         PROPERTY( Interp )
@@ -272,8 +273,8 @@ namespace sw
     };
 
     /**
-     * @brief 저장 목적 표의 네 행(플래그 없음 · Transient · RuntimeState · SaveGame 과 RuntimeState)을 가진 옵트인 세이브 샘플입니다(`ReflectionPurposeTest`).
-     * @details `Transient` 하나만 적으면 리플렉션 칸이 되지 않아 직렬화기가 건너뛰는 길을 지나지 않는다 — 칸으로 남게 `HideInInspector` 를 함께 적는다.
+     * @brief 저장 목적 표의 네 행(플래그 없음 · NoSave · RuntimeState · SaveGame 과 RuntimeState)을 가진 옵트인 세이브 샘플입니다(`ReflectionPurposeTest`).
+     * @details `NoSave` 하나만 적으면 리플렉션 칸이 되지 않아 직렬화기가 건너뛰는 길을 지나지 않는다 — 칸으로 남게 `Inspector = Hidden` 을 함께 적는다.
      */
     REFLECT()
     struct PurposeOptInSample
@@ -283,7 +284,7 @@ namespace sw
         PROPERTY()
         int32 _plain = 0;
 
-        PROPERTY( Transient, HideInInspector )
+        PROPERTY( NoSave, Inspector = Hidden )
         int32 _transient = 0;
 
         PROPERTY( RuntimeState )
@@ -296,7 +297,7 @@ namespace sw
         int32 _savedRuntime = 0;
     };
 
-    /** @brief `SaveGame` 필드가 없는(옵트인이 아닌) 저장 목적 샘플입니다 — 세이브는 Transient 밖을 모두 씁니다(`ReflectionPurposeTest`). */
+    /** @brief `SaveGame` 필드가 없는(옵트인이 아닌) 저장 목적 샘플입니다 — 세이브는 NoSave 밖을 모두 씁니다(`ReflectionPurposeTest`). */
     REFLECT()
     struct PurposePlainSample
     {
@@ -305,7 +306,7 @@ namespace sw
         PROPERTY()
         int32 _plain = 0;
 
-        PROPERTY( Transient, HideInInspector )
+        PROPERTY( NoSave, Inspector = Hidden )
         int32 _transient = 0;
 
         PROPERTY( RuntimeState )
@@ -352,7 +353,7 @@ namespace sw
         PROPERTY( EditCondition = "_bEnabled" )
         float32 _speed = 1.0f;
 
-        PROPERTY( EditCondition = "!_bEnabled", EditConditionHides )
+        PROPERTY( VisibleCondition = "!_bEnabled" )
         int32 _fallback = 0;
 
         PROPERTY( EditCondition = "_mode == Orbit" )
@@ -609,20 +610,6 @@ namespace sw
         int32 _hp = 100;
     };
 
-    /** @brief 파일에 없는 필드는 `Default` 를 쓴다(클래스 초기값이 아니라) — 샘플입니다. */
-    REFLECT()
-    struct DefaultValueTestSubject
-    {
-        REFLECT_BODY();
-
-        /** @brief 에셋에 _mana 가 없으면 Default 를 적용합니다(클래스 초기값 0이 아님). */
-        PROPERTY( Default = "75" )
-        int32 _mana{ 0 };
-
-        PROPERTY( Default = "Apprentice", XMLAttribute )
-        string _title = "unset";
-    };
-
     /** @brief 중첩 컨테이너의 원소 구조체입니다. */
     REFLECT()
     struct NestedInner
@@ -759,14 +746,14 @@ namespace sw
     {
         REFLECT_BODY();
 
+        /** @brief 플래그 키는 대입 꼴(`ReadOnly = true`)도 받아야 합니다 — 단독 토큰으로만 받으면 이 꼴이 버려집니다. */
         PROPERTY( ReadOnly = true )
         string _albedo;
 
-        PROPERTY( Transient = true )
+        PROPERTY( NoSave = true )
         ReflectedAny _payload;
 
-        /** @brief 플래그 키는 대입 꼴(`XMLAttribute = true`)도 받아야 합니다 — 단독 토큰으로만 받으면 이 꼴이 버려집니다. */
-        PROPERTY( XMLAttribute = true )
+        PROPERTY()
         int32 _tag{ 0 };
 
         /** @brief 플래그만 보는 RPC 표본입니다. */
@@ -1010,14 +997,14 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Category = "Stats", DisplayName = "Health Points", Tooltip = "Current health", Transient, HideInInspector, Meta = "Units=HP, Clamp=True" )
+        PROPERTY( Category = "Stats", DisplayName = "Health Points", Tooltip = "Current health", NoSave, Inspector = Hidden, Meta = "Units=HP, Clamp=True" )
         int32 _health = 100;
 
         PROPERTY( Category = "Stats", DisplayName = "Armor", Tooltip = "Armor rating" )
         int32 _armor = 50;
 
         /** @brief 체력을 100 으로 되돌립니다. */
-        FUNCTION( Category = "Actions", DisplayName = "Reset Health", Tooltip = "Resets health to 100", CallInEditor, Exec, Meta = "ActionType=Reset", EditorPreview = "HealthReset" )
+        FUNCTION( Category = "Actions", DisplayName = "Reset Health", Tooltip = "Resets health to 100", CallInEditor, DevCommand, Meta = "ActionType=Reset", EditorPreview = "HealthReset" )
         void resetHealth() { _health = 100; }
     };
 
@@ -1200,15 +1187,15 @@ namespace sw
         vector<SecretText> _listToken{};
     };
 
-    /** @brief 앞 밑줄이 있는 바깥 키를 그대로 읽는 샘플입니다(`ReflectionContainersTest.JSONExternalKeyKeepsLeadingUnderscore`). */
+    /** @brief 직접 적은 이름을 앞 밑줄째 그대로 읽는 샘플입니다(`ReflectionContainersTest.JSONExactNameKeepsLeadingUnderscore`). */
     REFLECT()
-    struct ExternalKeySubject
+    struct ExactNameSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( ExternalKey = "_Color" )
+        PROPERTY( Name = "_Color" )
         float4 _color{};
-        PROPERTY( ExternalKey = "_minWait" )
+        PROPERTY( Name = "_minWait" )
         int32 _minimum{ 0 };
         PROPERTY()
         float32 _plain{ 0.0f };
@@ -1236,7 +1223,7 @@ namespace sw
         vector<hashed_string> _listName{};
     };
 
-    /** @brief 속성 하나에 적는 목록 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
+    /** @brief 속성 하나에 적는 목록과, 표시 없이 자식 원소가 되는 구조체 목록(`_listUnit`) 샘플입니다(`ReflectionContainersTest.AttributeTextListReadsStructsVectorsAndFixedArrays`). */
     REFLECT()
     struct TextListSubject
     {
@@ -1262,8 +1249,8 @@ namespace sw
 
         PROPERTY()
         int32 _limit{ 1 };
-        PROPERTY( ExtraAttributes )
-        vector<TextListEntrySubject> _listEntry{};
+        PROPERTY()
+        ExtraAttributeList<TextListEntrySubject> _listEntry{};
     };
 
     /** @brief 칸이 수 목록 하나뿐인 줄 샘플입니다(`<Frame>0.1; 0.2</Frame>`). */
@@ -1308,17 +1295,17 @@ namespace sw
 
         PROPERTY()
         int32 _limit{ 1 };
-        PROPERTY( ChildElement )
+        PROPERTY()
         ElementRowSubject _source{};
-        PROPERTY( ChildElement )
+        PROPERTY()
         optional<ElementRowSubject> _target{};
-        PROPERTY( ChildElement, ItemElement = "node", Name = "nodes" )
+        PROPERTY( ItemElement = "node", Name = "nodes" )
         vector<ElementRowSubject> _listNode{};
-        PROPERTY( ChildElement, ItemElement = "Frame", Name = "frames" )
+        PROPERTY( ItemElement = "Frame", Name = "frames" )
         vector<ElementTextRowSubject> _listFrame{};
-        PROPERTY( RepeatedElement, Name = "clip" )
+        PROPERTY( XMLForm = Repeated, Name = "clip" )
         vector<ElementRowSubject> _listClip{};
-        PROPERTY( RepeatedElement, Name = "level" )
+        PROPERTY( XMLForm = Repeated, Name = "level" )
         vector<ElementRangedRowSubject> _listLevel{};
         PROPERTY( ChildElement, NonEmpty, Name = "marks" )
         vector<hashed_string> _listMark{};
@@ -1332,8 +1319,8 @@ namespace sw
 
         PROPERTY( Required )
         string _type{};
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _listArgument{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listArgument{};
     };
 
     /** @brief 이름과 JSON 원문을 받는 열린 이름 원소 샘플입니다. */
@@ -1344,20 +1331,20 @@ namespace sw
 
         PROPERTY()
         string _key{};
-        PROPERTY( RawJSON )
-        string _rawJSON{};
+        PROPERTY()
+        RawJSONText _rawJSON{};
     };
 
-    /** @brief JSON 원문 칸(`PROPERTY( RawJSON )`)과 원문을 받는 열린 이름 목록 샘플입니다(`ReflectionContainersTest.RawJSONKeepsTheWrittenValue`). */
+    /** @brief JSON 원문 칸(`RawJSONText`)과 원문을 받는 열린 이름 목록 샘플입니다(`ReflectionContainersTest.RawJSONKeepsTheWrittenValue`). */
     REFLECT()
     struct RawJSONSubject
     {
         REFLECT_BODY();
 
-        PROPERTY( Name = "body", RawJSON )
-        string _body{};
-        PROPERTY( Name = "rest", ExtraAttributes )
-        vector<RawJSONEntrySubject> _listRest{};
+        PROPERTY( Name = "body" )
+        RawJSONText _body{};
+        PROPERTY( Name = "rest" )
+        ExtraAttributeList<RawJSONEntrySubject> _listRest{};
     };
 
     /** @brief 맵 · optional 칸이 담는 구조체 샘플입니다(`StructMapSubject`). */
@@ -1386,7 +1373,7 @@ namespace sw
         optional<StructMapValueSubject> _choice{};
     };
 
-    /** @brief 속성과 본문 칸(`PROPERTY( ElementText )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
+    /** @brief 속성과 본문 칸(`PROPERTY( XMLForm = Text )`)을 함께 가진 원소 샘플입니다(`ReflectionContainersTest.ElementTextReadsAndWritesTheBody`). */
     REFLECT()
     struct ElementTextSubject
     {
@@ -1394,7 +1381,7 @@ namespace sw
 
         PROPERTY()
         hashed_string _name{};
-        PROPERTY( ElementText )
+        PROPERTY( XMLForm = Text )
         vector<int32> _listValue{};
     };
 
@@ -1404,7 +1391,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ElementText )
+        PROPERTY( Required, XMLForm = Text )
         string _text{};
     };
 } // namespace sw

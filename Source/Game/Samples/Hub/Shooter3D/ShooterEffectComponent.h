@@ -41,9 +41,9 @@ namespace sw
         void hide();
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _remaining;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bShowing : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

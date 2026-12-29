@@ -43,7 +43,7 @@ namespace sw
 
         PROPERTY( Name = "max_screen_size", Required, Min = 0.0 )
         float32 _maxScreenSize{ 0.0f };
-        PROPERTY( ChildElement, Required, NonEmpty, Name = "remove" )
+        PROPERTY( ChildElement, NonEmpty, Name = "remove" )
         vector<hashed_string> _listRemovedBone;
     };
 
@@ -63,9 +63,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ChildElement, ItemElement = "bone", Name = "coreBones" )
+        PROPERTY( ItemElement = "bone", Name = "coreBones" )
         vector<SkeletonBoneLODCoreBone> _listCoreBone{};
-        PROPERTY( ChildElement, ItemElement = "level", Name = "levels" )
+        PROPERTY( ItemElement = "level", Name = "levels" )
         vector<SkeletonBoneLODLevel> _listLevel{};
     };
 

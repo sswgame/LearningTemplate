@@ -42,9 +42,9 @@ namespace
         return ticket;
     }
 
-    constexpr const utf8* kBackfillField = "_listBackfill"; ///< `Matchmaker` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kBackfillField = "_listBackfill"; ///< `Matchmaker` 의 `PROPERTY( NoSave )` 칸
 
-    constexpr const utf8* kAnchorAttemptField = "_anchorAttemptCount"; ///< `Matchmaker` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kAnchorAttemptField = "_anchorAttemptCount"; ///< `Matchmaker` 의 `PROPERTY( NoSave )` 칸
 
     uint64 getAnchorAttemptCount( const Matchmaker& maker ) { return test::ReflectedFieldRead::readReference<DevCounter>( maker, kAnchorAttemptField ).get(); }
 

@@ -275,7 +275,7 @@ namespace sw
         [[nodiscard]] const ShaderCompileKey* findCompileKeyFor( const ShaderSourceID& source ) const;
 
     private:
-        PROPERTY( Transient )                                                                  ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`ScopedFakeShaderBytecode.h`, 개발 구성 칸)
+        PROPERTY( NoSave )                                                                     ///< 테스트가 공급자를 잠시 가짜로 바꾼다(`ScopedFakeShaderBytecode.h`, 개발 구성 칸)
         unique_ptr<IShaderBytecodeProvider>                              _pProvider;           ///< 기동 때(`initialize`) 콘텐츠 정책으로 고른 바이트코드 공급자. 로드 워커는 읽기만 한다
         ShaderReflectionManifestCache                                    _reflectionManifests; ///< 읽은 리플렉션 매니페스트(`ShaderReflectionLibrary` 의 조회가 찾는다)
         unordered_map<string, ShaderCacheEntry> _mapCache                SW_GUARDED_BY( _mutexCache );

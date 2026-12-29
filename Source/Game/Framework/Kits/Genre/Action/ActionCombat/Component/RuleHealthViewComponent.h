@@ -23,7 +23,7 @@ namespace sw
      * @brief 규칙 체력의 스냅숏을 들고 체력 원천으로 내는 뷰입니다. 체력을 정하지 않는다 — 값의 주인은 디렉터가 쥔 키트 규칙이다.
      * @details 첫 스냅숏은 연출 없이(`Reset`) 알리고, 그 뒤로는 값이 바뀐 스냅숏만 알린다(같은 값을 매 틱 넣어도 HP 바가 흔들리지 않는다).
      *          스냅숏을 받기 전에는 체력이 없는 주인으로 읽혀(`_bHasHealth` SW_FALSE) HP 바가 저장된 비율을 쓴다.
-     *          값은 매 틱 다시 들어오는 뷰 상태라 저장하지 않는다(`Transient`) — 복원한 규칙이 다음 틱에 다시 넣는다.
+     *          값은 매 틱 다시 들어오는 뷰 상태라 저장하지 않는다(`NoSave`) — 복원한 규칙이 다음 틱에 다시 넣는다.
      */
     REFLECT( Category = "Combat", DisplayName = "Rule Health View", Tooltip = "Shows a kit rule's health (pushed by the director each step) to health bars and other health listeners" )
     class SW_KIT_API RuleHealthViewComponent : public Component
@@ -46,11 +46,11 @@ namespace sw
         void resetSnapshot() { _bHasSnapshot = SW_FALSE; }
 
     private:
-        PROPERTY( Category = "Health", DisplayName = "Health", Tooltip = "Rule health of the last snapshot", Transient, ReadOnly )
+        PROPERTY( Category = "Health", DisplayName = "Health", Tooltip = "Rule health of the last snapshot", NoSave, ReadOnly )
         float32 _health{ 0.0f };
-        PROPERTY( Category = "Health", DisplayName = "Max Health", Tooltip = "Rule max health of the last snapshot", Transient, ReadOnly )
+        PROPERTY( Category = "Health", DisplayName = "Max Health", Tooltip = "Rule max health of the last snapshot", NoSave, ReadOnly )
         float32 _maxHealth{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bHasSnapshot : 1; ///< 스냅숏을 받았다(전이면 체력이 없는 주인으로 읽힌다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         [[maybe_unused]] uint8 _reserved     : 7;
 

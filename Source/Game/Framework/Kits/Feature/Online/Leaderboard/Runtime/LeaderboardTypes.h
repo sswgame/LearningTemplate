@@ -88,11 +88,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Reward" )
+        PROPERTY( XMLForm = Repeated, Name = "Reward" )
         vector<LeaderboardRewardTier> _listRewardTier{}; ///< `<Reward>` 자식에서 읽는다
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{}; ///< 0 이상이고 끝보다 앞서야 하며 `LeaderboardDef::describeRuleErrors` 가 본다
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{};
         PROPERTY( Name = "id", Required, Min = 1 )
         uint32 _seasonID{ 0 }; ///< 1부터 시작하며 보드 안에서 유일하다
@@ -104,7 +104,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Season" )
+        PROPERTY( XMLForm = Repeated, Name = "Season" )
         vector<LeaderboardSeason> _listSeason{}; ///< Season 보드에서만 쓴다(`<Season>` 자식에서 읽는다)
         PROPERTY( Name = "id", Required )
         string _boardID{}; ///< `[0-9a-z_]` 형식이며 1~32자이다

@@ -35,7 +35,7 @@ namespace sw
         GameObjectHandle _source{};
         PROPERTY( Category = "Mirror", DisplayName = "Link Range", Min = 0.0, Units = m, Tooltip = "The link holds while the pawns are this close; 0 always holds" )
         float32 _linkRange{ 0.0f };
-        PROPERTY( Transient, ReadOnly )
+        PROPERTY( NoSave, ReadOnly )
         uint8 _bLinked{ SW_FALSE };
     };
 } // namespace sw

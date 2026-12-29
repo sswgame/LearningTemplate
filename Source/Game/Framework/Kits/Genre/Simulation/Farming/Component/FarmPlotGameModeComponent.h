@@ -95,11 +95,11 @@ namespace sw
         float32 _fastTimeScale{ 8.0f };
 
         BoundAssetRef<CropCatalog> _pCropCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<FarmField> _field; ///< 판을 열 때 짓고, 읽을 때는 같은 크기 · 카탈로그로 새로 지은 밭에 읽는다(`FarmField::serializeSection`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameSpeedControl _speed; ///< 배속(빨리 감기를 누르는 동안 `_fastTimeScale`) — 공유 시계와 시뮬레이션이 같은 값을 받는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bFastForward : 1; ///< 마지막 빨리 감기 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         [[maybe_unused]] uint8 _reserved     : 7;
 

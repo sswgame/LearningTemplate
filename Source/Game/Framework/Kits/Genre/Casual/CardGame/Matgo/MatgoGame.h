@@ -292,9 +292,9 @@ namespace sw
         bool isEveryHandEmpty() const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<MatgoEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MatgoRules _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _currentPlayer{ 0 };

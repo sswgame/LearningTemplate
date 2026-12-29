@@ -1,7 +1,7 @@
 /**
  * @file AppearanceDevCommands.cpp
  * @brief 외형의 개발 명령(`appearance.save` · `appearance.load` — 공유 코드를 파일로)입니다.
- * @details 나머지 꾸미기는 컴포넌트의 `FUNCTION( Exec )` 다(`exec <오브젝트> setPreset · setSlotItem · setSlotHidden · applySliderValue · applyColorValue · applyOptionValue`).
+ * @details 나머지 꾸미기는 컴포넌트의 `FUNCTION( DevCommand )` 다(`exec <오브젝트> setPreset · setSlotItem · setSlotHidden · applySliderValue · applyColorValue · applyOptionValue`).
  *          이 둘은 디스크 경로를 받아 파일을 쓰고 읽으므로 컴포넌트 메서드가 아니라 개발 명령이다 — 배포 구성은 등록하지 않는다(`SW_DEV_COMMAND`).
  *          대상은 활성 씬의 오브젝트 이름이다(`combat.hit` 와 같다).
  */

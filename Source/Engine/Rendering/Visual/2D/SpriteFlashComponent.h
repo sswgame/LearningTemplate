@@ -56,9 +56,9 @@ namespace sw
         Duration _duration{ Duration::fromSeconds( 0.12f ) };
         PROPERTY( Category = "Flash", DisplayName = "Flash On Begin Play", Tooltip = "Flash when play starts" )
         uint8 _bFlashOnBeginPlay : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPlaying : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _elapsed{ 0.0f };
     };
 } // namespace sw

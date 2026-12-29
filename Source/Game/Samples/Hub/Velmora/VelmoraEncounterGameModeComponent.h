@@ -135,7 +135,7 @@ namespace sw
         PROPERTY( Required, Category = "Player", DisplayName = "Targeting", Tooltip = "Lock-on: dead zone of the strafe input, evade durations and the invulnerable time of an evade; every value is required" )
         AdventureTargetingRules _targetingRules{};
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ActionCombatRoom _room; ///< 지역 배치로 초기화한 새 룸에 읽는다(`valueInitialized`) — 반사 구조체 칸이면 자기 손 본문의 적 · 투사체가 빠진다
         PROPERTY( RuntimeState )
         Countdown _bossDelay{};
@@ -145,7 +145,7 @@ namespace sw
         VelmoraPhase _phase{ VelmoraPhase::Explore };
         PROPERTY( RuntimeState )
         AdventureTargeting _targeting{}; ///< 싸움 중 주목 상태(대상 · 회피 · 무적 남은 시간). 싸움이 닫히면 놓는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<LockOnCandidate> _listLockCandidate{}; ///< 걸음마다 다시 채우는 그릇(상태 아님)
         PROPERTY( RuntimeState )
         uint8 _bAttackQueued : 1; ///< 다음 걸음이 쓸 공격 누름

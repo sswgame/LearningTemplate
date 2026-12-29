@@ -201,7 +201,7 @@ namespace sw
         int32 _attackCount{ 0 };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHasGoal{ SW_FALSE };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float3 _goal{};
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _cooldownLeft{ 0.0f };
@@ -211,21 +211,21 @@ namespace sw
         uint8 _bOnPile{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bTurned{ SW_FALSE };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float3 _climbTo{}; ///< 벽을 넘어 내릴 자리(기어오르는 중에만 뜻이 있다)
         PROPERTY( RuntimeState, Min = 0.0 )
         float32 _poolLeft{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _poolPulseLeft{ 0.0f };
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float3 _poolCenter{}; ///< 웅덩이 자리(남아 있는 동안에만 뜻이 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameTime{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AIPerception _perception; ///< 감각 기억(싣지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SlotHandle _spatialEntry{}; ///< 감염체 층의 항목
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Component*> _listNearScratch{};
     };
 } // namespace sw

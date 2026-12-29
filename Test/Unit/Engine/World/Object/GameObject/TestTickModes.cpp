@@ -29,7 +29,7 @@ SW_TEST_FILE_BEGIN( TestTickModes )
 
 using namespace sw;
 
-/** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
+/** @brief 일괄 틱 레지스트리의 등록 수를 보는 테스트 창구입니다(`PROPERTY( NoSave )` 칸을 읽는다). */
 struct TickBatchRegistryTestAccess
 {
     static constexpr const utf8* kMutexField   = "_mutex";

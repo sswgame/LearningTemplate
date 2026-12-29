@@ -28,6 +28,8 @@ REGISTER_TYPE_IDENTITY( ComponentHandle, sw::ComponentHandle )
 // 글(문자 원소가 `char`)로 싣는 문자열 템플릿(`sw::string` 은 자체 클래스)
 REGISTER_TYPE_IDENTITY( String, sw::basic_string )
 REGISTER_TYPE_IDENTITY( Vector, sw::vector )
+// 열린 이름 목록(`vector` 를 이은 형식). 레이아웃에서는 vector 와 같은 가변 길이 시퀀스다
+REGISTER_TYPE_IDENTITY( ExtraAttributeList, sw::ExtraAttributeList )
 REGISTER_TYPE_IDENTITY( Array, sw::array )
 REGISTER_TYPE_IDENTITY( DynamicBitset, sw::DynamicBitset )
 REGISTER_TYPE_IDENTITY( EnumArray, sw::EnumArray )

@@ -49,7 +49,7 @@ namespace sw
     private:
         PROPERTY( Category = "Voice", DisplayName = "Neighbor Voice Gain", Tooltip = "Loudness of talk heard one area away without a walkie-talkie", Min = 0.0, Max = 1.0 )
         float32 _neighborVoiceGain{ 0.5f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _pendingFace{}; ///< 클라이언트: 서버의 상태에 아직 안 나타난 돌아볼 쪽
     };
 } // namespace sw

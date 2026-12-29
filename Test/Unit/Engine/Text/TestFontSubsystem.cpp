@@ -21,7 +21,7 @@ SW_TEST_FILE_BEGIN( TestFontSubsystem )
 
 namespace
 {
-    /** @brief 폰트 서비스의 경고 기록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    /** @brief 폰트 서비스의 경고 기록을 `PROPERTY( NoSave )` 개발 구성 칸으로 읽습니다. */
     struct FontSubsystemTestAccess
     {
         static constexpr const utf8* kWarnedOnceField = "_warnedOnce";
@@ -328,7 +328,7 @@ SW_TEST_CASE( FontSubsystemTest, CultureListPlacesTheDefaultFamily )
  */
 SW_TEST_CASE( FontSubsystemTest, LayoutShapesWithTheCurrentCultureLanguage )
 {
-    constexpr const utf8*     kShapingLanguageField = "_shapingLanguage"; ///< `TextLayoutEngine` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8*     kShapingLanguageField = "_shapingLanguage"; ///< `TextLayoutEngine` 의 `PROPERTY( NoSave )` 칸
     sw::LocalizationSubsystem localization;
     SW_REQUIRE_TRUE( localization.loadCultureTable( sw::AssetID{ "engine/localization/engine.cultures.xml" } ) );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ja" ) );

@@ -109,7 +109,7 @@ namespace sw
         float32 _lastScore{ 0.0f };
         PROPERTY( RuntimeState, Units = ms )
         Duration _waitDuration{};
-        PROPERTY( Transient, Units = ms )
+        PROPERTY( NoSave, Units = ms )
         Duration _turnDuration{};
         // 주기 · 간이 단계는 시간이 흐른 프레임에만 다시 적힌다(`advance`). 멈춘 프레임에 되돌린 쪽도 읽으므로(애니메이션 주기 · 래그돌 히트 존) 싣는다.
         PROPERTY( RuntimeState )

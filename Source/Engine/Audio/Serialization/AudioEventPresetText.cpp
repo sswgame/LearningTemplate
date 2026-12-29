@@ -147,17 +147,18 @@ namespace sw
         return Internal::rewriteEventList( root, writeMerged, outText );
     }
 
-    bool AudioEventPresetText::writeDeltas( string_view fullText, string& outText )
+    bool AudioEventPresetText::writeDeltas( string_view fullText, string_view fileText, string& outText )
     {
         using Internal = AudioEventPresetTextInternal;
-        XMLDocument doc;
-        if ( doc.parse( fullText, "audio event library" ) == false )
+        XMLDocument fullDoc;
+        XMLDocument fileDoc;
+        if ( fullDoc.parse( fullText, "audio event library" ) == false || fileDoc.parse( fileText, "audio event library" ) == false )
             return false;
-        const XMLNode               root       = doc.getRoot();
-        const XMLNode               eventList  = root.findChild( Internal::kEventListElement );
+        const XMLNode               eventList  = fullDoc.getRoot().findChild( Internal::kEventListElement );
         const DataInheritanceSchema schema     = DataInheritanceSchema::makeFromType( *AudioEventDef::StaticType() );
-        const auto                  writeDelta = [&]( const XMLNode& event, const XMLNode& outList ) -> bool
+        const auto                  writeDelta = [&]( const XMLNode& fileEvent, const XMLNode& outList ) -> bool
         {
+            const XMLNode     event      = Internal::findEvent( eventList, fileEvent.getAttributeText( Internal::kEventNameAttribute ) );
             const string_view parentName = event.getAttributeText( Internal::kParentEventAttribute );
             const XMLNode     parent     = Internal::findEvent( eventList, parentName );
             if ( parent.isValid() == false )
@@ -183,6 +184,6 @@ namespace sw
             }
             return true;
         };
-        return Internal::rewriteEventList( root, writeDelta, outText );
+        return Internal::rewriteEventList( fileDoc.getRoot(), writeDelta, outText );
     }
 } // namespace sw

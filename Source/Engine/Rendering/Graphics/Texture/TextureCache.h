@@ -431,7 +431,7 @@ namespace sw
         RenderTargetDeclarationSink _renderTargetDeclarationSink;
         atomic<uint32>              _cpuTextureSerial; ///< `makeUniqueCPUTexturePath` 의 다음 번호
         /// @brief 키(`AssetIndex::toCacheKey`) → 알린 크기 · 색 공간. 잠금은 `Impl::_mutex` 이다(항목 표와 같은 잠금 구간에서 읽고 쓴다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<string, RenderTargetDeclaration> _mapRenderTargetDeclaration;
     };
 

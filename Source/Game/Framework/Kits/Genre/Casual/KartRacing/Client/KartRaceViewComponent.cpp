@@ -108,17 +108,17 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Water Color", Tooltip = "Track pieces inside an underwater zone" )
         SRGBColor _waterColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _trackViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _kartViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _itemViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IdentityToken _trackRevision; ///< 조각 목록을 만든 때의 `KartTrack::getRevision` — 같으면 접선 · 길이 · 방향을 다시 풀지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4> _listPiecePose; ///< 조각마다 (가운데 x, y, z, 방향). 마지막 칸이 결승선 띠다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listPieceLength; ///< 조각마다 보일 길이(m)
     };
 

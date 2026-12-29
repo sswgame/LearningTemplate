@@ -58,11 +58,11 @@ namespace sw
         uint8 makeDraftInput( bool bAutoPlay );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _pendingChoice; ///< 고른 후보 번호. `_pendingTurn` 차례에만 보낸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _pendingTurn; ///< 고른 때의 단계 · 차례(`FightingMatchSetup::computeTurnKey`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         FightingRollbackSession _rollback; ///< 2 인 대전(넷 세션이 열렸을 때)의 롤백. 판 상태가 아니라 세이브에 싣지 않는다
     };
 

@@ -51,7 +51,7 @@ namespace sw
     private:
         vector<LiveEventState> _listEvent;
         string                 _region;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _revision; ///< 받을 때마다 올라가는 수입니다(테스트가 반사 칸으로 읽는다)
         uint32 _buildVersion;
         uint8  _bRequested; ///< 한 번이라도 받았다. 알림이 오면 다시 받는다

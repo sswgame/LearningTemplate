@@ -67,8 +67,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _listAttribute{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listAttribute{};
     };
 
     class ValidationContext;

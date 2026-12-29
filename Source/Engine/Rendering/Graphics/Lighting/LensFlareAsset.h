@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Required, ColorHDR, Tooltip = "Colour times intensity, HDR linear; multiplied into the light colour" )
         float3 _color{};
         /** @brief 모양이 Image 인 원소의 텍스처입니다(스프라이트 사각형에 그대로 편다). 다른 모양은 비워야 한다 — 읽기가 어긋난 칸을 오류로 막는다. */
-        PROPERTY( SkipIfEmpty, Tooltip = "Sprite texture of an Image element (empty for procedural shapes)" )
+        PROPERTY( Tooltip = "Sprite texture of an Image element (empty for procedural shapes)" )
         DataPath _texture;
     };
 

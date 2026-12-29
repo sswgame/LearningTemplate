@@ -123,7 +123,7 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<GridItem> _listItem{}; ///< 놓은 순서
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listCell; ///< 셀마다 차지한 번호(`kNoInstance` 면 빔), 줄 단위로 나열. 아이템에서 나오는 값이라 싣지 않는다
         ShapeDelegate  _shapeLookup;
         PROPERTY( RuntimeState )

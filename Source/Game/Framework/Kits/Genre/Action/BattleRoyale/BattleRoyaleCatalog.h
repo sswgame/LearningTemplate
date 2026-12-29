@@ -48,7 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Phase" )
+        PROPERTY( XMLForm = Repeated, Name = "Phase" )
         vector<BattleRoyaleZonePhaseDef> _listPhase{};
         PROPERTY( Min = 0.0 )
         float32 _startRadius{ 0.0f }; ///< 첫 원 반지름(0이면 맵을 덮는 반 대각선)
@@ -349,7 +349,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Reward" )
+        PROPERTY( XMLForm = Repeated, Name = "Reward" )
         vector<BattleRoyaleSeasonRewardDef> _listReward{};
         PROPERTY( Required )
         hashed_string _matchesStat{}; ///< 마친 판을 세는 통계 id(`StatCatalog`)

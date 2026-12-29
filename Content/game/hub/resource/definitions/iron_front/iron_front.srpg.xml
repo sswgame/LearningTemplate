@@ -10,7 +10,10 @@
     뽑기에는 척후만 나온다(drawWeight). 척후의 장거리 소총은 명중 굴림이 있어 사기 단계가 듣는다.
 -->
 <SRPGCatalog>
-	<Rules baseHit="80" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="5" moraleOnKill="10" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="0" turnMode="Phases" zoneOfControl="false" supportAttack="false" supportDefense="false" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="0" extraActionLimit="1" drawCost="300" moraleTiers="110:5:10 130:10:25"/>
+	<Rules baseHit="80" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="5" moraleOnKill="10" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="0" turnMode="Phases" zoneOfControl="false" supportAttack="false" supportDefense="false" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="0" extraActionLimit="1" drawCost="300">
+		<MoraleTier morale="110" hitBonus="5" critBonus="10"/>
+		<MoraleTier morale="130" hitBonus="10" critBonus="25"/>
+	</Rules>
 	<PilotCurve base="100" exponent="0" maxLevel="30"/>
 	<UnitCurve base="40" exponent="0" maxLevel="10"/>
 	<Terrain id="if_plain" name="Plain"/>
@@ -21,7 +24,9 @@
 	<Weapon id="if_claw" name="Scrap Claw" type="Melee" maxRange="1" power="1200" hit="999" crit="-999"/>
 	<Weapon id="if_maul" name="Siege Maul" type="Melee" maxRange="1" power="2000" hit="999" crit="-999" counter="false"/>
 	<Weapon id="if_longrifle" name="Long Rifle" type="Shooting" minRange="2" maxRange="4" power="2200" crit="10" postMove="false"/>
-	<Unit id="if_vanguard" name="Vanguard" hp="3000" en="60" move="4" armor="400" weapons="if_cutter" developsTo="if_lancer:2"/>
+	<Unit id="if_vanguard" name="Vanguard" hp="3000" en="60" move="4" armor="400" weapons="if_cutter">
+		<Develop unitID="if_lancer" requiredLevel="2"/>
+	</Unit>
 	<Unit id="if_lancer" name="Lancer" hp="3600" en="60" move="4" armor="500" weapons="if_cutter,if_pike"/>
 	<Unit id="if_tender" name="Field Tender" hp="2000" en="40" move="4" armor="200" weapons="if_rivet" supportRepair="500" supportSupply="20"/>
 	<Unit id="if_raider" name="Raider" hp="1500" en="0" move="3" armor="300" weapons="if_claw"/>

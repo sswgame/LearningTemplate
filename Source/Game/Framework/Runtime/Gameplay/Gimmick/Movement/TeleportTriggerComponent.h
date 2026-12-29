@@ -103,9 +103,9 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Teleport", DisplayName = "Link Approaches", Tooltip = "Bodies inside that have not crossed the link boundary yet (runtime)" )
         vector<LinkApproach> _listApproach{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PendingArrival> _listPendingArrival; ///< `_listArrival` 가운데 겹침을 아직 기다리는 것
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listCrossed; ///< 이번 틱에 경계를 넘은 것
     };
 } // namespace sw

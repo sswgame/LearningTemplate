@@ -48,10 +48,12 @@ namespace sw::editor
         const CatalogXMLText& parsed = getDocument().getParsed();
         vector<int32>         listTreeElement;
         vector<int32>         listSkillElement;
+        vector<int32>         listRequirementElement;
         collectChildren( parsed.getRootIndex(), Internal::kTreeElement, listTreeElement );
         const string treeIDName  = XMLFields::getFieldAttributeName( &SkillTreeHeaderParams::_id );
         const string skillIDName = XMLFields::getFieldAttributeName( &SkillDef::_id );
         const string nameName    = XMLFields::getFieldAttributeName( &SkillDef::_name );
+        const string requireName = XMLFields::getFieldAttributeName( &SkillDef::_listRequirement );
         for ( const int32 treeElement : listTreeElement )
         {
             // 값은 런타임이 읽은 것이다(적지 않은 칸의 기본값을 여기서 다시 정하지 않는다). 로더가 읽은 문서라 id 는 표에 하나씩 있다.
@@ -87,11 +89,18 @@ namespace sw::editor
             for ( SkillRow& row : tree._listSkill )
             {
                 const SkillDef* pSkill = pTree->findSkill( hashed_string( row._id ) );
-                for ( const SkillRequirement& requirement : pSkill->_listRequirement )
+                collectChildren( row._element, requireName, listRequirementElement );
+                if ( matchRuntimeCount( listRequirementElement.size(), pSkill->_listRequirement.size() ) == false )
                 {
-                    const optional<uint32> required = Internal::findSkillIndex( tree, requirement._skillID.c_str() );
+                    _listTree.clear();
+                    return;
+                }
+                for ( size_t index = 0; index < listRequirementElement.size(); ++index )
+                {
+                    const SkillRequirement& requirement = pSkill->_listRequirement[index];
+                    const optional<uint32>  required    = Internal::findSkillIndex( tree, requirement._skillID.c_str() );
                     if ( required.has_value() )
-                        row._listRequirement.push_back( SkillRequirementRow{ *required, requirement._rank } );
+                        row._listRequirement.push_back( SkillRequirementRow{ *required, requirement._rank, listRequirementElement[index] } );
                 }
             }
             _listTree.push_back( std::move( tree ) );
@@ -102,29 +111,6 @@ namespace sw::editor
     {
         const bool bKnown = tree < _listTree.size() && skill < _listTree[tree]._listSkill.size();
         return bKnown ? &_listTree[tree]._listSkill[skill] : nullptr;
-    }
-
-    string SkillTreeEditModel::makeRequirementText( const SkillTreeRow& tree, const vector<SkillRequirementRow>& listRequirement )
-    {
-        string text;
-        for ( const SkillRequirementRow& requirement : listRequirement )
-        {
-            if ( text.empty() == false )
-                text += ",";
-            text += tree._listSkill[requirement._skill]._id;
-            if ( requirement._rank == 1 )
-                continue;
-            fixed_string<constant::buffer::kMax32> rank;
-            formatstring( rank, ":%#", requirement._rank );
-            text += rank.c_str();
-        }
-        return text;
-    }
-
-    bool SkillTreeEditModel::setRequirements( uint32 tree, uint32 skill, const vector<SkillRequirementRow>& listRequirement )
-    {
-        const SkillTreeRow& row = _listTree[tree];
-        return setText( row._listSkill[skill]._element, XMLFields::getFieldAttributeName( &SkillDef::_listRequirement ), makeRequirementText( row, listRequirement ) );
     }
 
     optional<uint32> SkillTreeEditModel::addSkill( uint32 tree )
@@ -159,8 +145,7 @@ namespace sw::editor
         }
         if ( listRemovedElement.empty() )
             return false;
-        vector<SkillRequirementLink> listLink;
-        const vector<SkillRow>&      listRow = _listTree[tree]._listSkill;
+        const vector<SkillRow>& listRow = _listTree[tree]._listSkill;
         for ( uint32 skill = 0; skill < static_cast<uint32>( listRow.size() ); ++skill )
         {
             if ( VectorUtil::contains( listSkill, skill ) )
@@ -168,38 +153,10 @@ namespace sw::editor
             for ( const SkillRequirementRow& requirement : listRow[skill]._listRequirement )
             {
                 if ( VectorUtil::contains( listSkill, requirement._skill ) )
-                    listLink.push_back( SkillRequirementLink{ skill, requirement._skill } );
+                    listRemovedElement.push_back( requirement._element );
             }
         }
-        return removeLinksAndElements( tree, listLink, std::move( listRemovedElement ) );
-    }
-
-    bool SkillTreeEditModel::removeLinksAndElements( uint32 tree, const vector<SkillRequirementLink>& listLink, vector<int32> listRemovedElement )
-    {
-        const SkillTreeRow&             row = _listTree[tree];
-        vector<CatalogElementAttribute> listAttribute;
-        for ( uint32 skill = 0; skill < static_cast<uint32>( row._listSkill.size() ); ++skill )
-        {
-            const SkillRow&             other = row._listSkill[skill];
-            vector<SkillRequirementRow> listLeft;
-            for ( const SkillRequirementRow& requirement : other._listRequirement )
-            {
-                const bool bRemoved = VectorUtil::findIndexIf( listLink, [skill, &requirement]( const SkillRequirementLink& link )
-                { return link._skill == skill && link._required == requirement._skill; } )
-                                          .has_value();
-                if ( bRemoved == false )
-                    listLeft.push_back( requirement );
-            }
-            if ( listLeft.size() == other._listRequirement.size() )
-                continue;
-            CatalogElementAttribute attribute;
-            attribute._element = other._element;
-            attribute._name    = XMLFields::getFieldAttributeName( &SkillDef::_listRequirement );
-            if ( listLeft.empty() == false )
-                attribute._value = makeRequirementText( row, listLeft );
-            listAttribute.push_back( std::move( attribute ) );
-        }
-        return editElements( listAttribute, std::move( listRemovedElement ) );
+        return editElements( {}, std::move( listRemovedElement ) );
     }
 
     bool SkillTreeEditModel::addRequirement( uint32 tree, uint32 skill, uint32 required )
@@ -209,20 +166,24 @@ namespace sw::editor
             return false;
         if ( skill == required || pSkill->findRequirement( required ).has_value() )
             return false;
-        vector<SkillRequirementRow> listRequirement = pSkill->_listRequirement;
-        listRequirement.push_back( SkillRequirementRow{ required, 1 } );
-        return setRequirements( tree, skill, listRequirement );
+        return addElement( pSkill->_element, XMLFields::getFieldAttributeName( &SkillDef::_listRequirement ),
+                           {
+                               CatalogXMLNewAttribute{ XMLFields::getFieldAttributeName( &SkillRequirement::_skillID ), _listTree[tree]._listSkill[required]._id }
+        } );
     }
 
     bool SkillTreeEditModel::removeRequirements( uint32 tree, const vector<SkillRequirementLink>& listLink )
     {
+        vector<int32> listRemovedElement;
         for ( const SkillRequirementLink& link : listLink )
         {
-            const SkillRow* pSkill = findSkill( tree, link._skill );
-            if ( pSkill == nullptr || pSkill->findRequirement( link._required ).has_value() == false )
+            const SkillRow*        pSkill = findSkill( tree, link._skill );
+            const optional<uint32> index  = pSkill != nullptr ? pSkill->findRequirement( link._required ) : nullopt;
+            if ( index.has_value() == false )
                 return false;
+            (void)VectorUtil::addUnique( listRemovedElement, pSkill->_listRequirement[*index]._element ); // 같은 선행을 두 번 골랐어도 원소는 한 번 뺀다
         }
-        return listLink.empty() == false && removeLinksAndElements( tree, listLink, {} );
+        return listRemovedElement.empty() == false && editElements( {}, std::move( listRemovedElement ) );
     }
 
     bool SkillTreeEditModel::setRequirementRank( uint32 tree, uint32 skill, uint32 required, int32 rank )
@@ -231,9 +192,7 @@ namespace sw::editor
         const optional<uint32> index  = pSkill != nullptr ? pSkill->findRequirement( required ) : nullopt;
         if ( index.has_value() == false || pSkill->_listRequirement[*index]._rank == rank )
             return false;
-        vector<SkillRequirementRow> listRequirement = pSkill->_listRequirement;
-        listRequirement[*index]._rank               = rank;
-        return setRequirements( tree, skill, listRequirement );
+        return setAttributes( pSkill->_listRequirement[*index]._element, { makeInteger( XMLFields::getFieldAttributeName( &SkillRequirement::_rank ), rank ) } );
     }
 
     bool SkillTreeEditModel::setSkillText( uint32 tree, uint32 skill, string_view attribute, string_view value )

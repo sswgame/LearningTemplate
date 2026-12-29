@@ -219,7 +219,7 @@ namespace sw
         Subscription _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
         Subscription _bodySuspension;     ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
         Subscription _positionHold;       ///< `holdPosition` 의 몸 멈춤. 감독이 몸을 세울 때마다 종류를 보고 다시 건다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 코덱이 주고 `launchRestored` 가 아직 입히지 않은 상태. 열기는 `launchRestored`, 닫기는 풀 반환이다
         PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m )
         float32 _radius{ 0.45f };
@@ -274,7 +274,7 @@ namespace sw
         float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 발(절대)
         PROPERTY( RuntimeState )
         float32 _yaw{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _replicaVelocity; ///< 복제 모습 — 두 스냅샷에서 낸 속도(걷기 클립을 고르는 빠르기)
         PROPERTY( RuntimeState )
         HealthStateMachine _healthStateMachine{}; ///< 체력(플레이어와 같은 Base 체력 — 실드 · 회복 · 기절은 쓰지 않는다)
@@ -288,15 +288,15 @@ namespace sw
         Countdown _burstCooldown{}; ///< 연사 간격(늦음을 잇는다)
         PROPERTY( RuntimeState, Min = 0 )
         int32 _burstShotsFired{ 0 }; ///< 이번 연사에서 나간 발 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _netObjectID; ///< 복제 객체 번호(0 은 아직 없음)
         PROPERTY( RuntimeState )
         ShooterEnemyPhase _phase{ ShooterEnemyPhase::Rising };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PawnAutoPossess _autoPossessBeforeReplica; ///< 복제 모습이 끄기 전의 폰 자동 빙의(`launchReplica` — 풀 반환이 되돌린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTransformSlotRef _transform; ///< 자기 루트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLaunched : 1; ///< 판에 나섰다(`launch` · `launchReplica`). 런타임은 `isAlive` · `isDead` 로 읽고 테스트는 반사 칸으로 읽는다
         PROPERTY( RuntimeState )
         uint8 _bHitPending : 1; ///< 다음 틱에 애니메이터에 Hit 트리거를 건다
@@ -308,7 +308,7 @@ namespace sw
         uint8 _bAttackHitReceived : 1; ///< 이번 휘두름의 맞는 알림을 받았다(다음 틱이 맞힘을 처리한다)
         PROPERTY( RuntimeState )
         uint8 _bHitEventMissingReported : 1; ///< 맞는 알림 없이 끝난 휘두름을 이미 오류로 알렸다(한 번만)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReplica : 1; ///< 네트 클라이언트의 복제 모습이다(규칙이 돌지 않는다). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
         PROPERTY( RuntimeState )
         uint8 _bBurst : 1; ///< 이번 공격(`Attacking`)이 휘두르기가 아니라 연사다

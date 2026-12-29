@@ -147,15 +147,15 @@ namespace sw
         [[nodiscard]] bool hasUnlockedAbilities() const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         vector<hashed_string> _listAbility{}; ///< 지금 단계까지 열린 능력
         const WesternCatalog* _pCatalog;
         const ItemCatalog*    _pItemCatalog; ///< 먹이 조각
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         const WesternHorseDef* _pDef; ///< 개발 구성의 칸은 테스트가 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NeedCatalog _coreNeeds; ///< 코어 둘의 수치 표(품종의 감소 속도로 만든다)
         PROPERTY( RuntimeState )
         NeedSet _needs{}; ///< 코어 값

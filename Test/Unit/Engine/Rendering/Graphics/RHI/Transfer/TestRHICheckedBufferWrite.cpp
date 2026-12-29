@@ -16,7 +16,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kUploadBytesField = "_uploadBytesThisFrame"; // `IRHIDevice` 의 `PROPERTY( Transient )` 개발 구성 칸
+    constexpr const utf8* kUploadBytesField = "_uploadBytesThisFrame"; // `IRHIDevice` 의 `PROPERTY( NoSave )` 개발 구성 칸
 }
 
 /**

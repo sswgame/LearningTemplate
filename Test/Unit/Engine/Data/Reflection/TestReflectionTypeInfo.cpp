@@ -172,24 +172,24 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindExistingProperty )
 SW_TEST_CASE( ReflectionTypeInfoTest, MetadataBoxCopiesByValue )
 {
     sw::PropertyInfo original;
-    original._metadata.edit()._defaultValue = "7";
-    sw::PropertyInfo copy                   = original;
-    copy._metadata.edit()._defaultValue     = "9";
-    SW_EXPECT_EQUAL( sw::string( "7" ), original._metadata->_defaultValue );
-    SW_EXPECT_EQUAL( sw::string( "9" ), copy._metadata->_defaultValue );
+    original._metadata.edit()._itemElement = "7";
+    sw::PropertyInfo copy                  = original;
+    copy._metadata.edit()._itemElement     = "9";
+    SW_EXPECT_EQUAL( sw::string( "7" ), original._metadata->_itemElement );
+    SW_EXPECT_EQUAL( sw::string( "9" ), copy._metadata->_itemElement );
 
     sw::PropertyInfo moved;
     moved = std::move( copy );
-    SW_EXPECT_EQUAL( sw::string( "9" ), moved._metadata->_defaultValue );
+    SW_EXPECT_EQUAL( sw::string( "9" ), moved._metadata->_itemElement );
     copy = original; // 이동한 뒤의 원본은 대입으로 다시 쓸 수 있다
-    SW_EXPECT_EQUAL( sw::string( "7" ), copy._metadata->_defaultValue );
+    SW_EXPECT_EQUAL( sw::string( "7" ), copy._metadata->_itemElement );
 
     sw::vector<sw::PropertyInfo> listProperty;
     for ( int32 index = 0; index < 32; ++index )
     {
         listProperty.push_back( original ); // 다시 잡을 때 이동 생성으로 옮겨도 메타데이터가 남는다
     }
-    SW_EXPECT_EQUAL( sw::string( "7" ), listProperty.front()._metadata->_defaultValue );
+    SW_EXPECT_EQUAL( sw::string( "7" ), listProperty.front()._metadata->_itemElement );
 }
 
 /**
@@ -199,7 +199,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
 {
     static constexpr const utf8*              kAlias[] = { "oldValue" };
     static constexpr sw::PropertyBindingDesc  kBinding{ nullptr, kAlias, 1u };
-    static constexpr sw::PropertyMetadataDesc kMeta{ sw::PropertyMetadataFlag::Transient };
+    static constexpr sw::PropertyMetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
     static constexpr sw::PropertyDesc         kArrProperty[] = {
         { "value", "int32", 4u, nullptr, nullptr, &kBinding },
         { "flagged", "bool", 8u, &kMeta },
@@ -212,16 +212,16 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
     SW_EXPECT_TRUE( plain.matchesName( sw::hashed_string( "oldValue" ) ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "value" ).getHash(), plain.getNameHash() );
     SW_EXPECT_EQUAL( size_t{ 4 }, plain.getOffset() );
-    SW_EXPECT_TRUE( flagged._metadata->hasFlag( sw::PropertyMetadataFlag::Transient ) );
+    SW_EXPECT_TRUE( flagged._metadata->hasFlag( sw::PropertyMetadataFlag::NoSave ) );
 
     const sw::PropertyInfo other;
     SW_EXPECT_TRUE( &*plain._metadata == &*other._metadata ); // 둘 다 공유 기본값
     SW_EXPECT_TRUE( &*flagged._metadata != &*other._metadata );
 
     sw::PropertyInfo copy             = plain;
-    copy._metadata.edit()._flags |= sw::PropertyMetadataFlag::Transient; // 고치는 쪽만 제 사본을 짓는다
-    SW_EXPECT_TRUE( plain._metadata->hasFlag( sw::PropertyMetadataFlag::Transient ) == false );
-    SW_EXPECT_TRUE( copy._metadata->hasFlag( sw::PropertyMetadataFlag::Transient ) );
+    copy._metadata.edit()._flags |= sw::PropertyMetadataFlag::NoSave; // 고치는 쪽만 제 사본을 짓는다
+    SW_EXPECT_TRUE( plain._metadata->hasFlag( sw::PropertyMetadataFlag::NoSave ) == false );
+    SW_EXPECT_TRUE( copy._metadata->hasFlag( sw::PropertyMetadataFlag::NoSave ) );
 }
 
 /**
@@ -229,7 +229,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty )
 {
-    static constexpr sw::PropertyMetadataDesc kMeta{ sw::PropertyMetadataFlag::Transient };
+    static constexpr sw::PropertyMetadataDesc kMeta{ sw::PropertyMetadataFlag::NoSave };
     static constexpr sw::PropertyDesc         kArrProperty[]    = { { "value", "int32", 0u } };
     static constexpr sw::PropertyDesc         kArrDevProperty[] = {
         { "cache", "int32", 4u, &kMeta },
@@ -248,9 +248,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
 {
     static constexpr sw::PropertyMetadataText kText[] = {
-        {&sw::PropertyMetadata::_defaultValue,     "7"},
-        {   &sw::PropertyMetadata::_assetType, "Atlas"},
-        {   &sw::PropertyMetadata::_repNotify, "onRep"},
+        {&sw::PropertyMetadata::_itemElement,  "node"},
+        {  &sw::PropertyMetadata::_assetType, "Atlas"},
+        {  &sw::PropertyMetadata::_repNotify, "onRep"},
     };
     static constexpr sw::PropertyMetadataDesc kDesc{ sw::PropertyMetadataFlag::HasMinRange | sw::PropertyMetadataFlag::Replicated, 2.0f, 1.0f,
                                                      sw::ReflectUnitType::None, 12u, kText, 3u };
@@ -259,11 +259,11 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataDescFillsItsColumns )
     SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::HasMinRange ) );
     SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::HasMaxRange ) == false );
     SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::Replicated ) );
-    SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::Transient ) == false );
+    SW_EXPECT_TRUE( metadata.hasFlag( sw::PropertyMetadataFlag::NoSave ) == false );
     SW_EXPECT_EQUAL( 2.0f, metadata._minRange );
     SW_EXPECT_EQUAL( 1.0f, metadata._maxRange );
     SW_EXPECT_EQUAL( 12u, metadata._maxCount );
-    SW_EXPECT_EQUAL( sw::string( "7" ), metadata._defaultValue );
+    SW_EXPECT_EQUAL( sw::string( "node" ), metadata._itemElement );
     SW_EXPECT_EQUAL( sw::string( "Atlas" ), metadata._assetType );
     SW_EXPECT_TRUE( metadata._repNotify == sw::hashed_string( "onRep" ) );
     SW_EXPECT_TRUE( metadata._nameSource.empty() );
@@ -440,14 +440,14 @@ SW_TEST_CASE( ReflectionPropertyInfoTest, GetValuePointer )
  */
 SW_TEST_CASE( ReflectionPropertyInfoTest, AnnotationFlagMarksOnlyTheMarkedField )
 {
-    const sw::TypeInfo* pInfo = sw::ElementFieldSubject::StaticType();
+    const sw::TypeInfo* pInfo = sw::ElementRowSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pInfo );
-    const sw::PropertyInfo* pSource = pInfo->findProperty( sw::hashed_string( "_source" ) );
-    const sw::PropertyInfo* pLimit  = pInfo->findProperty( sw::hashed_string( "_limit" ) );
-    SW_REQUIRE_NOT_NULL( pSource );
-    SW_REQUIRE_NOT_NULL( pLimit );
-    SW_EXPECT_TRUE( pSource->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) );
-    SW_EXPECT_TRUE( pLimit->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) == false );
+    const sw::PropertyInfo* pTags  = pInfo->findProperty( sw::hashed_string( "_listTag" ) );
+    const sw::PropertyInfo* pCount = pInfo->findProperty( sw::hashed_string( "_count" ) );
+    SW_REQUIRE_NOT_NULL( pTags );
+    SW_REQUIRE_NOT_NULL( pCount );
+    SW_EXPECT_TRUE( pTags->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) );
+    SW_EXPECT_TRUE( pCount->_metadata->hasFlag( sw::PropertyMetadataFlag::ChildElement ) == false );
 }
 
 /**
@@ -871,7 +871,7 @@ SW_TEST_CASE( ReflectionMetadataTest, TypeMetadataQuery )
 }
 
 /**
- * @brief [ReflectionMetadataTest] PropertyMetadata (DisplayName, Category, Tooltip, Transient, HideInInspector, CustomMeta) 검증
+ * @brief [ReflectionMetadataTest] PropertyMetadata (DisplayName, Category, Tooltip, NoSave, Inspector, CustomMeta) 검증
  */
 SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
 {
@@ -881,8 +881,8 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
     const sw::PropertyInfo* pHealth = pType->findProperty( sw::hashed_string( "_health" ) );
     SW_REQUIRE_NOT_NULL( pHealth );
 
-    SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::Transient ) );
-    SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._bHideInInspector == SW_TRUE );
+    SW_EXPECT_TRUE( pHealth->_metadata->hasFlag( sw::PropertyMetadataFlag::NoSave ) );
+    SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._inspector == sw::InspectorMode::Hidden );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._displayName == "Health Points" );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._category == "Stats" );
     SW_EXPECT_TRUE( pHealth->_metadata->getEditor()._tooltip == "Current health" );
@@ -897,12 +897,12 @@ SW_TEST_CASE( ReflectionMetadataTest, PropertyMetadataQuery )
 
     const sw::PropertyInfo* pArmor = pType->findProperty( sw::hashed_string( "_armor" ) );
     SW_REQUIRE_NOT_NULL( pArmor );
-    SW_EXPECT_TRUE( pArmor->_metadata->hasFlag( sw::PropertyMetadataFlag::Transient ) == false );
-    SW_EXPECT_TRUE( pArmor->_metadata->getEditor()._bHideInInspector == SW_FALSE );
+    SW_EXPECT_TRUE( pArmor->_metadata->hasFlag( sw::PropertyMetadataFlag::NoSave ) == false );
+    SW_EXPECT_TRUE( pArmor->_metadata->getEditor()._inspector == sw::InspectorMode::Default );
 }
 
 /**
- * @brief [ReflectionMetadataTest] FunctionMetadata (DisplayName, Category, Tooltip, CallInEditor, Exec, EditorPreview, CustomMeta) 검증
+ * @brief [ReflectionMetadataTest] FunctionMetadata (DisplayName, Category, Tooltip, CallInEditor, DevCommand, EditorPreview, CustomMeta) 검증
  */
 SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
 {
@@ -913,7 +913,7 @@ SW_TEST_CASE( ReflectionMetadataTest, FunctionMetadataQuery )
     SW_REQUIRE_NOT_NULL( pMethod );
 
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bCallInEditor == SW_TRUE );
-    SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bExec == SW_TRUE );
+    SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._bDevCommand == SW_TRUE );
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._displayName == "Reset Health" );
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._category == "Actions" );
     SW_EXPECT_TRUE( pMethod->_metadata->getEditor()._tooltip == "Resets health to 100" );
@@ -969,7 +969,7 @@ SW_TEST_CASE( ReflectionMetadataTest, EnumeratorMetadataQuery )
 }
 
 /**
- * @brief [ReflectionMetadataTest] Transient 프로퍼티의 JSON 및 Binary 직렬화 제외 검증
+ * @brief [ReflectionMetadataTest] NoSave 프로퍼티의 JSON 및 Binary 직렬화 제외 검증
  */
 SW_TEST_CASE( ReflectionMetadataTest, TransientPropertySerialization )
 {
@@ -2027,7 +2027,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SchemaLayoutHashFollowsTheAuthoredProp
         if ( flags != 0 )
         {
             sw::PropertyMetadata& metadata = property._metadata.edit();
-            metadata._flags = ( ( flags & 1u ) != 0 ? sw::PropertyMetadataFlag::Transient : sw::PropertyMetadataFlag::None ) |
+            metadata._flags = ( ( flags & 1u ) != 0 ? sw::PropertyMetadataFlag::NoSave : sw::PropertyMetadataFlag::None ) |
                               ( ( flags & 2u ) != 0 ? sw::PropertyMetadataFlag::RuntimeState : sw::PropertyMetadataFlag::None ) |
                               ( ( flags & 4u ) != 0 ? sw::PropertyMetadataFlag::SaveGame : sw::PropertyMetadataFlag::None );
         }

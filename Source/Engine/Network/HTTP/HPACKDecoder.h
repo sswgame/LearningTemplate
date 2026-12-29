@@ -70,9 +70,9 @@ namespace sw
         void                         shrinkTo( uint32 size );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         deque<HTTPHeader> _listDynamic; ///< 앞이 가장 새 항목(색인 62). 테스트만 개발 구성 칸으로 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _dynamicSize;  ///< 동적 표 항목 크기의 합. 테스트만 개발 구성 칸으로 읽는다
         uint32 _currentLimit; ///< 상대가 표 크기 갱신으로 정한 지금 상한
         uint32 _maxLimit;

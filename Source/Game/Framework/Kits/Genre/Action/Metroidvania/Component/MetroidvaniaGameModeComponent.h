@@ -399,7 +399,7 @@ namespace sw
         /** @brief 가진 통화를 결과 값 `money` 로 냅니다. */
         void collectExtraResult( vector<MinigameResultValue>& outListValue ) const override;
         /** @brief 플레이어를 죽입니다(지형 · 체력 0 의 처리와 콘솔 `exec` 가 같이 부른다). 판이 열려 탐험 중이 아니면 false 입니다. */
-        FUNCTION( Category = "Metroidvania", Exec )
+        FUNCTION( Category = "Metroidvania", DevCommand )
         bool killPlayer();
 
     protected:
@@ -554,17 +554,17 @@ namespace sw
         BoundAssetRef<ItemCatalog>         _pItemCatalog; ///< 부적(`MetroidvaniaCharm` 조각, 게임 범위의 아이템 카탈로그)
         BoundAssetRef<AreaGraph>           _pAreas;       ///< 방 정의(탐색 상태는 `_graph` 사본이 가진다)
         BoundAssetRef<LootCatalog>         _pLootCatalog; ///< 적의 전리품 표(적이 표를 적을 때만 받는다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AreaGraph _graph; ///< 방문 · 발견
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PlatformTileMap _terrain;
         PROPERTY( RuntimeState )
         PlatformerMotor2D _motor{}; ///< 몸 설정은 싣지 않고 읽은 뒤 얻은 능력에서 다시 입힌다(`applyToMotor`)
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 죽음 · 쉼 상태가 빌린다(`_run` 이 만들어질 때 잔액을 건드리지 않아 먼저 읽어도 된다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<MetroidvaniaGameState> _run; ///< 비어 있으면 열리지 않은 판이다. `_graph` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GameFlags _flags; ///< Runtime 형식 GameFlags 는 해시 맵이고 표에 없는 플래그 칸만 버리는 손 본문이라 손 본문이 싣는다
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
@@ -639,9 +639,9 @@ namespace sw
         PROPERTY( RuntimeState )
         int32 _thoughtCount{ 0 };
         /// 읽는 중 씬의 적 생성점에서 다시 채우고(`populateEnemies`) 수를 `expect` 로 맞추므로 손 본문이 싣는다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<MetroidvaniaEnemy> _listEnemy;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MetroidvaniaDeathRestEvent> _listEvent;
         PROPERTY( RuntimeState )
         MetroidvaniaPlayerCommand _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다

@@ -188,7 +188,7 @@ namespace sw
 
     /**
      * @brief 변형을 펼친 글에만 있는 값입니다. 평평한 스켈레톤의 칸으로는 알 수 없는, 층을 쌓아 나온 결과입니다.
-     * @details 저장 · 임포트가 쓰는 평범한 스켈레톤에는 이 칸이 없다(`SkipIfEmpty`).
+     * @details 저장 · 임포트가 쓰는 평범한 스켈레톤에는 이 칸이 없다(빈 목록은 기본값이라 쓰지 않는다).
      */
     REFLECT()
     struct SW_API SkeletonVariantState
@@ -348,7 +348,7 @@ namespace sw
         vector<SkeletonAttachment> _listAttachment{};
         PROPERTY( Tooltip = "Sockets this skeleton defines" )
         vector<SkeletonSocket> _listSocket{};
-        PROPERTY( SkipIfEmpty, Tooltip = "What stacking variants produced; only a flattened variant has it (read into the fields below)" )
+        PROPERTY( Tooltip = "What stacking variants produced; only a flattened variant has it (read into the fields below)" )
         vector<SkeletonVariantState> _listVariantState{};
         /** @brief 변형의 클립 재생 규칙입니다(본 번호 순). 변형이 본을 고치지 않았으면 비어 있고, 파일에는 차이로 적습니다. */
         vector<SkeletonClipRule> _listClipRule;

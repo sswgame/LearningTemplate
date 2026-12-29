@@ -51,11 +51,11 @@ namespace sw
     private:
         PROPERTY( Category = "Online", DisplayName = "Wear Report Interval", Tooltip = "Shortest time between two durability reports to the server; the server keeps a record of each report", Min = 0.1, Units = s )
         Duration _wearReportInterval{ Duration::fromSeconds( 10 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _wearReport; ///< 다음 보고까지 남은 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _mirroredRevision; ///< 비춘 때의 `EconomyClient::getRevision`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _mirroredBagRevision; ///< 비춘 뒤의 가방 판. 세이브를 읽어 가방이 바뀌면 다시 비춘다
     };
 } // namespace sw

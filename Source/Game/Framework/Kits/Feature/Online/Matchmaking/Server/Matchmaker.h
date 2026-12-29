@@ -101,9 +101,9 @@ namespace sw
         vector<int32>             _listRatingOrder; ///< (실력, 티켓 번호) 오름차순의 티켓 번호다. `_bRatingOrderDirty` 면 낡았다
         vector<uint8>             _listUsed;        ///< `process` 가 경기에 쓴 티켓 표시다. 용량을 이어 쓴다
         unordered_set<uint64>     _uniqueTicketID;  ///< `_listTicket` 의 id 다. 같은 id 를 다시 넣는지 목록을 훑지 않고 본다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MatchBackfillRequest> _listBackfill; ///< 들어온 순서(오래된 것 먼저)이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter       _anchorAttemptCount; ///< 앵커로 경기를 짜 본 수다. 테스트가 헛돌지 않는지 본다
         MatchModeDef     _definition;
         UnixMilliseconds _nextAttempt;       ///< 앵커들의 다시 볼 시각 가운데 가장 이른 것이다

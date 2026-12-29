@@ -1,6 +1,6 @@
 /**
  * @file HTTPClientTestAccess.h
- * @brief HTTP 클라이언트 안을 보는 테스트 창구입니다. 연결 표 `_mapSession` 과 잠금 `_mutex` 를 `PROPERTY( Transient )` 개발 구성 칸으로 읽고, 끝나지 않은 요청 수는 개발 메서드 `countPendingLocked` 로 부릅니다.
+ * @brief HTTP 클라이언트 안을 보는 테스트 창구입니다. 연결 표 `_mapSession` 과 잠금 `_mutex` 를 `PROPERTY( NoSave )` 개발 구성 칸으로 읽고, 끝나지 않은 요청 수는 개발 메서드 `countPendingLocked` 로 부릅니다.
  */
 #pragma once
 #include "Core/Concurrency/mutex.h"

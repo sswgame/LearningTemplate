@@ -119,9 +119,9 @@ SW_TEST_CASE( MaterialCacheTest, DeviceChangeRestoresMaterialWithoutItsFile )
     // 셰이더 경로를 적지 않는다. 레이아웃 맞추기가 리플렉션을 찾지 않는다.
     constexpr const utf8* kText = R"(<?xml version="1.0" encoding="utf-8"?>
 <MaterialDef formatVersion="0" name="Deleted" surfaceModel="Lit" alphaMode="Opaque">
-	<_listProperty>
+	<_properties>
 		<item name="_roughness" type="Range" defaultValue="0.5" min="0.0" max="1.0"/>
-	</_listProperty>
+	</_properties>
 </MaterialDef>
 )";
     test::FakeBindlessFactory  device;

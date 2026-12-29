@@ -160,15 +160,15 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Aim Marker Distance", Tooltip = "Distance of the aim marker from the player (drawn only with an Aim Direction Action or an Aim Camera)", Min = 0.1, Units = m )
         float32 _aimMarkerDistance{ 1.4f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _cubeViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _secretViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPoolSet _bodyViews; ///< `_listBodyVisual` 의 프리팹마다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IdentityToken _tileRevision; ///< `_listTileRun` 를 만든 때의 `PlatformTileMap::getRevision` — 같으면 타일을 다시 훑지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4> _listTileRun; ///< 가로로 이어진 벽 · 발판 타일 한 줄마다 (가운데 x, 가운데 y, 폭, 높이)
     };
 

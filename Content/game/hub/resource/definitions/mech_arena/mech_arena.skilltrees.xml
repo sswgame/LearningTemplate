@@ -4,6 +4,8 @@
 <SkillTreeCatalog>
 	<Tree id="mecharena">
 		<Skill id="vanguard" cost="50"/>
-		<Skill id="bulwark" cost="150" requires="vanguard"/>
+		<Skill id="bulwark" cost="150">
+			<Require skillID="vanguard"/>
+		</Skill>
 	</Tree>
 </SkillTreeCatalog>

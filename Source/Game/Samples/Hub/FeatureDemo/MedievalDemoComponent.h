@@ -131,16 +131,16 @@ namespace sw
 
         BoundAssetRef<RecipeCatalog> _pRecipes{};
         BoundAssetRef<MoveCatalog>   _pMoves{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Crafter> _crafter{};
         // 아래 넷은 싣지 않는다 — `startGame` 이 PROPERTY 에서 다시 채우거나 비운다(진행 중인 기술도 저장하지 않는다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DefenseRules _defenseRules{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CommandMoveRunner _moveRunner{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         FixedStepTimer _moveTimer{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint16 _pendingButtons{ 0 };
 
         PROPERTY( RuntimeState )

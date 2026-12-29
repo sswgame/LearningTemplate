@@ -87,13 +87,13 @@ namespace sw
         PROPERTY( Required, Category = "View", DisplayName = "Enemy Color" )
         SRGBColor _enemyColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _cardViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _enemyViews;
-        PROPERTY( Transient, ReadOnly, Watch = "CardRun.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "CardRun.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
         int32 _selectedSlot{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _pickEdge;
     };
 

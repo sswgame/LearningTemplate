@@ -156,7 +156,7 @@ namespace sw
             copyAsAuthored( serialized.getRoot(), typeInfo, outRoot );
         }
 
-        /** @brief 쓰기의 객체 @p source 를 저작 파일의 키로 @p destination 에 옮깁니다. 열린 이름 목록(`PROPERTY( ExtraAttributes )`)의 원소는 제 이름의 키로 폅니다. */
+        /** @brief 쓰기의 객체 @p source 를 저작 파일의 키로 @p destination 에 옮깁니다. 열린 이름 목록(`ExtraAttributeList`)의 원소는 제 이름의 키로 폅니다. */
         static void copyAsAuthored( const JSONValue& source, const TypeInfo& typeInfo, const JSONValue& destination )
         {
             const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );

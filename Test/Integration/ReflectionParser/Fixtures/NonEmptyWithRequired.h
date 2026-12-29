@@ -1,4 +1,4 @@
-// EXPECT-ERROR: a container has no single default value
+// EXPECT-ERROR: NonEmpty is already required. Keep NonEmpty
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -8,10 +8,10 @@
 namespace sw::fixture
 {
     REFLECT()
-    struct BadDefault
+    struct NonEmptyWithRequiredType
     {
         REFLECT_BODY();
-        PROPERTY( Default = "1" )
+        PROPERTY( Required, NonEmpty )
         vector<int32> _listValue{};
     };
 } // namespace sw::fixture

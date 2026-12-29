@@ -19,7 +19,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 보이스의 스트림 창을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 보이스의 스트림 창을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct AudioVoiceTestAccess
     {
         static constexpr const utf8* kStreamField = "_stream";

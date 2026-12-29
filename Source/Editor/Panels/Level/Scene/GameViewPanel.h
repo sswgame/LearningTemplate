@@ -63,7 +63,7 @@ namespace sw::editor
         void drawDevOverlay( const float2& imagePosition, const float2& imageSize );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameViewModel               _model;           ///< 자체 테스트가 개발 구성 칸으로 읽는다
         EditorViewImageRegistration _devOverlayImage; ///< 개발 겹치기 텍스처의 ImGui 등록(이 패널 소유)
     };

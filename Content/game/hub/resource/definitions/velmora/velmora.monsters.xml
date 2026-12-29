@@ -8,14 +8,18 @@
 <MonsterCatalog>
 	<!-- 게임 기능 ActionCombat 가 받는 이름 Combatant 의 오브젝트에 주는 어빌리티 세트(AbilityCatalog) -->
 	<Combatant abilitySet="ActionCombat.Combatant"/>
-	<Monster id="ember_imp" name="Ember Imp" archetype="MeleePatrol" drop="gold:2 herb_sturdy:2">
+	<Monster id="ember_imp" name="Ember Imp" archetype="MeleePatrol">
+		<Drop rewardID="gold" amount="2"/>
+		<Drop rewardID="herb_sturdy" amount="2"/>
 		<Stats hp="50" maxHP="50" atk="2" def="4" speed="0" radius="0.5" invincibility="0"/>
 	</Monster>
 	<!-- 어스름 분지의 병사 — 알아채기 전에는 서 있고, 알아채면 천천히 다가온다. -->
-	<Monster id="husk_soldier" name="Husk Soldier" archetype="ChargerRush" drop="iron_shard:1">
+	<Monster id="husk_soldier" name="Husk Soldier" archetype="ChargerRush">
+		<Drop rewardID="iron_shard" amount="1"/>
 		<Stats hp="60" maxHP="60" atk="1" def="4" speed="0.3" radius="0.45" invincibility="0"/>
 	</Monster>
-	<Monster id="ashen_warden" name="Ashen Warden" archetype="ChargerRush" prefab="guid:f6418ed33e7a72367fdefc36aae0f8d5" drop="gold:10">
+	<Monster id="ashen_warden" name="Ashen Warden" archetype="ChargerRush" prefab="guid:f6418ed33e7a72367fdefc36aae0f8d5">
+		<Drop rewardID="gold" amount="10"/>
 		<Stats hp="120" maxHP="120" atk="4" def="4" speed="0" radius="0.7" invincibility="0"/>
 	</Monster>
 </MonsterCatalog>

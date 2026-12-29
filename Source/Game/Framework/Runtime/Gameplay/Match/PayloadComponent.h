@@ -79,7 +79,7 @@ namespace sw
         float3 _startPosition{}; ///< 월드 원점 0 기준
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listTagged{};
     };
 } // namespace sw

@@ -405,7 +405,7 @@ SW_TEST_CASE( UIDocumentTest, TagOverrideVariantsAreCachedApart )
     engineTags.removeAxis( "screen" );
     const test::ScopedAssetTags scope{ engineTags }; // 엔진 판은 screen 축이 없다 — compact 가 아니다
 
-    const auto                                        readParseCount = [&cache]() // `PROPERTY( Transient )` 개발 구성 칸
+    const auto                                        readParseCount = [&cache]() // `PROPERTY( NoSave )` 개발 구성 칸
     { return test::ReflectedFieldRead::readReference<UITextAssetCache>( cache, "_documents" ).getParseCount().get(); };
     const uint64                                      parseCount = readParseCount();
     const expected<shared_ptr<const UIDocumentAsset>> engineDoc  = cache.loadDocument( kPath );

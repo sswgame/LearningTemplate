@@ -85,26 +85,26 @@ namespace sw
         PROPERTY( Category = "Water", DisplayName = "Body Height", Min = 0.1, Units = m, Tooltip = "Height that counts as fully submerged (water depth at the feet / this = submerged fraction)" )
         float32 _bodyHeight{ 1.8f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 적용이 쓰는 게임 초
-        PROPERTY( Transient, ReadOnly, Watch = "Surface.Submersion", Tooltip = "Submerged fraction (0..1) the target's CharacterWetnessComponent measured last" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Surface.Submersion", Tooltip = "Submerged fraction (0..1) the target's CharacterWetnessComponent measured last" )
         float32 _submersion{ 0.0f };
-        PROPERTY( Transient, ReadOnly, Watch = "Surface.RainExposure", Tooltip = "Rain strength on the target (weather value; 0 under a roof)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Surface.RainExposure", Tooltip = "Rain strength on the target (weather value; 0 under a roof)" )
         float32 _rainExposure{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _waterDepth;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastFeet{}; ///< 지난 적용의 발 자리(눈 털기의 속력)
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _shelterProbedFeet{}; ///< 지붕 광선을 마지막으로 쏜 발 자리(이 자리에서 멀어지거나 시간이 지나면 다시 쏜다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _shelterAge{ Duration::zero() };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bShelterKnown : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSheltered : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasLastFeet : 1;
     };
 } // namespace sw

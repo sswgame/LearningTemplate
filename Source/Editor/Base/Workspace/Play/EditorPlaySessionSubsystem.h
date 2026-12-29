@@ -135,7 +135,7 @@ namespace sw::editor
         friend class EditorPlaySessionSubsystem;
 
         /** @brief 스냅샷 저장을 대신할 함수입니다. nullptr 이면 직렬화기(`ObjectStateSerializer`)로 저장한다(Play 거절 경로 `captureSnapshot` 를 보는 테스트의 주입점이고, 테스트가 개발 구성 칸으로 갈아 끼운다). */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SnapshotSaveFunction _pfnSnapshotSaveForTest;
     };
 

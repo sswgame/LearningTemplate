@@ -359,17 +359,17 @@ namespace sw
         hashed_string makeInputTrackName( uint32 localUser ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameModeViewBinding _binding;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<GameModeComponent> _gameMode;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameModeViewBatch> _listViewBatch; ///< 스스로 등록한 모습 묶음(멤버의 주소 — 생성자에서 채워지고 바뀌지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<UIViewModel> _hudViewModel; ///< HUD 가 보는 값(`ensureHUDViewModel` 이 만들고 `onEndPlay` 가 지운다. HUD 는 빌려 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _shownViewRevision; ///< 마지막으로 맞춘 디렉터의 판 번호(0 이면 아직 — 열린 디렉터의 판은 1 부터다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bTimeRunning : 1;
         [[maybe_unused]] uint8 _reserved     : 7;
     };

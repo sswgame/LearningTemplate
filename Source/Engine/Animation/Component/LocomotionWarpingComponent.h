@@ -99,25 +99,25 @@ namespace sw
         vector<LocomotionOrientationBone> _listOrientationBone{};
 
         AnimationPhaseTaskLink _phaseTaskLink; ///< 같은 오브젝트의 유닛에 건 단계 작업
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _previousPosition;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _measuredVelocity;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _orientationAngle;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _strideScale;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _lastDeltaSeconds;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasPrevious : 1;
         PROPERTY( Category = "Stride", DisplayName = "Stride Warping", Tooltip = "Scale the play rate by actual speed / clip speed" )
         uint8 _bStrideWarping : 1;
         PROPERTY( Category = "Orientation", DisplayName = "Orientation Warping", Tooltip = "Turn the lower body toward the movement direction" )
         uint8 _bOrientationWarping : 1;
-        PROPERTY( Transient, ReadOnly, Watch = "LocomotionWarping.PlayRateHeld", Tooltip = "1 while another system (a paired animation session) holds the first locomotion warping's play rate" )
+        PROPERTY( NoSave, ReadOnly, Watch = "LocomotionWarping.PlayRateHeld", Tooltip = "1 while another system (a paired animation session) holds the first locomotion warping's play rate" )
         uint8 _bPlayRateHeld : 1; ///< 재생 속도를 다른 쪽(페어드 애니메이션 세션)이 쥐었다
     };
 } // namespace sw

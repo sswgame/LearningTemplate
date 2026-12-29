@@ -203,9 +203,9 @@ namespace sw
         AssetRef<IESProfile> _iesProfile;
         PROPERTY( Category = "Light", DisplayName = "Temperature", Min = 1000.0, Max = 15000.0, Tooltip = "Black-body color temperature in kelvin, multiplied into the color when Use Temperature is on" )
         float32 _temperature{ 6500.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _lightType; ///< `shaderslot::kLightType*`. 만들 때 파생이 정하고 바뀌지 않습니다
         PROPERTY( Category = "Light", DisplayName = "Use Temperature", Tooltip = "Multiply the light color by the black-body color of Temperature" )
         uint8                  _bUseTemperature : 1;

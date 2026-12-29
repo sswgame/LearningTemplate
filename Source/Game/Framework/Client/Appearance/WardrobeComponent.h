@@ -46,9 +46,9 @@ namespace sw
         PROPERTY( Required, Category = "UI", DisplayName = "Screen Document", Tooltip = "Customization screen document (*.ui.xml)" )
         AssetRef<UIDocumentAsset> _screenDocument{};
         Subscription              _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WeakRefSource _weakRefSource; ///< 맨 끝 멤버 — 먼저 닫혀, 다른 멤버가 사라지는 동안 화면이 컴포넌트를 돌려받지 않는다
     };
 } // namespace sw

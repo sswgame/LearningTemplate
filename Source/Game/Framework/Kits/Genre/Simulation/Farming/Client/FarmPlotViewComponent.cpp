@@ -80,9 +80,9 @@ namespace sw
         PROPERTY( Category = "Look", DisplayName = "Tile Spacing", Tooltip = "Distance between field tiles", Min = 0.01, Units = m )
         float32 _tileSpacing{ 1.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<bool> _tileViews; ///< 칸 번호(y × 너비 + x) → 판이 서 있는가(색은 `syncTiles` 가 제자리에서 맞춘다)
     };
 

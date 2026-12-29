@@ -78,11 +78,11 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Projectile Color", Tooltip = "Colour of the projectile sphere" )
         SRGBColor _projectileTint{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabPool _projectilePool; ///< 투사체의 모습. 탄 자체는 디렉터의 시뮬레이션이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _nextProjectileID; ///< 이 id 부터는 처음 보는 탄이다
     };
 

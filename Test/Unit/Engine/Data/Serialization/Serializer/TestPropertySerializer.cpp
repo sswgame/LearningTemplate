@@ -281,7 +281,7 @@ SW_TEST_CASE( PropertySerializerTest, AuthoredPropertiesCopyEverySetting )
     SW_EXPECT_EQUAL( 0, static_cast<int32>( target._bFirst ) ); // 원본의 비트도 설정이다 — 꺼진 값이 옮겨진다
     SW_EXPECT_EQUAL( 1, static_cast<int32>( target._bSecond ) );
 
-    // 실행 중 값(Transient · RuntimeState)은 설정이 아니라 사본의 것으로 남는다.
+    // 실행 중 값(NoSave · RuntimeState)은 설정이 아니라 사본의 것으로 남는다.
     PurposePlainSample stateSource;
     stateSource._plain     = 3;
     stateSource._transient = 4;
@@ -392,14 +392,15 @@ SW_TEST_CASE( PropertyConstraintsTest, DeclaredRangeIsInclusiveAndViolationsAreL
     SW_EXPECT_FALSE( PropertyConstraints::isWithinDeclaredRanges( getSampleType(), ObjectAddress{ &sample } ) );
 }
 
-/** @brief [PropertySerializerTest] 선언된 기본값(`Default=`)은 읽기가 그 칸을 채우지 않을 때 들어가고, 기본값이 없는 칸은 건드리지 않는다 */
-SW_TEST_CASE( PropertySerializerTest, DeclaredDefaultIsAppliedOnlyWhereDeclared )
+/** @brief [PropertySerializerTest] 글 형식이 적지 않은 칸은 optional 만 비우고 나머지는 지금 값 그대로다 */
+SW_TEST_CASE( PropertySerializerTest, MissingFieldClearsOnlyOptional )
 {
     SerializerSample sample;
     sample._count = 5;
-    PropertySerializer::applyPropertyDefault( getSampleProperty( "_withDefault" ), MutableObjectAddress{ &sample } );
+    sample._limit = 7;
+    PropertySerializer::applyPropertyDefault( getSampleProperty( "_limit" ), MutableObjectAddress{ &sample } );
     PropertySerializer::applyPropertyDefault( getSampleProperty( "_count" ), MutableObjectAddress{ &sample } );
-    SW_EXPECT_EQUAL( 7, sample._withDefault );
+    SW_EXPECT_FALSE( sample._limit.has_value() );
     SW_EXPECT_EQUAL( 5, sample._count );
 }
 
@@ -855,6 +856,39 @@ SW_TEST_CASE( BinarySerializerTest, SchemaLayoutRejectsWhatItCannotHold )
     const vector<SchemaOrphanValue> listUnknown{ unknown };
     SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, SerializeWriteParams{}.withUnknown( listUnknown ), cookContext ) );
     SW_EXPECT_FALSE( BinarySerializer::serialize( &source, type, bytes, {}, saveContext ) );
+}
+
+/**
+ * @brief [XMLSerializerPropertyTest] 파일 글은 기본값과 같은 칸을 빼고, 다시 읽으면 모든 칸을 쓴 글과 같은 값이다.
+ * @details 필수 칸 · 열쇠 칸 · 값이 있는 optional 은 기본값과 같아도 남는다. 구조체 칸은 그 칸의 기본값과, 목록 원소는 형식의 기본값과 견준다.
+ */
+SW_TEST_CASE( XMLSerializerPropertyTest, FileTextOmitsDefaultValues )
+{
+    const TypeInfo&            type       = *SerializerSampleDefaults::StaticType();
+    const SerializeWriteParams fileParams = SerializeWriteParams().withoutDefaults();
+
+    const SerializerSampleDefaults defaults;
+    const string                   defaultText = XMLSerializer::serialize( &defaults, type, fileParams );
+    for ( const utf8* pKept : { "_key=", "_needed=\"3\"", "_limit=\"4\"" } )
+    {
+        SW_EXPECT_TRUE_MSG( defaultText.find( pKept ) != string::npos, defaultText.c_str() );
+    }
+    for ( const utf8* pOmitted : { "_plain", "_part", "_listPart" } )
+    {
+        SW_EXPECT_TRUE_MSG( defaultText.find( pOmitted ) == string::npos, defaultText.c_str() );
+    }
+    SW_EXPECT_TRUE( XMLSerializer::serialize( &defaults, type ).find( "_plain=\"7\"" ) != string::npos ); // 고르지 않으면 모든 칸을 쓴다
+
+    SerializerSampleDefaults changed;
+    changed._limit       = nullopt;
+    changed._part._count = 0; // 형식의 기본값이지만 이 칸의 기본값(9)과 다르다
+    changed._listPart.resize( 2 );
+    changed._listPart[1]._name = "second";
+    SerializerSampleDefaults   reread;
+    const string               changedText = XMLSerializer::serialize( &changed, type, fileParams );
+    SW_REQUIRE_TRUE_MSG( XMLSerializer::deserialize( &reread, type, changedText ).isRead(), changedText.c_str() );
+    SW_EXPECT_TRUE( changedText.find( "_extra" ) == string::npos );
+    SW_EXPECT_EQUAL( XMLSerializer::serialize( &changed, type ), XMLSerializer::serialize( &reread, type ) );
 }
 
 /** @brief [XMLSerializerPropertyTest] 되풀이된 원소와 자리가 틀린 칸(속성 값을 원소로, 원소 칸을 속성으로)은 모르는 칸으로 알린다 — 알림 없이 초기값이 되지 않는다 */

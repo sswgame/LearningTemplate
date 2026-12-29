@@ -57,16 +57,16 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Seat Count", Min = 2, Max = 16 )
         int32 _seatCount{ 4 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _listRoster{}; ///< 자리 번호 → 참가자 오브젝트 번호
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<int32> _listConnectionKey{}; ///< 서버: 자리마다 조종자를 세운 연결 + 1(0 은 없음)
         // 클라이언트: 받은 붓칠 레코드입니다. 몸(복제)이 레코드보다 늦게 생길 수 있어 들고 있다가 겁니다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SeatRecord> _listPaintRecord{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatPawnReplicationServer _replicationServer{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatPawnReplicationClient _replicationClient{};
     };
 } // namespace sw

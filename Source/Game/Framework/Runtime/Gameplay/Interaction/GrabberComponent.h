@@ -82,7 +82,7 @@ namespace sw
         /** @brief 집습니다. 이미 쥐고 있거나, 남이 쥐고 있거나, 자기 자신이면 false 입니다. 게임 스레드에서 부릅니다. */
         [[nodiscard]] bool grab( GameObject& target );
         /** @brief 든 것을 @p velocity 로 던집니다. 든 것이 없으면 false 입니다. */
-        FUNCTION( Category = "Grab", Exec )
+        FUNCTION( Category = "Grab", DevCommand )
         bool throwHeld( const float3& velocity );
         /** @brief 든 것을 내려놓습니다. */
         bool dropHeld() { return throwHeld( float3{} ); }
@@ -119,7 +119,7 @@ namespace sw
         void handleUnloading( const GameObjectUnloadInfo& info );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _indexSource{}; ///< 색인에 적는 이 집는 쪽의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m )
         float3 _holdOffset{ 0.0f, 1.0f, 0.6f };
@@ -136,9 +136,9 @@ namespace sw
         PROPERTY( Category = "Input", DisplayName = "Throw Speed", Min = 0.0, Tooltip = "Forward speed given when the button lets go (0: put down)", Units = "m/s" )
         float32 _throwSpeed{ 0.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RigidBodyGrabPhysics _fallback;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listTagged;             ///< 후보 버퍼(태그 색인 결과)
         Subscription        _unloadSubscription;     ///< 이 오브젝트가 내려가는 알림(`handleUnloading`)
         Subscription        _heldUnloadSubscription; ///< 쥔 것이 내려가는 알림(`handleUnloading`)

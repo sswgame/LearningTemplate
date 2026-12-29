@@ -27,8 +27,8 @@ using test::FakeNetPeers;
 
 namespace
 {
-    constexpr const utf8* kTransferListField = "_listTransfer"; ///< `HousingReplicationServer` 의 `PROPERTY( Transient )` 칸
-    constexpr const utf8* kStatsField        = "_stats";        ///< 서버 · 클라이언트 모두 `HousingReplicationStats` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kTransferListField = "_listTransfer"; ///< `HousingReplicationServer` 의 `PROPERTY( NoSave )` 칸
+    constexpr const utf8* kStatsField        = "_stats";        ///< 서버 · 클라이언트 모두 `HousingReplicationStats` 의 `PROPERTY( NoSave )` 칸
 
     /** @brief 서버가 보내고 받은 셈입니다. */
     const HousingReplicationStats& getStats( const HousingReplicationServer& server ) { return test::ReflectedFieldRead::readReference<HousingReplicationStats>( server, kStatsField ); }

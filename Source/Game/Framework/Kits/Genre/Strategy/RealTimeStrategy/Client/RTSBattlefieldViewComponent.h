@@ -120,23 +120,23 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Gas Color" )
         SRGBColor _gasColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RuleViewBinding _unitModels; ///< 세운 모습이 쓴 모델 표와 그 모델 — 표가 다시 읽히면 모습을 새 판으로 다시 세운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<PrefabPool> _unitViewPool;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<UnitView> _unitViews; ///< 유닛 슬롯 번호 → 보일 유닛(죽음 · 안개면 없다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listCliff;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintCache _tintCache; ///< 유닛 색(같은 색은 나눠 쓴다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MaterialTintTable _listUnitLook; ///< (팀 또는 자원 종류) x 2 + 선택 여부로 만든 유닛 모습 인스턴스.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bModelsChecked : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bModelsValid : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bCliffsSpawned : 1;
         [[maybe_unused]] uint8 _reserved       : 5;
     };

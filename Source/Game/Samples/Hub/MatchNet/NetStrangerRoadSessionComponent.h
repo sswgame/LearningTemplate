@@ -129,13 +129,13 @@ namespace sw
     private:
         PROPERTY( Category = "Companion", DisplayName = "Rules" )
         StrangerBondRules _rules{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetStrangerRoadServer _server;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetStrangerRoadClient _client;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         const NetClock* _pClock; ///< 이 월드의 서버 시계(링크의 라우터가 쥔다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float64 _lastServerTick; ///< 서버 — 앞 갱신의 서버 틱(흐른 시간을 잰다)
     };
 } // namespace sw

@@ -91,17 +91,17 @@ namespace sw
         PROPERTY( Category = "View", DisplayName = "Gem Absorb Pool Size", Min = 1, Max = 64, Tooltip = "Copies of the absorb effect that play at once; the oldest restarts when all play" )
         uint32 _gemAbsorbPoolSize{ 8 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _playerViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _choiceViews;
-        PROPERTY( Transient, ReadOnly, Watch = "Survivors.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Survivors.SelectedSlot", Tooltip = "Picked slot (0 = leftmost)" )
         int32 _selectedSlot{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _pickEdge;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _seenCollectedGemCount{ 0 }; ///< 지난번에 본 `SurvivorsRun::getCollectedGemCount`
-        PROPERTY( Transient, ReadOnly, Watch = "Survivors.GemAbsorbs", Tooltip = "Gem absorb effects the view has played" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Survivors.GemAbsorbs", Tooltip = "Gem absorb effects the view has played" )
         int32 _gemAbsorbCount{ 0 };
     };
 

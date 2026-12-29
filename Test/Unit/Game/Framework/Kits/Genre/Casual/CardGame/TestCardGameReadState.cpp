@@ -214,7 +214,7 @@ namespace
     };
 
     constexpr const utf8* kCardBattleXML = R"(<CardBattleCatalog>
-  <Card id="strike" name="Strike" cost="1" effects="Damage:6"/>
+  <Card id="strike" name="Strike" cost="1"><Effect type="Damage" amount="6"/></Card>
 </CardBattleCatalog>)";
 
     /** @brief `CardBattle::writeState` 의 카드 두 장짜리 판을 꾸밉니다. 번호 0, 1 은 처음에 뽑을 더미에 있습니다. */

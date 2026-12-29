@@ -84,7 +84,7 @@ namespace sw
         uint32 getOrCreateEntryIndex( uint64 viewID );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Entry>                     _listEntry;
         vector<float64>                   _listScratchListOverdue;  ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
         vector<uint64>                    _listScratchRenderCount;  ///< 후보마다 그린 횟수(정렬 비교가 기록을 선형 탐색하지 않게 미리 옮겨 둔다)

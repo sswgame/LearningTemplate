@@ -20,7 +20,7 @@ SW_TEST_FILE_BEGIN( TestAdventureElementGrid )
 
 namespace
 {
-    constexpr const utf8* kGridField = "_grid"; ///< `AdventureElementGrid::_grid` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kGridField = "_grid"; ///< `AdventureElementGrid::_grid` 의 `PROPERTY( NoSave )` 칸
 
     const sw::ElementGrid& getBaseGrid( const sw::AdventureElementGrid& grid ) { return sw::test::ReflectedFieldRead::readReference<sw::ElementGrid>( grid, kGridField ); }
     const sw::int2&        getWind( const sw::AdventureElementGrid& grid ) { return getBaseGrid( grid ).getWind(); }

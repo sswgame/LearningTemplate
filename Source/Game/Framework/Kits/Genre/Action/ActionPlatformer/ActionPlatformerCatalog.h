@@ -67,7 +67,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Grade" )
+        PROPERTY( XMLForm = Repeated, Name = "Grade" )
         vector<GradeThreshold> _listGrade{}; ///< 자식 `<Grade id=".." min=".."/>`, 순서는 상관없다(`GradeThreshold::find`)
         PROPERTY( Name = "time", Min = 0.0 )
         float32 _timeWeight{ 1.0f };
@@ -182,9 +182,9 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         hashed_string _pool{};
-        PROPERTY( RepeatedElement, Name = "Row" )
+        PROPERTY( XMLForm = Repeated, Name = "Row" )
         vector<ActionRoomRowDef> _listRow{};
-        PROPERTY( RepeatedElement, Name = "Enemy" )
+        PROPERTY( XMLForm = Repeated, Name = "Enemy" )
         vector<ActionRoomEnemyDef> _listEnemy{};
     };
 
@@ -210,9 +210,9 @@ namespace sw
         int32 _pieceCount{ 0 }; ///< 이어 붙이는 조각 수
         PROPERTY( Name = "foods" )
         vector<hashed_string> _listFood{}; ///< 지나면 이 가운데 하나를 받는 `<Food>` id
-        PROPERTY( RepeatedElement, Name = "Row" )
+        PROPERTY( XMLForm = Repeated, Name = "Row" )
         vector<ActionRoomRowDef> _listRow{}; ///< 자식 `<Row>`, 위 줄부터
-        PROPERTY( RepeatedElement, Name = "Enemy" )
+        PROPERTY( XMLForm = Repeated, Name = "Enemy" )
         vector<ActionRoomEnemyDef> _listEnemy{}; ///< 자식 `<Enemy>`
     };
 
@@ -238,7 +238,7 @@ namespace sw
         string _text{};
         PROPERTY( Required, Min = 0.1, Units = s )
         Duration _time{ Duration::fromSeconds( 1 ) };
-        PROPERTY( RepeatedElement, Name = "Row" )
+        PROPERTY( XMLForm = Repeated, Name = "Row" )
         vector<ActionRoomRowDef> _listRow{};
     };
 
@@ -250,9 +250,9 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-        PROPERTY( RepeatedElement, Name = "Ink" )
+        PROPERTY( XMLForm = Repeated, Name = "Ink" )
         vector<ActionCutscenePaletteColorDef> _listInk{};
-        PROPERTY( RepeatedElement, Name = "Panel" )
+        PROPERTY( XMLForm = Repeated, Name = "Panel" )
         vector<ActionCutscenePanelDef> _listPanel{};
 
         /** @brief 시작에서 @p elapsed 초 뒤에 보이는 그림 번호입니다. 다 지났으면 비어 있습니다. */
@@ -324,10 +324,11 @@ namespace sw
     /**
      * @brief 가면 하나(`<Mask id name combo spell swapSpell maxRank="3"><Stats health="2"/><PerRank health="1"/></Mask>`)입니다. 쓴 동안 콤보 · 주문 · 능력치가 이 가면의 것입니다.
      * @details 이 가면으로 바꿔 쓰는 순간 교대 기술(`swapSpell`)이 마나 없이 나간다. 바꿔 쓰기는 콤보 전환이라 재사용 대기 · 기술 중의 캔슬 창은 콤보의 `switchCooldown` · `switchMove` 가 정한다.
+     *          자식 `<Stats>` · `<PerRank>`(`RankStatBlock`)는 쓴 동안만 걸리는 능력치다(`ActionRogueStat` 의 이름).
      *          가면을 버리면 남은 든 가면의 랭크가 `maxRank` 까지 하나씩 오른다(Skul 이 버린 머리의 뼛조각으로 든 머리를 올리는 자리).
      */
     REFLECT()
-    struct ActionMaskDef
+    struct ActionMaskDef : public RankStatBlock
     {
         REFLECT_BODY();
 
@@ -342,8 +343,7 @@ namespace sw
         PROPERTY( Name = "swapSpell", Required )
         hashed_string _swapSpellID{};
         PROPERTY( Name = "maxRank", Min = 1 )
-        int32         _maxRank{ 1 };
-        RankStatBlock _stats{}; ///< 자식 `<Stats>` · `<PerRank>` — 쓴 동안만 걸리는 능력치(`ActionRogueStat` 의 이름)
+        int32 _maxRank{ 1 };
     };
 
     /** @brief 판의 챕터 하나(`<Chapter floors="3" columns="3" paths="3">`)입니다. 자식 `<Node>` · `<Floor>` 로 갈림길 지도 하나를 정합니다. 마지막 방을 지나면 다음 챕터의 지도로 이어진다. */
@@ -358,9 +358,9 @@ namespace sw
         int32 _columnCount{ 1 };
         PROPERTY( Name = "paths", Min = 1 )
         int32 _pathCount{ 1 };
-        PROPERTY( RepeatedElement, Name = "Node" )
+        PROPERTY( XMLForm = Repeated, Name = "Node" )
         vector<RunNodeRule> _listNodeRule{};
-        PROPERTY( RepeatedElement, Name = "Floor" )
+        PROPERTY( XMLForm = Repeated, Name = "Floor" )
         vector<RunForcedFloorDef> _listForcedFloor{};
 
         /** @brief 이 챕터의 갈림길 설정입니다(음수 층 번호는 끝에서 센다). */

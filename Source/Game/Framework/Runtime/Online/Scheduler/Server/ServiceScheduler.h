@@ -40,9 +40,9 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint64 _serverID{ 0 };
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{};
         PROPERTY()
         RunState _state{ RunState::Running };
@@ -169,7 +169,7 @@ namespace sw
         uint64           _serverID;
         UnixMilliseconds _lastUpdateMs;
         Duration         _runTTL; ///< 차지 레코드의 TTL. 구간 작업의 길이를 막는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ServiceStoreTracker _store; ///< 저장소에 맡긴 일의 앞이다. 테스트만 개발 구성 칸으로 읽는다
     };
 } // namespace sw

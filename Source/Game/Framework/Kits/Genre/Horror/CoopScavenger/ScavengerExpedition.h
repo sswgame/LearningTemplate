@@ -119,7 +119,7 @@ namespace sw
     struct ScavengerExpeditionData
     {
         const ScavengerCatalog& _catalog;
-        const WeatherCatalog&   _weatherCatalog; ///< 계절 이름이 위성 id 이다(`seasons="march:2,rend:1"`)
+        const WeatherCatalog&   _weatherCatalog; ///< 계절 이름이 위성 id 이다(`<Season season="march" weight="2"/>`)
         const SpawnTable&       _threatTable;    ///< 태그 `Indoor` 와 `Outdoor` 로 나눈다
         const ShopCatalog&      _shopCatalog;
         const ItemCatalog&      _itemCatalog;
@@ -258,18 +258,18 @@ namespace sw
         void pushEvent( ScavengerEvent::Type type, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<ScavengerCrewMember> _listCrew;
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listShipScrap{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<ScavengerEvent> _eventBuffer;
         const ScavengerCatalog*            _pCatalog;        ///< 빌린 카탈로그(생성 때 정해져 늘 있다 — 아래 빌림도 같다)
         const WeatherCatalog*              _pWeatherCatalog; ///< 빌린 날씨 표
         const SpawnTable*                  _pThreatTable;    ///< 빌린 위협 표
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         SpawnDirector _indoorDirector; ///< 내린 단계 · 위성으로 위협 표를 다시 걸고(`initialize`) 손 본문이 읽는다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         SpawnDirector           _outdoorDirector; ///< 위와 같다
         Inventory*              _pShipStorage;    ///< 우주선 창고(빌림)
         Wallet*                 _pWallet;         ///< 빌린 지갑(회사 돈)

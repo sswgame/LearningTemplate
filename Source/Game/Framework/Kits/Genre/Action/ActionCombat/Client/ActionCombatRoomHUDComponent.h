@@ -92,19 +92,19 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Shake Seconds", Min = 0.01, Units = s )
         Duration _shakeDuration{ Duration::fromMilliseconds( 350 ) };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<ActionCombatRoomHUDViewModel> _viewModel;
         Subscription                             _gateSubscription;
         Subscription                             _clearedSubscription;
         Subscription                             _defeatedSubscription;
         Subscription                             _damageSubscription;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _notificationLeft;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Notification _notification;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bGateLocked;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHUDStale; ///< 뷰모델에 아직 못 실은 변화가 있거나 HUD 에 걸지 못했다. 틱이 이 동안만 틱 뒤 `updateHUD` 를 올린다
     };
 } // namespace sw

@@ -84,19 +84,19 @@ namespace sw
         PROPERTY( Category = "World", DisplayName = "Chunk Builds Per Frame", Tooltip = "Changed chunks handed out for meshing each frame, nearest to the body first", Min = 1 )
         int32 _chunkBuildsPerFrame{ 4 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<int32> _chunkViews; ///< 청크 번호(z × 청크 수 X + x) → 그 번호를 지은 청크 수 X. 월드가 유한해 번호가 빽빽하다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<uint32> _mobViews; ///< 몹 목록 번호 → 그 자리의 몹 번호(`spawnID`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<uint32> _cartViews; ///< 칸 0 이 수레다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<const VoxelChunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _pendingMeshCount; ///< 마지막 걸음에 아직 새 메시를 얻지 못한 청크 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VoxelAtlasGridValidation _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bPrefabInvalid : 1; ///< 청크 프리팹이 틀렸다고 이미 알렸다
         [[maybe_unused]] uint8 _reserved       : 7;
     };

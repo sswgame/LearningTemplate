@@ -102,7 +102,7 @@ namespace sw
         bool _bPosted{ false }; ///< `Wait` 명령에 갈 자리가 있다(`sendTo`)
         PROPERTY()
         float3 _post{}; ///< 갈 자리(절대 좌표 — 월드 원점이 옮겨져도 같은 곳)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _attackTarget{}; ///< `Attack` 명령이 지목한 대상(`orderAttack`). 비면 지목 없는 공격. 실행 핸들이라 `PartyComponent::serializeState` 가 오브젝트 id 로 싣는다
         PROPERTY()
         vector<uint8> _growthState{}; ///< 몸을 걷을 때 받아 둔 성장(`CharacterGrowthComponent` 상태 바이트). 다시 세운 몸에 입힌다
@@ -265,11 +265,11 @@ namespace sw
         int32 _maxActive{ 2 };
         PROPERTY( Category = "Party", DisplayName = "Max Active Pets", Tooltip = "Pets that can be summoned at once; summoning another one sends the first one back", Min = 0 )
         int32 _maxActivePet{ 1 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PartyCommand> _listOutgoing{}; ///< 넷 클라이언트가 보낼 요청
         PROPERTY( RuntimeState )
         vector<PartyMember> _listMember{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CompiledRule> _listRule{}; ///< `_listDefinition` 과 같은 차례(`onBeginPlay`)
     };
 } // namespace sw

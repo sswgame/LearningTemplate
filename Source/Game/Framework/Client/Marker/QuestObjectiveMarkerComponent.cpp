@@ -68,7 +68,7 @@ namespace sw
         hashed_string _target{};
         PROPERTY( Category = "Quest", DisplayName = "Target Tag", Tooltip = "Objective tag target (the tag a Defeat objective counts); leave empty for a name target" )
         TagID _tag{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bQuestLogMissingReported; ///< 일지를 찾지 못한 오류를 남겼다(프레임마다 남기지 않는다)
     };
 

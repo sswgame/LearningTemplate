@@ -66,6 +66,7 @@ namespace sw
     class AssetReadOrigin;
     class StateIO;
     class XMLDocument;
+    enum class AssetFieldWrite : uint8;
     struct FormatDesc;
 
     /** @brief 씬 인스턴스의 멤버를 쿠킹이 묶는지입니다(`GameObjectNode::_instancePacking`). */
@@ -339,8 +340,11 @@ namespace sw
         [[nodiscard]] bool loadChained( const AssetID& assetID, vector<string>& inoutListChain );
         /** @brief 씬 인스턴스 앵커마다 넣은 씬의 씬 오브젝트를 앵커 뒤에 펼칩니다(런타임은 이 평평한 목록만 본다). 없는 씬 · 자기 포함 · 겹친 id 는 오류입니다. */
         [[nodiscard]] bool expandSceneInstances( string_view sourceName, vector<string>& inoutListChain );
-        /** @brief 문서를 XML 로 만듭니다. 읽는 쪽이 받지 않는 모양이면 오류를 남기고 false 입니다. */
-        [[nodiscard]] bool writeXMLDocument( XMLDocument& outDoc ) const;
+        /**
+         * @brief 문서를 XML 로 만듭니다. 읽는 쪽이 받지 않는 모양이면 오류를 남기고 false 입니다.
+         * @param fieldWrite `OmitDefaults` 면 월드 설정과 씬 오브젝트 상태에서 형식 기본값과 같은 칸을 뺍니다. 부모와 견주는 글은 `WriteAll` 입니다.
+         */
+        [[nodiscard]] bool writeXMLDocument( XMLDocument& outDoc, AssetFieldWrite fieldWrite ) const;
     };
 
 } // namespace sw

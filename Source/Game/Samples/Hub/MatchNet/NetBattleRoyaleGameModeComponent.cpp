@@ -44,7 +44,7 @@ namespace sw
     private:
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two zone states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 250 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
 

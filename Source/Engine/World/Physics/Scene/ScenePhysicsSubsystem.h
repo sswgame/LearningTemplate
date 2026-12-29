@@ -529,7 +529,7 @@ namespace sw
         vector<SpawnedObject>              _listSpawnedObject;     ///< 첫 바디가 생겨 아직 첫 스텝의 나눠 주기를 지나지 않은 오브젝트(`markObjectSpawned`)
         vector<PhysicsOverlapEvent>        _listOverlapTransition; ///< 이번 프레임 진입 · 이탈(`dispatchEvents` 재사용)
         vector<PhysicsOverlapEvent>        _listOverlapStay;       ///< 이번 프레임 겹침 유지(올린 듣는 쪽이 있을 때만, 재사용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<uint64, vector<ContactStayListenerEntry>> _mapStayListener;          ///< 오브젝트 id → 유지 듣는 쪽(`registerContactStayListener`)
         unordered_map<uint64, uint64>                           _mapStayListenerObject;    ///< 듣는 쪽 번호 → 오브젝트 id(`releaseContactStayListener`)
         vector<ContactStayListenerEntry>                        _listStayTarget;           ///< 유지를 나눠 주는 동안의 듣는 쪽 사본(재사용)
@@ -544,7 +544,7 @@ namespace sw
         vector<uint8>                                           _pendingComponentSteps;    ///< 바디가 다시 선 뒤 한 번 더 입힐 컴포넌트 스텝 상태(`restoreComponentStates`)
         unordered_map<uint64, uint64>                           _mapPendingObjectID;       ///< 그 상태의 찍을 때 오브젝트 id → 지금 id
         unique_ptr<FloorTracking>                               _pFloor;                   ///< 스트리밍 바닥 묻기의 상태(`updateStreamingHolds`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32                                                         _openReadScopeCount; ///< 열린 읽기 구간 수(`openReadScope` · `closeReadScope`, 게임 스레드)
         DebrisBudget                                                   _debrisBudget;
         Duration                                                       _fixedStepOverride; ///< 0 이면 엔진 설정의 고정 스텝(`setFixedStepOverride`)

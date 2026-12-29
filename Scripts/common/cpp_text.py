@@ -183,9 +183,9 @@ def find_reflected_dev_entries(text: str, key: str) -> list[str]:
     return [name for match in REFLECTED_ENTRY.finditer(text) for found, name in REFLECTED_DEV_KEY.findall(match.group(0)) if found == key]
 
 
-# 인자가 `Transient` · `CustomState` 하나뿐인 PROPERTY 는 리플렉션 칸을 만들지 않는 상태 선언이다(ReflectionParser 의 `annotation::kTransientKey` · `kCustomStateKey`).
+# 인자가 `NoSave` · `CustomSave` 하나뿐인 PROPERTY 는 리플렉션 칸을 만들지 않는 상태 선언이다(ReflectionParser 의 `annotation::kNoSaveKey` · `kCustomSaveKey`).
 # 리플렉션 칸을 보는 규칙 · 도구(선언 자리 기본값 · 직렬화 이름 개명 · 새 이름 목록)는 이 꼴을 칸으로 세지 않는다. `PROPERTY` 가 시작하는 자리에서 `match` 한다.
-STATE_ONLY_PROPERTY = re.compile(r"\s*PROPERTY\s*\(\s*(?:Transient|CustomState)\s*\)")
+STATE_ONLY_PROPERTY = re.compile(r"\s*PROPERTY\s*\(\s*(?:NoSave|CustomSave)\s*\)")
 
 
 # 목록 매크로가 낸 칸 — `<목록>( <줄 매크로> )` 의 줄 매크로가 `PROPERTY` 칸을 내면(`SW_AUTOMATION_WATCH_RULE_LIST`) 몸통에 칸 선언 글자가 없다.

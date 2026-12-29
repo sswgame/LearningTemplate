@@ -13,7 +13,7 @@
  *            <Region name="Belly" group="Belly"/>
  *            <Profile name="Cloth" rigidity="0" shrinkStrength="1" pushDistance="0.004" falloffWidth="0.05" coverageDistance="0.02"/>
  *            <Profile name="Rigid" rigidity="1"/>
- *            <Interaction inner="Cloth" outer="Rigid" operator="Shrink" args="margin:0.002"/>
+ *            <Interaction inner="Cloth" outer="Rigid" operator="Shrink"><Argument name="margin" value="0.002"/></Interaction>
  *            <Interaction inner="Cloth" outer="Cloth" operator="Cut"/>
  *          </FitTables>
  *          @endcode
@@ -93,7 +93,7 @@ namespace sw
         float32 _coverageDistance{ 0.02f };
     };
 
-    /** @brief 연산 인자 하나입니다. 파일에는 `이름:수` 로 적는다(`args="margin:0.002 strength:0.5"`). */
+    /** @brief 연산 인자 하나입니다. 파일에는 상호작용의 자식 원소다(`<Argument name="margin" value="0.002"/>`). */
     REFLECT()
     struct SW_API FitArgument
     {
@@ -117,7 +117,7 @@ namespace sw
         hashed_string _outer{};
         PROPERTY( Required )
         hashed_string _operator{};
-        PROPERTY( Name = "args" )
+        PROPERTY( XMLForm = Repeated, Name = "Argument" )
         vector<FitArgument> _listArgument{};
 
         /** @brief 인자 값입니다. 이 상호작용이 적지 않은 인자면 비어 있습니다(연산자가 프로필 값으로 대신한다). */
@@ -130,13 +130,13 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Layer" )
+        PROPERTY( XMLForm = Repeated, Name = "Layer" )
         vector<FitLayerDef> _listLayer{};
-        PROPERTY( RepeatedElement, Name = "Region" )
+        PROPERTY( XMLForm = Repeated, Name = "Region" )
         vector<BodyRegionDef> _listRegion{};
-        PROPERTY( RepeatedElement, Name = "Profile" )
+        PROPERTY( XMLForm = Repeated, Name = "Profile" )
         vector<FitProfileDef> _listProfile{};
-        PROPERTY( RepeatedElement, Name = "Interaction" )
+        PROPERTY( XMLForm = Repeated, Name = "Interaction" )
         vector<FitInteractionDef> _listInteraction{};
     };
 

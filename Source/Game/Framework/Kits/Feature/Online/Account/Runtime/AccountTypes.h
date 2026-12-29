@@ -141,7 +141,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = ServiceSanctionState::kMaxReasonCodeSize )
         string _reasonCode{};
-        PROPERTY( Name = "_untilMs" )
+        PROPERTY( Name = "untilMs" )
         UnixMilliseconds _until{}; ///< 영구 정지는 `ServiceSanctionState::kPermanent`
         PROPERTY()
         int32 _appealCount{ 0 };
@@ -176,7 +176,7 @@ namespace sw
         uint8 _arrToken[kTokenSize]{};
         PROPERTY()
         Secret32 _secret{};
-        PROPERTY( Name = "_expiresAtMs" )
+        PROPERTY( Name = "expiresAtMs" )
         UnixMilliseconds _expiresAt{};
     };
 
@@ -193,13 +193,13 @@ namespace sw
         string _sanctionReasonCode{}; ///< AccountSuspended 일 때의 사유 코드이다
         PROPERTY( MaxCount = LoginConstant::kMaxStoreURLSize )
         string _storeURL{}; ///< UpdateRequired 이거나 업데이트 권장일 때 원격 설정에서 가져온 상점 주소이다
-        PROPERTY( Name = "_expiresAtMs" )
+        PROPERTY( Name = "expiresAtMs" )
         UnixMilliseconds _expiresAt{}; ///< 세션의 절대 시한이다
         PROPERTY( Units = ms )
         Duration _retryAfter{}; ///< RateLimited 일 때 이만큼 뒤에 다시 시도한다
-        PROPERTY( Name = "_sanctionUntilMs" )
+        PROPERTY( Name = "sanctionUntilMs" )
         UnixMilliseconds _sanctionUntil{}; ///< AccountSuspended 일 때의 종료 시각이다. 영구 정지는 `ServiceSanctionState::kPermanent` 이다
-        PROPERTY( Name = "_deletionDueMs" )
+        PROPERTY( Name = "deletionDueMs" )
         UnixMilliseconds _deletionDue{}; ///< 탈퇴 예약 시각이다. 기준점(0)이 아니면 이때 계정을 지우며 취소할 수 있다
         PROPERTY()
         uint64 _replacedSessionID{ 0 }; ///< KickExisting 으로 밀어낸 이전 세션이다. 없으면 0이다
@@ -244,7 +244,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = LoginConstant::kMaxProviderCount )
         vector<AccountLinkedProvider> _listProvider{}; ///< 연동한 외부 제공자이다. 이름 순으로 정렬한다
-        PROPERTY( Name = "_deletionDueMs" )
+        PROPERTY( Name = "deletionDueMs" )
         UnixMilliseconds _deletionDue{}; ///< 탈퇴 예약 시각이다. 기준점(0)이면 예약이 없다
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bHasCredential{ SW_FALSE }; ///< 이름과 비밀번호가 있다

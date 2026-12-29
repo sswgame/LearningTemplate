@@ -58,15 +58,15 @@ namespace sw
         PROPERTY( Required, Category = "Input", DisplayName = "Undo Action", Tooltip = "InputMap action that takes back the last move" )
         hashed_string _undoAction{};
 
-        PROPERTY( Transient, ReadOnly, Watch = "Klondike.Selected", Tooltip = "Picked source (0 = waste, 1.. = columns left to right)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Klondike.Selected", Tooltip = "Picked source (0 = waste, 1.. = columns left to right)" )
         int32 _selectedSource{ KlondikeGameModeComponent::kWasteSource };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _pickEdge; ///< 놓아야 다음 칸으로 옮긴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _shownRevision{ 0 }; ///< 뷰모델에 마지막으로 넣은 판 번호(`KlondikeGame::getRevision`) — 판 · 고른 자리 · 결과가 같으면 글을 다시 짜지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownSource{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         MatchResult _shownResult{ MatchResult::Ongoing };
     };
 

@@ -137,7 +137,7 @@ namespace sw
         /** @brief 시퀀서 슬롯 가중치입니다. 정하지 않은 슬롯은 1 입니다(시퀀서가 키를 찍을 때 지금 값으로 읽는다). */
         float32 getSlotWeight( const hashed_string& slotName ) const { return _instance.getSlotWeight( slotName ); }
         /** @brief 노드 조절 값(부모 바꾸기의 `parent` 등)을 정합니다. 노드나 조절이 없으면 false 를 반환합니다. */
-        FUNCTION( Category = "Rig", Exec )
+        FUNCTION( Category = "Rig", DevCommand )
         bool setNodeControl( const hashed_string& nodeName, const hashed_string& control, float32 value ) { return _instance.setNodeControl( nodeName, control, value ); }
         /** @brief 리그 노드의 출력 값을 읽습니다(지난 평가 — `RigNode::getOutputValue`). 리그가 묶이지 않았거나 노드 · 출력이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetNodeOutputValue( const hashed_string& nodeName, const hashed_string& output, float32& outValue ) const
@@ -254,28 +254,28 @@ namespace sw
         PROPERTY( Category = "Rig", DisplayName = "Physics Asset", Tooltip = "Sphere / capsule bodies used as spring bone colliders" )
         AssetRef<PhysicsAsset> _physicsAssetPath;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PoseModifierCurveSource _curveSource; ///< 리그의 커브 출처다(`_instance` 가 빌린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PoseModifierSocketResolver _socketResolver;  ///< 리그의 자기 유닛 소켓 해석이다(`_instance` 가 빌린다)
         Subscription               _boneRequirement; ///< 리그가 묶은 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`SkeletalMeshComponent::requireBones`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RigInstance               _instance;
         SharedAssetRef<RigAsset>  _asset;
         SharedAssetRef<SocketSet> _ownSockets;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ExternalTarget> _listExternal;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SkeletalMeshBinding> _listUnitBinding;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ObjectBinding> _listObjectBinding;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TComponentHandle<SkeletalMeshComponent>> _listDependency; ///< 이 컴포넌트가 등록한 의존이다(해제할 때 쓴다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TComponentHandle<SkeletalMeshComponent>> _listTableUnit; ///< 소켓 테이블의 유닛 번호에서 유닛으로 가는 목록이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<IRigGroundQuery> _groundQuery; ///< 씬 물리를 감싼 땅 질의다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float4x4                         _worldFromModel;
         const ResolvedSocketTable*       _pSocketTable;
         const IRigGroundQuery*           _pGroundQueryOverride;

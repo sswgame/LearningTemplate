@@ -65,20 +65,20 @@ namespace sw
         HousingPlaceResult place( const HousingCandidate& candidate, uint32& outPlacementID );
         HousingPlaceResult remove( uint32 placementID );
         HousingPlaceResult move( uint32 placementID, const HousingTransform& rawTransform, HousingPlacementMode mode );
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult undo();
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult redo();
         /** @brief 부지를 차지합니다(값이 있으면 냅니다). 클라이언트는 서버에 요청하고 `Pending`, 서버 월드는 사람이 없어 `NotOwner` 입니다. */
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult claim();
         /** @brief 다음 확장 단계를 사서 부지를 넓힙니다. */
-        FUNCTION( Category = "Edit", Exec )
+        FUNCTION( Category = "Edit", DevCommand )
         HousingPlaceResult expand();
         /** @brief 방문을 받습니다. */
-        FUNCTION( Category = "Visit", Exec )
+        FUNCTION( Category = "Visit", DevCommand )
         HousingPlaceResult openVisit();
-        FUNCTION( Category = "Visit", Exec )
+        FUNCTION( Category = "Visit", DevCommand )
         HousingPlaceResult closeVisit();
         /** @brief 남의 부지를 방문합니다. 네트워크 클라이언트만 뜻이 있고(`Pending`) 그 밖에는 `NotOwner` 입니다. */
         HousingPlaceResult visit();
@@ -251,47 +251,47 @@ namespace sw
 
         BoundAssetRef<HousingPartCatalog> _pCatalog;
         BoundAssetRef<RecipeCatalog>      _pRecipes;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         HousingFurnitureState _furnitureState;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingUseResult _lastUse;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         HousingLayout _layout;
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 레이아웃이 주소를 빌린다 — 읽기는 제자리에 대입해 주소가 그대로다
         PROPERTY( RuntimeState )
         PeriodicProgress _idleProgress{}; ///< 방치 보상을 마지막으로 받은 시각(서버 · 혼자 하는 게임의 시계)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SimulationViewSync<PartVisualSettings> _partViews; ///< 뷰 슬롯 → 부품 뷰. 슬롯 수는 함께 선 배치의 최대 수다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listViewPlacementID{}; ///< 뷰 슬롯 → 그 슬롯을 쓰는 배치 id(0 이면 빈 슬롯)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listViewOrder{}; ///< 쓰는 슬롯을 배치 id 순으로 줄 세운 것(플러시 그릇)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listPlacementViewSlot{}; ///< 레이아웃의 배치 순서 → 뷰 슬롯(플러시 그릇)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingCandidate _ghostCandidate;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingPlacementValidation _ghostCheck;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _ghost;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EventBuffer<HousingEditRequest> _outgoingEditBuffer; ///< 클라이언트 — 세션이 다음 틱 뒤에 보낼 요청
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _viewRevision; ///< 뷰가 맞춘 레이아웃 판
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _pendingRequestCount; ///< 클라이언트 — 보냈거나 쌓였고 아직 답이 없는 요청
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingPlaceResult _lastResult;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint64 _ownerID; ///< 주인 주체(`HousingOwnerID`) — 서버 · 혼자 하는 게임이 쓰고 세이브에 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingPlotOwner _replicatedOwner; ///< 클라이언트 — 서버가 마지막으로 보낸 주인
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NetSessionRole _netRole;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bGhostShown : 1; ///< 미리보기를 켰다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bGhostDirty : 1; ///< 고스트를 다시 세울 차례다
         [[maybe_unused]] uint8 _reserved    : 6;
     };

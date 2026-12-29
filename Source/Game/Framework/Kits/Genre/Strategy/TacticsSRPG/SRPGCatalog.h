@@ -197,8 +197,8 @@ namespace sw
         string _name{};
         PROPERTY( Name = "weapons" )
         vector<hashed_string> _listWeaponID{};
-        PROPERTY( Name = "developsTo" )
-        vector<SRPGUpgradePath> _listDevelop{}; ///< `기체:레벨` 목록이다
+        PROPERTY( XMLForm = Repeated, Name = "Develop" )
+        vector<SRPGUpgradePath> _listDevelop{}; ///< 자식 `<Develop unitID requiredLevel>`
         PROPERTY( Min = 1 )
         int32 _hp{ 3000 };
         PROPERTY( Min = 0 )
@@ -247,7 +247,7 @@ namespace sw
         Individual, ///< 유닛마다 반응과 운동성 순서로 진행한다(`TurnOrder` 라운드제)
     };
 
-    /** @brief 사기 단계 하나입니다. 기력이 `_morale` 이상인 유닛은 이 단계의 명중 · 크리티컬 보정을 받습니다. `<Rules moraleTiers="130:5:10 150:10:25">` 의 한 낱말(`기력:명중:크리티컬`)이다. */
+    /** @brief 사기 단계 하나입니다. 기력이 `_morale` 이상인 유닛은 이 단계의 명중 · 크리티컬 보정을 받습니다. `<Rules><MoraleTier morale="130" hitBonus="5" critBonus="10"/><MoraleTier morale="150" hitBonus="10" critBonus="25"/>` 의 한 낱말(`기력:명중:크리티컬`)이다. */
     REFLECT()
     struct SRPGMoraleTier
     {
@@ -334,8 +334,8 @@ namespace sw
         int32 _extraActionLimit{}; ///< 제 차례의 공격으로 격파한 유닛이 한 차례에 다시 행동(이동 · 공격)하는 횟수의 상한이다(G 제네레이션의 찬스 스텝). 0 이면 끈다
         PROPERTY( Required, Min = 0 )
         int32 _drawCost{}; ///< 뽑기 한 번에 드는 자금(게임 안 재화)이다. 0 이면 뽑기가 없다
-        PROPERTY( Required, Name = "moraleTiers" )
-        vector<SRPGMoraleTier> _listMoraleTier{}; ///< 사기 단계(기력 오름차순). 비면 단계가 없다
+        PROPERTY( XMLForm = Repeated, Name = "MoraleTier" )
+        vector<SRPGMoraleTier> _listMoraleTier{}; ///< 사기 단계(기력 오름차순). 적지 않으면 단계가 없다
         PROPERTY()
         AssetRef<ElementRuleCatalog> _elementTable; ///< 표면 원소 표. 지형 `surface` · 무기 `element` 를 적으면 있어야 한다
 
@@ -347,7 +347,7 @@ namespace sw
      * @class SRPGCatalog
      * @brief `<SRPGCatalog><Rules baseHit="70" .../><PilotCurve base="100" maxLevel="30"/><UnitCurve .../><Terrain .../><Weapon .../><Unit .../><Pilot .../></SRPGCatalog>` 를 읽습니다.
      * @details 속성 형식은 다음과 같다. 지형은 `cost="1 1 -1 2"`(지상 공중 우주 수중 순서, -1 은 들어갈 수 없음), 기체는 `aptitude="A B None C"`(같은 순서의 `SRPGAptitude`),
-     *          `weapons="vulcan,rifle"`, `developsTo="gundam:5 gmcustom:3"`, 무기는 `map="Self" pattern="1,0 2,0 3,0"`, 파일럿은 `shooting="20"` 에 성장치 자식 `<Growth shooting="2"/>` 이다.
+     *          `weapons="vulcan,rifle"` 에 개발 자식 `<Develop unitID="gundam" requiredLevel="5"/>`, 무기는 `map="Self" pattern="1,0 2,0 3,0"`, 파일럿은 `shooting="20"` 에 성장치 자식 `<Growth shooting="2"/>` 이다.
      *          경험치 곡선은 기반 클래스 `ExperienceCurve` 의 속성을 그대로 쓴다.
      */
     class SW_KIT_API SRPGCatalog : public XMLCatalog<SRPGCatalog>

@@ -31,7 +31,7 @@ namespace
     constexpr AccountID        kGM       = 7;
     constexpr AccountID        kStranger = 8;
 
-    constexpr const utf8* kStatusRevisionField = "_statusRevision"; ///< `ServerDirectoryLogic::_statusRevision` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kStatusRevisionField = "_statusRevision"; ///< `ServerDirectoryLogic::_statusRevision` 의 `PROPERTY( NoSave )` 칸
 
     uint64 getStatusRevision( const ServerDirectoryLogic& service )
     {

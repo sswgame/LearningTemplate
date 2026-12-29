@@ -51,7 +51,7 @@ namespace sw
         float32 _alignGain{ 0.0f };
         PROPERTY( RuntimeState, Category = "Launch", DisplayName = "Launched", Tooltip = "Runtime: the initial velocity was already given" )
         uint8 _bLaunched : 1; ///< 불러온 화살을 다시 날리지 않는다(속도는 강체의 상태가 싣는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPending; ///< 플레이가 시작돼 다음 틱에 날린다
     };
 

@@ -65,9 +65,9 @@ namespace sw
         WidgetID _arrowWidget;    ///< 방향 막대(`onDocumentCreated` 가 찾는다)
         WidgetID _distanceWidget; ///< 거리 글
         WidgetID _labelWidget;    ///< 이름 글
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownMeters; ///< 마지막으로 쓴 거리(m). 같으면 글을 다시 쓰지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStyleDirty : 1; ///< 문서가 선 뒤에 이름 · 색을 바꿨다. 화면 마커는 이름을 지우므로 id 로 찾아 옮긴다
     };
 } // namespace sw

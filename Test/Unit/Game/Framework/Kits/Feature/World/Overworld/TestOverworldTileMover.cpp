@@ -18,7 +18,7 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kSettingsField = "_settings"; ///< `OverworldTileMover::_settings` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kSettingsField = "_settings"; ///< `OverworldTileMover::_settings` 의 `PROPERTY( NoSave )` 칸
 
     /** @brief 이동기가 쓰는 설정의 사본입니다. */
     OverworldTileMoverRules getSettings( const OverworldTileMover& mover ) { return test::ReflectedFieldRead::readReference<OverworldTileMoverRules>( mover, kSettingsField ); }

@@ -642,21 +642,21 @@ namespace sw
 
     private:
         // ---- 런타임 상태(`serializeState` 가 싣는다 — 구독 · 델리게이트 · 기록은 싣지 않는다) ----
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<unique_ptr<AttributeSet>> _listAttributeSet;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ActiveEffectContainer _activeEffects;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AbilitySpecContainer _abilitySpecs;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         TagCountContainer _ownedTagCounts;
         Subscription      _ownedTagSubscription;        ///< `_ownedTagCounts` 의 변화를 자기가 듣는 구독(`onOwnedTagChanged`)
         Subscription      _moduleUnloadingSubscription; ///< 등록된 동안 모듈 내림을 듣는 구독(`onModuleUnloading`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TagCountContainer _blockedAbilityTagCounts; ///< `_blockAbilitiesWithTags` 가 막은 어빌리티 태그(알림 없이 센다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<hashed_string, unique_ptr<MulticastDelegate<void( const AttributeChangeData& )>>> _mapAttributeChangedMulticast;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<TagID, unique_ptr<MulticastDelegate<void( const AbilityEventData& )>>> _mapGameplayEventMulticast;
         MulticastDelegate<void( const AttributeChangeData& )>                                _anyAttributeChangedMulticast;
         MulticastDelegate<void( const ActiveEffect& )>                                       _effectAppliedMulticast;
@@ -666,30 +666,30 @@ namespace sw
         MulticastDelegate<void( const AbilityCueEvent& )>                                    _gameplayCueMulticast;
         const AbilityCatalog*                                                                _pCatalog;
         const AbilityClassRegistry*                                                          _pClassRegistry;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         float32 _time;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IDAllocator<uint64> _handleIDAllocator;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RingBuffer<AbilityEffectLogEntry, kEffectLogCapacity> _listEffectLog; ///< 적용 · 거부 · 제거 기록 고리(진단 — 저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _listLockDepth;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32                      _blockedHealthDecreaseCount; ///< 무적이 체력 내림을 막은 횟수(`guardHealthBaseChange`) — `executeSpec` 이 앞뒤를 견줘 막힌 피격의 즉시 큐를 거른다
         const AbilityEffectContext* _pExecutingContext;          ///< 지금 적용 중인 즉시 이펙트의 컨텍스트(`executeSpec` 안만). 체력이 0 에 닿으면 그 맞힌 자리로 치명 신호를 낸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<EvaluatedModifier> _listModifierScratch; ///< `executeSpec` 가 빌려 쓰는 평가 목록(용량 재사용). 안에서 다시 들어오면 비어 있어 안쪽이 새 목록을 만든다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasPendingRemoval;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRefreshingOngoingTags; ///< `refreshOngoingTagRequirements` 안이다 — 그 안에서 바뀐 태그로 다시 들어가지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRestoringState; ///< `applySaveState` 안이다 — 집계 · 태그 반응 · 피해 숫자를 미룬다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bWantsTick; ///< 마지막으로 요청한 주 틱 — 틱 중 요청은 미뤄져 `canEverTick` 이 늦게 바뀌므로 요청 값과 견준다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bManualTime; ///< `setManualTime` — 틱을 늘 끈다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 플레이 시작 전에 받은 상태
 
         // ---- 저장되는 설정 ----
@@ -705,7 +705,7 @@ namespace sw
         uint8 _bShowDamageNumbers : 1;
         PROPERTY( Category = "Ability System", DisplayName = "Time Catch Up", Tooltip = "Effects and cooldowns keep running while the object is streamed out (applied when it comes back)" )
         uint8 _bTimeCatchUp : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameSeconds _pendingCatchUp{}; ///< 플레이 시작 전에 받은 따라잡을 시간 — 들고 있는 상태를 연 뒤에 흘린다
 
     private:

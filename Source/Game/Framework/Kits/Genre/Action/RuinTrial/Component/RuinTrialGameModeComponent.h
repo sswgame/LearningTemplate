@@ -147,13 +147,13 @@ namespace sw
         hashed_string _hurtSound{};
 
         BoundAssetRef<RuinTrialCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         RuinTrialEncounter _encounter;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RuinTrialCommand _command;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _gear{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bMonochrome : 1;
         [[maybe_unused]] uint8 _reserved    : 7;
     };

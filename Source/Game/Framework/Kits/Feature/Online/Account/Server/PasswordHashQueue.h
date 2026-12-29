@@ -148,7 +148,7 @@ namespace sw
         PasswordHashQueueDesc       _settings;
         IDAllocator<uint64>         _jobIDAllocator;
         int32                       _reservedCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _runningCount;
     };
 } // namespace sw

@@ -31,7 +31,7 @@ namespace sw
     struct GameModeBodyCounterTestComponent : public Component
     {
         REFLECT_BODY();
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint32 _tickCount{ 0 };
 
         explicit GameModeBodyCounterTestComponent( GameObject& owner )

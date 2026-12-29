@@ -26,7 +26,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 정점 풀의 복사 대기 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
+    /** @brief 정점 풀의 복사 대기 목록을 `PROPERTY( NoSave )` 칸으로 읽습니다. */
     struct GPUMeshVertexPoolTestAccess
     {
         static constexpr const utf8* kPendingCopyListField = "_listPendingCopy";

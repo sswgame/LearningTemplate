@@ -141,9 +141,9 @@ namespace sw
         bool validateInitialized( const utf8* pAction ) const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WorldClockRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<WorldClockEvent> _eventBuffer;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _day{ 0 };

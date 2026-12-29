@@ -581,7 +581,8 @@ namespace sw
 
     bool PropertyResolver::fillContainerDetails( ParsedPropertyInfo& prop, const CXType fieldType, const ParserSession& session )
     {
-        prop._container = *PropertyResolverInternal::makeContainerFromType( fieldType, session );
+        prop._container        = *PropertyResolverInternal::makeContainerFromType( fieldType, session );
+        prop._bExtraAttributes = CursorReader::getTypeIdentity( fieldType ) == typeidentity::kExtraAttributeList ? SW_TRUE : SW_FALSE;
         return PropertyResolverInternal::isTreeValid( prop._container );
     }
 } // namespace sw

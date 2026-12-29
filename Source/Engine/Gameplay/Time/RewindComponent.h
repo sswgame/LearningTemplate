@@ -138,47 +138,47 @@ namespace sw
         uint8 _bUndoSpawn : 1;
         PROPERTY( RuntimeState, ReadOnly, Watch = "Rewind.Retired", Tooltip = "Destroyed but still rewindable" )
         uint8 _bRetired : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRestored : 1; ///< 저장 상태를 읽은 오브젝트다 — 첫 기록이 태어난 때가 아니라 `_bUndoSpawn` 이 지우지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bUndoWaiting : 1; ///< 되돌림이 `NotYet` 이라 꺼 둔 채 기다린다 — 되감기가 멎는 프레임에 한 번 더 묻는다
 
         PROPERTY( Interface = IDestroyHandler )
         DestroyHandlerPort<RewindComponent> _destroyPort{ *this };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable atomic<bool> _bDestroyRequested{ false }; ///< `handleDestroy`(틱 뒤 작업 · 틱 밖)가 세우고 병렬 틱의 `isDestroyed` 가 읽어 원자값이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _retiredTime{}; ///< 꺼 둔 뒤 앞으로 흐른 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _listRetiredComponent{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _listRetiredChild{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _spentBudget{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RewindHistory _history{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8>      _captureBytes{}; ///< 다음 기록을 담을 버퍼(기록이 밀어낸 프레임의 것을 돌려받아 다시 쓴다)
         GameObjectManager* _pManager{ nullptr };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable DestroyUndo _undoDestroy{}; ///< 맡은 파괴가 내용을 넘긴 것이면 도로 거두는 일
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _sinceRecord{}; ///< 마지막 기록 뒤에 흐른 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _pendingRewind{}; ///< 아직 쓰지 않은 되감을 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _recordedTime{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _tickDelta{}; ///< 이번 틱이 흐른 시간(틱 뒤 일이 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _tickRewound{}; ///< 이번 틱이 되감을 시간(틱 뒤 일이 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _newestSerial{ 0 }; ///< 최신 프레임의 차례. 기록하면 늘고 거슬러 가면 준다. 기록을 비워도 0 으로 돌리지 않는다(옛 `RewindMark` 가 새 기록과 겹치지 않게)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _lastRestoredSerial{ 0 }; ///< 마지막으로 되살린 프레임의 차례(`hasRevertedTransfer`)
-        PROPERTY( Transient, ReadOnly, Watch = "Rewind.RestoredFrames", Tooltip = "Times a recorded frame was restored since play began" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Rewind.RestoredFrames", Tooltip = "Times a recorded frame was restored since play began" )
         int32 _restoredFrameCount{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "Rewind.BlockedSteps", Tooltip = "Rewind steps held back by an obstacle since play began" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Rewind.BlockedSteps", Tooltip = "Rewind steps held back by an obstacle since play began" )
         int32 _blockedCount{ 0 };
     };
 } // namespace sw

@@ -126,9 +126,9 @@ namespace sw
         SRGBColor _trailColor{ 0.0f, 0.0f, 0.0f, 0.0f };
         PROPERTY( Required, Category = "Style", DisplayName = "Background Color", Tooltip = "Color of the missing HP" )
         SRGBColor _backgroundColor{ 0.0f, 0.0f, 0.0f, 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _spawnRatio; ///< 체력 원천이 없을 때 시작한 비율(저장된 칸)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSpawnVisible : 1; ///< 시작할 때의 보임(풀 반환이 되돌린다)
         PROPERTY( Category = "Layout", DisplayName = "Visible", Tooltip = "Toggle HP bar visibility" )
         uint8 _bVisible : 1;
@@ -136,9 +136,9 @@ namespace sw
         uint8 _bShowWhenHurt : 1;
         PROPERTY( Category = "Layout", DisplayName = "Hide When Dead", Tooltip = "Hide the bar when the owner dies" )
         uint8 _bHideWhenDead : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bWarnedNoWidgetComponent : 1; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRatioResyncPending : 1; ///< 풀 반환 뒤 첫 틱이 비율을 체력 원천에서 다시 읽는다
 
     private:

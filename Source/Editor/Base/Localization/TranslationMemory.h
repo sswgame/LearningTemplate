@@ -42,7 +42,7 @@ namespace sw
 
         PROPERTY( Required )
         string _culture{};
-        PROPERTY( ChildElement, Required, ItemElement = "entry", Name = "entries" )
+        PROPERTY( Required, ItemElement = "entry", Name = "entries" )
         vector<TranslationMemoryEntryData> _listEntry{};
     };
 

@@ -79,7 +79,7 @@ namespace sw
         float32 _verticalSpeed{ 0.0f };
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: movement mode of the last step" )
         CharacterMovementMode _movementMode{ CharacterMovementMode::Walking };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsCharacterHandle _character;
     };
 } // namespace sw

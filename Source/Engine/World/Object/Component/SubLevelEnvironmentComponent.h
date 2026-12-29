@@ -39,7 +39,7 @@ namespace sw
     private:
         friend class SceneLinkSubsystem; ///< 켠 상태를 쓴다
 
-        PROPERTY( Transient, ReadOnly )
+        PROPERTY( NoSave, ReadOnly )
         uint8 _bShown : 1;
     };
 } // namespace sw

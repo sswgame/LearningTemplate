@@ -132,13 +132,13 @@ namespace sw
         hashed_string _refusedSound;
 
         BoundAssetRef<CardBattleCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<CardRun> _run;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<CardBattle> _battle; ///< 전투 단계에만 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<int32> _listTribute; ///< 제물로 표시한 손패 자리
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         int32 _altarDonor{ CardRun::kNoSlot }; ///< 제단에서 바치기로 고른 덱 자리(-1 이면 아직)
     };
 } // namespace sw

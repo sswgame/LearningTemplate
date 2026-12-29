@@ -89,8 +89,8 @@ namespace
   <Rules fixedStep="0.5" waveInterval="0"/>
   <Unit id="spear" hp="40"/>
   <Unit id="ram" hp="100" siege="Ram"/>
-  <Site id="home" x="0" owner="0" garrison="spear"/>
-  <Site id="keep" x="100" owner="1" garrison="spear:2,ram"/>
+  <Site id="home" x="0" owner="0"><Garrison unitID="spear"/></Site>
+  <Site id="keep" x="100" owner="1"><Garrison unitID="spear" count="2"/><Garrison unitID="ram"/></Site>
 </ConquestCatalog>)";
 
     /** @brief 판 상태 바이트를 손으로 씁니다(`kConquestXML` 기준). 초기값은 맞는 상태이고 케이스가 칸 하나를 망칩니다. */
@@ -978,7 +978,7 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Start gold="20" wood="50"/>
   <Rules waveUnit="spear" waveInterval="30" captureTime="2"/>
-  <Site id="keep" x="60" type="Fortress" owner="1" gate="200" wall="300" garrison="spear:3,ram"><Income gold="2"/></Site>
+  <Site id="keep" x="60" type="Fortress" owner="1" gate="200" wall="300"><Garrison unitID="spear" count="3"/><Garrison unitID="ram"/><Income gold="2"/></Site>
   <Building id="mill" produces="wood" trains="spear,ram" workerSlots="3"><Cost gold="10"/></Building>
   <Unit id="spear" hp="40" damage="6"><Cost gold="10" iron="2"/></Unit>
   <Unit id="ram" hp="90" siege="Ram"/>
@@ -1045,9 +1045,9 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
   <Unit id="refund"><Cost gold="-5"/></Unit>
   <Building id="freeBuilding"><Cost wood="x"/></Building>
   <Site id="badIncome" owner="0"><Income gold="y"/></Site>
-  <Site id="badCount" owner="1" garrison="good:x"/>
-  <Site id="negativeCount" owner="1" garrison="good:-1"/>
-  <Site id="neutralCamp" garrison="good:1"/>
+  <Site id="badCount" owner="1"><Garrison unitID="good" count="x"/></Site>
+  <Site id="negativeCount" owner="1"><Garrison unitID="good" count="-1"/></Site>
+  <Site id="neutralCamp"><Garrison unitID="good" count="1"/></Site>
   <Dragon id="x"/>
   <Unit id="unknownAttribute" hpp="1"/>
   <Unit id="short" range="0.2"/>
@@ -1069,7 +1069,7 @@ SW_TEST_CASE( ConquestTest, CatalogReportsUnknownReferences )
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<ConquestCatalog>
   <Rules waveUnit="nope"/>
   <Building id="b" trains="nope"/>
-  <Site id="s" owner="1" garrison="nope:2"/>
+  <Site id="s" owner="1"><Garrison unitID="nope" count="2"/></Site>
 </ConquestCatalog>)",
                                                    "ConquestTest" ) );
     SW_EXPECT_TRUE( catalog.findBuilding( "b" ) == nullptr );

@@ -165,18 +165,12 @@ namespace sw
     {
         if ( instance.get() == nullptr )
             return;
-        if ( const ISequenceContainerWrapper* const pOptional = findOptional( prop ) )
-        {
-            void* const pContainer = prop.getRawPointer( instance.get() );
-            if ( pContainer != nullptr )
-                pOptional->clear( pContainer );
+        const ISequenceContainerWrapper* const pOptional = findOptional( prop );
+        if ( pOptional == nullptr )
             return;
-        }
-        if ( prop._bIsContainer != SW_FALSE )
-            return;
-        // 기본값은 생성된 타입 있는 대입이다 — 글을 읽다 실패하는 경로가 없다.
-        if ( prop._metadata->_pApplyDefault != nullptr )
-            prop._metadata->_pApplyDefault( instance.get() );
+        void* const pContainer = prop.getRawPointer( instance.get() );
+        if ( pContainer != nullptr )
+            pOptional->clear( pContainer );
     }
 
     bool PropertySerializer::copyPropertyValue( const PropertyInfo& prop, ObjectAddress sourceInstance, MutableObjectAddress destinationInstance, const SerializeContext& context )

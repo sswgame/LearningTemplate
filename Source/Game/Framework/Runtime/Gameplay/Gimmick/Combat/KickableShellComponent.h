@@ -98,7 +98,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Shell", DisplayName = "Bounce Count", Tooltip = "Runtime" )
         int32 _bounceCount{ 0 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listTagged; ///< 태그 색인의 답을 받는 버퍼(용량 재사용)
         PROPERTY( RuntimeState, Category = "Shell", DisplayName = "Touching", Tooltip = "Runtime" )
         vector<GameObjectHandle> _listInside{}; ///< 지금 닿아 있는 것 — 새로 닿은 것만 센다

@@ -61,9 +61,9 @@ namespace sw
         string _scope{}; ///< `all` 이거나 서버 종류 이름이다. 상한은 `ServerRecord::kMaxNameSize` 와 같다
         PROPERTY( MaxCount = ServerDirectoryLimit::kMaxMessageKeySize )
         string _messageKey{}; ///< 안내 문구의 로컬라이제이션 키이다. 상한은 `ServerDirectoryLimit::kMaxMessageKeySize` 와 같다
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{}; ///< 0이면 해제할 때까지이다
     };
 
@@ -84,9 +84,9 @@ namespace sw
         string _scope{};
         PROPERTY()
         string _messageKey{}; ///< 안내 문구의 로컬라이제이션 키이다
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{}; ///< 0이면 해제할 때까지이다
 
         /// 이 빌드가 모르는 칸(배포 중 새 빌드가 더한 칸)이다. PROPERTY 가 아니다 — 영속 읽기가 담고 쓰기가 그대로 싣는다(`ServiceRecordUtil`).
@@ -110,9 +110,9 @@ namespace sw
         string _text{}; ///< `_bLiteralText` 가 false 이면 로컬라이제이션 키이고, true 이면 GM 이 쓴 문구이다. 상한은 `ServerDirectoryLimit::kMaxAnnouncementTextSize` 와 같다
         PROPERTY()
         uint64 _announcementID{ 0 };
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{}; ///< 0이면 내릴 때까지이다
         PROPERTY()
         int32 _priority{ 0 }; ///< 값이 큰 것이 위에 온다
@@ -162,7 +162,7 @@ namespace sw
         string _messageKey{};
         PROPERTY()
         uint64 _serverID{ 0 };
-        PROPERTY( Name = "_maintenanceEndMs" )
+        PROPERTY( Name = "maintenanceEndMs" )
         UnixMilliseconds _maintenanceEnd{};
         PROPERTY()
         uint16 _port{ 0 };

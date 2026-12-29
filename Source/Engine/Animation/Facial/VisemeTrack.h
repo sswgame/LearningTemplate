@@ -135,11 +135,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_frameRate" )
+        PROPERTY( Required, Name = "_frameRate" )
         float32 _frameRate{ 0.0f };
-        PROPERTY( ChildElement, Required, ExternalKey = "_listViseme" )
+        PROPERTY( ChildElement, Required, Name = "_listViseme" )
         vector<hashed_string> _listViseme{};
-        PROPERTY( ChildElement, Required, ItemElement = "Frame", ExternalKey = "_listFrame" )
+        PROPERTY( Required, ItemElement = "Frame", Name = "_listFrame" )
         vector<VisemeTrackFrame> _listFrame{};
     };
 

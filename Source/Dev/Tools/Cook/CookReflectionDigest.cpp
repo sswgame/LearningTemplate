@@ -158,7 +158,7 @@ namespace sw
             {
                 const PropertyMetadata& metadata   = *property._metadata;
                 const uint32            mergeFlags = ( metadata.hasFlag( PropertyMetadataFlag::Required ) ? 1u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::InheritKey ) ? 2u : 0u ) | ( metadata.hasFlag( PropertyMetadataFlag::AssetPath ) ? 4u : 0u );
-                textBuilder.appendFormat( "|%#:%#:%#:%#", property._name.view(), mergeFlags, metadata._assetType, metadata._defaultValue );
+                textBuilder.appendFormat( "|%#:%#:%#", property._name.view(), mergeFlags, metadata._assetType );
                 for ( const hashed_string& alias : property._listAlias )
                 {
                     textBuilder.append( '~' ).append( alias.view() );

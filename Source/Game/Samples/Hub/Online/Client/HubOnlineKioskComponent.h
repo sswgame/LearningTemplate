@@ -46,16 +46,16 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 화면을 열고 이 창구의 목록을 새로 청합니다. 온라인 세션이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openPanel();
         /** @brief 화면의 @p row 번째 줄 단추와 같은 길입니다. 머리 줄 · 없는 줄이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool pickRow( int32 row );
         /** @brief @p action(줄 명령 함수 이름)의 @p nth 번째 줄을 누릅니다. 줄 차례가 데이터에 따라 달라지는 길드 창을 시나리오가 누릅니다. 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool pickAction( const string& action, int32 nth );
         /** @brief 열린 화면의 글 칸에 @p text 를 넣습니다(초대할 이름 · 공지). 화면이나 글 칸이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool typeText( const string& text );
 
         FUNCTION( Watch = "Hub.OnlinePanelOpen", Tooltip = "Whether the online counter screen is open" )
@@ -182,19 +182,19 @@ namespace sw
         int32 _lobbyCapacity{ 2 };
         PROPERTY( Category = "Counter", DisplayName = "Lobby Minigame", Tooltip = "Match minigame a room of the Lobby counter goes to" )
         string _lobbyMinigame{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PanelRow> _listRow; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<MailView> _listShownParcel; ///< 줄의 `_argument` 가 가리키는 소포
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<string> _listShownRecipient; ///< 줄의 `_argument` 가 가리키는 받는 이
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _listShownID; ///< 길드 · 방 줄의 `_argument` 가 가리키는 길드 · 계정 · 로비
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<string> _listShownName; ///< 길드 줄의 `_argument` 가 가리키는 버프 · 거점 · 자산 id
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<HubReplyState> _replyState;       ///< 채널 요청의 답이 약한 참조로 잡는다
         Subscription              _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
     };

@@ -204,7 +204,7 @@ namespace sw
         PROPERTY()
         float32 _startHeight{ 1.0f }; ///< 스테이션 높이(m)
 
-        PROPERTY( RepeatedElement, Name = "Piece" )
+        PROPERTY( XMLForm = Repeated, Name = "Piece" )
         vector<CoasterTrackPiece> _listPiece{}; ///< `<Piece>` 자식에서 읽는다
 
         /** @brief 스테이션 자리 @p stationPosition 에서 `_startHeight` 만큼 올려 방향 @p headingDegrees(요, 도)로 조각을 이은 닫힌 트랙을 만듭니다. 건설과 에디터 미리보기가 같이 쓴다. */

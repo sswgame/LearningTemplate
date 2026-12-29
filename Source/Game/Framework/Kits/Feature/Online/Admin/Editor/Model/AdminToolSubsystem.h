@@ -190,14 +190,14 @@ namespace sw::editor
         AdminReply             _rollback;
         AdminRequest           _rollbackRequest; ///< 마지막으로 미리 본 조건. 적용은 같은 조건과 요약을 보낸다
         string                 _statusLine;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _completedCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _pendingCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AccountID          _lookupAccountID;
         AdminServiceResult _lastResult;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint16 _lastMethod;
         uint8  _bHasLookup : 1;
     };

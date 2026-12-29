@@ -595,7 +595,7 @@ namespace sw::editor
             for ( const PropertyGridItem& item : group._listItem )
             {
                 const PropertyInfo& prop = *item._pProperty;
-                // `EditCondition` 이 거짓이면 숨기거나(EditConditionHides) 막는다.
+                // `EditCondition` 이 거짓이면 막고 `VisibleCondition` 이 거짓이면 숨긴다.
                 const PropertyEditState editState = PropertyGridLayout::getEditState( prop, instance );
                 if ( editState == PropertyEditState::Hidden )
                     continue;
@@ -629,9 +629,9 @@ namespace sw::editor
                 row._bFavoriteTarget   = bFavoriteTarget ? SW_TRUE : SW_FALSE;
                 row._bFavorite         = ( bFavoriteTarget && isFavorite( row._favoriteKey ) ) ? SW_TRUE : SW_FALSE;
                 row._bModified         = EditorDefaultObjectSubsystem::isDefaultValue( prop, instance, defaultInstance ) ? SW_FALSE : SW_TRUE;
-                const bool bHasDefault = defaultInstance.get() != nullptr || prop._metadata->_defaultValue.empty() == false;
+                const bool bHasDefault = defaultInstance.get() != nullptr;
                 row._bCanReset         = ( bHasDefault && prop._bIsContainer == SW_FALSE ) ? SW_TRUE : SW_FALSE; // 되돌리기는 값 글을 넣는 편집이라 컨테이너에는 길이 없다(`PropertyEditType::SetText`)
-                row._bTransient        = prop._metadata->hasFlag( PropertyMetadataFlag::Transient ) ? SW_TRUE : SW_FALSE;
+                row._bTransient        = prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) ? SW_TRUE : SW_FALSE;
                 // 타입 핸들은 선택기만이 입력 길이다. 글로 붙이면 대상 타입을 확인하지 않은 값이 들어간다.
                 row._bPasteAllowed = prop._handleTargetTypeName.empty() ? SW_TRUE : SW_FALSE;
             }
@@ -1198,11 +1198,10 @@ namespace sw::editor
         const RowBinding* pBinding = findValueBinding( rowID );
         if ( pBinding == nullptr || _pType == nullptr )
             return;
-        const PropertyInfo& prop            = *pBinding->_pProp;
         const ObjectAddress defaultInstance = findDefaultInstance( pBinding->_instance.get(), *_pType );
-        const string        text            = defaultInstance.get() != nullptr ? PropertySerializer::formatPropertyText( prop, defaultInstance, SerializeContext::getDefault( SerializePurpose::Authoring ) )
-                                                                               : prop._metadata->_defaultValue;
-        setPropertyText( rowID, text, "Reset to Default" );
+        if ( defaultInstance.get() == nullptr )
+            return;
+        setPropertyText( rowID, PropertySerializer::formatPropertyText( *pBinding->_pProp, defaultInstance, SerializeContext::getDefault( SerializePurpose::Authoring ) ), "Reset to Default" );
     }
 
     string PropertyGridViewModel::formatPropertyText( uint32 rowID ) const

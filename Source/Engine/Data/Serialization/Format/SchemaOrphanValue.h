@@ -80,13 +80,13 @@ namespace sw
      * @brief 리플렉션 쓰기(`BinarySerializer` · `JSONSerializer` · `XMLSerializer` 의 `serialize`)의 모드입니다. 기본값은 머리 없는 본문입니다.
      * @details 세 형식이 이 옵션 하나를 쓴다. 언리얼 `FArchive` 의 깃발, 유니티 `JsonUtility.ToJson( obj, prettyPrint )` 처럼 모드를 이름 대신 인자로 받는다.
      *          버전 머리는 바이너리에서 본문 앞 uint32, JSON 에서 첫 키 `_schemaVersion`, XML 에서 루트 속성 `_schemaVersion` 이다.
-     *          모르는 칸 다시 싣기 · 압축은 바이너리만, 들여쓰기는 JSON 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸 · 압축을 주면 쓰지 않고 오류다.
+     *          모르는 칸 다시 싣기 · 압축은 바이너리만, 들여쓰기는 JSON 만, 기본값 빼기는 XML 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸 · 압축을 주면 쓰지 않고 오류다.
      */
     class SW_API SerializeWriteParams
     {
     public:
         constexpr SerializeWriteParams()
-            : _bVersionHeader{ 0 } {}
+            : _bVersionHeader{ 0 }, _bOmitDefaults{ 0 } {}
 
         /** @brief 본문 앞에 버전 머리 @p version 을 붙입니다(`SerializeReadParams::versioned` 가 읽는 배치). */
         [[nodiscard]] static constexpr SerializeWriteParams versioned( const uint32 version )
@@ -130,6 +130,19 @@ namespace sw
             return params;
         }
 
+        /**
+         * @brief 형식 기본값(기본 생성한 객체)과 같은 칸을 쓰지 않습니다. 에셋 파일에 적는 글의 모양이고 XML 만 받습니다(언리얼 CDO 델타 직렬화).
+         * @details 필수 칸 · 목록 원소의 열쇠 칸은 늘 쓴다(`PropertySerializer::isAlwaysWritten`). 빠진 칸은 새로 만든 객체에 읽을 때만 기본값이다 — 살아 있는 객체에 다시 읽을 글에는 쓰지 않는다.
+         *          JSON 은 다른 프로그램(수집 서버 · 스크립트 · 웹 응답)도 읽는 글이고 그쪽은 C++ 의 기본값을 모르므로 빼지 않는다.
+         */
+        [[nodiscard]] constexpr SerializeWriteParams withoutDefaults() const
+        {
+            SerializeWriteParams params = *this;
+            params._bOmitDefaults       = 1;
+            return params;
+        }
+
+        [[nodiscard]] constexpr bool                             shouldOmitDefaults() const { return _bOmitDefaults != 0; }
         [[nodiscard]] constexpr bool                             hasVersionHeader() const { return _bVersionHeader != 0; }
         [[nodiscard]] constexpr uint32                           getVersion() const { return _version; }
         [[nodiscard]] constexpr const vector<SchemaOrphanValue>* getUnknown() const { return _pListUnknown; }
@@ -142,6 +155,7 @@ namespace sw
         uint8                            _indentSpaces{ 0 };
         CompressionCodecType             _compression{}; ///< 0 = `CompressionCodecType::None`(앞선언이라 열거자 이름을 쓸 수 없다)
         uint8                            _bVersionHeader : 1;
+        uint8                            _bOmitDefaults  : 1;
     };
 
     /**

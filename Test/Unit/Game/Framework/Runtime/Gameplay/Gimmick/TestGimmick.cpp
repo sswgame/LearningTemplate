@@ -1156,7 +1156,7 @@ SW_TEST_CASE( GimmickTest, SpawnerHoldsWhileItsLiveCountIsFull )
  * @brief [GimmickTest] 기믹은 제 Spawner 가 세워 살아 있는 오브젝트를 표지(`GimmickSpawnedComponent`)로 센다 — 다른 노드의 것은 세지 않고, 사라지면 빠지며,
  *        뜬 오브젝트 상태(리플레이 키 · 되감기가 싣는 스냅샷)로 되살아난 오브젝트는 다시 센다
  * @details 연결을 기믹의 상태 칸(핸들 목록)에 두면 상태 바이트가 싣지 못해 저장하는 순간 멈췄다(6bf3acc413 을 되돌린 까닭) — 그래서 세운 오브젝트 쪽에 둔다.
- *          프리팹을 비워 실제로 세우지는 않고, 세운 오브젝트는 표지를 단 오브젝트로 대신한다. 변이: 표지 칸을 Transient 로 두면 되살린 오브젝트를 세지 못해 마지막 누름에서 낸다.
+ *          프리팹을 비워 실제로 세우지는 않고, 세운 오브젝트는 표지를 단 오브젝트로 대신한다. 변이: 표지 칸을 NoSave 로 두면 되살린 오브젝트를 세지 못해 마지막 누름에서 낸다.
  */
 SW_TEST_CASE( GimmickTest, SpawnerCountsLiveSpawnsByTheirMark )
 {

@@ -68,10 +68,10 @@ namespace sw
         PROPERTY( Category = "Reaction", DisplayName = "Pulse Hold Time", Min = 0.0, Tooltip = "Seconds a pulse (a hit) keeps the look before it fades out", Units = s )
         Duration _pulseHoldTime{ Duration::fromMilliseconds( 500 ) };
 
-        PROPERTY( Transient, ReadOnly, Units = s )
+        PROPERTY( NoSave, ReadOnly, Units = s )
         float32 _pulseLeft{ 0.0f };
 
-        PROPERTY( Transient, ReadOnly, Watch = "Zone.ScreenWeight", Tooltip = "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Zone.ScreenWeight", Tooltip = "Weight (0..1) of the post-process look the target's TagPostProcessComponent blends into cameras following it" )
         float32 _weight{ 0.0f };
     };
 } // namespace sw

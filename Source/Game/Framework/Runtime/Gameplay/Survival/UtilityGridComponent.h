@@ -68,9 +68,9 @@ namespace sw
         vector<UtilityDef> _listUtility{};
         PROPERTY( Category = "Utility", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 11 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _appliedDay{ 0 }; ///< 대상을 마지막으로 맞춘 날
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bApplied{ SW_FALSE }; ///< 대상을 한 번이라도 맞췄는지
     };
 } // namespace sw

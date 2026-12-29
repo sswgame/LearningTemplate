@@ -55,7 +55,7 @@ namespace sw
 
         FUNCTION( Watch = "HideSeek.Placed", Tooltip = "Placed props of the match on target" )
         int32 getPlacedCount() const { return static_cast<int32>( _listPlaced.size() ); }
-        FUNCTION( Watch = "HideSeek.Saved", Clock = Wall, Tooltip = "Props written by the last finished user map save of the match on target" )
+        FUNCTION( WallWatch = "HideSeek.Saved", Tooltip = "Props written by the last finished user map save of the match on target" )
         int32 getSavedCount() const { return _savedCount; }
         /** @brief 잡혀 술래가 된 사람을 포함한 술래 수입니다. */
         int32 getSeekerCount() const { return _seekerCount; }
@@ -172,15 +172,15 @@ namespace sw
         int32 _savedCount{ 0 };
         PROPERTY( RuntimeState )
         int32 _writingCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listPlayer{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listDecoy{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listSurface{};
 
         // 저장소 읽기의 결과다. 시뮬레이션 상태가 아니라 되감아도 디스크 읽기는 되돌지 않으므로 싣지 않는다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<HideSeekUserMap> _loadedMap{};
         Subscription              _mapReadRequest{};
         Subscription              _mapWriteRequest{};

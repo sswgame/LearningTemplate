@@ -42,7 +42,7 @@ namespace sw
         string _after{};
         PROPERTY( MaxCount = kMaxMemoSize )
         string _memo{};
-        PROPERTY( Name = "_timeMs" )
+        PROPERTY( Name = "timeMs" )
         UnixMilliseconds _time{}; ///< UTC 벽시계(0 이상). 키 이름은 int64 칸이던 때의 것이다(바이너리 · JSON 이 그대로 읽힌다)
 
         ServiceRecordUnknownFields _unknownProperties{}; ///< 감사 표(`service_audit`) 레코드가 이 빌드가 모르는 칸을 든다

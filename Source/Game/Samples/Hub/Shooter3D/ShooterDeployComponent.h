@@ -26,7 +26,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        // 상태 칸 목록(`_listPlacement`)의 원소라 칸마다 역할을 달지 않는다(안쪽 구조체는 Transient 가 아닌 칸을 모두 싣는다).
+        // 상태 칸 목록(`_listPlacement`)의 원소라 칸마다 역할을 달지 않는다(안쪽 구조체는 NoSave 가 아닌 칸을 모두 싣는다).
         PROPERTY()
         GameObjectHandle _object{};
         PROPERTY()
@@ -115,11 +115,11 @@ namespace sw
         int32 _foundCorpseCount{ 0 };
         PROPERTY( RuntimeState )
         vector<ShooterPlacement> _listPlacement{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMineRequested{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bTripwireRequested{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bCarryRequested{ SW_FALSE };
         PROPERTY( RuntimeState )
         uint32 _carriedNetID{ 0 }; ///< 들고 있는 시체의 복제 객체 번호(0 은 없음)

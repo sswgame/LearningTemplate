@@ -305,7 +305,7 @@ namespace sw
 
     bool SequenceAsset::saveToFile( const AbsolutePath& absPath ) const
     {
-        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
+        return ReflectedXMLFile::saveDesc( absPath, *this );
     }
 
     bool SequenceAsset::loadFromDetachedText( string_view xml )
@@ -499,7 +499,7 @@ namespace sw
 
     string SequenceAsset::toXML() const
     {
-        return XMLSerializer::serialize( this, *StaticType() );
+        return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
     }
 
     const SequenceItemTypeInfo* SequenceAsset::findItemTypeInfo( SequenceItemType type )

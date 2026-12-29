@@ -211,13 +211,13 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Movement", DisplayName = "Climb Release Left", Tooltip = "Runtime" )
         Countdown _climbReleaseLeft{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 운동을 지우는 순간이동이면 걷는 속도 · 매달림도 지운다
         PROPERTY( RuntimeState )
         float32 _facingYaw{ 0.0f }; ///< 몸의 요
         PROPERTY( RuntimeState, Category = "Traversal", DisplayName = "Traversal State", Tooltip = "Runtime" )
         CharacterTraversalState _traversal{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bNetDriven : 1; ///< 고정 넷 틱이 움직인다(`setNetDriven`)
         [[maybe_unused]] uint8 _reserved   : 7;
     };

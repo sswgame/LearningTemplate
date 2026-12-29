@@ -359,22 +359,22 @@ namespace sw
         [[nodiscard]] bool validatePlacements();
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         HousingPlotDesc           _settings;
         const HousingPartCatalog* _pCatalog;
         Wallet*                   _pWallet;
         Inventory*                _pMaterialBag;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 부지) — 상태에 싣지 않는다(땅은 판 상태가 싣는다)
         PROPERTY( RuntimeState )
         vector<HousingPlacement> _listPlacement{}; ///< id 오름차순. 세이브 · 네트워크 델타가 목록째 바꾸고(`applyPlacements`, 순서는 `validatePlacements` 가 본다) 하나씩 끼우는 곳은 `tryInsert` 뿐이라 `sw::map` 으로 옮겨도 읽는 개념이 줄지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listCellOwner; ///< [층(바닥 · 구조물 · 가구)][층수][z][x] 의 배치 id(0 은 빈 칸)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listLockedID;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<Edit> _listEdit;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _editCursor; ///< [0, 이것) 은 되돌릴 수 있고 [이것, 끝) 은 다시 할 수 있다
         PROPERTY( RuntimeState )
         IDAllocator<uint32> _placementIDAllocator{}; ///< 0 은 상태 코덱이 거절한다(`IDAllocator::serializeState`)
@@ -382,11 +382,11 @@ namespace sw
         int32 _expansionLevel{ 0 }; ///< 산 확장 단계 수
         PROPERTY( RuntimeState, Min = 0 )
         int32 _visitCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _listVisitorID{}; ///< 이번에 연 동안 센 방문자
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _stateRevision{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _revision;
         PROPERTY( RuntimeState )
         uint8                  _bOpenToVisitors : 1; ///< 방문을 받는다

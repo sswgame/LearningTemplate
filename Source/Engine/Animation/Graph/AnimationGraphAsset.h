@@ -163,7 +163,7 @@ namespace sw
         hashed_string _weightParameter; /**< 섞기 가중치 파라미터 이름(`AnimationParameterSet`)입니다. */
         PROPERTY( Name = "mirror_axis" )
         optional<CoordinateAxis> _mirrorAxis{}; /**< `Mirror` 가 모델 공간에서 뒤집는 축입니다(그 축에 수직인 면으로 비춘다 — 스켈레톤의 좌우가 어느 축인지는 임포트 규약이 정한다). 언리얼 `UMirrorDataTable::MirrorAxis` 자리입니다. `Mirror` 가 비워 두면 로드 오류입니다. */
-        PROPERTY( ChildElement, ItemElement = "section", Name = "sections" )
+        PROPERTY( ItemElement = "section", Name = "sections" )
         vector<AnimationMontageSection> _listSection; /**< `Montage` 의 섹션입니다(XML `<sections>`, 적은 순서 = 시작 시각 순서). */
     };
 

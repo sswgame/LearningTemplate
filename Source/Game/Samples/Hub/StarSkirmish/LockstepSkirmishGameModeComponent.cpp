@@ -59,9 +59,9 @@ namespace sw
         void applyAutoPlay( bool bAutoPlay ) override;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SkirmishLockstepSession _lockstep; ///< 2 인 대전(넷 세션이 열렸을 때)의 락스텝. 판 상태가 아니라 세이브에 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bAutoPlayRefusalReported : 1; ///< 2 인 대전에서 자동 플레이를 바꾼 것을 한 번 알렸다
         [[maybe_unused]] uint8 _reserved                 : 7;
     };

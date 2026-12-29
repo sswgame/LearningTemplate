@@ -92,7 +92,7 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<Entry> _listEntry{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<MonsterHuntBestiaryEvent> _eventBuffer;
         const MonsterHuntCatalog*                    _pCatalog;
         const ElementChart*                          _pChart;

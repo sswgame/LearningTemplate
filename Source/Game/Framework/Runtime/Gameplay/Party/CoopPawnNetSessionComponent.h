@@ -188,23 +188,23 @@ namespace sw
         void applyDroppedPickup( GameObjectManager& manager, size_t slot, const CoopDroppedPickupNetState& state );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatPawnReplicationServer _replicationServer{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SeatPawnReplicationClient _replicationClient{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listCoopSeat{}; ///< 서버: 넷 자리 → 협동 자리(없으면 `kNoSeat`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint64> _listBodyID{}; ///< 클라이언트: 협동 자리 → 몸 오브젝트 번호(0 은 없음)
-        PROPERTY( Transient, ReadOnly )
+        PROPERTY( NoSave, ReadOnly )
         uint32 _ownSeat{ CoopPawnNetState::kNoSeat }; ///< 클라이언트: 내 협동 자리
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ScenePickup> _listPickup{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<DroppedSlot> _listDropped{}; ///< 칸 번호 = 레코드 번호 - `CoopDroppedPickupNetState::kFirstRecordKey`
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPickupCaptured{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bDroppedOverflowReported{ SW_FALSE }; ///< 서버: 칸이 모자란 것을 알렸다
     };
 } // namespace sw

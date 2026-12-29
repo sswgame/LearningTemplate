@@ -338,16 +338,6 @@
 				<item>Chart</item>
 			</elements>
 		</rule>
-		<rule files=".mechs.xml" attribute="modifier" type="NotText">
-			<elements>
-				<item>Class</item>
-			</elements>
-		</rule>
-		<rule files=".monsters.xml" attribute="drop" type="NotText">
-			<elements>
-				<item>Monster</item>
-			</elements>
-		</rule>
 		<rule files=".quests.xml" attribute="call" type="NotText">
 			<elements>
 				<item>Action</item>

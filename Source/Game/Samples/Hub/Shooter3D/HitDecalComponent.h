@@ -73,11 +73,11 @@ namespace sw
         PROPERTY( Category = "Decal", DisplayName = "Seed", Min = 1, Tooltip = "Seed of the size and angle sequence" )
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DeterministicRandom32 _random;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PhysicsCastHit3D> _listCastScratch; ///< `tryGetSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32       _spawnedCount;    ///< 지금까지 세운 데칼 수(지워진 것 포함). 런타임은 읽지 않아 getter 가 없고 감시 값 `Hit.DecalCount` 는 반사 칸으로 읽는다
         Subscription _hitSubscription; ///< 맞음 사건 구독(`handleHit`)
     };

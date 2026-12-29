@@ -59,9 +59,9 @@ namespace sw
         uint64 _campaignID{ 0 };
         PROPERTY()
         uint64 _instigatorID{ 0 }; ///< 만든 GM
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{}; ///< 이 시각부터 받을 수 없다(목록에서도 빠진다)
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bLiteralText{ SW_FALSE };

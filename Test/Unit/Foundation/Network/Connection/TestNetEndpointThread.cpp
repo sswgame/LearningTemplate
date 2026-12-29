@@ -25,7 +25,7 @@ using test::NetTestUtil;
 
 namespace
 {
-    /** @brief 네트워크 스레드가 `update` 를 돈 수를 개발 구성 칸(`PROPERTY( Transient )`)으로 읽는 테스트 창구입니다. */
+    /** @brief 네트워크 스레드가 `update` 를 돈 수를 개발 구성 칸(`PROPERTY( NoSave )`)으로 읽는 테스트 창구입니다. */
     struct NetEndpointThreadTestAccess
     {
         static constexpr const utf8* kUpdateCountField = "_updateCount";

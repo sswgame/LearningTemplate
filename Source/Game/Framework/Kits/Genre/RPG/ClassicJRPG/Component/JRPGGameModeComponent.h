@@ -474,19 +474,19 @@ namespace sw
         BoundAssetRef<JRPGCatalog>  _pCatalog;
         BoundAssetRef<ItemCatalog>  _pItemCatalog;
         BoundAssetRef<ElementChart> _pChart;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Inventory> _bag; ///< 이 판의 가방(파티가 빌린다). 판을 열 때 만든다 — 판이 있으면 가방도 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TimingJudge _judge; ///< 판정 창(전투가 빌린다). `startGame` 이 설정 창으로 세운다
         PROPERTY( RuntimeState )
         Wallet _wallet{}; ///< 이 판의 돈(파티가 빌린다) — 결과 값으로만 바탕 판에 나간다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<JRPGGameState> _run; ///< 비어 있으면 열리지 않은 판이다. `_bag` · `_judge` · `_wallet` 을 빌리므로 그 뒤에 선언한다(먼저 소멸한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<JRPGBattleEvent> _listBattleEvent;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<JRPGPartyEvent> _listPartyEvent;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         JRPGStoryProgress _progress{}; ///< 계정 진행 — 씬 상태가 아니라 진행 파일이 정본이다
         PROPERTY( RuntimeState, Min = 0 )
         int32 _commandMember{ 0 }; ///< 전투 중 명령을 기다리는 멤버
@@ -524,7 +524,7 @@ namespace sw
         hashed_string _placeID{}; ///< 지금 있는 장소. 장소가 없는 판은 빈 값이다
         PROPERTY( RuntimeState, Min = 0, Watch = "JRPG.Travels", Tooltip = "World map travels in this run" )
         int32 _travelCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _message{};
     };
 } // namespace sw

@@ -131,17 +131,17 @@ namespace sw
         PROPERTY( Category = "Control", DisplayName = "Possess At Start", Tooltip = "Object whose pawn this controller takes when play starts" )
         GameObjectHandle _possessAtStart{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<PawnComponent> _pawn; ///< 쥔 폰 컴포넌트
         PROPERTY( RuntimeState )
         float32 _controlYaw{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _controlPitch{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _inputPeer; ///< 의도가 오는 연결(0 = 로컬)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSwitchingPawn : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bSpawnedForPawn : 1; ///< 자동 빙의가 폰 하나를 위해 세웠다(폰과 함께 지운다)
         [[maybe_unused]] uint8 _reserved        : 6;
     };

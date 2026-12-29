@@ -683,7 +683,7 @@ namespace sw
         /**
          * @brief 형제 사이의 정렬 키입니다(`getSiblingOrder`). 클래스 끝에 두어 꼬리 패딩을 먼저 쓴다 — `uint16` 자리에서 넓혀 크기가 늘 수 있다(설계 E-6 이 8 바이트까지 받아들였다).
          */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         uint32 _siblingOrder{ 0 };
         uint8  _bKeptWhenParentDestroyed : 1; ///< 부모가 파괴돼도 루트로 남는다(`setKeptWhenParentDestroyed`)
         uint8  _bBeingDestroyed          : 1; ///< 소멸자 안이다. 컴포넌트를 새로 붙이지 않는다(`allocateComponentStorage`). 소유 스레드만 읽고 쓴다

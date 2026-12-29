@@ -92,8 +92,8 @@ namespace sw
         }
 
         /**
-         * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. 직접 적은 이름(`PROPERTY( Name = "bSrgb" )`)은 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_b<X>` 는 `x` 입니다.
-         * @details `_` 로 시작하는 바깥 키(유니티 `_Color`)는 `PROPERTY( ExternalKey = "_Color" )` 로 적고, 그 칸은 이 규칙을 거치지 않는다(`PropertyInfo::_bExternalKey`).
+         * @brief 칸 이름 @p name 의 직렬화 키(XML 속성 · JSON 키)입니다. `_` 로 시작하지 않으면 그대로 두고, C++ 칸 이름(`_` 로 시작)은 `_` 를 떼며 불리언 `_b<X>` 는 `x` 입니다.
+         * @details 직접 적은 이름(`PROPERTY( Name = "_Color" )`)은 이 규칙을 거치지 않는다(`PropertyInfo::_bExactName`).
          *          런타임 XML 읽기(`XMLFields`)와 생성기의 속성 이름 목록이 이 규칙 하나를 쓴다.
          */
         [[nodiscard]] static string makePropertyAttributeName( string_view name )

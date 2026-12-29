@@ -111,15 +111,15 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Clue Color" )
         SRGBColor _clueColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _bodies;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _monsters;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<const MonsterHuntClueDef*> _listClue; ///< 감각 안의 단서. 프레임마다 비우고 다시 채운다(버퍼만 재사용한다 — 카탈로그의 것이라 프레임을 넘겨 쥐지 않는다)
-        PROPERTY( Transient, ReadOnly, Watch = "MonsterHunt.HighlightedClues", Tooltip = "Clue markers the view shows now" )
+        PROPERTY( NoSave, ReadOnly, Watch = "MonsterHunt.HighlightedClues", Tooltip = "Clue markers the view shows now" )
         int32 _highlightedClueCount{ 0 };
     };
 

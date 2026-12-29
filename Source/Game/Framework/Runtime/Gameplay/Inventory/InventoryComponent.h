@@ -114,9 +114,9 @@ namespace sw
 
     private:
         SharedAssetBinding<ItemCatalog> _catalog; ///< 연 카탈로그와 가방이 가리키는 판
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Inventory> _inventory; ///< 비어 있으면 열리지 않은 것이다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore;
 
         PROPERTY( Interface = IItemCollector )
@@ -124,7 +124,7 @@ namespace sw
 
         PROPERTY( Min = 0, Tooltip = "Slots of the bag opened at begin play with the game's item catalog - only for scenes without a kit director; 0 = a director opens it" )
         int32 _openSlotCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _slotCount; ///< 연 슬롯 수(다시 묶을 때 같은 수로 연다)
     };
 } // namespace sw

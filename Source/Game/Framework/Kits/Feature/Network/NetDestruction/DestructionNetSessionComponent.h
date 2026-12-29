@@ -123,7 +123,7 @@ namespace sw
         GameObjectManager*                 _pManager;           ///< 번호표가 있는 씬(빌린 것)
         Subscription                       _routerSubscription; ///< 라우터에 단 처리기(`_server` 또는 `_client`)의 등록. 처리기보다 뒤에 선언한다 — 먼저 풀린다
         const NetClock*                    _pWorldClock;        ///< 월드의 서버 시계(라우터가 든다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32      _serverTick;          ///< 서버가 마지막으로 보낸 서버 틱이다. 클라이언트는 0 이다
         uint32      _seenSpawnedRevision; ///< 마지막으로 훑은 번호표의 생성 번호 판
         NetPeerRole _side;
@@ -166,7 +166,7 @@ namespace sw
         PROPERTY( Category = "Network", DisplayName = "Interpolation Delay", Min = 0.0, Tooltip = "Least time clients draw moving chunks in the past", Units = s )
         Duration _interpolationDelay{ Duration::fromSeconds( 0.1 ) };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DestructionNetSession _session;
         Subscription          _hashSubscription; ///< 해시 이력의 `destruction` 줄 등록. `_session` 보다 뒤에 선언한다 — 먼저 풀린다
     };

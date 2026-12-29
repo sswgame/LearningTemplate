@@ -82,9 +82,9 @@ namespace sw
         GameObjectManager* _pManager{ nullptr };
         Subscription       _selfPause;
         Subscription       _othersPause;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Duration _localTime{};
-        PROPERTY( Transient, ReadOnly, Tooltip = "Scene clock index of this object" )
+        PROPERTY( NoSave, ReadOnly, Tooltip = "Scene clock index of this object" )
         uint16 _clock{ SceneTimeClocks::kInheritClock };
     };
 } // namespace sw

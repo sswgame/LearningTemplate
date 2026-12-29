@@ -222,13 +222,13 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _rollCount{ 0 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ConditionExpr> _listActivityRule{}; ///< `_listActivity` 와 같은 차례(`onBeginPlay`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ConditionExpr> _listFormRule{}; ///< `_listForm` 과 같은 차례
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _listActivityValid{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint8> _listFormValid{};
     };
 } // namespace sw

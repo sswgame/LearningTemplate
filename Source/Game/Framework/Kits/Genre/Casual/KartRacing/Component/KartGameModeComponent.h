@@ -171,7 +171,7 @@ namespace sw
          */
         PROPERTY( Category = "Data", DisplayName = "Scene Spline", Tooltip = "Use the closed SplineComponent on this object as the centre line (the track points are not read)" )
         uint8 _bSceneSpline : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bGhostRacing : 1; ///< `_ghostPlayer` 가 이 판에 달린다
         PROPERTY( Category = "Data", DisplayName = "Items", Tooltip = "Rank table file (required while items are on); the items are KartItem fragments in the item catalog" )
         AssetRef<KartItemCatalog> _itemCatalog;
@@ -205,21 +205,21 @@ namespace sw
         BoundAssetRef<KartItemCatalog>          _pRankTableCatalog;  ///< 순위별 뽑기 표. 아이템을 끈 경기면 비었다
         BoundAssetRef<ProjectileCatalog>        _pProjectileCatalog; ///< 아이템이 쏘는 탄(아이템을 끈 경기면 비었다)
         BoundAssetRef<KinematicVehicleSettings> _pVehicle;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KartTrack _track; ///< 경기 · 차가 빌려 쓴다 — 경기보다 먼저 선언한다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         KartRace _race;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KartGhost _recordedGhost; ///< 이 판에서 사람 차가 낸 입력의 기록(`KartRace::startGhostRecording` 이 빌려 쓴다 — 경기보다 오래 산다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KartGhost _bestGhost; ///< 저장된 최고 기록(읽은 것)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KartGhostPlayer _ghostPlayer; ///< `_bestGhost` 를 이 트랙에서 다시 돌리는 차
         Subscription    _ghostReadRequest;
         Subscription    _ghostWriteRequest;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<KartRaceEvent> _listEvent;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EnumArray<KartRaceEventType, int32> _arrPlayerEventCount{}; ///< 사람 차의 알림을 종류마다 센 수
 
     private:

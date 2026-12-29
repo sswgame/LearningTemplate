@@ -11,6 +11,8 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/JSON/RawJSONText.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -24,8 +26,8 @@ namespace sw
 
         PROPERTY( Required )
         string _name{};
-        PROPERTY( Required, RawJSON )
-        string _value{};
+        PROPERTY( Required )
+        RawJSONText _value{};
     };
 
     /** @brief 제공자 파일의 항목 하나입니다. 키트는 `_type` 로 종류의 반사 구조체를 골라 나머지 키를 `readSettings` 로 읽는다. */
@@ -37,8 +39,8 @@ namespace sw
         /** @brief 종류 이름입니다. 빠졌으면 빈 글이고 키트가 모르는 종류로 거절한다(받는 종류의 목록을 키트가 안다). */
         PROPERTY()
         string _type{};
-        PROPERTY( ExtraAttributes )
-        vector<OnlineProviderSetting> _listSetting{};
+        PROPERTY()
+        ExtraAttributeList<OnlineProviderSetting> _listSetting{};
 
         /** @brief 나머지 키를 종류의 구조체 @p TSettings 로 읽습니다. 모르는 키 · 빠진 필수 키 · 읽지 못한 값은 키 이름이 로그에 남고 오류입니다. */
         template <typename TSettings>

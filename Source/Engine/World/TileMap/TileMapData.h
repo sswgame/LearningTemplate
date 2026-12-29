@@ -14,6 +14,7 @@
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -113,7 +114,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ElementText )
+        PROPERTY( XMLForm = Text )
         vector<int32> _listValue{};
     };
 
@@ -127,7 +128,7 @@ namespace sw
         string _name{};
         PROPERTY( Required )
         int32 _default{ 0 };
-        PROPERTY( ElementText )
+        PROPERTY( XMLForm = Text )
         vector<int32> _listValue{};
     };
 
@@ -163,9 +164,9 @@ namespace sw
         int32 _tintG{ 0 };
         PROPERTY( Name = "tb", Min = 0, Max = 255 )
         int32 _tintB{ 0 };
-        PROPERTY( ExtraAttributes )
-        vector<TileFlagValue> _listFlag{};
-        PROPERTY( ElementText )
+        PROPERTY()
+        ExtraAttributeList<TileFlagValue> _listFlag{};
+        PROPERTY( XMLForm = Text )
         string _text{};
     };
 

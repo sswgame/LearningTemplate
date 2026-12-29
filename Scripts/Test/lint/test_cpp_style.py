@@ -81,9 +81,9 @@ class PropertyCtorDefaultTest(unittest.TestCase):
         self.assertEqual(_problem_lines(inline, inline), [9])
 
     def test_state_only_property_is_not_a_data_field(self) -> None:
-        """인자가 `Transient` · `CustomState` 하나뿐이면 칸이 아니라 생성자가 값을 준다. 쓰임을 함께 적은 `Transient` 는 칸이다."""
-        header = HEADER.replace("    float32 _plain;\n", "    float32 _plain;\n    PROPERTY( Transient ) float32 _scratch;\n    PROPERTY( CustomState )\n    int32 _step;\n"
-                                                         "    PROPERTY( Transient, ReadOnly ) int32 _shown;\n")
+        """인자가 `NoSave` · `CustomSave` 하나뿐이면 칸이 아니라 생성자가 값을 준다. 쓰임을 함께 적은 `NoSave` 는 칸이다."""
+        header = HEADER.replace("    float32 _plain;\n", "    float32 _plain;\n    PROPERTY( NoSave ) float32 _scratch;\n    PROPERTY( CustomSave )\n    int32 _step;\n"
+                                                         "    PROPERTY( NoSave, ReadOnly ) int32 _shown;\n")
         source = "Turret::Turret()\n    : _scratch{ 0.0f }\n    , _step{ 0 }\n    , _shown{ 0 }\n{\n}\n"
         self.assertEqual(_problem_lines(source, header), [4])
 

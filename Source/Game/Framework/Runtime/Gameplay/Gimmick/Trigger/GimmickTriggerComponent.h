@@ -134,7 +134,7 @@ namespace sw
     private:
         PROPERTY( Interface = IOverlapOccupantSource )
         OverlapOccupantSourcePort<GimmickTriggerComponent> _occupantSourcePort{ *this };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _indexSource{};            ///< 색인에 적는 이 원천의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         Subscription     _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription     _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
@@ -151,11 +151,11 @@ namespace sw
         PROPERTY( Category = "Trigger", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )
         uint8 _bCountTriggers : 1;
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         atomic<float32> _pendingDamage;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         atomic<uint32> _seenCompletedCount; ///< 지난번에 읽은 `InteractableComponent::getCompletedCount` 값(상태는 아직 안 읽은 수로 싣는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<float32> _signal;
     };
 } // namespace sw

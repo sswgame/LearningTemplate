@@ -410,96 +410,96 @@ namespace sw
         VisibilityBasedAnimationTickOption _visibilityBasedTickOption{ VisibilityBasedAnimationTickOption::AlwaysTickPose };
         SharedAssetRef<Skeleton>           _skeleton;
         /// @brief 스킨드 메시의 공유 원본입니다. 동일성 확인과 핫 리로드 대조에 씁니다. 이 컴포넌트의 메시는 그 복사본입니다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<Mesh> _skinSourceMesh;
         IdentityToken    _skinSourceContentID; ///< 스킨 원본 메시의 내용 토큰(들고 있어 지운 원본의 주소가 새 메시와 같아 보이지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _localPose;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _listModelSpace;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _listSkinPalette;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TComponentHandle<SkeletalMeshComponent>> _listDependency;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AnimationPhaseTask> _listTask;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IDAllocator<uint64> _phaseTaskIDAllocator;   ///< 단계 작업 등록 번호(구독 열쇠)
         SubscriptionList<>  _phaseTaskSubscriptions; ///< `_listTask` 의 등록 구독을 내준다(풀리면 `unregisterAnimationPhaseTask`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<optional<uint32>> _listLeaderBone; ///< 내 본에서 리더 본으로 가는 인덱스다(리더에 없으면 없음 — 지을 때 알린다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<SkeletalMeshComponent> _leader;
         IdentityToken                           _leaderMapSkeletonID;   ///< `_listLeaderBone` 을 만든 리더 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         IdentityToken                           _skinBindingContentID;  ///< `refreshSkinBinding` 이 마지막으로 본 스킨 메시의 내용 토큰
         IdentityToken                           _skinBindingSkeletonID; ///< `refreshSkinBinding` 이 마지막으로 본 스켈레톤의 내용 토큰
         AnimationSubsystem*                     _pAnimationSystem;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationFrameContext _frameContext;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SkeletalMeshLODClient _lodClient;
         Subscription          _lodRegistration; ///< LOD 클라이언트 등록 구독(`onRegister` 가 받고 `onUnregister` 가 놓는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationLODState               _lodState;
         SharedAssetRef<SkeletonBoneLOD> _boneLOD;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const SkeletonBoneLODMaskSet> _boneLODMaskSet;       ///< 본 LOD 마스크 한 벌(입력이 같은 유닛이 함께 쓴다)
         IdentityToken                            _boneLODRevision;      ///< 마스크를 만든 본 LOD 내용 토큰이다(비면 다시 만든다)
         IdentityToken                            _boneLODSkeletonID;    ///< 마스크를 만든 스켈레톤의 내용 토큰이다(비면 다시 만든다)
         IdentityToken                            _boneLODMeshContentID; ///< 마스크를 만든 스킨 원본 메시의 내용 토큰이다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<BoneRequirement> _listBoneRequirement; ///< 사용처가 알린 핵심 본(`requireBones`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _listBoneLODUserBone; ///< 마스크를 만든 사용처 본(구독 순서로 이은 것) — 구독이 바뀌어도 이 목록이 같으면 다시 짓지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SkeletonMirrorBoneMap _mirrorBoneMap; ///< 스켈레톤 옆 미러 표와 그 짝 번호 표(`getOrCreateMirroredBones`)
         SubscriptionList<>    _boneRequirementSubscriptions;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         IDAllocator<uint64> _boneRequirementIDAllocator;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _interpolationFrom; ///< 마지막 평가 때 표시하던 포즈
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _interpolationTarget; ///< 마지막으로 평가한 포즈
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float4x4> _listInterpolationTargetModel; ///< `_interpolationTarget` 의 모델 공간 — 보간이 목표에 닿는 프레임이 다시 짓지 않고 옮긴다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _updatePhase;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _framesSinceEvaluation; ///< 마지막 평가 뒤 지난 프레임 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _effectiveDivisor; ///< 이번 프레임의 주기(하한 PROPERTY 와 LOD 중 큰 쪽)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _modelSpaceRevision; ///< `_listModelSpace` 를 다시 구하거나 묶음에 들고 날 때마다 오른다(`getModelSpaceRevision`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32>       _listMorphWeight;      ///< 그리는 메시의 모프 타깃 가중치(타깃 순서)
         AnimationCrowdBucket* _pCrowdBucket;         ///< 나누는 묶음이다. 군중이 소유하며 참조 수로 보호된다
         const AnimationClip*  _pVertexAnimationClip; ///< VAT 로 그리는 클립이다. 바뀌면 시간 오프셋을 다시 기록한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationCrowdMode _crowdMode;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationSkinAllocation _skinSlot; ///< 이 유닛의 스킨 결과 칸(`getSkinSlot`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _drawnSkinSlot; ///< 지난번 알린 그리는 칸 — 바뀌면 인스턴스를 다시 싣게 한다(`refreshDrawnSkinSlot`)
         PROPERTY( Category = "Animation", DisplayName = "Follow Parent Pose", Tooltip = "Use the parent object's skeletal mesh as the leader pose" )
         uint8 _bFollowParentPose : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bVisibleHint : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPoseDirty : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bInterpolateFrame : 1; ///< 이번 프레임은 평가 없이 보간만 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bInterpolationReady : 1; ///< 보간할 두 포즈가 있다
         PROPERTY( Category = "Animation", DisplayName = "Share Crowd Pose",
                   Tooltip = "Share one evaluated pose and skinned vertex range with skeletalMeshes in the same state (crowds); far skeletalMeshes switch to vertex animation" )
         uint8 _bShareCrowdPose : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bHasDependents : 1; ///< 다른 유닛이 이 유닛의 포즈를 읽는다(VAT 로 넘기지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRuntimeSkeleton : 1; ///< 스켈레톤을 코드가 정했다(`setSkeleton`) — 빈 경로로 다시 풀 때 지키지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBoneLODDirty : 1; ///< 핵심 본 구독이 바뀌었다 — 다음 `refreshBoneLODMasks` 가 본을 다시 모아 견준다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bModelSpaceStale : 1; ///< `BasePose` 뒤에 로컬 포즈를 쓰기로 꺼냈다 — `PostProcess` 가 모델 공간을 다시 구한다
         [[maybe_unused]] uint8 _reserved         : 6;
     };

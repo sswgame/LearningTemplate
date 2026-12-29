@@ -1,7 +1,7 @@
 /**
  * @file GameDataXML.h
  * @brief 게임 데이터 카탈로그의 읽기 묶음 — 파일 · 글을 열어 카탈로그의 루트 읽기에 넘기는 것과 리플렉션 Def 로 원소를 읽는 것입니다.
- * @details 속성은 `PROPERTY` 구조체로만 읽는다(`XMLFields`). 이름을 데이터가 정하는 속성은 `PROPERTY( ExtraAttributes )` 목록이 받는다.
+ * @details 속성은 `PROPERTY` 구조체로만 읽는다(`XMLFields`). 이름을 데이터가 정하는 속성은 `ExtraAttributeList` 가 받는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

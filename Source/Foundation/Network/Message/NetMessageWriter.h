@@ -117,7 +117,7 @@ namespace sw
 
     private:
         /// 보낼 메시지 평문(자리 토큰 같은 비밀이 실린다). 비밀 쓰개(`BitWriter::makeSecret`)라 다음 메시지를 쓸 때 지난 바이트를 지운다. 테스트만 개발 구성 칸으로 읽고 공개 API 로는 꺼내지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BitWriter      _writer;
         NetChannelType _messageChannel;
         State          _state;

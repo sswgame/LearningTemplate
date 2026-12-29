@@ -16,7 +16,7 @@
 
 namespace sw::test
 {
-    /** @brief 서버 · 클라이언트의 `PROPERTY( Transient )` 칸을 읽는 도우미입니다. */
+    /** @brief 서버 · 클라이언트의 `PROPERTY( NoSave )` 칸을 읽는 도우미입니다. */
     struct ReplicationTestAccess
     {
         static constexpr const utf8* kWorldField    = "_world";        ///< `ReplicationServer` 의 칸

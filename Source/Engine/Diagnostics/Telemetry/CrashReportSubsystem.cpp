@@ -165,7 +165,7 @@ namespace sw
                 vector<CrashReportFileEntry>    listFile;
                 vector<string>                  listIgnoredKey;
                 const ScopedStartupTypeRegistry startupTypeRegistry{ ReflectTypeName::typeFullyQualifiedName<CrashReportFileEntry>() };
-                if ( manifest._files.empty() == false && JSONFields::readExternalListText( manifest._files, sourceName, listFile, listIgnoredKey ) == false )
+                if ( manifest._files._text.empty() == false && JSONFields::readExternalListText( manifest._files._text, sourceName, listFile, listIgnoredKey ) == false )
                     return nullopt;
                 return listFile;
             }
@@ -378,7 +378,7 @@ namespace sw
         JSONDocument    contextDocument;
         const JSONValue context = contextDocument.makeObject();
         Internal::readContextInto( Internal::readText( contextPath ), context );
-        manifest._context = context.describe();
+        manifest._context._text = context.describe();
         // 자주 보는 칸은 맨 위에 — 받는 쪽 목록 화면이 컨텍스트를 풀지 않고 보인다.
         manifest._reason         = context.get( "reason" ).asString();
         manifest._buildID        = context.get( CrashContextTable::getKeyName( CrashContextKey::BuildID ) ).asString();
@@ -410,7 +410,7 @@ namespace sw
         const JSONValue               system = systemDocument.makeObject();
         system.set( "logicalCores" ).setUint( hardware._logicalCoreCount );
         system.set( "memoryMb" ).setUint( hardware._systemMemoryMb );
-        manifest._system = system.describe();
+        manifest._system._text = system.describe();
 
         // 크래시 파일은 묶음에 복사하고, 원본은 매니페스트를 쓴 뒤에 지운다(다시 묶지 않게). 먼저 지우면 매니페스트 쓰기가 질 때 크래시가 사라진다.
         // 로그는 복사만 한다. 로그 폴더의 것은 로그 정리가 맡는다.
@@ -448,7 +448,7 @@ namespace sw
         const string log = bCarryLog ? Internal::collectSessionLog( _crashFolder, sessionID, fixedLogPath, kMaxLogBytes ) : string{};
         if ( log.empty() == false && FileUtil::writeFile( reportFolder.join( Internal::kLogFileName ), log ).has_value() )
             Internal::appendFileEntry( files, Internal::kLogFileName, log.size() );
-        manifest._files        = files.describe();
+        manifest._files._text  = files.describe();
         CrashReportState state = CrashReportState::Local;
         if ( _consent == CrashReportConsent::Ask )
             state = CrashReportState::AwaitingDecision;

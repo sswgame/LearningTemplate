@@ -61,19 +61,19 @@ namespace sw
     private:
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two raid states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HubRaidMemberInput> _listRemoteInput; ///< 서버: 이번 걸음에 꺼낸 공격대원 조작
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BossRaidMemberInput _sentInput; ///< 클라이언트: 마지막으로 올린 조작
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HubInputPacer _inputPacer; ///< 클라이언트: 조작을 올릴 때
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _sendTick; ///< 서버: 보낸 판의 차례. 세션과 함께 `startGame` 이 다시 센다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _seenTick; ///< 클라이언트: 마지막으로 받아 본 판의 차례(0 은 아직 없음)
-        PROPERTY( Transient, ReadOnly, Watch = "BossRaidNet.RemoteInputs", Tooltip = "Inputs of remote people the host applied to their party members (auto play notices are not counted)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "BossRaidNet.RemoteInputs", Tooltip = "Inputs of remote people the host applied to their party members (auto play notices are not counted)" )
         int32 _remoteInputCount{ 0 };
     };
 

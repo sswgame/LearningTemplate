@@ -54,9 +54,9 @@ namespace sw
     private:
         vector<ServiceTTLRule> _listRule;
         ServiceScheduler*      _pScheduler;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int64 _lastDeletedCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ServicePeriodicJob  _sweepJob; ///< 주기 없이 예약 회차로만 돈다. 테스트만 개발 구성 칸으로 읽는다
         ServiceStoreTracker _store;    ///< 저장소에 맡긴 일의 앞이다
     };

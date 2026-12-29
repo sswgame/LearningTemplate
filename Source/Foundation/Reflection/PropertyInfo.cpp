@@ -131,7 +131,7 @@ namespace sw
         , _bitOffset{ 0 }
         , _bIsContainer{ SW_FALSE }
         , _bIsBitField{ SW_FALSE }
-        , _bExternalKey{ SW_FALSE }
+        , _bExactName{ SW_FALSE }
         , _reservedFlags{ 0 }
         , _offset{ 0 }
         , _bitMask{ MathUtil::kMaxUInt8 }
@@ -145,7 +145,7 @@ namespace sw
 
     string PropertyInfo::getAttributeName() const
     {
-        return _bExternalKey == SW_TRUE ? string( _name.view() ) : ReflectionNameUtil::makePropertyAttributeName( _name.view() );
+        return _bExactName == SW_TRUE ? string( _name.view() ) : ReflectionNameUtil::makePropertyAttributeName( _name.view() );
     }
 
     int64 PropertyInfo::getDurationKeyUnit() const noexcept
@@ -430,7 +430,7 @@ namespace sw
             ( _bIsContainer == SW_TRUE ? _pValueBindings->_element : _pValueBindings->_value ).bindStateValue( _pStateValue );
         if ( binding._pHandleTargetTypeName != nullptr )
             _handleTargetTypeName = hashed_string( binding._pHandleTargetTypeName );
-        _bExternalKey = binding._bExternalKey != SW_FALSE ? SW_TRUE : SW_FALSE;
+        _bExactName = binding._bExactName != SW_FALSE ? SW_TRUE : SW_FALSE;
         _listAlias.reserve( binding._aliasCount );
         for ( uint32 aliasIndex = 0; aliasIndex < binding._aliasCount; ++aliasIndex )
         {

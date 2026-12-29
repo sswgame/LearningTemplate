@@ -2,11 +2,11 @@
 // EXPECT-NOT-GEN: SW_SHIPPING
 // EXPECT-NOT-GEN: Tooltip
 // EXPECT-NOT-GEN: UIMaxRange
-// EXPECT-NOT-GEN: InspectorExtension
+// EXPECT-NOT-GEN: Inspector
 // EXPECT-META: { Target::Type, Field::Tooltip, nullptr, "Split fixture" }
 // EXPECT-META: { Target::Property, Field::Tooltip, "_health", "Hit points" }
 // EXPECT-META: { Target::Property, Field::UIMaxRange, "_health", nullptr, nullptr, 50.0f }
-// EXPECT-META: { Target::Property, Field::InspectorExtension, "_health" }
+// EXPECT-META: { Target::Property, Field::Inspector, "_health", "Custom" }
 // EXPECT-META: TypeEditorMetadataAutoRegister
 // EXPECT-TYPE: sw::fixture::EditorMetadataSplitRecord
 #pragma once
@@ -21,7 +21,7 @@ namespace sw::fixture
     struct EditorMetadataSplitRecord
     {
         REFLECT_BODY();
-        PROPERTY( InspectorExtension, Tooltip = "Hit points", Min = 0, Max = 100, UIMax = 50 )
+        PROPERTY( Inspector = Custom, Tooltip = "Hit points", Min = 0, Max = 100, UIMax = 50 )
         int32 _health{ 0 };
     };
 } // namespace sw::fixture

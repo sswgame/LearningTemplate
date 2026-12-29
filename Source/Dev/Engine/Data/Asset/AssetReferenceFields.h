@@ -184,7 +184,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ExternalKey = "_generated" )
+        PROPERTY( Name = "_generated" )
         string _generated; ///< 이 파일을 낸 생성기
         PROPERTY( Required )
         vector<AssetReferenceFieldOwner> _listOwner;

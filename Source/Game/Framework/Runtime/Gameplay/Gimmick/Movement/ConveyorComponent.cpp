@@ -98,9 +98,9 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _beltTravel{ 0.0f }; ///< 벨트가 간 거리(m)를 그림 한 바퀴(메시 X 배율)로 감은 값
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingSeconds; ///< 틱이 쌓고 틱 뒤 옮기기가 쓰는 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSolidBelt : 1; ///< 이번 틱에 면 속도를 준 막는 강체가 있다
     };
 

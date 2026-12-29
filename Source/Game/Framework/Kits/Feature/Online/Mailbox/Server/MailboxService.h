@@ -114,7 +114,7 @@ namespace sw
         MetricCounter*              _arrExpiredCounter[3]; ///< discarded · returned · removed
         UnixMilliseconds            _now;
         ServiceTTLDuePass           _sweepPass; ///< 만료 정리가 돌고 있는 바퀴다. 묶음 사이에 이어 준다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ServicePeriodicJob _sweepJob;        ///< 만료 정리이다. 주기 없이 예약 회차로만 돈다
         ServicePeriodicJob _campaignJob;     ///< 캠페인 다시 읽기이다
         ServicePeriodicJob _notificationJob; ///< 새 우편 알림 가져가기이다

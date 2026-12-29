@@ -248,7 +248,7 @@ SW_TEST_CASE( SurvivorsRunTest, EvolutionReplacesWeaponAndBanishCannotStall )
     constexpr const utf8* kEvolutionXML = R"(<RunUpgradeCatalog>
         <Upgrade id="knife" type="Weapon" behavior="nearest"><Stats damage="10" cooldown="0.2" range="3" count="1"/></Upgrade>
         <Upgrade id="heart" type="Passive"><Stats maxHP="20"/></Upgrade>
-        <Upgrade id="star" type="Evolution" behavior="nearest" requires="knife:1,heart" replaces="knife"><Stats damage="30" cooldown="0.2" range="6" count="1"/></Upgrade>
+        <Upgrade id="star" type="Evolution" behavior="nearest" replaces="knife"><Require id="knife" rank="1"/><Require id="heart"/><Stats damage="30" cooldown="0.2" range="6" count="1"/></Upgrade>
     </RunUpgradeCatalog>)";
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kEvolutionXML, "SurvivorsRunTest" ) );

@@ -35,6 +35,7 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -118,8 +119,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Name = "flags" )
         vector<hashed_string> _listFlag{};
-        PROPERTY( ExtraAttributes )
-        vector<ElementMaterialParam> _listParam{};
+        PROPERTY()
+        ExtraAttributeList<ElementMaterialParam> _listParam{};
     };
 
     /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */

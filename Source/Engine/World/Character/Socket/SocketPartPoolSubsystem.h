@@ -64,9 +64,9 @@ namespace sw
         const DevCounter& getStoredCount() const { return _storedCount; }
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectManager* _pManager;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<hashed_string, vector<GameObjectHandle>> _mapResting; ///< 에셋 경로마다 쉬는 부품이다
         DevCounter                                             _takeHitCount;
         DevCounter                                             _takeMissCount;

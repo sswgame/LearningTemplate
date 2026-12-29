@@ -191,21 +191,21 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "NPC Color" )
         SRGBColor _npcColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _bodies;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _target; ///< 고른 적
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _boost; ///< 다음 공격 · 피해 주문에 걸 부스트 점수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _targetEdge; ///< 놓아야 다음 적 · 다음 장소를 고른다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _destination; ///< 세계 지도에서 고른 장소
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastPlayer; ///< 지난 프레임에 그린 파티 자리(절대) — 걸어온 쪽을 잰다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _partyYaw; ///< 파티가 마지막으로 걸은 쪽
     };
 

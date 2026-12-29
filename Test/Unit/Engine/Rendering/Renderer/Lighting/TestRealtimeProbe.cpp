@@ -112,9 +112,9 @@ namespace
     sw::shared_ptr<sw::Material> makeEmissiveMaterial()
     {
         sw::shared_ptr<sw::Material> material = sw::Material::create();
-        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeEmitter\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\"><_listProperty>"
+        SW_EXPECT_TRUE( material->loadFromDetachedText( "<MaterialDef formatVersion=\"0\" name=\"ProbeEmitter\" shaderPath=\"engine/shaders/surface/forward_lit.hlsl\" surfaceModel=\"Lit\"><_properties>"
                                                         "<item name=\"_emissiveColor\" type=\"Color\" defaultValue=\"0 0 0 1\"/>"
-                                                        "<item name=\"_emissiveStrength\" type=\"Float\" defaultValue=\"2\"/></_listProperty></MaterialDef>" ) );
+                                                        "<item name=\"_emissiveStrength\" type=\"Float\" defaultValue=\"2\"/></_properties></MaterialDef>" ) );
         return material;
     }
 

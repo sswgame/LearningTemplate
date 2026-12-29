@@ -130,9 +130,9 @@ namespace sw
         vector<MetroidvaniaAreaEffect> _listAreaEffect{};
         PROPERTY( Category = "Look", DisplayName = "Tool Size", Units = m )
         float3 _toolSize{ 0.3f, 0.15f, 0.15f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownInk{ 0 };
-        PROPERTY( Watch = "Metroidvania.AreaEffects", Tooltip = "Area effects playing now", Transient, ReadOnly )
+        PROPERTY( Watch = "Metroidvania.AreaEffects", Tooltip = "Area effects playing now", NoSave, ReadOnly )
         int32 _playingAreaEffects{ 0 };
         PROPERTY( Category = "Look", DisplayName = "Enemy Size", Units = m )
         float3 _enemySize{ 0.9f, 1.0f, 0.9f };
@@ -141,7 +141,7 @@ namespace sw
         PROPERTY( Category = "Look", DisplayName = "Marker Size", Tooltip = "Size of pickups and of the corpse", Units = m )
         float3 _markerSize{ 0.5f, 0.5f, 0.5f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _mapScreen; ///< 연 지도 화면. 판을 나가면 함께 닫힌다
     };
 

@@ -71,7 +71,7 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<ScavengerScrap> _listScrap{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ScavengerInventoryDef _settings; ///< `initialize` 가 넣는 설정이라 싣지 않는다
     };
 } // namespace sw

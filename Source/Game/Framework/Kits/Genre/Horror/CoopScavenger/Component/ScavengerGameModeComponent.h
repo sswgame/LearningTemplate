@@ -340,17 +340,17 @@ namespace sw
         BoundAssetRef<ItemCatalog>       _pItemCatalog;    ///< 게임 범위의 아이템 카탈로그
         shared_ptr<const WeatherCatalog> _pWeatherCatalog; ///< 월드 상태가 쥔 것과 같은 판(스냅숏 — 날씨 상태가 그 판의 항목을 가리킨다)
         // 아래 넷은 손 본문이 `initializeExpedition` 으로 다시 연 뒤에 읽는다. 반사 칸은 그보다 먼저 읽혀 다시 열기가 지운다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         Wallet _wallet; ///< 한 판의 회사 돈(원정이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GameFlags _flags; ///< 한 판의 문 잠금(원정이 빌린다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Inventory> _storage; ///< 우주선 창고(원정이 빌린다). 판을 열 때 만든다 — 원정이 있으면 창고도 있다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ScavengerExpedition> _expedition; ///< 판이 열렸을 때만 있다(위 셋을 빌린다)
         PROPERTY( RuntimeState )
         vector<ScavengerCommand> _listCommand{}; ///< 승무원마다 받아 둔 입력. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다. 수는 승무원 수와 같다(손 본문이 본다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ScavengerEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         vector<ScavengerThreat> _listThreat{};
@@ -364,7 +364,7 @@ namespace sw
         int32 _fine{ 0 }; ///< 벌금을 낸 마지막 이륙의 벌금
         PROPERTY( RuntimeState, Min = 0 )
         int32 _threatKillCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _remoteMask{ 0 }; ///< 지금 접속한 사람이 잡은 승무원의 비트(서버)
     };
 } // namespace sw

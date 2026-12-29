@@ -143,7 +143,7 @@ namespace sw
         friend class ServiceTransaction;
         friend class IServiceStoreConnection;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SecretBytes _bytes{}; ///< `ServiceRecord::_bytes` 와 같다. 테스트만 개발 구성 칸으로 읽는다
     };
 

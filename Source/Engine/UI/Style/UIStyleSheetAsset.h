@@ -76,9 +76,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_name" )
+        PROPERTY( Required, Name = "_name" )
         string _name{};
-        PROPERTY( Required, ExternalKey = "_value" )
+        PROPERTY( Required, Name = "_value" )
         string _value{}; ///< 빈 글도 값이다
     };
 
@@ -88,9 +88,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_name" )
+        PROPERTY( Required, Name = "_name" )
         hashed_string _name{};
-        PROPERTY( Required, ExternalKey = "_extends" )
+        PROPERTY( Required, Name = "_extends" )
         hashed_string _extends{};
     };
 
@@ -100,10 +100,10 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_selector" )
+        PROPERTY( Required, Name = "_selector" )
         string _selector{};
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _listEntry{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listEntry{};
     };
 
     /** @brief `<Rule>` 의 자식 원소(구조체 스타일 필드 하나)입니다. 속성은 그 구조체의 칸이라 열린 이름 목록이 받는다. */
@@ -112,8 +112,8 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _listEntry{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listEntry{};
     };
 
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */

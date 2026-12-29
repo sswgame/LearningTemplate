@@ -105,20 +105,20 @@ namespace sw
         int32 _orderCount{ 0 };
         PROPERTY( RuntimeState, Watch = "Command.Guard", Tooltip = "True while the guard button holds the blade up" )
         uint8 _bGuardHeld : 1;
-        PROPERTY( Transient, ReadOnly, Watch = "Battle.Found", Tooltip = "Enemies found by the last spot command" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Battle.Found", Tooltip = "Enemies found by the last spot command" )
         int32 _foundCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _spotCommandCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _guardRatio{ 0.0f };
-        PROPERTY( Transient, ReadOnly, Watch = "Battle.Downed", Tooltip = "Team mates lying downed" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Battle.Downed", Tooltip = "Team mates lying downed" )
         int32 _downedCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listFoundEnemy{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ComponentHandle> _listSoldierScratch{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<int32> _arrButtonIndex[kButtonCount]{};
     };
 } // namespace sw

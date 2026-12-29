@@ -30,11 +30,11 @@ namespace sw
     struct LoadBotLoad
     {
         REFLECT_BODY();
-        PROPERTY( Required, Min = 1, Max = LoadBotScenario::kMaxBotCount, ExternalKey = "_clients" )
+        PROPERTY( Required, Min = 1, Max = LoadBotScenario::kMaxBotCount, Name = "_clients" )
         int32 _clients{ 0 }; ///< 봇 수(도착률 실행기는 봇 풀)
-        PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_rampUp" )
+        PROPERTY( Required, Min = 0, Units = s, Name = "_rampUp" )
         Duration _rampUp{}; ///< 봇을 고르게 띄우는 시간
-        PROPERTY( Required, Min = 0, Units = s, ExternalKey = "_duration" )
+        PROPERTY( Required, Min = 0, Units = s, Name = "_duration" )
         Duration _duration{}; ///< 늘린 뒤 이만큼 지나면 끝낸다. 다 돌지 못한 봇은 `run.timeout` 오류다
     };
 
@@ -46,12 +46,12 @@ namespace sw
     struct LoadBotStepHeader
     {
         REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_action" )
+        PROPERTY( Required, Name = "_action" )
         string _action{};
-        PROPERTY( ExternalKey = "_weight" )
+        PROPERTY( Name = "_weight" )
         optional<int32> _weight{};
-        PROPERTY( ExtraAttributes )
-        vector<NamedText> _listArgument{};
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listArgument{};
     };
 
     /**
@@ -63,21 +63,21 @@ namespace sw
     struct LoadBotScenarioRoot
     {
         REFLECT_BODY();
-        PROPERTY( Required, ExternalKey = "_load" )
+        PROPERTY( Required, Name = "_load" )
         LoadBotLoad _load{};
-        PROPERTY( ExternalKey = "_seed" )
+        PROPERTY( Name = "_seed" )
         uint32 _seed{ 1 };
-        PROPERTY( DefaultName, ExternalKey = "_region" )
+        PROPERTY( DefaultName, Name = "_region" )
         string _region{ "kr" };
-        PROPERTY( ExternalKey = "_pacing" )
+        PROPERTY( Name = "_pacing" )
         string _pacing{};
-        PROPERTY( ExternalKey = "_executor" )
+        PROPERTY( Name = "_executor" )
         string _executor{};
-        PROPERTY( ExternalKey = "_arrivalRatePerSecond" )
+        PROPERTY( Name = "_arrivalRatePerSecond" )
         optional<int32> _arrivalRatePerSecond{};
-        PROPERTY( ExternalKey = "_gracefulStop", Units = ms )
+        PROPERTY( Name = "_gracefulStop", Units = ms )
         optional<Duration> _gracefulStop{};
-        PROPERTY( ExternalKey = "_listStep" )
+        PROPERTY( Name = "_listStep" )
         vector<LoadBotStepHeader> _listStep{}; ///< 비면 읽기 오류다(`loadFromDetachedText`)
     };
 

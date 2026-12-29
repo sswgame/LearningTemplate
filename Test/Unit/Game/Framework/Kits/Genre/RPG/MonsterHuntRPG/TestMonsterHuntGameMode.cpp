@@ -65,7 +65,7 @@ namespace
 
     constexpr const utf8* kHuntSkillTreeXML = R"(<SkillTreeCatalog><Tree id="hunter">
   <Skill id="twin"/>
-  <Skill id="edge" requires="twin"><Stats attackPower="50"/></Skill>
+  <Skill id="edge"><Require skillID="twin"/><Stats attackPower="50"/></Skill>
 </Tree></SkillTreeCatalog>)";
 
     /** @brief 디렉터의 필수 소리 칸입니다(`marsh.scene.xml` 과 같은 값). 엄격 읽기는 읽는 글마다 필수 칸을 보므로 디렉터 XML 은 모두 `readDirector` 로 읽는다. */

@@ -100,15 +100,15 @@ namespace sw
 
         PROPERTY( RuntimeState )
         DomainTree _tree{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<string> _listPreloadScene{}; ///< 미리 읽어 붙들 새 세계 씬(`DomainDef::_bPreload`). 플레이를 시작할 때 카탈로그에서 모은다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listAdvanceSerial{}; ///< `advance` 가 도는 영역 번호(프레임 그릇)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listLeaving{}; ///< `keepInside` 가 훑은 뒤에 뺄 참가자(프레임 그릇)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObjectHandle> _listNestedMember{}; ///< 더 깊은 새 세계에 든 참가자(정렬, 프레임 그릇)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32                       _pendingDelta{ 0.0f }; ///< 이번 틱의 게임 시간. 틱 뒤 작업이 시한을 흘린다
         SharedAssetRef<DomainCatalog> _pCatalog;
     };

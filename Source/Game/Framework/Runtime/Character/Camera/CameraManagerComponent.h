@@ -143,24 +143,24 @@ namespace sw
         PROPERTY( Category = "Camera", DisplayName = "Cycle Role", Tooltip = "Role of the cameras the cycle key steps through" )
         CameraRole _cycleRole{ CameraRole::Custom };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _previousTarget; ///< 살아 있는 나가는 쪽(블렌드가 없던 때 바꿨을 때)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CameraPendingView                                   _pendingView;
         MulticastDelegate<void( const CameraPendingView& )> _pendingViewMulticast;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64             _pendingViewID; ///< 지금 대기 뷰의 구독 id
         SubscriptionList<> _pendingViewSubscriptions;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CameraPoseBlender _blender;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CameraImpulseListener _impulseListener;
         Subscription          _shakeSubscription; ///< 알림의 카메라 흔들림 요청 구독(플레이 동안)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingDeltaTime;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bResolvePending : 1; ///< 틱 안에서 계산을 미뤘다 — 카메라 시스템이 늦은 틱 뒤에 푼다. 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPendingLODViewSet : 1; ///< 애니메이션 · 메시 LOD 의 대기 뷰를 이 매니저가 넣었다(지울 때 남이 넣은 것을 건드리지 않는다)
     };
 } // namespace sw

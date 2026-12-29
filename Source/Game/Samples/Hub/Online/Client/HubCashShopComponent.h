@@ -54,13 +54,13 @@ namespace sw
         string getLastReply() const;
 
         /** @brief 화면을 열고 지갑 · 구매 내역(거래소는 목록)을 새로 청합니다. 로그인한 세션이 없으면 false 입니다. 청한 것이 거절되면 화면의 "마지막 요청" 줄이 까닭을 보입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openPanel();
         /** @brief @p action(줄 명령 함수 이름)의 @p nth 번째 줄을 누릅니다. 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool pickAction( const string& action, int32 nth );
         /** @brief 열린 화면의 글 칸(받는 이 이름 · 판매 가격)에 @p text 를 넣습니다. 화면이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool typeText( const string& text );
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
@@ -118,30 +118,30 @@ namespace sw
         hashed_string _type{};
         PROPERTY( Category = "Counter", DisplayName = "Preview Object", Tooltip = "Object whose Character Appearance shows the tried-on item" )
         string _previewObject{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<PanelRow> _listRow; ///< 마지막에 만든 줄(누름은 보이는 줄로 푼다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<string> _listShownID; ///< 줄의 `_argument` 가 가리키는 상품 · 등록 · 내역 키 · 자산 id
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<const OfferCatalog> _offers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<HubReplyState> _replyState; ///< 요청 답이 약한 참조로 잡는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AppearanceSelection _baseline; ///< 입어 보기 전의 외형
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _armedOffer; ///< 한 번 눌러 확인을 기다리는 상품. 비면 없다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string       _notification; ///< 요청을 내지 못한 까닭(가격 · 이름이 없다)
         Subscription _usedSubscription;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _pressCount; ///< 누를 때마다 올라 줄을 다시 만든다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _armedVerb; ///< `_armedOffer` 를 어느 줄 명령으로 눌렀나
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPreviewActive : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bMineOnly : 1;
     };
 } // namespace sw

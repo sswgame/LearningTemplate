@@ -223,19 +223,19 @@ namespace sw
         };
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         unordered_set<hashed_string> _uniqueSeenMonster;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         unordered_set<hashed_string> _uniqueReadDocument;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         unordered_set<hashed_string> _uniqueSolvedPuzzle;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         unordered_map<hashed_string, int32> _mapDialAttempt; ///< 다이얼 자물쇠별 틀린 횟수
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<SequenceState> _listSequence; ///< 순서 퍼즐마다 걸음 회로(카탈로그 순서)
         PROPERTY( RuntimeState )
         ClueBoard _clueBoard{}; ///< 가진 단서와 연결(공용 단서 보드)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<SurvivalHorrorEvent> _eventBuffer;
         PROPERTY( RuntimeState )
         hashed_string                _currentArea{};
@@ -254,7 +254,7 @@ namespace sw
         uint8 _bFlashlightOn{ SW_FALSE };
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bHallucinating{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NeedCatalog _needCatalog{}; ///< 규칙 값으로 판을 열 때 짓는 욕구 표(정신력 하나, 시간 단위는 초). 싣지 않는다
         PROPERTY( RuntimeState )
         NeedSet _needs{};

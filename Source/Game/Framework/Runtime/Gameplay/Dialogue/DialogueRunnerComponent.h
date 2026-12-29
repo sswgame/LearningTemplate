@@ -348,46 +348,46 @@ namespace sw
         };
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DialogueGraphAsset _graph;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<DialogueCompiledNode> _listCompiled;
         GameFlags*                   _pFlags;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameplayContext _world;
         PROPERTY( Category = "Dialogue", DisplayName = "Listener", Tooltip = "Player object whose reputation and quests the conditions read; a game mode may set it at talk time" )
         GameObjectHandle _listener{};
         ISubtitleSink*   _pSubtitleSinkOverride; ///< 자막을 보낼 곳(테스트), nullptr 이면 엔진 서비스
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _currentSpeaker;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _currentText;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<string>                          _listCurrentChoice;
         DelegateSlot<OnDialogueLineDelegate>    _onLine;
         DelegateSlot<OnDialogueChoicesDelegate> _onChoices;
         DelegateSlot<OnDialogueEventDelegate>   _onEvent;
         DelegateSlot<DialogueFinishedDelegate>  _onFinished;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         DeferredStateRestore _restore; ///< 그래프를 열기 전에 받은 복원 바이트
         PROPERTY( RuntimeState )
         DialogueRunnerState _state{ DialogueRunnerState::Idle };
         PROPERTY( RuntimeState )
         uint32 _currentNodeID{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _currentSpeakerID;
         /** @brief 노드에 들어가거나 대화를 멈출 때마다 늘어납니다. Action 핸들러가 그 안에서 대화를 옮겼는지 봅니다. */
         PROPERTY( RuntimeState )
         uint32 _transitionSerial{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _voiceObject; ///< 지금 음성을 말하는 화자 얼굴의 오브젝트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SoundPlayingID _narrationPlayingID{}; ///< 얼굴 없는 화자의 음성 재생 번호
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _expressionObject; ///< 지난 줄의 표정을 받은 화자 — 다음 줄 · 대화 끝에 되돌린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _expressionName;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _postedSubtitleID; ///< 이 러너가 올려 아직 내리지 않은 자막 줄 번호(`ISubtitleSink::postSubtitle`). 0 이면 없다
         PROPERTY( RuntimeState )
         DialogueRecord _record{};
@@ -399,32 +399,32 @@ namespace sw
         DeterministicRandom32 _checkRandom{};
         PROPERTY( RuntimeState )
         bool _bSeenBefore{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 지금 줄을 전에 본 적 있는지(빨리 넘기기)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _currentPose{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _revealTotal{ 0 }; ///< 지금 글의 글자(코드 포인트) 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _revealProgress{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable RevealedTextCache _revealedText{};
-        PROPERTY( Transient, ReadOnly, Watch = "Dialogue.VoicedTypeSounds", Tooltip = "Type sounds played with the voice chosen by the speaker's appearance" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Dialogue.VoicedTypeSounds", Tooltip = "Type sounds played with the voice chosen by the speaker's appearance" )
         uint32 _voicedTypeSoundCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _autoTimer{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32      _tickDeltaSeconds{ 0.0f }; ///< 이번 틱의 시간(틱 뒤 `update` 가 읽는다)
         Subscription _usedSubscription{};       ///< 같은 오브젝트의 상호작용 완료 구독(말 걸기)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _shoutTimer{}; ///< 외침 · 집중선이 화면에 남는 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _shoutText{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         bool _bPerceiving{ false }; // NOLINT(sw-bool-flag): 상태 칸이다. 거짓말 버릇 집중
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _inspected{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _inspectYaw{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _inspectPitch{ 0.0f };
     };
 } // namespace sw

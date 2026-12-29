@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Category = "Weather", DisplayName = "Height", Min = 0.0, Units = m, Tooltip = "Height above the main view where the effect sits" )
         float32 _height{ 10.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _writtenIntensity; ///< 지난번에 건 세기 — 바뀔 때만 건다
     };
 

@@ -43,10 +43,10 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 규칙 화면을 엽니다. 이미 열렸거나 선언이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool openRules();
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool pickRuleRow( int32 row );
         /**
          * @brief 지금 줄 목록을 만듭니다. 규칙 하나가 한 줄이고 선언 순서이며, 뒤에 연령 확인 · 보호자 줄이 붙습니다. 숫자를 받는 동안에는 숫자판입니다.
@@ -105,24 +105,24 @@ namespace sw
         AssetRef<UIDocumentAsset> _panelDocument{};
         PROPERTY( Category = "Input", DisplayName = "Open Button", Tooltip = "Pawn button that opens the screen (empty: none)" )
         hashed_string _openButton{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _pauseMenuCommand;
         // 화면 입력은 싣지 않는다 — 화면(`_screen`)과 함께 사라지고, PIN · 생년은 저장 바이트에 남기지 않는다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _digits{}; ///< 숫자판에 친 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _oldPin{}; ///< PIN 을 바꿀 때 먼저 받은 옛 PIN
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _status{}; ///< 마지막 보호자 조작의 결과 줄
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _birthYear{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Entry _entry{ Entry::None };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _pendingCommand{}; ///< PIN 을 받은 뒤 다시 부를 줄 명령(함수 이름)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPlayTimeShown : 1; ///< 이용 시간 초과 안내를 이미 열었다
     };
 } // namespace sw

@@ -52,20 +52,20 @@ namespace sw
         PROPERTY( Category = "Housing", DisplayName = "Max Requests Per Tick", Min = 1, Tooltip = "Edit requests one connection may queue per server tick; the rest are answered RateLimited" )
         int32 _maxRequestsPerTick{ 8 };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingReplicationServer _server;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         HousingReplicationClient _client;
         HousingCallerLocator     _callerLocator;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HousingNetPlotRef> _listPlot; ///< 틱 뒤 한 번 동안만 쓰는 부지(빌린 것)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HousingPlotComponent*> _listPlotComponent; ///< `_listPlot` 과 같은 자리의 부지 컴포넌트
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HousingEditRequest> _listRequest;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<HousingEditReply> _listReply;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bStarted : 1; ///< 처리기를 걸고 시작했다 — 그 뒤 구독이 풀리면(`isStarted` false) 세션이 닫힌 것이다
         [[maybe_unused]] uint8 _reserved : 7;
     };

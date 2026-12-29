@@ -43,7 +43,7 @@ namespace
     bool isInMission( const sw::SRPGCampaign& campaign ) { return sw::test::ReflectedFieldRead::read<uint8>( campaign, kInMissionField ) == SW_TRUE; }
 
     /** @brief 규칙(`<Rules>`)의 속성 글입니다. 규칙 칸은 모두 필수라, 칸을 더하면 이 한 곳에 적는다(`makeRulesXML` 이 원소로 감싼다). 새 규칙은 꺼진 값이다. */
-    constexpr const utf8* kSRPGRuleAttributes = R"(baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200" extraActionLimit="0" drawCost="0" moraleTiers="")";
+    constexpr const utf8* kSRPGRuleAttributes = R"(baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false" heightHitBonus="10" climbLimit="1" fallDamage="300" surfaceDamage="200" extraActionLimit="0" drawCost="0")";
 
     /** @brief 규칙 줄입니다. @p extraAttributes 는 테스트마다 다른 칸(원소 표 경로)을 덧붙인다. */
     sw::string makeRulesXML( sw::string_view extraAttributes = {} )
@@ -85,7 +85,7 @@ namespace
   <Weapon id="long" name="Long" maxRange="6" power="2000" hit="999" crit="-999" counter="false"/>
   <Weapon id="pea" name="Pea" maxRange="3" power="100" hit="999" crit="-999"/>
   <Weapon id="fixed" name="Fixed" maxRange="2" power="2000" hit="999" crit="-999" postMove="false"/>
-  <Unit id="gm" name="GM" hp="3000" en="100" move="3" armor="500" mobility="10" aptitude="A A None B" weapons="rifle,saber,cannon,beam,bomb" developsTo="gundam:2"/>
+  <Unit id="gm" name="GM" hp="3000" en="100" move="3" armor="500" mobility="10" aptitude="A A None B" weapons="rifle,saber,cannon,beam,bomb"><Develop unitID="gundam" requiredLevel="2"/></Unit>
   <Unit id="gundam" name="Gundam" hp="5000" en="200" move="4" armor="800" weapons="sure"/>
   <Unit id="striker" name="Striker" hp="3000" en="50" move="3" armor="500" weapons="sure,surecrit,long"/>
   <Unit id="runner" name="Runner" hp="3000" en="50" move="3" armor="500" weapons="sure" drawWeight="3"/>
@@ -2015,7 +2015,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
   <Weapon id="stray" name="C" pattern="1,0"/>
   <Weapon id="good" name="D" map="Self" pattern="1,0" counter="true"/>
   <Unit id="badaptitude" name="E" aptitude="A B"/>
-  <Unit id="baddevelop" name="F" developsTo="badaptitude:0"/>
+  <Unit id="baddevelop" name="F"><Develop unitID="badaptitude" requiredLevel="0"/></Unit>
   <Mystery/>
 </SRPGCatalog>)" );
     const sw::string cleanXML = makeCatalogXML( makeRulesXML(), R"(
@@ -2040,7 +2040,7 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 
     // 깨진 참조(ghost · phantom)는 로드 실패다. 카탈로그는 부르기 전 값 그대로다(새 카탈로그에 읽어 옮긴다).
     const sw::string brokenReferenceXML = makeCatalogXML( makeRulesXML(), R"(
-  <Unit id="dangling" name="G" weapons="ghost" developsTo="phantom:2"/>
+  <Unit id="dangling" name="G" weapons="ghost"><Develop unitID="phantom" requiredLevel="2"/></Unit>
 </SRPGCatalog>)" );
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( brokenReferenceXML.c_str(), "SRPGTest" ) );
     SW_EXPECT_TRUE( catalog.findUnit( "dangling" ) == nullptr );

@@ -300,7 +300,7 @@ namespace
     /** @brief 제재 레코드를 씁니다. */
     struct ChatTestUtil
     {
-        static constexpr const utf8* kHistoryQueueField = "_listHistoryQueue"; ///< `ChatLogic` 의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kHistoryQueueField = "_listHistoryQueue"; ///< `ChatLogic` 의 `PROPERTY( NoSave )` 칸
 
         /** @brief 저장소에 쓰려고 쌓아 둔 기록 수입니다. */
         static int32 getQueuedHistoryCount( const ChatLogic& service ) { return static_cast<int32>( test::ReflectedFieldRead::readReference<deque<ChatMessage>>( service, kHistoryQueueField ).size() ); }

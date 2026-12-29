@@ -39,7 +39,7 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 창구 @p type 의 화면을 이 창구가 선 곳(`_place`)으로 엽니다. 시연 컴포넌트가 없거나 시작 전이면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "Demo", Exec )
+        [[nodiscard]] FUNCTION( Category = "Demo", DevCommand )
         bool openPanel( const hashed_string& type );
 
         FUNCTION( Watch = "Commerce.PanelOpen", Tooltip = "Whether a commerce panel screen is open" )
@@ -62,7 +62,7 @@ namespace sw
         PROPERTY( Category = "Counter", DisplayName = "Type", Tooltip = "Panel opened when a character uses this object (empty: dev command only)" )
         hashed_string _type{};
         Subscription  _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
     };
 } // namespace sw

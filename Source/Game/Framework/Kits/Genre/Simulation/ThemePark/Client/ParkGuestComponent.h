@@ -43,9 +43,9 @@ namespace sw
         int32 _guestIndex{ constant::invalid_index::kInt32 };
         PROPERTY( Category = "Guest", DisplayName = "Height Offset", Tooltip = "Lift above the walking point", Units = m )
         float32 _heightOffset{ 0.45f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lastPosition; ///< 직전 시뮬레이션 자리(바라보는 쪽을 정한다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _yaw;
     };
 } // namespace sw

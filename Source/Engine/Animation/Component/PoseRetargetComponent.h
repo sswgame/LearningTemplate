@@ -81,22 +81,22 @@ namespace sw
         AssetRef<RetargetProfile> _profilePath;
 
         SharedAssetRef<RetargetProfile> _pProfile; ///< 쥔 프로필(경로로 받았으면 공유 캐시의 한 벌)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PoseRetargeter _retargeter;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Pose _targetReference;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<SkeletalMeshComponent> _source;
         AnimationPhaseTaskLink                  _phaseTaskLink;         ///< 같은 오브젝트의 유닛에 건 단계 작업
         IdentityToken                           _boundSourceSkeletonID; ///< 리타기터를 묶은 원본 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
         IdentityToken                           _boundTargetSkeletonID; ///< 리타기터를 묶은 대상 스켈레톤의 내용 토큰
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bBindFailed; ///< 워커가 쓰고 게임 스레드 마무리가 읽는다. 게임 스레드가 읽는 비트 칸과 같은 바이트에 두면 경쟁이라 따로 둔다
         PROPERTY( Category = "Retarget", DisplayName = "Source From Parent", Tooltip = "Use the parent object's skeletal mesh as the source" )
         uint8 _bSourceFromParent : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bProfileReady : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bReferenceOverride : 1;
         [[maybe_unused]] uint8 _reserved           : 5;
     };

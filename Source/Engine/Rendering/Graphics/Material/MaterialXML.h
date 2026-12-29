@@ -66,7 +66,7 @@ namespace sw
         uint8 _bHidden : 1;
         PROPERTY( Name = "bAdvanced" )
         uint8 _bAdvanced : 1;
-        PROPERTY( ChildElement, ExternalKey = "_enumEntries" )
+        PROPERTY( Name = "_enumEntries" )
         vector<MaterialEnumEntry> _listEnumEntry{};
 
         MaterialPropertyParams(); // 텍스처 · 묶음이 완전한 자리(.cpp)에서 짓는다
@@ -84,11 +84,11 @@ namespace sw
         uint32 _shaderLOD{ MaterialPermutationDef{}._shaderLOD };
         PROPERTY()
         MaterialUsageFlags _usage{ MaterialPermutationDef{}._usage };
-        PROPERTY( ChildElement, ExternalKey = "_alwaysDefines" )
+        PROPERTY( ChildElement, Name = "_alwaysDefines" )
         vector<string> _listAlwaysDefine{};
-        PROPERTY( ChildElement, ExternalKey = "_staticSwitches" )
+        PROPERTY( Name = "_staticSwitches" )
         vector<MaterialStaticSwitch> _listStaticSwitch{};
-        PROPERTY( ChildElement, ExternalKey = "_multiCompiles" )
+        PROPERTY( Name = "_multiCompiles" )
         vector<MaterialMultiCompile> _listMultiCompile{};
     };
 
@@ -120,11 +120,11 @@ namespace sw
         bool _bTwoSidedLighting{ false }; ///< NOLINT(sw-bool-flag): 집합체다
         PROPERTY()
         string _blendPreset{};
-        PROPERTY( ChildElement, ExternalKey = "_properties" )
+        PROPERTY( Name = "_properties" )
         vector<MaterialPropertyParams> _listProperty{};
-        PROPERTY( ChildElement, ExternalKey = "_permutations" )
+        PROPERTY( Name = "_permutations" )
         MaterialPermutationParams _permutations{};
-        PROPERTY( ChildElement, ItemElement = "BlendTargetState", ExternalKey = "_listBlendTarget" )
+        PROPERTY( ItemElement = "BlendTargetState", Name = "_listBlendTarget" )
         vector<BlendTargetState> _listBlendTarget{};
     };
 

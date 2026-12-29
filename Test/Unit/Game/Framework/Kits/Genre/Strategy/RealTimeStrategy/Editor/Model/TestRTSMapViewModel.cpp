@@ -27,8 +27,8 @@ SW_TEST_FILE_BEGIN( TestRTSMapViewModel )
 SW_TEST_CASE( RTSMapViewModelTest, PlacesErasesAndMovesStarts )
 {
     constexpr const utf8* kXML = R"(
-  <Unit id="hall" name="hall" type="Building" hp="1000" footprint="2" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="worker" name="worker" hp="40" speed="3" producedBy="hall" cost="Minerals:50"/>)";
+  <Unit id="hall" name="hall" type="Building" hp="1000" footprint="2" producedBy="worker"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="worker" name="worker" hp="40" speed="3" producedBy="hall"><Cost resource="Minerals" amount="50"/></Unit>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML, "Minerals" ) );
     sw::TileMapData tileMap;
@@ -63,11 +63,11 @@ SW_TEST_CASE( RTSMapViewModelTest, FollowsMatchPlacementRules )
 {
     constexpr const utf8* kXML = R"(
   <Unit id="geyser" name="geyser" type="Resource" resource="Gas" amount="100" footprint="2" needsExtractor="true"/>
-  <Unit id="refinery" name="refinery" type="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50" extractor="true"/>
-  <Unit id="worker" name="worker" hp="40" speed="3" producedBy="dock" cost="Minerals:50"/>
-  <Unit id="dock" name="dock" type="Building" hp="100" footprint="2" producedBy="worker" cost="Minerals:50"/>
-  <Unit id="boat" name="boat" hp="40" speed="3" producedBy="dock" cost="Minerals:50" naval="true"/>
-  <Unit id="armor" name="armor" type="Research" producedBy="dock" buildTime="60" armorBonus="1" affects="boat" cost="Minerals:100"/>)";
+  <Unit id="refinery" name="refinery" type="Building" hp="100" footprint="2" producedBy="worker" extractor="true"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="worker" name="worker" hp="40" speed="3" producedBy="dock"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="dock" name="dock" type="Building" hp="100" footprint="2" producedBy="worker"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="boat" name="boat" hp="40" speed="3" producedBy="dock" naval="true"><Cost resource="Minerals" amount="50"/></Unit>
+  <Unit id="armor" name="armor" type="Research" producedBy="dock" buildTime="60" armorBonus="1" affects="boat"><Cost resource="Minerals" amount="100"/></Unit>)";
     sw::RTSCatalog        catalog;
     SW_REQUIRE_TRUE( sw::test::RTSTestWorld::loadUnits( catalog, kXML ) );
     sw::TileMapData tileMap;

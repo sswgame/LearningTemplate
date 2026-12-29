@@ -168,84 +168,84 @@ namespace sw
 
         SharedAssetRef<FacialRig>       _pRig;     ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
         SharedAssetRef<LipSyncSettings> _pLipSync; ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<SpeechDecodeJob> _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         VisemeTrack _speechTrack;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listSpeechSample; ///< 트랙이 없을 때의 진폭 립싱크 표본(모노)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listExpressionWeight; ///< 리그 표정 순서의 명시 가중치
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listLiveWeight; ///< 리그 표정 순서의 실시간 입력 값(게임 스레드가 프레임마다 옮겨 둔다, 입력이 없으면 0)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<optional<uint32>> _listLiveInput; ///< 리그 표정 순서 → 실시간 입력 번호(입력이 안 내는 표정은 없음). 리그 · 입력 · 입력의 세대가 바뀔 때만 다시 짓는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32                                      _liveInputGeneration;     ///< `_listLiveInput` 을 지을 때의 `LiveLinkFaceSource::getGeneration`
         const LiveLinkFaceSource*                   _pLiveSource;             ///< 실시간 얼굴 입력(빌림, `registerLiveSource`)
         SubscriptionList<const LiveLinkFaceSource*> _liveSourceSubscriptions; ///< `_pLiveSource` 의 등록 구독을 내준다(풀리면 `unregisterLiveSource`). 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<vector<optional<uint32>>> _listExpressionTarget; ///< 표정마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<vector<optional<uint32>>> _listVisemeTarget; ///< 비즘마다 타깃 → 메시 타깃 번호(메시에 없으면 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<optional<uint32>> _listBlinkTarget; ///< 깜빡임 타깃 → 메시 타깃 번호(메시에 없으면 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<uint32> _listEyeBone; ///< 눈 본 번호(스켈레톤에 있는 것만)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<optional<uint32>> _listTrackToRigViseme; ///< 립싱크 비즘 순서 → 리그 비즘 번호(리그에 없으면 없음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32>              _listScratchVisemeWeight;
         shared_ptr<const WrinkleMap> _pWrinkleMap; ///< 주름 매핑(몸 프로필이 준다). 없으면 nullptr
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _listScratchExpressionName; ///< 주름 계산의 표정 이름(리그 표정 순서)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float32> _listScratchExpressionWeight; ///< 주름 계산의 표정 가중치
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WrinkleWeights _wrinkleWeights; ///< 이번 프레임 주름 마스크 가중치(워커가 쓰고 프레임 끝에 게임 스레드가 넣는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         WrinkleWeights             _pushedWrinkleWeights;  ///< 마지막으로 머티리얼에 넣은 값(같은 인스턴스에 같은 값이면 다시 넣지 않는다)
         weak_ptr<MaterialInstance> _pushedWrinkleInstance; ///< 그 값을 넣은 인스턴스 — 외형이 인스턴스를 갈면 새 것에 다시 넣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TComponentHandle<SkeletalAnimatorComponent> _animator;        ///< 같은 오브젝트의 애니메이터(표정 커브 — 게임 스레드가 프레임마다 찾아 둔다)
         AnimationPhaseTaskLink                      _phaseTaskLink;   ///< 같은 오브젝트의 유닛에 건 단계 작업
         IdentityToken                               _boundMeshID;     ///< 번호를 지은 메시의 내용 토큰(`Mesh::getContentID`, 메시가 없으면 빈 토큰)
         IdentityToken                               _boundSkeletonID; ///< 번호를 지은 스켈레톤의 내용 토큰(`Skeleton::getContentID`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lookAtWorld;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _lookAtModel; ///< 게임 스레드가 옮겨 둔 모델 공간 목표
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float2 _saccadeOffset;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _speechTime;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _speechSampleRate;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SoundPlayingID _voicePlayingID; ///< `speak` 가 낸 음성의 재생 번호
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _blinkTimer; ///< 다음 깜빡임까지 남은 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _blinkElapsed; ///< 깜빡이는 중 지난 시간(음수 = 깜빡이지 않음)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _blinkAmount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Countdown _saccadeTimer; ///< 다음 사카드까지 남은 시간
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DeterministicRandom32 _random; ///< 깜빡임 · 사카드 박자(씨앗은 주인의 이름)
         PROPERTY( Category = "Facial", DisplayName = "Blink", Tooltip = "Blink automatically with the rig's interval and duration" )
         uint8 _bBlink : 1;
         PROPERTY( Category = "Facial", DisplayName = "Saccades", Tooltip = "Add small random eye jumps while looking at a target" )
         uint8 _bSaccades : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLookAt : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLookAtModelReady : 1;
-        PROPERTY( Transient, ReadOnly, Watch = "Facial.Speaking", Tooltip = "1 while the target object's face speaks" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Facial.Speaking", Tooltip = "1 while the target object's face speaks" )
         uint8 _bSpeaking : 1; ///< 말하는 중이다(트랙 · 표본 끝까지)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLipSyncSettingsReady : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bLiveInputReady : 1; ///< `_listLiveInput` 이 지금 리그 · 입력에 맞는지(리그 · 입력이 바뀌면 내린다)
         [[maybe_unused]] uint8 _reserved        : 1;
     };

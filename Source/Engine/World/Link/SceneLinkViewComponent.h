@@ -74,7 +74,7 @@ namespace sw
         GameObjectHandle _screenObject{};
         PROPERTY( Category = "Link", DisplayName = "Face", Tooltip = "Side of a box link that carries the screen" )
         SceneLinkViewFace _face{ SceneLinkViewFace::Front };
-        PROPERTY( Transient, ReadOnly )
+        PROPERTY( NoSave, ReadOnly )
         uint8 _bShown : 1;
     };
 } // namespace sw

@@ -45,7 +45,7 @@ SW_TEST_CASE( MonsterCatalogTest, ReadsAllSections )
 {
     sw::MonsterCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
-  <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="prefabs/boss.prefab.xml" drop="exp:10 souls:3">
+  <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="prefabs/boss.prefab.xml"><Drop rewardID="exp" amount="10"/><Drop rewardID="souls" amount="3"/>
     <Stats hp="220" maxHP="300" atk="12" def="16" speed="0.9" radius="0.7"/>
     <AI coolTime="1.5" firstDelay="1.25"/>
     <Shot angle="0" projectile="orb"/>
@@ -128,7 +128,7 @@ SW_TEST_CASE( MonsterCatalogTest, BrokenMonstersAreSkipped )
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<MonsterCatalog>
   <Monster id="rapid" name="r"><AI coolTime="0"/><Shot projectile="bolt"/></Monster>
   <Monster id="odd" name="o"><Mystery/></Monster>
-  <Monster id="debt" name="d" drop="gold:-1"/>
+  <Monster id="debt" name="d"><Drop rewardID="gold" amount="-1"/></Monster>
   <Beast/>
   <Monster id="still" name="s"><AI coolTime="0"/></Monster>
 </MonsterCatalog>)",

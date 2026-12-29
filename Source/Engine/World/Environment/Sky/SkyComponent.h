@@ -92,12 +92,12 @@ namespace sw
         PROPERTY( Category = "Clouds", DisplayName = "Cloud Color", Tooltip = "Color multiplied onto the lit cloud (alpha unused)" )
         SRGBColor _cloudColor{ 1.0f, 1.0f, 1.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _intensityScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SRGBColor _colorTint; ///< 시간대 x 날씨가 정하는 하늘 색조(저장하지 않는다)
         /// 지난번 `makeGradient` 가 구운 대기 LUT — 매질 · 땅 색이 같으면 다시 굽지 않는다(게임 스레드만 부른다). 캐시라 const 함수가 바꾼다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable shared_ptr<const SkyAtmosphereTables> _pAtmosphereTables;
     };
 } // namespace sw

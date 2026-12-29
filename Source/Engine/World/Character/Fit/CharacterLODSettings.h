@@ -55,7 +55,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( RepeatedElement, Name = "Level" )
+        PROPERTY( XMLForm = Repeated, Name = "Level" )
         vector<CharacterLODLevelRule> _listLevel{};
 
         /** @brief XML 을 읽습니다. 모르는 이름, 범위 밖 값, 앞 단계보다 크거나 같은 비율은 오류이고 false 입니다(표는 부르기 전 그대로다). */

@@ -117,7 +117,7 @@ namespace sw
 
     private:
         vector<Member> _arrListMember[kPhaseBucketCount]; ///< 단계마다 넣은 차례의 구성원
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unordered_map<const Component*, Location>     _mapLocation;      ///< 구성원 → 자리(빼기 · 켜고 끄기)
         EnumArray<FixedStepGroup, vector<Component*>> _arrListComponent; ///< 그룹마다 부를 구성원(구간 순)
         EnumArray<FixedStepGroup, vector<Run>>        _arrListRun;       ///< 그룹마다 구간

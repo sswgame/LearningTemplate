@@ -135,7 +135,7 @@ namespace sw
         vector<uint8>                     _listActivated; ///< 탑이면 깨웠는지, 사당이면 찾았는지(카탈로그 순서)
         vector<uint8>                     _listCompleted; ///< 사당을 마쳤는지
         int32                             _orbCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AdventureWorldRootDef _rootDef;
     };
 

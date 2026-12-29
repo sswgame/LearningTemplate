@@ -342,7 +342,7 @@ namespace sw::editor
             pTypeInfo->forEachProperty(
                 [&]( const PropertyInfo& prop )
             {
-                if ( prop._metadata->hasFlag( PropertyMetadataFlag::Transient ) )
+                if ( prop._metadata->hasFlag( PropertyMetadataFlag::NoSave ) )
                     return;
                 PrefabOverrideItem item{};
                 item._componentName   = pTypeInfo->getDisplayName();

@@ -278,9 +278,9 @@ namespace sw
         [[nodiscard]] bool isEveryLinkValid() const;
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<hashed_string> _listObject; ///< 셀마다의 오브젝트 id 이다(`_topology` 의 타일 번호). 빈 id 는 빈 셀이다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<HabitatInstance> _listHabitat;
         PROPERTY( RuntimeState )
         vector<TownCreature> _listCreature{}; ///< 온 순서
@@ -288,23 +288,23 @@ namespace sw
         vector<CreatureHouse> _listHouse{};
         PROPERTY( RuntimeState )
         vector<hashed_string> _listOpenRequest{}; ///< 이 마을이 받은 부탁 중 아직 끝나지 않은 것이다(퀘스트 id)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<CreatureTownEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         CreatureTownRules          _settings;
         const CreatureLifeCatalog* _pCatalog;
         ReputationState*           _pReputation; ///< 빌린 평판이다(호감도 — 늘 있다)
         QuestLog*                  _pQuestLog;   ///< 빌린 부탁 일지(늘 있다)
         const WorldClock*          _pClock;      ///< 빌린 시계이다(날 — 늘 있다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         GridTopology _topology;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LandBinding _land; ///< 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState, Min = 1 )
         uint32 _nextHabitatID{ 1 }; ///< 다음 서식지 번호. 리플렉션 상태 칸이라 `IDAllocator` 대신 값으로 둔다(GridInventory 와 같다)
         PROPERTY( RuntimeState, Min = -1 )
         int32 _lastAttractKey{ constant::invalid_index::kInt32 }; ///< 마지막으로 방문을 굴린 날 x 24 + 시
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _appealTier;
     };
 } // namespace sw

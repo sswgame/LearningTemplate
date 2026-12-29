@@ -62,7 +62,7 @@ namespace sw
         PROPERTY( Category = "Perception", DisplayName = "Senses" )
         AIPerceptionSettings _perceptionSettings{};
 
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         AIPerception _perception;
     };
 

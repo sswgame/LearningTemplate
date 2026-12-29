@@ -17,7 +17,7 @@ namespace sw::fixture
         void bump( uint32 amount ) { _count += amount; }
         void bump( float32 amount ) { _count += static_cast<uint32>( amount ); }
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _count{ 0 };
     };
 } // namespace sw::fixture

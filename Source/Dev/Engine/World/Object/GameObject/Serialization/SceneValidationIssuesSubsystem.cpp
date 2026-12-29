@@ -51,7 +51,7 @@ namespace sw
                     StringBuilder<constant::buffer::kMax8192> text;
                     ValueSerializer::valueToText( text, ValueAddress{ prop.getRawPointer( static_cast<const void*>( pComp ) ) }, prop._typeName, serialize );
                     const string_view written = text.view();
-                    if ( PropertyConstraints::isRequiredValueMissing( prop, true, &written, RequiredScope::Root ) == false )
+                    if ( PropertyConstraints::isRequiredValueMissing( prop, true, &written ) == false )
                         continue;
                     onEmpty( prop );
                     ++issueCount;

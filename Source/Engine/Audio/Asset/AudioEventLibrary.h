@@ -200,7 +200,7 @@ namespace sw
         vector<AudioParameterDef> _listParameter{};
         PROPERTY( Tooltip = "Attenuation presets local to this library" )
         vector<AudioAttenuationDef> _listAttenuation{};
-        PROPERTY( HideInInspector, Tooltip = "Events" ) // 이벤트 창의 목록이 고친다
+        PROPERTY( Inspector = Hidden, Tooltip = "Events" ) // 이벤트 창의 목록이 고친다
         vector<AudioEventDef> _listEvent{};
 
         /** @brief 에셋 경로의 XML 을 읽고 검사합니다. 실패하면 오류를 남기고 false 입니다. */

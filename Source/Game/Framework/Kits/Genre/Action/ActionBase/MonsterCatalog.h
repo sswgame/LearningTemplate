@@ -5,7 +5,7 @@
  * @code
  *     <MonsterCatalog>
  *       <Combatant abilitySet="ActionCombat.Combatant"/>
- *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:..." drop="exp:10 gold:5">
+ *       <Monster id="boss" name="Boss" archetype="RangedShooter" prefab="guid:..."><Drop rewardID="exp" amount="10"/><Drop rewardID="gold" amount="5"/>
  *         <Stats hp="220" maxHP="220" atk="12" def="16" speed="0.9" radius="0.7" invincibility="0"/>
  *         <AI coolTime="1.6" firstDelay="1.2"/>
  *         <Shot angle="0" projectile="boss_orb"/>
@@ -121,7 +121,7 @@ namespace sw
         Duration _firstAttackDelay{}; ///< 나타나서 첫 공격까지의 시간
     };
 
-    /** @brief 처치 보상 하나입니다(`<Monster drop="exp:10 gold:5">` 의 한 낱말). 보상 종류를 코드가 정하지 않는다 — 소울, 탄약, 파편을 주는 게임도 이 킷을 쓴다. */
+    /** @brief 처치 보상 하나입니다(`<Monster><Drop rewardID="exp" amount="10"/><Drop rewardID="gold" amount="5"/>` 의 한 낱말). 보상 종류를 코드가 정하지 않는다 — 소울, 탄약, 파편을 주는 게임도 이 킷을 쓴다. */
     REFLECT()
     struct MonsterDropDef
     {
@@ -153,11 +153,11 @@ namespace sw
         PROPERTY( Name = "pattern" )
         hashed_string _patternID{};
 
-        PROPERTY( ChildElement, Name = "Stats" )
+        PROPERTY( Name = "Stats" )
         MonsterStatsDef _stats{}; ///< `<Stats>`
-        PROPERTY( ChildElement, Name = "AI" )
+        PROPERTY( Name = "AI" )
         MonsterAIDef _ai{}; ///< `<AI>`
-        PROPERTY( RepeatedElement, Name = "Shot" )
+        PROPERTY( XMLForm = Repeated, Name = "Shot" )
         vector<MonsterShotDef> _listShot{}; ///< 한 번 쏠 때 나가는 탄 목록. 비어 있으면 쏘지 않는다
 
         /** @brief 모습 프리팹입니다(`<Monster prefab="guid:...">`). 프리팹의 첫 메시가 몸 반지름으로 늘어 보입니다. 비면 뷰의 공통 프리팹을 씁니다. */
@@ -165,7 +165,7 @@ namespace sw
         AssetRef<PrefabAsset> _prefab{};
 
         /** @brief 처치 보상입니다. 적은 차례대로 줍니다. */
-        PROPERTY( Name = "drop" )
+        PROPERTY( XMLForm = Repeated, Name = "Drop" )
         vector<MonsterDropDef> _listDrop{};
 
         /** @brief 보상 수량의 합입니다. 적지 않은 보상은 주지 않으므로 0 입니다. */

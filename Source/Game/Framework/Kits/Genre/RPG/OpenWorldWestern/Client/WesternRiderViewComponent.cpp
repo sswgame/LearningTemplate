@@ -103,17 +103,17 @@ namespace sw
         PROPERTY( Category = "HUD", DisplayName = "Low Core Warning", Min = 0.0, Max = 100.0, Tooltip = "The HUD warns when a core falls below this" )
         float32 _lowCoreWarning{ 30.0f };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         OutlawStatusKey _outlawKey; ///< `_outlawText` 를 만든 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _outlawText; ///< 마지막으로 만든 무법자 글(뷰모델이 새로 생겨도 이 글을 다시 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RideStatusKey _rideKey; ///< `_rideText` 를 만든 값
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         string _rideText; ///< 마지막으로 만든 탑승 글
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bOutlawCached : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRideCached : 1;
     };
 

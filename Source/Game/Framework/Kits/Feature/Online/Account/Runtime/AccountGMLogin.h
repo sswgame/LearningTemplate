@@ -46,7 +46,7 @@ namespace sw
         const string& getFailureText() const { return _failureText; }
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AccountClient _account;
         string        _loginName;
         SecretText    _password;

@@ -43,7 +43,7 @@ namespace
     struct PKCETestUtil
     {
         static constexpr const utf8* kServerNonceText = "0123456789abcdef0123456789abcdef"; ///< 계정 서버가 낸 모양(소문자 16진 32 자)
-        static constexpr const utf8* kRedirectServerField = "_redirectServer";             ///< `LoopbackPKCELoginClient` 의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kRedirectServerField = "_redirectServer";             ///< `LoopbackPKCELoginClient` 의 `PROPERTY( NoSave )` 칸
 
         /** @brief 리다이렉트 서버가 듣는 포트입니다. */
         static uint16 getRedirectPort( const LoopbackPKCELoginClient& login ) { return test::ReflectedFieldRead::readReference<HTTPServer>( login, kRedirectServerField ).getListenPort(); }

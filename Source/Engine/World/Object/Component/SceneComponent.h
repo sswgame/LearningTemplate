@@ -375,27 +375,27 @@ namespace sw
 
     private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */
-        PROPERTY( InspectorExtension, Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
+        PROPERTY( Inspector = Custom, Name = "_localPosition", Category = "Transform", DisplayName = "Position", Tooltip = "Local translation vector", Units = m )
         float3& getLocalPositionRef() { return _pTransformPage->_arrLocalPosition[getPageIndex()]; }
         /** @brief 로컬 회전 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localRotation` 을 찾습니다. */
-        PROPERTY( InspectorExtension, Name = "_localRotation", Category = "Transform", DisplayName = "Rotation", Tooltip = "Local Euler angles (Pitch, Yaw, Roll)", Units = rad )
+        PROPERTY( Inspector = Custom, Name = "_localRotation", Category = "Transform", DisplayName = "Rotation", Tooltip = "Local Euler angles (Pitch, Yaw, Roll)", Units = rad )
         float3& getLocalRotationRef() { return _pTransformPage->_arrLocalRotation[getPageIndex()]; }
         /** @brief 로컬 스케일 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localScale` 을 찾습니다. */
-        PROPERTY( InspectorExtension, Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
+        PROPERTY( Inspector = Custom, Name = "_localScale", Category = "Transform", DisplayName = "Scale", Tooltip = "Local scale vector" )
         float3& getLocalScaleRef() { return _pTransformPage->_arrLocalScale[getPageIndex()]; }
 
     private:
         /** @brief 부모 오브젝트의 이름입니다. 같은 오브젝트이면 비어 있습니다. 사람이 읽는 값이고, 다른 오브젝트는 `_attachOwnerID` 로 찾습니다. */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         mutable hashed_string _attachOwner{};
         /**
          * @brief 다른 오브젝트인 부모의 id 입니다. 씬 파일에서는 파일 id, 스냅샷에서는 런타임 id 입니다(`ObjectIDSpace`). 0 이면 같은 오브젝트이거나 id 가 없는 데이터입니다.
          * @details 이름만으로 찾으면 안 된다. 매니저는 이름을 유일하게 바꾸므로(`X` → `X_2`) 복제본, 두 번 놓은 프리팹, 되돌린 오브젝트가
          *          같은 이름의 다른 오브젝트(원본이나 자동으로 생긴 카메라)에 붙는다.
          */
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         mutable uint64 _attachOwnerID{ 0 };
-        PROPERTY( HideInInspector )
+        PROPERTY( Inspector = Hidden )
         mutable hashed_string _attachComponent{};
         /**
          * @brief 트랜스폼 슬롯이 들어 있는 페이지입니다. 페이지는 옮기지 않으므로 테이블을 거치지 않고 찾습니다.
@@ -404,7 +404,7 @@ namespace sw
          */
         SceneTransformPage* _pTransformPage;
         /** @brief 트랜스폼 저장소의 슬롯 번호입니다. 만들 때 받고 소멸할 때 반환합니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _transformSlot;
         /**
          * @brief 계층의 더티 루트 목록에서 자기가 있는 위치입니다. 목록에 없으면 `kNotInList` 입니다. `SceneTransformHierarchy` 만 바꿉니다.
@@ -412,7 +412,7 @@ namespace sw
          *          위치는 플러시가 비운다.
          */
         static constexpr uint32 kNotInList = constant::invalid_index::kUint32;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _dirtyRootIndex;
         /**
          * @brief 이 컴포넌트가 속한 매니저입니다. 붙을 때 받아 둡니다(`linkToManager`).
@@ -421,37 +421,37 @@ namespace sw
          */
         GameObjectManager* _pManager;
         SceneComponent*    _pParent;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SceneComponent*> _listChild;
         /** @brief 찾지 못한 부착 참조입니다(`keepUnresolvedAttach`). 거의 늘 비어 있어 따로 둡니다. 컴포넌트마다 40 바이트를 차지하지 않게 하기 위해서입니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<SceneAttachReference> _unresolvedAttach;
         /// @brief 비트필드가 아닙니다. 적용과 배치 쓰기의 워커들이 이 둘을 같은 조상과 자손에 겹쳐 세웁니다(`markHierarchyDirtyParallel`).
         /// 비트필드이면 이웃 비트까지 쓰게 됩니다. 같은 값을 쓰므로 결과는 무해하지만, 평범한 바이트로 쓰면 데이터 경쟁(미정의 동작)이라
         /// ThreadSanitizer 가 지적합니다. 그래서 relaxed 원자값으로 둡니다(x86 에서는 같은 명령입니다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint8> _bIsTransformDirty;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint8> _bHasDirtyDescendant;
         /**
          * @brief 루트일 때 계층의 더티 루트 목록에 올라 있는지 나타냅니다. `SceneTransformHierarchy` 만 바꿉니다.
          * @details 원자값으로 둔 이유는, 배치 쓰기의 워커 둘이 같은 루트 아래의 자식을 써서 동시에 올리려 할 때 한 번만 올라가게 하려는 것이다(exchange).
          */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint8> _bQueuedDirtyRoot;
         /** @brief 순간이동 횟수 · 그중 운동까지 지운 횟수 · 원점 이동 횟수입니다(`markTeleported`). 저장하지 않습니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint16> _teleportSerial;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint16> _motionResetSerial;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint16> _originShiftSerial;
         /**
          * @brief 부모의 `_listChild` 에서 자기 자리입니다. 부모가 없으면 `kNotInList` 입니다.
          * @details 떼기가 이 자리로 swap-pop 한다(한 부모 아래 자식 N 개를 한 번에 떼도 N² 비교가 없다).
          *          자식 목록 차례에는 뜻이 없다. 형제 차례는 `GameObject::setSiblingOrder` 키가 정한다.
          */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _childIndex;
 
     public:

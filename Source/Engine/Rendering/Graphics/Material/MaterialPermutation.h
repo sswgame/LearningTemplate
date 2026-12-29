@@ -166,7 +166,7 @@ namespace sw
         string _name{};
         PROPERTY()
         string _selected{};
-        PROPERTY( ChildElement, ExternalKey = "_listChoice" )
+        PROPERTY( ChildElement, Name = "_listChoice" )
         vector<string> _listChoice{};
     };
 

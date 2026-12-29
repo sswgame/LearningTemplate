@@ -174,9 +174,9 @@ namespace sw
         hashed_string _checkFailedSound;
 
         BoundAssetRef<AsymmetricHorrorRulesCatalog> _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<AsymmetricHorrorMatch> _match; ///< 같은 카탈로그 · 설정으로 새로 연 판에 읽는다(`initializeMatch`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AsymmetricHorrorEvent> _listEvent; ///< 걸음마다 비워 다시 쓰는 알림 그릇
         PROPERTY( RuntimeState )
         uint32 _humanMask{ 0 }; ///< 사람이 잡은 생존자의 비트(생존자 0 은 늘 사람이라 넣지 않는다)
@@ -186,7 +186,7 @@ namespace sw
         vector<AsymmetricHorrorCommand> _listCommand{}; ///< 생존자마다 받아 둔 입력(누름은 다음 걸음이 쓸 때까지 모인다). 수는 판의 생존자 수와 같다(손 본문이 본다)
         PROPERTY( RuntimeState )
         Countdown _killerRelease{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bKillerFrozen{ SW_FALSE }; ///< 개발 명령이 세운 살인마 봇
 
     private:

@@ -88,11 +88,11 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         int32 _rememberedCount{ 0 }; ///< 기억하는 대상 수(보이지 않아도 기억 시간 안이면 센다)
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AIPerception _perception;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LockOnSelector _lockOn;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavGrid _sightGrid;
     };
 } // namespace sw

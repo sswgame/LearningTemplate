@@ -124,11 +124,11 @@ namespace sw
         uint64 _batchID{ 0 }; ///< BulkMail 의 배치 id 이거나 CreateCampaign 의 id 이다
         PROPERTY()
         int64 _amount{ 0 }; ///< AdjustAsset 에서 양수는 지급이고 음수는 회수이다
-        PROPERTY( Name = "_untilMs" )
+        PROPERTY( Name = "untilMs" )
         UnixMilliseconds _until{}; ///< SetSanction 의 종료 시각이다. 0이면 해제한다
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{};
         PROPERTY( Min = 1, Max = AdminProtocol::kMaxListCount )
         int32 _maxCount{ 20 }; ///< 상한은 `AdminProtocol::kMaxListCount` 와 같다
@@ -167,7 +167,7 @@ namespace sw
         string _journalKey{}; ///< 원 분개 키
         PROPERTY( MaxCount = LedgerConstant::kMaxReasonSize )
         string _reason{}; ///< 원 분개의 사유
-        PROPERTY( Name = "_timeMs" )
+        PROPERTY( Name = "timeMs" )
         UnixMilliseconds _time{};
         PROPERTY()
         AdminRollbackStatus _status{ AdminRollbackStatus::Ready };
@@ -186,7 +186,7 @@ namespace sw
         string _reason{}; ///< 상한은 `LedgerConstant::kMaxReasonSize` 와 같다
         PROPERTY( MaxCount = LedgerConstant::kMaxMemoSize )
         string _memo{}; ///< 상한은 `LedgerConstant::kMaxMemoSize` 와 같다
-        PROPERTY( Name = "_timeMs" )
+        PROPERTY( Name = "timeMs" )
         UnixMilliseconds _time{};
         PROPERTY()
         uint64 _instigatorID{ 0 };

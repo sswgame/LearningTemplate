@@ -131,19 +131,19 @@ namespace sw
         PROPERTY( Required, Category = "Look", DisplayName = "Alternate Color", Tooltip = "Color of a monster with the alternate color (MonsterInstance::isAlternateColor)" )
         SRGBColor _alternateColor{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _bodies;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _monsters;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _markers;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _moveSlot; ///< 고른 기술 슬롯
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _shownBranchCount; ///< 앞 프레임에 고르던 진화 분기 수(0 이면 고르지 않았다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AxisStepEdge _moveSlotEdge; ///< 놓아야 다음 기술을 고른다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _targetSlot; ///< 2:2 에서 노리는 상대 자리
     };
 

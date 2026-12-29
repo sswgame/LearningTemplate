@@ -787,7 +787,7 @@ namespace sw
         static void deliverFinished( vector<FinishedConnect>& listFinished );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable mutex                                            _mutex;                  ///< 아래 상태 전부. 잠금 밖 전용이라고 적은 것은 제외한다. 테스트가 개발 구성 칸으로 읽어 잠그고 `_bDebugHold` 를 본다.
         NetSlotTable _slotTable                                  SW_GUARDED_BY( _mutex ); ///< 연결 슬롯과 주소 맵.
         NetChallenge _challenge                                  SW_GUARDED_BY( _mutex ); ///< 챌린지 값의 비밀 키와 솔트 수열.
@@ -819,7 +819,7 @@ namespace sw
         uint64 _authenticationFailureCount                       SW_GUARDED_BY( _mutex );
         uint64 _replayRejectedCount                              SW_GUARDED_BY( _mutex );
         uint64 _mismatchLogCount                                 SW_GUARDED_BY( _mutex );
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DevCounter                                 _slotVisitCount;         ///< `updateSlots` 가 들여다본 슬롯 수의 합(테스트가 개발 구성 칸으로 읽는다 — 기한이 된 연결만 보는지 확인하는 진단, 감사 N-8). 테스트만 읽어 `DevCounter` 로 두고 Shipping 은 세지 않는다.
         MonotonicNanoseconds _lastUpdateTime       SW_GUARDED_BY( _mutex ); ///< 지난 `update` 의 시각. min() 이면 아직 호출한 적이 없다(가상 시계가 멈춘 시간을 측정할 때 쓴다).
         MonotonicNanoseconds _nextDebuggerPollTime SW_GUARDED_BY( _mutex ); ///< 디버거가 붙었는지 다시 확인할 시각.
@@ -832,7 +832,7 @@ namespace sw
         NetPeerRole _role                          SW_GUARDED_BY( _mutex );
         uint8 _bConnectPending                     SW_GUARDED_BY( _mutex );
         uint8 _bHasCredentials                     SW_GUARDED_BY( _mutex ); ///< 클라이언트 전용. 자격을 제시하는 연결이다(토큰 결속).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bDebugHold     SW_GUARDED_BY( _mutex ); ///< 지금 디버거 대기를 알린다(데이터 패킷의 비트).
         uint8 _bWaiting       SW_GUARDED_BY( _mutex ); ///< 네트워크 스레드가 `waitForReceive` 에서 자는 중이다 — 이때만 깨운다.
         uint8 _bWakeRequested SW_GUARDED_BY( _mutex ); ///< 잠금을 놓은 뒤 전송을 깨워야 한다(`consumeWakeRequest`).

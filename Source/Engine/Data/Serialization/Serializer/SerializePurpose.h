@@ -15,7 +15,7 @@ namespace sw
      * @details 판정 표는 `PropertySerializer::shouldSerializeProperty` 한 곳이다.
      *          | 필드 | Authoring | Snapshot | SaveGame |
      *          | 없음 | 씀 | 씀 | 타입에 `SaveGame` 필드가 없으면 씀 |
-     *          | `Transient` | 안 씀 | 안 씀 | 안 씀 |
+     *          | `NoSave` | 안 씀 | 안 씀 | 안 씀 |
      *          | `RuntimeState` | 안 씀(파일에 있으면 로드 오류) | 씀 | 타입에 `SaveGame` 필드가 없으면 씀 |
      *          | `SaveGame` | 씀(`RuntimeState` 와 함께면 안 씀) | 씀 | 씀 |
      */

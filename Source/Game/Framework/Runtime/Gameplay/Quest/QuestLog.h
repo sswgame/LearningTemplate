@@ -210,10 +210,10 @@ namespace sw
     private:
         PROPERTY( RuntimeState )
         vector<QuestProgress> _listProgress{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<QuestEvent> _eventBuffer;
         const QuestCatalog*            _pCatalog; ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameplayContext _actionWorld;
     };
 } // namespace sw

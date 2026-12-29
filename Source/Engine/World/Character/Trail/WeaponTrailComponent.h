@@ -80,15 +80,15 @@ namespace sw
         Duration _lifetime{ Duration::fromMilliseconds( 200 ) };
         PROPERTY( Category = "Trail", DisplayName = "Max Samples", Min = 2, Max = 64, Tooltip = "Blade samples kept at once" )
         uint32 _maxSamples{ 24 };
-        PROPERTY( Transient, ReadOnly, Watch = "WeaponTrail.SampleCount", Tooltip = "Blade samples the first weapon trail has received so far" )
+        PROPERTY( NoSave, ReadOnly, Watch = "WeaponTrail.SampleCount", Tooltip = "Blade samples the first weapon trail has received so far" )
         uint32 _sampleTotal{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<WeaponTrailSample> _listSample;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _trailObject;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<Mesh> _mesh;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bShown   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

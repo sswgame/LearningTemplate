@@ -276,49 +276,49 @@ namespace sw
 
         BoundAssetRef<CropCatalog> _pCropCatalog;
         BoundAssetRef<ItemCatalog> _pGoods; ///< `_goodsDataPath` 가 비었으면 빈 참조다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ItemCatalog _itemCatalog; ///< 물건 카탈로그에 작물의 씨앗과 수확물을 더한 것(공유 가방의 겹침 수).
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<FarmField> _field; ///< 판을 열 때 짓고, 읽을 때는 같은 크기 · 카탈로그로 새로 지은 밭에 읽는다(`FarmField::serializeSection`)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         FarmShippingBin _shipment; ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<hashed_string> _arrButtonName; ///< 폰 버튼의 해시 이름. 자리는 cpp 의 `FarmButtons` 줄 번호다. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         EnumArray<FarmTool, hashed_string> _arrToolButtonName; ///< 도구를 고르는 폰 버튼의 해시 이름(생성자가 도구 표에서 짓는다)
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )
         float3 _facing{ 0.0f, 0.0f, 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AbsolutePosition _shippingBinPosition;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AbsolutePosition _shopPosition;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AutoPlayPossession _autoPlay; ///< 자동 농부 AI 조종자(켜 있는 동안 산다)와 농부 폰의 빙의
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NeedCatalog _staminaCatalog; ///< `_maxStamina` 로 판을 열 때 짓는다(싣지 않는다)
         PROPERTY( RuntimeState )
         NeedSet _needs{};
         PROPERTY( RuntimeState )
         int32 _selectedSeedIndex{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _lastLoggedHour;
         PROPERTY( RuntimeState )
         int32 _dayStarted{ 0 }; ///< 농부의 하루가 시작된 공유 시계의 날(쓰러짐 판정에 쓴다).
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _hourOfDay; ///< 뷰가 읽는 시각.
         PROPERTY( RuntimeState )
         FarmTool _tool{ FarmTool::Hoe };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         FarmTool _lastUsedTool; ///< `_toolUseCount` 가 오를 때 뷰가 고를 동작. 규칙은 읽지 않는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerViewComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRaining : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
-        PROPERTY( Transient, ReadOnly, Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
         uint8                  _bFarmerWalking : 1; ///< 지난 틱에 이동 의도가 있었다. 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다. 농부는 물리 없이 위치를 옮겨 `Object.Speed` 로는 볼 수 없다
         [[maybe_unused]] uint8 _reserved       : 6;
 

@@ -187,9 +187,9 @@ namespace sw
         PROPERTY( Min = 0.0, Units = s )
         Duration _reload{ Duration::fromSeconds( 1 ) };
 
-        PROPERTY( RepeatedElement, Name = "Move" )
+        PROPERTY( XMLForm = Repeated, Name = "Move" )
         vector<BeastHuntMoveDef> _listMove{};
-        PROPERTY( RepeatedElement, Name = "Sharpness" )
+        PROPERTY( XMLForm = Repeated, Name = "Sharpness" )
         vector<BeastHuntSharpnessDef> _listSharpness{};
 
         bool isRanged() const { return _magazine > 0; }

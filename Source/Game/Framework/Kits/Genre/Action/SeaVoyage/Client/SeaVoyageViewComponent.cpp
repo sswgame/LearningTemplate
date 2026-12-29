@@ -131,15 +131,15 @@ namespace sw
         PROPERTY( DefaultName, Category = "Bodies", DisplayName = "Speed Parameter", Tooltip = "Animator parameter that takes the walking speed of a body" )
         hashed_string _speedParameter{ "Speed" };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _boxViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _playerViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _crewViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PrefabViewPool _enemyViews;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _playerObject{}; ///< 지금 보이는 플레이어 몸(발 IK 감시 값)
     };
 

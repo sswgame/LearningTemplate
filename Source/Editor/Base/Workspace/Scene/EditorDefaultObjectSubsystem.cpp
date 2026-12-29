@@ -2,9 +2,6 @@
 
 #include "Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h"
 
-#include "Core/Math/MathUtil.h"
-#include "Core/String/StringUtil.h"
-
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -16,18 +13,12 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 
-#include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 #include <algorithm>
 
 namespace sw::editor
 {
-    namespace
-    {
-        constexpr float64 kDefaultValueCompareEpsilon = MathUtil::kEpsilon;
-    } // namespace
-
     /** @brief 프리팹 하나의 씬 밖 원형입니다. 에셋이 바뀌면(다시 읽음) 매니저째 새로 짓는다. */
     struct EditorDefaultObjectSubsystem::PrefabDefault
     {
@@ -119,20 +110,9 @@ namespace sw::editor
 
     bool EditorDefaultObjectSubsystem::isDefaultValue( const PropertyInfo& prop, const ObjectAddress instance, const ObjectAddress defaultInstance )
     {
-        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-        if ( defaultInstance.get() != nullptr )
-            return PropertySerializer::canCarryProperty( prop, context ) == false || PropertySerializer::isPropertyValueEqual( prop, instance, defaultInstance, context );
-        if ( prop._metadata->_defaultValue.empty() )
+        if ( defaultInstance.get() == nullptr )
             return true;
-        const string current = PropertySerializer::formatPropertyText( prop, instance, context );
-        // 메타 글은 사람이 쓴 꼴이라("1.0" 과 "1") 숫자는 값으로 비교한다.
-        float64 currentNumber{ 0.0 };
-        float64 defaultNumber{ 0.0 };
-        if ( StringUtil::parseDouble( string_view{ current }, currentNumber ) && StringUtil::parseDouble( string_view{ prop._metadata->_defaultValue }, defaultNumber ) )
-        {
-            const float64 scale = MathUtil::max( MathUtil::abs( defaultNumber ), 1.0 );
-            return MathUtil::abs( currentNumber - defaultNumber ) <= kDefaultValueCompareEpsilon * scale;
-        }
-        return StringUtil::equals( string_view{ current }, string_view{ prop._metadata->_defaultValue }, TextCase::IgnoreCase );
+        const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
+        return PropertySerializer::canCarryProperty( prop, context ) == false || PropertySerializer::isPropertyValueEqual( prop, instance, defaultInstance, context );
     }
 } // namespace sw::editor

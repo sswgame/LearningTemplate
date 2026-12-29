@@ -40,5 +40,7 @@
     <Interaction inner="Cloth" outer="Leather" operator="Cut"/>
     <Interaction inner="Cloth" outer="Rigid" operator="Cut"/>
     <Interaction inner="Leather" outer="Rigid" operator="Cut"/>
-    <Interaction inner="Rigid" outer="Rigid" operator="Report" args="tolerance:0.001"/>
+    <Interaction inner="Rigid" outer="Rigid" operator="Report">
+        <Argument name="tolerance" value="0.001"/>
+    </Interaction>
 </FitTables>

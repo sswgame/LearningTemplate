@@ -64,9 +64,9 @@ namespace sw
         string _eventID{}; ///< `[0-9a-z_.]` 형식이며 48바이트 이하이다. 저장소 키로 쓴다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxTypeSize )
         string _type{}; ///< 게임이 해석하는 종류 코드이다(예: "xp_boost", "shop_sale")
-        PROPERTY( Name = "_startMs" )
+        PROPERTY( Name = "startMs" )
         UnixMilliseconds _start{};
-        PROPERTY( Name = "_endMs" )
+        PROPERTY( Name = "endMs" )
         UnixMilliseconds _end{}; ///< 구간은 반열림 [시작, 끝)이다
         PROPERTY( Units = ms )
         Duration _activeDuration{}; ///< 반복 회차 하나의 길이이다. Once 는 쓰지 않는다
@@ -97,7 +97,7 @@ namespace sw
         string _eventID{}; ///< 상한은 `LiveOpsLimit::kMaxIDSize` 와 같다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxTypeSize )
         string _type{}; ///< 상한은 `LiveOpsLimit::kMaxTypeSize` 와 같다
-        PROPERTY( Name = "_windowEndMs" )
+        PROPERTY( Name = "windowEndMs" )
         UnixMilliseconds _windowEnd{}; ///< 이번 회차(또는 기간)의 끝이다. 화면의 "남은 시간" 에 쓴다
     };
 

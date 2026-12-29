@@ -12,7 +12,7 @@
 
 namespace sw::fixture
 {
-    // 상태를 싣지 않는 형식(위젯 · 서브시스템 꼴)의 단독 `Transient` 는 개발 구성 칸이다 — 평범한 값은 형식 정보까지, 그 밖(unique_ptr)은 자리만 든다.
+    // 상태를 싣지 않는 형식(위젯 · 서브시스템 꼴)의 단독 `NoSave` 는 개발 구성 칸이다 — 평범한 값은 형식 정보까지, 그 밖(unique_ptr)은 자리만 든다.
     REFLECT()
     struct DevPropertyOnPlainType
     {
@@ -21,9 +21,9 @@ namespace sw::fixture
         int32 _value{ 0 };
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         mutable uint32 _outOfRangeCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         unique_ptr<int32> _pScratch{};
     };
 } // namespace sw::fixture

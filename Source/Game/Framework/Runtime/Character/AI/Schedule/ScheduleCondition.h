@@ -107,18 +107,6 @@ namespace sw
         vector<hashed_string> _listWeather{};
     };
 
-    /** @brief 날 · 주 목록의 한 구간입니다(`12` 는 하루, `5:9` 는 5 부터 9 까지). */
-    REFLECT()
-    struct ScheduleDayRange
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 1 )
-        int32 _first{ 0 };
-        PROPERTY( Min = 0 )
-        int32 _last{ 0 }; ///< 적지 않으면(0) `_first` 하나다
-    };
-
     /**
      * @brief 조건 속성의 칸입니다(`ScheduleCondition::load`). 조건을 든 원소의 칸 구조체를 읽는 쪽은 이 이름들을 `&XMLFields::isFieldName<ScheduleConditionParams>` 로 넘깁니다.
      * @details `flags` 만 식(`ConditionExpr`)이라 글로 받아 `load` 가 번역합니다.
@@ -135,9 +123,9 @@ namespace sw
         PROPERTY( Name = "weathers" )
         vector<hashed_string> _listWeather{};
         PROPERTY( Name = "daysOfSeason" )
-        vector<ScheduleDayRange> _listDayOfSeason{};
+        vector<int32> _listDayOfSeason{}; ///< 계절의 날을 하나씩 적는다. 잇단 날은 `fromSeason` · `fromDay` 부터의 날짜 범위로 적는다
         PROPERTY( Name = "weeks" )
-        vector<ScheduleDayRange> _listWeek{};
+        vector<int32> _listWeek{};
         PROPERTY()
         hashed_string _fromSeason{}; ///< 날짜 범위의 시작이다. 계절과 날은 함께 적는다
         PROPERTY( Min = 0 )
@@ -209,7 +197,7 @@ namespace sw
      * @struct ScheduleCondition
      * @brief 일정 조건 하나입니다. 모든 절이 참이어야 참이고, 적지 않은 절은 늘 참입니다.
      * @code
-     *     <Routine id="rainy" priority="10" weathers="rain,storm" days="Sat,Sun" seasons="Spring" daysOfSeason="1,2,5:9" weeks="1,3"
+     *     <Routine id="rainy" priority="10" weathers="rain,storm" days="Sat,Sun" seasons="Spring" daysOfSeason="1,2,5" weeks="1,3"
      *              fromSeason="Spring" fromDay="20" toSeason="Summer" toDay="5" phases="Day" flags="bridgeFixed && !festival" tags="Relationship.Player.Friend" notTags="Quest.Missing"
      *              minAffinity="4" maxAffinity="7" chance="0.5"/>
      * @endcode

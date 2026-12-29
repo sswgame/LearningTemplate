@@ -35,7 +35,7 @@ namespace sw
 
     string MaterialGraphDef::saveToString() const
     {
-        return XMLSerializer::serialize( this, *StaticType() );
+        return XMLSerializer::serialize( this, *StaticType(), SerializeWriteParams().withoutDefaults() );
     }
 
     bool MaterialGraphDef::saveToFile( const AbsolutePath& absPath, const AssetID& baseID ) const

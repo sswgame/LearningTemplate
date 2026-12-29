@@ -98,11 +98,11 @@ namespace sw
         uint32 _captureResolution{ 128 };
         PROPERTY( Category = "Reflection Probe Bake", DisplayName = "Samples Per Texel", Min = 1, Max = 4096, Tooltip = "GGX samples each prefiltered texel takes" )
         uint32 _bakeSampleCount{ 128 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BakedProbeData<ReflectionProbeAsset> _probeData; ///< 지금 쓰는 데이터(구웠거나 실시간으로 찍었다)와 개정 번호(`getProbeDataRevision`)
         PROPERTY( Category = "Reflection Probe Realtime", DisplayName = "Realtime", Tooltip = "Capture the surroundings again while the game runs, one face at a time, instead of using only the bake" )
         uint8 _bRealtime : 1; ///< 기본은 끈다 - 켠 프로브가 있는 동안 추가 뷰 하나를 더 그린다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bRealtimeData : 1; ///< `_probeData` 가 실시간으로 찍은 것이다
     };
 } // namespace sw

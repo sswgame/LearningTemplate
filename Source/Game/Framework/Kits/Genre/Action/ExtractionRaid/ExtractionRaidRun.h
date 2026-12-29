@@ -248,13 +248,13 @@ namespace sw
 
     private:
         const ExtractionRaidCatalog* _pCatalog;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ExtractionRaidStash _stash;
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<ShopManager> _shops{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ExtractionRaidCounter _counter{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ExtractionRaidOffer> _listOffer{}; ///< 데이터에서 편 거래(진열 · 제작법 · 의뢰 차례). 상태가 아니다
         PROPERTY( RuntimeState )
         ExtractionRaidBody _player{};

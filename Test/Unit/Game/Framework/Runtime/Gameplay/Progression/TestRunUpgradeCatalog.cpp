@@ -15,10 +15,10 @@ namespace
     constexpr const utf8* kRunCatalogXML = R"(<RunUpgradeCatalog>
         <Upgrade id="whip" type="Weapon" maxRank="2"><Stats damage="10"/><PerRank damage="3"/></Upgrade>
         <Upgrade id="heart" type="Passive"><Stats health="20"/></Upgrade>
-        <Upgrade id="bloody_whip" type="Evolution" requires="whip:2,heart" replaces="whip"><Stats damage="30"/></Upgrade>
+        <Upgrade id="bloody_whip" type="Evolution" replaces="whip"><Require id="whip" rank="2"/><Require id="heart"/><Stats damage="30"/></Upgrade>
         <Upgrade id="gale" type="Boon" family="wind"><Stats speed="1"/></Upgrade>
         <Upgrade id="tide" type="Boon" family="sea"><Stats speed="1"/></Upgrade>
-        <Upgrade id="storm" type="Boon" requires="gale,tide"><Stats damage="5"/></Upgrade>
+        <Upgrade id="storm" type="Boon"><Require id="gale"/><Require id="tide"/><Stats damage="5"/></Upgrade>
         <Upgrade id="calm" type="Boon" excludes="gale"><Stats health="5"/></Upgrade>
         <Upgrade id="hard" type="Condition" maxRank="3" heat="2"><Stats enemyHealth="0.5"/></Upgrade>
         <Line text="one"/><Line text="two"/>
@@ -164,8 +164,8 @@ SW_TEST_CASE( RunUpgradeCatalogTest, TagBonusAddsToTheTagCount )
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
         <TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus><Bonus count="4"><Stats armor="5"/></Bonus></TagSet>
-        <Upgrade id="plate" tags="iron" tagBonus="iron"/>
-        <Upgrade id="emblem" tagBonus="iron:2"/>
+        <Upgrade id="plate" tags="iron"><TagBonus id="iron"/></Upgrade>
+        <Upgrade id="emblem"><TagBonus id="iron" rank="2"/></Upgrade>
     </RunUpgradeCatalog>)",
                                                    "RunUpgradeCatalogTest" ) );
     const hashed_string iron( "iron" );
@@ -187,7 +187,7 @@ SW_TEST_CASE( RunUpgradeCatalogTest, PermanentUpgradeGatesAChoice )
     RunUpgradeCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<RunUpgradeCatalog>
         <Upgrade id="forge" type="Permanent" price="1" maxRank="2"/>
-        <Upgrade id="temper" type="Boon" requires="forge:2"/>
+        <Upgrade id="temper" type="Boon"><Require id="forge" rank="2"/></Upgrade>
         <Upgrade id="plain" type="Boon"/>
     </RunUpgradeCatalog>)",
                                                    "RunUpgradeCatalogTest" ) );
@@ -255,9 +255,9 @@ SW_TEST_CASE( RunUpgradeCatalogTest, BrokenTagSetsAreRejected )
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagAcrossRuns" );
     SW_EXPECT_LOG( "RunUpgradeCatalog.TagBonusRepeated" );
     for ( const utf8* pText : { R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/></RunUpgradeCatalog>)",
-                                R"(<RunUpgradeCatalog><Upgrade id="a" tagBonus="iron"/></RunUpgradeCatalog>)",
-                                R"(<RunUpgradeCatalog><Upgrade id="a" tagBonus="iron,iron:2"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
-                                R"(<RunUpgradeCatalog><Upgrade id="a" type="Permanent" tagBonus="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a"><TagBonus id="iron"/></Upgrade></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a"><TagBonus id="iron"/><TagBonus id="iron" rank="2"/></Upgrade><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
+                                R"(<RunUpgradeCatalog><Upgrade id="a" type="Permanent"><TagBonus id="iron"/></Upgrade><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="2"><Stats armor="1"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",
                                 R"(<RunUpgradeCatalog><Upgrade id="a" tags="iron"/><TagSet tag="iron"><Bonus count="1"><Stats armor="1"/></Bonus></TagSet><TagSet tag="iron"><Bonus count="1"><Stats armor="2"/></Bonus></TagSet></RunUpgradeCatalog>)",

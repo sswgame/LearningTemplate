@@ -437,7 +437,7 @@ SW_TEST_CASE( MaterialRenderStateTest, RenamedTagNamesAreLoadErrors )
     const utf8* const kValued       = "<_permutations><_alwaysDefines><item>MATERIAL_MESHLET_CULLING=1</item></_alwaysDefines></_permutations>";
     const utf8* const kKeyword      = "<_permutations><_staticSwitches><item name=\"Outline\" keyword=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
     const utf8* const kKeywordOff   = "<_permutations><_staticSwitches><item name=\"Outline\" keywordOff=\"MATERIAL_OUTLINE\"/></_staticSwitches></_permutations>";
-    const utf8* const kMultiCompile = "<_permutations><_listMultiCompile><item name=\"Order\"><_listChoice><item>MATERIAL_ORDER_INDEPENDENT</item></_listChoice></item></_listMultiCompile></_permutations>";
+    const utf8* const kMultiCompile = "<_permutations><_multiCompiles><item name=\"Order\"><_listChoice><item>MATERIAL_ORDER_INDEPENDENT</item></_listChoice></item></_multiCompiles></_permutations>";
     const utf8* const kProperty     = "<_properties><item name=\"_outline\" type=\"Bool\" defaultValue=\"0\" shaderKeyword=\"MATERIAL_OUTLINE\"/></_properties>";
     for ( const utf8* const pChildren : { kAlways, kValued, kKeyword, kKeywordOff, kMultiCompile, kProperty } )
     {

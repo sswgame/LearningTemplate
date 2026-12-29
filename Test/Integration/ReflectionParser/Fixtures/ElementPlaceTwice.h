@@ -1,4 +1,4 @@
-// EXPECT-ERROR: ExtraAttributes, ChildElement, RepeatedElement and ElementText exclude each other
+// EXPECT-ERROR: ExtraAttributeList, ChildElement and XMLForm exclude each other
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
@@ -11,7 +11,7 @@ namespace sw::fixture
     struct ElementPlaceTwiceType
     {
         REFLECT_BODY();
-        PROPERTY( ChildElement, RepeatedElement )
+        PROPERTY( ChildElement, XMLForm = Repeated )
         vector<int32> _listValue{};
     };
 } // namespace sw::fixture

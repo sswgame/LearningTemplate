@@ -100,7 +100,7 @@ namespace sw
         vector<DataInheritanceSchema> _listChild; ///< 안으로 들어가 합치는 자식 원소
         /**
          * @brief 저장이 "부모에 있는데 자식에게 없는 칸" 을 빈 값(`attr=""`)이나 빈 원소로 적어 지웁니다. 기본은 켜짐입니다.
-         * @details `SkipIfEmpty` 칸은 빈 값을 쓰지 않아 없음이 곧 비었음이다. 값 없는 깃발을 빈 글로 읽지 못하는 손 형식(머티리얼)은 끈다 — 그때 부모의 값은 자식이 지울 수 없다.
+         * @details 빈 optional 과 손 형식의 빈 칸은 쓰지 않아 없음이 곧 비었음이다. 값 없는 깃발을 빈 글로 읽지 못하는 손 형식(머티리얼)은 끈다 — 그때 부모의 값은 자식이 지울 수 없다.
          */
         uint8 _bEmptyClears : 1;
         /**

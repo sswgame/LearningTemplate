@@ -66,9 +66,9 @@ namespace
 		<item name="_useDetail" type="Keyword" defaultValue="0" shaderKeyword="MATERIAL_DETAIL"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_listAlwaysDefine>
+		<_alwaysDefines>
 			<item>MATERIAL_TAG_OUTLINE=1</item>
-		</_listAlwaysDefine>
+		</_alwaysDefines>
 	</_permutations>
 </MaterialDef>
 )";
@@ -83,13 +83,13 @@ namespace
 		<item name="_color" type="Color" defaultValue="1 1 1 1"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_listAlwaysDefine>
+		<_alwaysDefines>
 			<item>MATERIAL_QUALITY_SWITCH</item>
-		</_listAlwaysDefine>
-		<_listStaticSwitch>
+		</_alwaysDefines>
+		<_staticSwitches>
 			<item name="Detail" keyword="MATERIAL_DETAIL" keywordOff="MATERIAL_PLAIN" bEnabled="0" bShaderFeature="0"/>
 			<item name="Wet" keyword="MATERIAL_WET" bEnabled="0" bShaderFeature="1"/>
-		</_listStaticSwitch>
+		</_staticSwitches>
 	</_permutations>
 </MaterialDef>
 )";
@@ -120,9 +120,9 @@ namespace
 		<item name="_roughness" type="Range" defaultValue="1" min="0.0" max="1.0"/>
 	</_properties>
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
-		<_listStaticSwitch>
+		<_staticSwitches>
 			<item name="Detail" keyword="%#" bEnabled="0" bShaderFeature="0"/>
-		</_listStaticSwitch>
+		</_staticSwitches>
 	</_permutations>
 </MaterialDef>
 )",

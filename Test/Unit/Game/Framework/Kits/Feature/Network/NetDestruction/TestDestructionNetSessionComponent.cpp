@@ -32,7 +32,7 @@
 
 namespace sw
 {
-    /** @brief 파괴 세션의 `PROPERTY( Transient )` 칸을 읽는 도우미입니다. */
+    /** @brief 파괴 세션의 `PROPERTY( NoSave )` 칸을 읽는 도우미입니다. */
     struct DestructionNetSessionTestAccess
     {
         static constexpr const utf8* kServerTickField = "_serverTick";

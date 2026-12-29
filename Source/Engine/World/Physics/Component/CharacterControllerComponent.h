@@ -120,7 +120,7 @@ namespace sw
          */
         void applyClimbVelocity( const float3& velocity );
         /** @brief 위로 @p speed(미터/초)를 줍니다. 다음 스텝에 듭니다. */
-        FUNCTION( Category = "Movement", Exec )
+        FUNCTION( Category = "Movement", DevCommand )
         void jump( float32 speed );
         /**
          * @brief 애니메이션 루트 모션의 이번 프레임 이동(월드, 미터)을 더합니다. 다음 물리 프레임의 스텝들이 나눠 움직입니다(벽에 막히고 턱을 오른다).
@@ -333,51 +333,51 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: gravity frame last written into the transform rotation" )
         quaternion _writtenGravityFrame{};
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsCharacterState3D                _state;
         PhysicsCommandSlot<CharacterCommand3D> _commandSlot; ///< 입력 칸 — 이동 요청 · 대기(`PhysicsPoseStorageSubsystem::getCommandPool`)
         ThreadRole                             _physicsStep; ///< 물리 스텝 역할 — 이번 프레임 속도 · 공중 속도는 onPrePhysicsStep 만 만진다(잠금이 아니라 분석용 능력)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _frameRootMotionVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 스텝마다 더할 루트 모션 속도
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _frameSurfaceVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 면 속도
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _frameMoveScale SW_GUARDED_BY( _physicsStep ); ///< 이번 물리 프레임의 이동 계수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<float32> _reportedMoveScale; ///< 진단 · 감시 값이 읽는 사본(`getMoveScale`) — 물리 스텝이 쓰고 게임 스레드가 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         PhysicsFieldSample _frameField; ///< 이번 물리 프레임의 필드(`onPhysicsFrameBegin` 이 옮긴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _frameClimbVelocity; ///< 이번 물리 프레임의 오르기 속도(`_bFrameClimb` 일 때)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _frameDriveVelocity; ///< 이번 물리 프레임의 이동기 지정 속도(`_bFrameDrive` 일 때)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _queuedStepVelocity SW_GUARDED_BY( _physicsStep ); ///< 이번 스텝에 넣은 이동 속도(수직 포함 — 스텝 기록용)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _queuedStepSeconds SW_GUARDED_BY( _physicsStep ); ///< 이번 스텝에 넣은 이동의 길이(초). 0 이면 넣지 않았다 — `onPostPhysicsStep` 이 읽고 비운다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _previousPosition;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _worldScale; ///< 트랜스폼의 월드 배율(변경 번호가 바뀔 때만 다시 읽는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         quaternion _worldRotation; ///< 트랜스폼의 월드 회전(바닥이 돈 각을 얹어 쓴다). 변경 번호가 같으면 그대로다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingGroundYaw; ///< 마지막 쓰기 뒤 디딘 바닥이 위 축 둘레로 돈 각(rad) — 다음 트랜스폼 쓰기에 얹는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<float32> _requestedHeightReduction; ///< 줄일 키(m, `setHeightReduction`) — 아무 스레드가 쓰고 물리 프레임 시작이 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _appliedHeightReduction; ///< 백엔드 캡슐을 지은 줄인 키(m) — `getScaledCapsule` 이 뺀다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _motionDisplayOffset; ///< 손으로 돌리는 캐릭터의 그리기 자리에 더한다(`setMotionDisplay`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _motionDisplayAlpha; ///< 손으로 돌리는 캐릭터의 그리기 보간 비
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFrameClimb : 1; ///< 이번 물리 프레임에 오르기 요청이 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bStepClimb : 1; ///< 이번 스텝을 오르기로 움직였다(점프 · 발사가 없었다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bFrameDrive : 1; ///< 이번 물리 프레임은 이동기가 속도를 통째로 정한다(활강 · 로프 · 파쿠르 · 보드)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bManualSimulation : 1; ///< 물리 고정 스텝 대신 `simulateMotion` 이 걸음을 돌린다
         /// 기본 켬(감사 S-7) — 트리거 · 천이 캐릭터를 느낀다. 캐릭터끼리 막는 것은 씬의 캐릭터 대 캐릭터 충돌이 한다(속 바디와 상관없다).
         PROPERTY( Category = "Character", DisplayName = "Inner Body", Tooltip = "Keep a kinematic capsule body on the character so triggers, cloth and sensors feel it (it also pushes dynamic bodies harder)" )
@@ -385,7 +385,7 @@ namespace sw
         PROPERTY( RuntimeState, Category = "Character", Tooltip = "Runtime: stood on a floor after the last step" )
         uint8                  _bGrounded : 1; ///< 마지막 스텝 뒤 바닥을 딛고 있었다(`_state._bGrounded` — 복원한 뒤 첫 스텝 앞에도 이동기가 읽는다)
         [[maybe_unused]] uint8 _reserved  : 2;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SubscriptionCounter _suspensionCounter; ///< `suspend` 가 낸 구독 — 맨 끝이라 먼저 닫힌다
     };
 

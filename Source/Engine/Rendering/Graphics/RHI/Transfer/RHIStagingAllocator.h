@@ -190,7 +190,7 @@ namespace sw
         uint64 _dedicatedSerial            SW_GUARDED_BY( _mutex ); ///< 단독 구간에 붙인 시리얼. 0 이면 아직 붙이지 않았다
         RHIStagingReservation _reservation SW_GUARDED_BY( _mutex ); ///< `Full` 을 받은 단독 요청이 링 요청을 막는 예약
         /// 아직 돌려받지 않은 구간 수다(시리얼을 붙였지만 워터마크가 아직 지나지 않은 구간과 단독 구간 포함). 테스트가 읽는다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _liveCount  SW_GUARDED_BY( _mutex );
         uint32 _generation SW_GUARDED_BY( _mutex ); ///< `initialize` · `shutdown` 마다 오른다 — 그 앞에 잡은 구간은 돌려받지 않는다
     };

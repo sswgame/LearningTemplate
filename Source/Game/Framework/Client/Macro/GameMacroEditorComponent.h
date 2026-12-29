@@ -39,10 +39,10 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 매크로 편집 화면을 엽니다. 이미 열렸거나 매크로 컴포넌트가 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool openGameMacroEditor();
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool pickMacroRow( int32 row );
         /** @brief 지금 줄 목록을 만듭니다. */
         void populateRows( vector<PanelRow>& outListRow );
@@ -92,11 +92,11 @@ namespace sw
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )
         AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         hashed_string _macroName;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32 _selectedStep;
     };
 } // namespace sw

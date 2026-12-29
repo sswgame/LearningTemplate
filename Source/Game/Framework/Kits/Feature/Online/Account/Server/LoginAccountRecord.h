@@ -79,7 +79,7 @@ namespace sw
         string _displayName{};
         PROPERTY( MaxCount = LoginConstant::kDigestHexSize )
         string _guestDigestHex{}; ///< 게스트 장치 다이제스트이다. 지울 때 그 레코드를 찾는 데 쓰며, 없으면 빈 문자열이다
-        PROPERTY( Name = "_deletionDueMs" )
+        PROPERTY( Name = "deletionDueMs" )
         UnixMilliseconds _deletionDue{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bGuest{ SW_FALSE };
@@ -95,11 +95,11 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint64 _accountID{ 0 };
-        PROPERTY( Name = "_issuedAtMs" )
+        PROPERTY( Name = "issuedAtMs" )
         UnixMilliseconds _issuedAt{};
-        PROPERTY( Name = "_expiresAtMs" )
+        PROPERTY( Name = "expiresAtMs" )
         UnixMilliseconds _expiresAt{};
-        PROPERTY( Name = "_resumeDeadlineMs" )
+        PROPERTY( Name = "resumeDeadlineMs" )
         UnixMilliseconds _resumeDeadline{}; ///< 기준점(0)이면 접속해 있다
         PROPERTY()
         uint32 _rotation{ 0 };

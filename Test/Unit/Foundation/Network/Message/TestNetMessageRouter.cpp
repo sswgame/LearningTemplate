@@ -27,7 +27,7 @@ using test::NetNumberBody;
 using test::NetNumberMessageDesc;
 using test::NetTestUtil;
 
-/** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
+/** @brief 안을 보는 테스트 창구입니다(`PROPERTY( NoSave )` 칸을 읽는다). */
 struct NetMessageRouterTestAccess
 {
     static constexpr const utf8* kHeldField           = "_listHeldByConnection";

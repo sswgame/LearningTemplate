@@ -42,9 +42,9 @@ namespace sw
         void updateNetSession( GameObjectManager& manager ) override;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SequenceReplicationServer _server;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SequenceReplicationClient _client;
     };
 } // namespace sw

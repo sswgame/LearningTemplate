@@ -237,23 +237,23 @@ namespace sw
         hashed_string _blockedSound{};
         PROPERTY( Interface = IGroundBoxSource )
         GroundBoxPort<RTSCommandInputComponent> _dragBoxPort{ *this }; ///< 끌기 상자 표시(`GroundBoxViewComponent`)가 읽는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _dragStart;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _dragPoint;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _appliedMatchID; ///< 맞춘 판(`SkirmishGameModeComponent::getMatchID`, 0 이면 아직)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bNamesValid : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bDragging : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bDragPointValid : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAttackMovePending : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPatrolPending : 1; ///< 조준이 순찰이다(`_bAttackMovePending` 과 함께 켠다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bFormation : 1;
         [[maybe_unused]] uint8 _reserved   : 2;
     };

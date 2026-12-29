@@ -158,12 +158,12 @@ namespace sw
         bool isPhaseValid() const;
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         BattleRoyaleZoneDef _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<BattleRoyaleZoneEvent> _eventBuffer;
         const IBattleRoyaleZoneQuery*             _pTerrain;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _mapSize;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{}; ///< 세이브만 싣는다(`BattleRoyaleZoneState` 에 넣지 않는다)

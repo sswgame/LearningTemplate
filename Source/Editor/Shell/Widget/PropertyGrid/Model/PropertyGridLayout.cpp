@@ -30,7 +30,7 @@ namespace sw::editor
         (void)propertyVisitor.visitProperties( type, static_cast<const void*>( nullptr ), [&]( const ReflectVisitConstField& field )
         {
             const PropertyInfo& prop = field._property;
-            if ( prop._metadata->getEditor()._bHideInInspector == SW_TRUE )
+            if ( prop._metadata->getEditor()._inspector == InspectorMode::Hidden )
                 return ReflectVisitFlow::Continue;
             for ( const hashed_string& drawnName : listDrawnName )
             {
@@ -67,7 +67,7 @@ namespace sw::editor
         const bool                          bEnabled   = pCondition == nullptr || instance.get() == nullptr || pCondition( instance.get() );
         if ( bEnabled )
             return PropertyEditState::Enabled;
-        return prop._metadata->getEditor()._bEditConditionHides == SW_TRUE ? PropertyEditState::Hidden : PropertyEditState::Disabled;
+        return prop._metadata->getEditor()._visibleCondition.empty() ? PropertyEditState::Disabled : PropertyEditState::Hidden;
     }
 
     string PropertyGridLayout::getPropertyLabel( const PropertyInfo& prop )

@@ -97,9 +97,9 @@ namespace sw
         hashed_string _lastResult{ "none" }; ///< 마지막 명령의 `CraftResult` 이름
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<Crafter> _crafter; ///< 비어 있으면 시작 전이다(레시피 카탈로그를 받아야 만들 수 있다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Inventory* _pCommandBag{ nullptr }; ///< 입구를 지난 명령을 적용하는 동안만 캐릭터 가방을 가리킨다(`runRecordedCommand`) — 명령 함수가 넣기와 적용을 가른다
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CraftingDemoComponent> _commandReceiverPort{ *this };

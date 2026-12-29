@@ -207,7 +207,7 @@ namespace sw
         HubProfileStore _profiles;
         NetEvents       _netEvents;
         BagEvents       _bagEvents;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         RemoteCallServer                             _remoteCalls; ///< 테스트가 개발 구성 칸으로 호출 통계를 읽는다
         StreamingCellGrid                            _grid;        ///< 복제기보다 먼저 선언한다 — 복제기가 빌려 쓴다
         MMOReplicator                                _replicator;

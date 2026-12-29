@@ -14,30 +14,18 @@ namespace sw
     {
         struct ConquestCatalogInternal
         {
-            /**
-             * @brief 원소의 속성을 자원 이름과 양으로 읽습니다. 숫자 검사는 `StatBlock::readAttributes` 가 하고, 여기서는 0 이상인지 더 봅니다.
-             * @details 모든 속성이 자원이다. 음수 비용은 쓸수록 돈을 준다.
-             */
-            [[nodiscard]] static bool readResources( const XMLNode& node, ValidationContext& context, StatBlock& outStats )
+            /** @brief 원소 @p pElement 에서 읽은 자원 @p stats 가 모두 0 이상인지 봅니다. 음수 비용은 쓸수록 돈을 준다. */
+            [[nodiscard]] static bool validateResources( const StatBlock& stats, const utf8* pElement, ValidationContext& context )
             {
-                outStats.clear();
-                bool bValid = outStats.readAttributes( node, context );
-                for ( const StatValue& value : outStats.getValues() )
+                bool bValid = true;
+                for ( const StatValue& value : stats.getValues() )
                 {
                     if ( value._value >= 0.0f )
                         continue;
-                    context.addError( "ConquestCatalog.ResourceNeedsAmount", "<%# %#> needs an amount of 0 or more", node.getName(), value._name.c_str() );
+                    context.addError( "ConquestCatalog.ResourceNeedsAmount", "<%# %#> needs an amount of 0 or more", pElement, value._name.c_str() );
                     bValid = false;
                 }
                 return bValid;
-            }
-
-            /** @brief 자식 원소(`<Cost>` · `<Income>`)를 자원으로 읽습니다. 자식이 없으면 비어 있습니다. */
-            [[nodiscard]] static bool readResourceChild( const XMLNode& node, const utf8* pChildName, ValidationContext& context, StatBlock& outStats )
-            {
-                outStats.clear();
-                const XMLNode child = node.findChild( pChildName );
-                return child ? readResources( child, context, outStats ) : true;
             }
         };
     } // namespace
@@ -67,7 +55,10 @@ namespace sw
 
     bool ConquestCatalog::loadStart( const XMLNode& node, ValidationContext& context )
     {
-        return ConquestCatalogInternal::readResources( node, context, _rules._startResources );
+        // 모든 속성이 자원이다. 숫자 검사는 읽기가 한다.
+        const auto [resources, bRead] = XMLFields::readProperties<StatBlock>( node, context );
+        _rules._startResources        = resources;
+        return ConquestCatalogInternal::validateResources( resources, node.getName(), context ) && bRead;
     }
 
     bool ConquestCatalog::loadUnit( const XMLNode& node, ValidationContext& context )
@@ -75,7 +66,7 @@ namespace sw
         auto [unit, bUnitRead] = XMLFields::readProperties<ConquestUnitDef>( node, context );
         if ( bUnitRead == false )
             return false;
-        return ConquestCatalogInternal::readResourceChild( node, "Cost", context, unit._cost ) && GameDataXML::addUnique( unit, context, _unitCatalog );
+        return ConquestCatalogInternal::validateResources( unit._cost, "Cost", context ) && GameDataXML::addUnique( unit, context, _unitCatalog );
     }
 
     bool ConquestCatalog::loadBuilding( const XMLNode& node, ValidationContext& context )
@@ -83,7 +74,7 @@ namespace sw
         auto [building, bBuildingRead] = XMLFields::readProperties<ConquestBuildingDef>( node, context );
         if ( bBuildingRead == false )
             return false;
-        return ConquestCatalogInternal::readResourceChild( node, "Cost", context, building._cost ) && GameDataXML::addUnique( building, context, _buildingCatalog );
+        return ConquestCatalogInternal::validateResources( building._cost, "Cost", context ) && GameDataXML::addUnique( building, context, _buildingCatalog );
     }
 
     bool ConquestCatalog::loadSite( const XMLNode& node, ValidationContext& context )
@@ -96,7 +87,7 @@ namespace sw
         }
         if ( bValid == false )
             return false;
-        return ConquestCatalogInternal::readResourceChild( node, "Income", context, site._income ) && GameDataXML::addUnique( site, context, _siteCatalog );
+        return ConquestCatalogInternal::validateResources( site._income, "Income", context ) && GameDataXML::addUnique( site, context, _siteCatalog );
     }
 
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<ConquestCatalog>::load`). */

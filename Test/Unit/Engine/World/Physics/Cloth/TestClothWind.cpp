@@ -22,7 +22,7 @@ namespace
     struct ClothWindTestUtil
     {
         static constexpr float32     kFrame         = 1.0f / 60.0f;
-        static constexpr const utf8* kSoftBodyField = "_softBody"; ///< `PROPERTY( Transient )` 개발 구성 칸
+        static constexpr const utf8* kSoftBodyField = "_softBody"; ///< `PROPERTY( NoSave )` 개발 구성 칸
 
         /** @brief 아랫줄 가운데가 걸린 자리(원점)에서 +Z 로 벗어난 거리(m)입니다. */
         static float32 computeBottomZ( const ClothComponent& cloth )

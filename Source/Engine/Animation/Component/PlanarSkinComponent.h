@@ -82,9 +82,9 @@ namespace sw
         vector<PlanarSkinKey> _listKey{};
         PROPERTY( Category = "Planar Skin", DisplayName = "Reaction Keys", Tooltip = "Sway keys played once by playReaction(); the last key time is the reaction length. Empty means no reaction" )
         vector<PlanarSkinKey> _listReactionKey{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _reactionLength{ 0.0f }; ///< 지은 반응 클립의 길이(초). 0 이면 반응이 없다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _reactionRemaining{ 0.0f };
     };
 } // namespace sw

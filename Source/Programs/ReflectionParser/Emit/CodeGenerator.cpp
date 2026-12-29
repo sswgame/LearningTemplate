@@ -91,6 +91,13 @@ namespace sw
                 return listResult;
             }
 
+            /** @brief 메서드 표의 줄이 모두 개발 구성에만 드는지입니다 — 그러면 표와 서술자 조각을 통째로 감쌉니다. */
+            static bool isDevOnlyMethodTable( const ParsedTypeInfo& typeInfo )
+            {
+                return ContainerUtil::containsIf( typeInfo._listMethod, []( const ParsedFunctionInfo& method )
+                { return method.isDevOnlyRow() == false; } ) == false;
+            }
+
             /** @brief 서술자에 잇는 조각 `.<함수>( <인자> )` 입니다(`TypeDesc::with<칸>`). */
             static string makeCall( const utf8* pFunction, const string_view argument )
             {
@@ -243,28 +250,7 @@ namespace sw
             }
 
             /**
-             * @brief `Default = "…"` 를 그 프로퍼티 타입의 C++ 리터럴로 바꿉니다 — 문자열은 따옴표, 열거는 `::열거형::이름`, 나머지는 적은 식 그대로.
-             * @details 대입문으로 나가므로 오타 · 타입이 맞지 않는 기본값은 생성된 코드의 컴파일 오류다(글을 로드 때 읽다 경고하던 길을 없앤다).
-             */
-            static string makeDefaultLiteral( const ParsedPropertyInfo& prop )
-            {
-                const string_view     text = StringUtil::trim( prop._defaultValue );
-                const LayoutValueType type = prop._layoutType != nullptr ? prop._layoutType->_type : LayoutValueType::Ineligible;
-                if ( type == LayoutValueType::String )
-                    return CodeEmit::quoted( text );
-                const bool bBareEnumerator = type == LayoutValueType::Enum && prop._layoutType->_enum != nullptr && TypeSpelling::isQualified( text ) == false &&
-                                             ( text.empty() == false && CharUtil::isDigit( text.front() ) == false && text.front() != '-' );
-                if ( bBareEnumerator )
-                {
-                    StringBuilder<constant::buffer::kMax256> b;
-                    b.appendFormat( "::%#::%#", prop._layoutType->_enum->_fullyQualifiedName, text );
-                    return b.toString();
-                }
-                return string( text );
-            }
-
-            /**
-             * @brief `EditCondition` 식(꼴은 `DeclarationValidator::isEditConditionWellFormed` 가 봤다)을 인스턴스 `o` 에 대한 C++ bool 식으로 바꿉니다.
+             * @brief `EditCondition` · `VisibleCondition` 식(꼴은 `DeclarationValidator::isEditConditionWellFormed` 가 봤다)을 인스턴스 `o` 에 대한 C++ bool 식으로 바꿉니다.
              * @details 열거자는 그 칸의 타입으로 한정한다(`decltype`) — 없는 이름 · 없는 열거자는 생성된 코드의 컴파일 오류다.
              *          언리얼 `EditCondition` 은 글을 에디터가 런타임에 풀어 틀린 이름이 조용히 무시된다.
              */
@@ -409,8 +395,8 @@ namespace sw
 
     bool CodeGenerator::needsStateValue( const ParsedPropertyInfo& prop ) const
     {
-        // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 Transient 만 빼고 실린다(`StateIO.cpp` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
-        const bool bNotCarried = prop._bTransient == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
+        // 상태 형식 안쪽 구조체의 칸은 `RuntimeState` 표시 없이 NoSave 만 빼고 실린다(`StateIO.cpp` 의 `isCarried`) — 묶는 규칙도 같아야 안쪽 `Countdown` 칸이 코덱을 받는다.
+        const bool bNotCarried = prop._bNoSave == SW_TRUE || prop._bIsBitField == SW_TRUE || prop._bIsAccessor == SW_TRUE;
         if ( bNotCarried )
             return false;
         return _session._typeNameMap.findTraits( prop.getLeafTypeName() ) == nullptr;
@@ -480,17 +466,25 @@ namespace sw
 
     void CodeGenerator::emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kArrProperty` 와 같은 모양). 인자 표를 먼저 쓴다.
+        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kArrProperty` 와 같은 모양). 인자 표를 먼저 쓴다. 개발 명령의 줄은 개발 구성에만 들고, 모든 줄이 그러면 표 전체를 감싼다(빈 배열을 만들지 않는다).
+        const bool bDevOnlyTable = CodeGeneratorInternal::isDevOnlyMethodTable( typeInfo );
+        if ( bDevOnlyTable )
+            emit.line( emitdirective::kIfNotShipping );
         vector<string> listParamTable;
         for ( size_t methodIndex = 0; methodIndex < typeInfo._listMethod.size(); ++methodIndex )
         {
             const ParsedFunctionInfo&               method = typeInfo._listMethod[methodIndex];
             StringBuilder<constant::buffer::kMax64> tableName;
             tableName.appendFormat( "kArrMethodParam%#", static_cast<uint32>( methodIndex ) );
+            const bool bDevOnlyRow = method.isDevOnlyRow() && bDevOnlyTable == false;
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kIfNotShipping );
             listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._listParameter, _session, true ) );
             // 상수가 0 이면 "함수 상한 없음" 과 구별되지 않는다 — 컴파일에서 멈춘다.
             if ( method._maxCallsPerSecondName.empty() == false )
                 emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecondName );
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kEndif );
         }
         emit.line( "static constexpr FunctionDesc kArrMethod[] =" );
         emit.line( "{" );
@@ -510,6 +504,9 @@ namespace sw
             const string returnOps  = ( method._bReturnsVoid == SW_FALSE && bConstructor == false ) ? CodeGeneratorInternal::makeTypeOpsExpr( returnType ) : string( "nullptr" );
             const string callArgs   = CodeGeneratorInternal::makeInvokerCallArgs( method._listParameter, _session );
 
+            const bool bDevOnlyRow = method.isDevOnlyRow() && bDevOnlyTable == false;
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kIfNotShipping );
             emit.line( "{" );
             emit.push();
             emit.linef( "%#, %#, %#, %#,", CodeEmit::quoted( bConstructor ? string( annotation::kCtorLookupName ) : method._name ), CodeEmit::quoted( lookupName ),
@@ -545,9 +542,13 @@ namespace sw
                         maxCalls.view() );
             emit.pop();
             emit.line( "}," );
+            if ( bDevOnlyRow )
+                emit.line( emitdirective::kEndif );
         }
         emit.pop();
         emit.line( "};" );
+        if ( bDevOnlyTable )
+            emit.line( emitdirective::kEndif );
     }
 
     void CodeGenerator::emitDevMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
@@ -626,9 +627,9 @@ namespace sw
                         CodeEmit::quoted( typeInfo._fullyQualifiedName ), typeInfo._fullyQualifiedName );
         }
 
-        // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch )` · `PROPERTY( Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다. 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
+        // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch | WallWatch )` · `PROPERTY( Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다. 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
         const bool bHasDevEntry = ContainerUtil::containsIf( typeInfo._listMethod, []( const ParsedFunctionInfo& method )
-        { return method._devCommand.empty() == false || method._watch.empty() == false; } ) ||
+        { return method.hasDevCommandName() || method.isWatch(); } ) ||
                                   ContainerUtil::containsIf( typeInfo._listProperty, []( const ParsedPropertyInfo& prop )
         { return prop._watch.empty() == false; } );
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
@@ -650,24 +651,23 @@ namespace sw
         }
         for ( const ParsedFunctionInfo& method : typeInfo._listMethod )
         {
-            const bool bDevEntry = method._devCommand.empty() == false || method._watch.empty() == false;
+            const bool bDevEntry = method.hasDevCommandName() || method.isWatch(); // 이름 없는 개발 명령은 `exec` 가 오브젝트 이름으로 찾아 도움말 줄도 형식 조건도 없다
             if ( bDevEntry && method._tooltip.empty() )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand | Watch ) needs a Tooltip - it is the help line\" );", typeInfo._name, method._name );
             // 감시 값의 인자는 단계의 `key` 하나다(글에서 바꾼다). 값을 못 내면 `optional` 로 비운다 — 오류 형식이 있는 `expected` 는 감시 값이 읽을 꼴이 아니다.
             const bool bBadWatchSignature = method._bReturnsVoid == SW_TRUE || method._listParameter.size() > 1 || method._bReturnsExpected == SW_TRUE;
-            if ( method._watch.empty() == false && bBadWatchSignature )
+            if ( method.isWatch() && bBadWatchSignature )
             {
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch ) returns a number, bool, enum, text or optional of one and takes at most the key\" );",
                             typeInfo._name, method._name );
             }
             // 개발 명령의 실패 까닭은 `expected<void>` 의 오류 글이다. 값을 함께 내는 `expected<T>` 는 장치가 읽지 않아 실패가 성공으로 보인다.
             const bool bReturnsExpectedValue = method._bReturnsExpected == SW_TRUE && method._bReturnsExpectedVoid == SW_FALSE;
-            if ( method._devCommand.empty() == false && bReturnsExpectedValue )
+            if ( method._devCommand.has_value() && bReturnsExpectedValue )
                 emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( DevCommand ) returns expected<void> to carry the failure reason\" );", typeInfo._name, method._name );
-            // 시계는 벽시계 하나만 고른다 — 다른 값을 조용히 시뮬레이션 감시 값으로 두면 `WaitUntil` 의 시한 규칙이 틀린다.
-            const bool bWallClockWatch = method._clock == "Wall" && method._watch.empty() == false;
-            if ( method._clock.empty() == false && bWallClockWatch == false )
-                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Clock ) is Clock = Wall on a FUNCTION( Watch )\" );", typeInfo._name, method._name );
+            // 감시 값의 시계는 하나다 — 둘을 적으면 한 이름이 조용히 버려지고 `WaitUntil` 의 시한 규칙이 틀린다.
+            if ( method._watch.empty() == false && method._wallWatch.empty() == false )
+                emit.linef( "static_assert( sizeof( Self ) == 0, \"%#::%#: FUNCTION( Watch, WallWatch ) - a watch follows one clock, keep one\" );", typeInfo._name, method._name );
         }
         if ( bHasDevEntry && typeInfo._bComponent == SW_FALSE )
         {
@@ -771,7 +771,12 @@ namespace sw
         if ( typeInfo._listMethod.empty() == false )
         {
             emitMethodList( emit, typeInfo );
+            const bool bDevOnlyTable = CodeGeneratorInternal::isDevOnlyMethodTable( typeInfo );
+            if ( bDevOnlyTable )
+                listPart.push_back( emitdirective::kIfNotShipping );
             listPart.push_back( CodeGeneratorInternal::makeCall( "withMethods", "kArrMethod" ) );
+            if ( bDevOnlyTable )
+                listPart.push_back( emitdirective::kEndif );
         }
         // 개발 메서드 표도 개발 구성에만 든다(칸 표와 같은 자리). 사슬 끝은 늘 `withLayoutSchema` 다.
         if ( typeInfo._listDevMethod.empty() == false )
@@ -862,18 +867,15 @@ namespace sw
         }
 
         // 옛 열거자 이름(이름 변경 · 지운 열거자의 대체)은 지금 이름과 따로 둔다. 읽기는 지금 이름에 없을 때만 이 표를 본다. 대상은 `AstVisitor` 가 이미 확인했다.
-        const bool bHasRedirect = enumInfo._listValueAlias.empty() == false || enumInfo._listRemovedEnumerator.empty() == false;
+        const bool bHasRedirect = enumInfo._listValueAlias.empty() == false;
         if ( bHasRedirect )
         {
             emitTable( "kArrRedirect", [&]
             {
-                for ( const vector<pair<string, string>>* pListRedirect : { &enumInfo._listValueAlias, &enumInfo._listRemovedEnumerator } )
+                for ( const auto& [oldName, targetName] : enumInfo._listValueAlias )
                 {
-                    for ( const auto& [oldName, targetName] : *pListRedirect )
-                    {
-                        const ParsedEnumeratorInfo* pTarget = CodeGeneratorInternal::findEnumerator( enumInfo, targetName );
-                        tableEmit.linef( "{ %#, static_cast<int64>( E::%# ) },", CodeEmit::quoted( oldName ), pTarget->_name );
-                    }
+                    const ParsedEnumeratorInfo* pTarget = CodeGeneratorInternal::findEnumerator( enumInfo, targetName );
+                    tableEmit.linef( "{ %#, static_cast<int64>( E::%# ) },", CodeEmit::quoted( oldName ), pTarget->_name );
                 }
             } );
         }
@@ -1164,6 +1166,13 @@ namespace sw
             output._listFlag.emplace_back( "HasMinRange" );
         if ( prop._bHasMaxRange != SW_FALSE )
             output._listFlag.emplace_back( "HasMaxRange" );
+        // 칸 형식 · `XMLForm` 의 낱말에서 온 XML 자리다(낱말은 `DeclarationValidator::validatePropertyFlags` 가 먼저 봤다).
+        if ( prop._bExtraAttributes != SW_FALSE )
+            output._listFlag.emplace_back( "ExtraAttributes" );
+        if ( prop.isRepeatedElement() )
+            output._listFlag.emplace_back( "RepeatedElement" );
+        if ( prop.isElementText() )
+            output._listFlag.emplace_back( "ElementText" );
 
         string textTable( "nullptr" );
         if ( output._listText.empty() == false )
@@ -1191,22 +1200,14 @@ namespace sw
             unitExpr.appendFormat( "ReflectUnit::getRequiredTypeOf( %# )", CodeEmit::quoted( prop._units ) );
             unit = unitExpr.toString();
         }
-        // 기본값 · 편집 조건은 글이 아니라 컴파일된 대입 · 판정이다 — 이름 · 철자가 틀리면 이 칸이 컴파일되지 않는다.
+        // 편집 · 표시 조건은 글이 아니라 컴파일된 판정이다 — 이름 · 철자가 틀리면 이 칸이 컴파일되지 않는다.
         // 이 표는 `DescProvider<T>`(모든 REFLECT 타입의 친구) 안이라 기반의 비공개 칸도 읽는다.
-        string applyDefault( "nullptr" );
-        if ( prop._defaultValue.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> b;
-            b.appendFormat( "[]( void* pInstance ) { static_cast<Self*>( pInstance )->%#%# = %#; }", prop._memberName, prop._bIsAccessor == SW_TRUE ? "()" : "",
-                            CodeGeneratorInternal::makeDefaultLiteral( prop ) );
-            applyDefault = b.toString();
-        }
         string editCondition( "nullptr" );
-        if ( prop._editCondition.empty() == false )
+        if ( prop.getConditionText().empty() == false )
         {
             StringBuilder<constant::buffer::kMax512> b;
             b.appendFormat( "[]( const void* pInstance ) -> bool { const Self& o = *static_cast<const Self*>( pInstance ); return %#; }",
-                            CodeGeneratorInternal::makeEditConditionExpr( typeInfo, prop._editCondition ) );
+                            CodeGeneratorInternal::makeEditConditionExpr( typeInfo, prop.getConditionText() ) );
             editCondition = b.toString();
         }
 
@@ -1220,7 +1221,6 @@ namespace sw
             { maxCount.toString(), "0u" },
             { textTable, "nullptr" },
             { textCount.toString(), "0u" },
-            { applyDefault, "nullptr" },
             { CodeGeneratorInternal::makeRangeReader( typeInfo, prop, prop._minRangeExpr._text ), "nullptr" },
             { CodeGeneratorInternal::makeRangeReader( typeInfo, prop, prop._maxRangeExpr._text ), "nullptr" },
             { editCondition, "nullptr" },
@@ -1373,7 +1373,7 @@ namespace sw
             {                                                                    setBit, "nullptr"},
             {prop._bIsBitField == SW_TRUE ? string( "sizeof( Self )" ) : string( "0u" ),      "0u"},
             {                                                                stateValue, "nullptr"},
-            {                         string( prop._externalKey.empty() ? "0u" : "1u" ),      "0u"},
+            {                       string( prop._bExactName == SW_TRUE ? "1u" : "0u" ),      "0u"},
         } );
         if ( cells.empty() )
             return string( "nullptr" );

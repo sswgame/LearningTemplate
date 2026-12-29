@@ -64,7 +64,7 @@ namespace sw
         /** @brief 고정 스텝 하나입니다(붙잡기 · 궤도 · 놓기 · 놓은 탄). 게임 스레드, 틱 밖. */
         void step( GameObjectManager& manager );
         /** @brief 쥔 것을 `_releaseMode` 로 모두 놓습니다. */
-        FUNCTION( Category = "Capture", Exec )
+        FUNCTION( Category = "Capture", DevCommand )
         void releaseHeld();
 
         int32 getHeldCount() const { return _heldCount; }
@@ -148,26 +148,26 @@ namespace sw
         int32 _publishedFieldCount{ 0 };
         PROPERTY( RuntimeState, Category = "Distortion", DisplayName = "Distortion Intensity", Tooltip = "Runtime" )
         float32 _distortionIntensity{ 0.0f }; ///< 지금 왜곡 세기(0 = 꺼짐)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         GameObjectHandle _distortionObject{}; ///< 왜곡 구(시작할 때 꺼 둔 채 만든다)
 
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 }; ///< 틱이 세고 `runPendingSteps` 가 걷는 걸음 수
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<CaptureSeat> _listSeat{}; ///< 쥔 것
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         ProjectileCaptureSource _projectileSource{};
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         BodyCaptureSource _bodySource{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SharedAssetRef<SurfaceTypeCatalog> _surfaceTableRef{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<CapturedObject> _listTakenScratch{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _listOrbitScratch{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<GameObject*> _listTagged{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<TurretShotTarget> _listShotTarget{};
     };
 } // namespace sw

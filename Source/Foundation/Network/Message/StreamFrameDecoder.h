@@ -88,7 +88,7 @@ namespace sw
         [[nodiscard]] StreamParseResult next( StreamFrameView& outFrame );
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SecretReceiveBuffer _bytes;
         int32               _maxBodySize;
     };

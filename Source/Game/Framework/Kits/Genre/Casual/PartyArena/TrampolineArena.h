@@ -300,16 +300,16 @@ namespace sw
         void               pushEvent( TrampolineEvent::Type type, int32 player, optional<int32> other, int32 value );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<TrampolinePlayer> _listPlayer; ///< 인원 · 최대 콤보 · 판 걸음에 묶인 검사가 있어 손으로 싣는다(`serializePlayer`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NotificationBuffer<TrampolineEvent> _eventBuffer;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TrampolineRules _settings;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         TimingJudge _judge;
         /// 놓인 아이템을 카탈로그 · 감독이 아는 살아 있는 번호와 견주는 손 검사가 있어 손 본문이 싣는다.
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<PartyItemSpawnState> _itemSpawner;  ///< 아이템 표와 카탈로그가 함께 있을 때만 있다(`initialize`)
         const ItemCatalog*            _pItemCatalog; ///< 빌린 공통 아이템 카탈로그. `_itemSpawner` 가 있으면 늘 있다
         PROPERTY( RuntimeState )

@@ -1,4 +1,4 @@
-// DataCatalogReferencesTest — 카탈로그 참조 규칙 표: 목록 · 자식 원소 경로 · `id:수` 값 · 선택 참조 · 빈 값 · 다른 파일, 표 오류, 앞검사, 엔진 팩의 실제 표가 읽히는 것,
+// DataCatalogReferencesTest — 카탈로그 참조 규칙 표: 목록 · 자식 원소 경로 · 선택 참조 · 빈 값 · 다른 파일, 표 오류, 앞검사, 엔진 팩의 실제 표가 읽히는 것,
 // 카탈로그 키 칸(`<CatalogKey>` · `<Field>`)의 상속 · 다른 팩 · 깨진 값과 리플렉션 대조.
 #include "pch.h"
 
@@ -34,7 +34,7 @@ namespace
   <Catalog root="TestCatalog">
     <Reference owner="Room" attribute="ghosts" target="Ghost"/>
     <Reference owner="Class/Learn" attribute="spell" target="Spell"/>
-    <Reference owner="Site" attribute="garrison" target="Ghost" named="true"/>
+    <Reference owner="Site/Garrison" attribute="unitID" target="Ghost"/>
     <Reference owner="Hint" attribute="topic" target="Spell" optional="true"/>
     <Unique owner="Spell" attribute="id"/>
   </Catalog>
@@ -69,7 +69,7 @@ namespace
     }
 } // namespace
 
-/** @brief [DataCatalogReferencesTest] 목록 · 자식 원소 · `id:수` 값을 따라가 모두 있으면 통과하고, 뒤에 적힌 대상도 찾는다. 빈 값은 적지 않은 것이다 */
+/** @brief [DataCatalogReferencesTest] 목록 · 자식 원소 값을 따라가 모두 있으면 통과하고, 뒤에 적힌 대상도 찾는다. 빈 값은 적지 않은 것이다 */
 SW_TEST_CASE( DataCatalogReferencesTest, CleanReferencesPass )
 {
     DataCatalogReferenceRules rules;
@@ -81,14 +81,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, CleanReferencesPass )
   <Room id="r" ghosts="a, b;c"/>
   <Room id="empty" ghosts=""/>
   <Class id="hero"><Learn spell="fire"/><Learn spell="ice"/></Class>
-  <Site id="s" garrison="a:2,b:1"/>
+  <Site id="s"><Garrison unitID="a" count="2"/><Garrison unitID="b" count="1"/></Site>
   <Ghost id="a"/><Ghost id="b"/><Ghost id="c"/>
   <Spell id="fire"/><Spell id="ice"/>
 </TestCatalog>)" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<OtherCatalog><Room ghosts="nobody"/></OtherCatalog>)" ) ); // 규칙이 없는 루트
 }
 
-/** @brief [DataCatalogReferencesTest] 깨진 필수 참조는 목록 · 자식 경로 · `id:수` 어디에 있든 하나마다 알리고 false 다 */
+/** @brief [DataCatalogReferencesTest] 깨진 필수 참조는 목록 · 자식 경로 어디에 있든 하나마다 알리고 false 다 */
 SW_TEST_CASE( DataCatalogReferencesTest, BrokenRequiredReferencesFail )
 {
     DataCatalogReferenceRules rules;
@@ -99,7 +99,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenRequiredReferencesFail )
     SW_EXPECT_FALSE( validateText( rules, R"(<TestCatalog>
   <Room id="r" ghosts="a,nobody"/>
   <Class id="hero"><Learn spell="nope"/></Class>
-  <Site id="s" garrison="phantom:3"/>
+  <Site id="s"><Garrison unitID="phantom" count="3"/></Site>
   <Ghost id="a"/>
 </TestCatalog>)" ) );
 }

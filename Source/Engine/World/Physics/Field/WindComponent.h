@@ -85,11 +85,11 @@ namespace sw
         PROPERTY( Category = "Wind", DisplayName = "Wind", Tooltip = "Sway, gust and wind speed values" )
         WindSettings _settings;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _strengthScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _speedScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _bodyPushScale; ///< 날씨 같은 실행 중 배율(저장하지 않는다)
     };
 } // namespace sw

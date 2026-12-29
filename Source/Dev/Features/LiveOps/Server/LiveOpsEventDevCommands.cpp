@@ -99,7 +99,7 @@ namespace sw
                 const UnixMilliseconds                   now = DeterministicRunUtil::nowUnixMilliseconds();
                 StringBuilder<constant::buffer::kMax512> json;
                 // id 는 라이브 운영 키트가 검사한다 — 규칙 밖 글자(따옴표 포함)는 정의가 거절된다
-                json.appendFormat( "{\"_eventID\":\"%#\",\"_type\":\"%#\",\"_startMs\":%#,\"_endMs\":%#}", listArgument[0].c_str(), listArgument[0].c_str(),
+                json.appendFormat( "{\"_eventID\":\"%#\",\"_type\":\"%#\",\"startMs\":%#,\"endMs\":%#}", listArgument[0].c_str(), listArgument[0].c_str(),
                                    ( now - Duration::fromSeconds( 1 ) ).count(), ( now + Duration::fromSeconds( static_cast<int64>( minutes ) * constant::time::kSecondsPerMinute ) ).count() );
                 pControl->setEventJSON( json.view(), makeOperator(), "dev", now, ServiceControlCompletion::kUntrackedRequest );
                 return DevCommandReply::ok( "liveops.openevent: queued" );

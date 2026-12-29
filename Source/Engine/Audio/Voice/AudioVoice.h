@@ -115,7 +115,7 @@ namespace sw
         shared_ptr<const AudioClipData> _pClip;    /**< 재생하는 클립입니다. */
         AudioBiquadFilter               _lowPass;  /**< 보이스 로우패스입니다(소스 채널에 겁니다). */
         AudioBinauralFilter             _binaural; /**< 바이노럴 레이아웃에서 3D 모노 소리를 두 귀로 바꾸는 상태입니다. */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AudioStreamWindow      _stream;                                                  /**< 스트리밍 클립의 디코더와 창입니다. 소리 그래프도 이 창으로 읽습니다. */
         AudioGraphInstance*    _pGraph;                                                  /**< `_stream` 이 가진 그래프 실행 상태입니다(빌린 포인터, 그래프 클립이 아니면 nullptr). */
         float32                _firstFrameLeft;                                          /**< 스트리밍 루프 이음매 보간에 쓰는 클립 첫 프레임(왼쪽)입니다. */

@@ -42,7 +42,7 @@ namespace sw
         for ( const RunUpgradeDef& def : getAll() )
         {
             // 틀린 이름을 모두 적고 끝에서 판정한다.
-            (void)def._stats.validateNames( listName, def._id.c_str(), context );
+            (void)def.validateStatNames( listName, def._id.c_str(), context );
             (void)def._curseStats.validateNames( listName, def._id.c_str(), context );
         }
         for ( const RunTagSetDef& tagSet : _listTagSet )
@@ -72,11 +72,6 @@ namespace sw
         auto [def, bValid] = XMLFields::readProperties<RunUpgradeDef>( node, context );
         if ( def._name.empty() )
             def._name = def._id.c_str();
-        if ( def._stats.readChildren( node, context ) == false )
-            bValid = false;
-        const XMLNode curseNode = node.findChild( "Curse" );
-        if ( curseNode && def._curseStats.readAttributes( curseNode, context ) == false )
-            bValid = false;
         return bValid && GameDataXML::addUnique( def, context, *this );
     }
 
@@ -117,7 +112,7 @@ namespace sw
             const bool bTagged     = def._listTag.empty() == false || def._listTagBonus.empty() == false;
             if ( bAcrossRuns && bTagged )
             {
-                context.addError( "RunUpgradeCatalog.TagAcrossRuns", "<Upgrade id=\"%#\"> 은 판 안에서 고르는 종류가 아니라 tags · tagBonus 를 적을 수 없습니다", def._id.c_str() );
+                context.addError( "RunUpgradeCatalog.TagAcrossRuns", "<Upgrade id=\"%#\"> 은 판 안에서 고르는 종류가 아니라 tags · <TagBonus> 를 적을 수 없습니다", def._id.c_str() );
                 bValid = false;
             }
             vector<hashed_string> listNamed = def._listTag;
@@ -136,7 +131,7 @@ namespace sw
             const SkillRank* const pRepeated = VectorUtil::findDuplicateBy<&SkillRank::_id>( def._listTagBonus );
             if ( pRepeated != nullptr )
             {
-                context.addError( "RunUpgradeCatalog.TagBonusRepeated", "<Upgrade id=\"%#\"> 의 tagBonus 에 태그 '%#' 이 둘 있습니다", def._id.c_str(), pRepeated->_id.c_str() );
+                context.addError( "RunUpgradeCatalog.TagBonusRepeated", "<Upgrade id=\"%#\"> 의 <TagBonus> 에 태그 '%#' 이 둘 있습니다", def._id.c_str(), pRepeated->_id.c_str() );
                 bValid = false;
             }
         }
@@ -325,7 +320,7 @@ namespace sw
             if ( getCurseRooms( rank._id ) > 0 )
                 outStats.merge( pDef->_curseStats );
             else
-                pDef->_stats.addStats( rank._rank, outStats );
+                pDef->addStats( rank._rank, outStats );
         }
         for ( const RunTagSetDef& tagSet : catalog.getTagSets() )
         {

@@ -1352,7 +1352,7 @@ class FeatureRefsRule(LintRule):
                                                   ' static DevCommandResult runKept( const vector<string>& listArgument ) { return string{}; } };\n'
                                                   'SW_DEV_COMMAND( k, "cmd.kept", "cmd.kept", "tip", &I::runKept );\n')
         # 반사 메타데이터도 정의다. 툴팁 글 안의 괄호에 덩이가 끊기지 않고, 덩이 안의 이름 글자는 참조로 세지 않는다.
-        sources.dict_header["Source/A/Reflected.h"] = ('PROPERTY( Transient, Tooltip = "count (of things)", Watch = "A.Field" )\nuint32 _count;\n'
+        sources.dict_header["Source/A/Reflected.h"] = ('PROPERTY( NoSave, Tooltip = "count (of things)", Watch = "A.Field" )\nuint32 _count;\n'
                                                       'FUNCTION( DevCommand = "cmd.reflected", Tooltip = "t" )\nvoid run();\n'
                                                       'FUNCTION( Watch = "A.Lonely", Tooltip = "t" )\nuint32 get() const;\n')
         sources.dict_content["Content/x.scene.xml"] = "<UsedComponent/>\n"

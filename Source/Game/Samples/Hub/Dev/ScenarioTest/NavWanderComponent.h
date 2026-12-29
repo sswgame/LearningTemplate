@@ -122,15 +122,15 @@ namespace sw
         PROPERTY( Category = "Wander", DisplayName = "Wander" )
         NavWanderSettings _wander;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         DeterministicRandom32 _random;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         NavAsyncPathTestState _asyncPathTest; ///< 등록한 씬의 내비게이션(등록 동안), 결과를 기다리는 질의, 버릴 질의
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _retargetCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _arrivalCount;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _asyncPathResultCount;
     };
 } // namespace sw

@@ -100,7 +100,7 @@ namespace sw
         int32 getDriftSide() const { return _driftSide; }
 
     private:
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         KartAIRules _settings;
         int32       _driftSide; ///< 드리프트 중인 쪽이다(-1 또는 1, 드리프트 중이 아니면 0)
     };

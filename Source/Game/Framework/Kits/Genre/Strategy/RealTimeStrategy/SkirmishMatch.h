@@ -324,29 +324,29 @@ namespace sw
         void updateAfterWorldStep( GameSeconds worldDelta );
 
     private:
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         optional<RTSSimulation> _world;      ///< 열린 판에만 있다(경로 풀이가 같은 객체의 격자를 참조해 옮길 수 없어 제자리에 짓는다)
         ConsumerToken           _eventToken; ///< 월드의 이벤트를 꺼내는 표(이 매치 하나만 꺼낸다)
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         vector<Player> _listPlayer; ///< 판을 열 때 크기를 정한다 — 월드가 지갑의 주소를 쥔다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RTSEvent> _listEvent; ///< 화면이 꺼내 갈 사본
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<RTSEvent> _listFrameEvent;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SkirmishMatchRules _settings;
         // 리플레이 기록은 싣지 않는다 — 읽은 판은 앞부분의 명령이 없어 `serializeState` 가 비운다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SkirmishReplayEntry> _listReplay{}; ///< 적는 중이면 낸 명령, 리플레이 중이면 낼 명령
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         size_t _replayCursor{ 0 }; ///< 리플레이에서 다음에 낼 줄
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint64 _stepIndex{ 0 }; ///< 판을 연 뒤 돈 월드 걸음 수
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bReplaying{ SW_FALSE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bLogComplete{ SW_TRUE };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<SkirmishTrigger> _listTrigger; ///< 판을 열 때 지도에서 받는다
         PROPERTY( RuntimeState )
         uint64 _firedTriggers{ 0 }; ///< 터진 트리거 비트(목록 순서)
@@ -354,9 +354,9 @@ namespace sw
         Countdown _statusTimer{}; ///< 다음 상태 로그까지 남은 시간
         PROPERTY( RuntimeState )
         Countdown _huntTimer{}; ///< 다음 정리 사냥까지 남은 시간
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _humanSeatMask; ///< 사람 자리 깃발(`kHumanPlayer0` · `kHumanPlayer1`) — 판을 열 때 정한 구성이다
-        PROPERTY( CustomState )
+        PROPERTY( CustomSave )
         uint8 _humanMask; ///< 지금 사람이 모는 자리 깃발(`_humanSeatMask` 안)
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bReportedOver{ SW_FALSE };

@@ -42,29 +42,16 @@ namespace sw
                 return pListSeason != nullptr ? VectorUtil::findIndex<int32>( *pListSeason, season ) : nullopt;
             }
 
-            /**
-             * @brief 구간 목록(`5:9, 12`)을 날 목록으로 풉니다.
-             * @return 뒤집혔거나 @p maxDay 를 넘는 구간이 있으면 오류를 남기고 false 입니다. 그 구간을 버리고 남은 값만 쓰면 절이 넓어지거나 사라져 조건이 늘 맞을 수 있다.
-             */
-            [[nodiscard]] static bool expandDayRanges( const vector<ScheduleDayRange>& listRange, int32 maxDay, ValidationContext& context, string_view ownerName, const utf8* pWhat,
-                                                       vector<int32>& outListDay )
+            /** @brief 날 · 주 번호가 모두 1 부터 @p maxDay 까지인지 봅니다. 아니면 오류를 남기고 false 입니다. 틀린 값을 버리면 절이 사라져 조건이 늘 맞을 수 있다. */
+            [[nodiscard]] static bool validateDays( const vector<int32>& listDay, int32 maxDay, ValidationContext& context, string_view ownerName, const utf8* pWhat )
             {
-                outListDay.clear();
                 bool bValidList = true;
-                for ( const ScheduleDayRange& range : listRange )
+                for ( const int32 day : listDay )
                 {
-                    const int32 last             = range._last != 0 ? range._last : range._first;
-                    const bool  bInvalidDayRange = range._first < 1 || last < range._first || maxDay < last;
-                    if ( bInvalidDayRange )
-                    {
-                        context.addError( "Schedule.DayListInvalid", "'%#' has an invalid %# range %#:%# (1 to %#)", ownerName, pWhat, range._first, last, maxDay );
-                        bValidList = false;
+                    if ( 1 <= day && day <= maxDay )
                         continue;
-                    }
-                    for ( int32 day = range._first; day <= last; ++day )
-                    {
-                        outListDay.push_back( day );
-                    }
+                    context.addError( "Schedule.DayListInvalid", "'%#' has an invalid %# value %# (1 to %#)", ownerName, pWhat, day, maxDay );
+                    bValidList = false;
                 }
                 return bValidList;
             }
@@ -199,10 +186,8 @@ namespace sw
         Internal::warnUnknownNames( params._listWeather, conditionSchema._listWeather, "weather", "Schedule.WeatherUnknown", context, ownerName );
 
         // 계절의 날은 1 부터 366 까지, 주는 1 부터 53 까지다.
-        vector<int32> listDayOfSeason;
-        vector<int32> listWeek;
-        bValid = Internal::expandDayRanges( params._listDayOfSeason, ScheduleConditionInternal::kMaxDayOfSeason, context, ownerName, "daysOfSeason", listDayOfSeason ) && bValid;
-        bValid = Internal::expandDayRanges( params._listWeek, ScheduleConditionInternal::kMaxWeek, context, ownerName, "weeks", listWeek ) && bValid;
+        bValid = Internal::validateDays( params._listDayOfSeason, ScheduleConditionInternal::kMaxDayOfSeason, context, ownerName, "daysOfSeason" ) && bValid;
+        bValid = Internal::validateDays( params._listWeek, ScheduleConditionInternal::kMaxWeek, context, ownerName, "weeks" ) && bValid;
 
         // 계절을 넘나드는 날짜 범위. 둘 다 적으면 시작이 끝보다 늦을 때 해를 넘는 범위다(Winter 20 ~ Spring 5).
         bValid = Internal::validateDate( params._fromSeason, params._fromDay, conditionSchema._listSeason, context, ownerName, "from" ) && bValid;
@@ -238,9 +223,9 @@ namespace sw
                 _listClause.push_back( std::move( entry ) );
         };
         addCall( ScheduleConditionClause::Weekday, "weekday", Internal::getViews( params._listDay ) );
-        const vector<string> listDayOfSeasonText = Internal::numbersToText( listDayOfSeason );
+        const vector<string> listDayOfSeasonText = Internal::numbersToText( params._listDayOfSeason );
         addCall( ScheduleConditionClause::DayOfSeason, "dayOfSeason", Internal::getViews( listDayOfSeasonText ) );
-        const vector<string> listWeekText = Internal::numbersToText( listWeek );
+        const vector<string> listWeekText = Internal::numbersToText( params._listWeek );
         addCall( ScheduleConditionClause::Week, "week", Internal::getViews( listWeekText ) );
         vector<string> listDateArgument;
         const auto     addDateBound = [&]( const utf8* pSeasonField, const hashed_string& season, const utf8* pDayField, int32 day )

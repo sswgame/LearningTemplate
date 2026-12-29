@@ -21,7 +21,7 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 연결 하중을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
+    /** @brief 연결 하중을 칸으로 읽습니다(`PROPERTY( NoSave )` 개발 구성 칸). */
     struct DestructionStateTestAccess
     {
         static constexpr const utf8* kLinkLoadField = "_listLinkLoad";

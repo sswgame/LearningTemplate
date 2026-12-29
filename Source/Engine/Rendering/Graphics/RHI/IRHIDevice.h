@@ -1657,7 +1657,7 @@ namespace sw
         /// @brief GPU 자원 추적기입니다(getMemoryTracker 참고). 해제 큐가 놓으며 줄이므로 큐보다 먼저 선언한다.
         unique_ptr<RHIMemoryTracker> _memoryTracker;
         /// @brief 지연 해제와 프레임 완료 통지입니다. 키 = 프레임 시리얼(`_frameFenceRing`).
-        PROPERTY( Transient ) ///< 테스트가 프레임 완료 통지를 하나씩 꺼낸다(개발 구성 칸)
+        PROPERTY( NoSave ) ///< 테스트가 프레임 완료 통지를 하나씩 꺼낸다(개발 구성 칸)
         RHIReleaseQueue _releaseQueue;
         /// @brief 끝나지 않은 전송이 쓰는 자원의 해제입니다. 키 = 전송 시리얼이고, 끝나면 그때의 다음 프레임 펜스로 한 번 더 미룬다(`_releaseQueue`) — 그 자원을 그린 프레임도 지나게 한다.
         ///        `_releaseQueue` 보다 뒤에 선언한다(소멸은 역순이라 이 큐가 먼저 비워진다).
@@ -1682,7 +1682,7 @@ namespace sw
         PhaseTimings _initPhaseTimings;
         /// @brief 드로우 기록 진단입니다(`getDrawDiagnostics`). 장치와 함께 생기고 사라진다 — 백엔드를 바꾸면 횟수가 다시 시작한다.
         RHIDrawDiagnostics _drawDiagnostics;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         atomic<uint64> _uploadBytesThisFrame{ 0 }; ///< 이번 프레임에 센 업로드 바이트(`addUploadBytes`, 앞 프레임에서 넘친 몫 포함. 테스트가 개발 구성 칸으로 읽는다)
         /// @brief 프레임당 업로드 바이트 예산입니다. `initialize` 가 `_rhi._uploadMegabytesPerFrame` 으로 정하고 0 이면 기동을 거절한다.
         ///        `initialize` 를 부르지 않는 테스트 가짜 장치만 처음 값(상한 없음)으로 남는다.

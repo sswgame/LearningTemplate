@@ -62,11 +62,11 @@ namespace sw
 
         PROPERTY( RuntimeState, Watch = "Aircraft.Throttle", Tooltip = "Fixed wing throttle 0..1" )
         float32 _throttle{ 0.0f }; ///< 고정익의 스로틀 0..1
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<int32> _rudderIndex;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<int32> _pitchIndex;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<int32> _rollIndex;
     };
 } // namespace sw

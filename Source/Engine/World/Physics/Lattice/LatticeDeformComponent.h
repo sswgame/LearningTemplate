@@ -98,32 +98,32 @@ namespace sw
         uint8 _bLoopSquash : 1;
         PROPERTY( Category = "Spring", DisplayName = "Anchor Base", Tooltip = "Keep the lowest control layer still" )
         uint8 _bAnchorBase : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bSquashPlaying : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bAtRest : 1;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8                  _bRejected : 1; ///< 받지 않는 메시라 오류를 한 번 남겼다
         [[maybe_unused]] uint8 _reserved  : 3;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _squashTime{ 0.0f };
-        PROPERTY( Transient, ReadOnly, Tooltip = "Largest control point offset seen so far" )
+        PROPERTY( NoSave, ReadOnly, Tooltip = "Largest control point offset seen so far" )
         float32 _peakOffset{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _listOffset;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _listVelocity;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<float3> _listAcceleration; ///< 이번 틱의 제어점 가속(할당을 틱마다 다시 쓴다)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<Mesh> _sourceMesh;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         shared_ptr<Mesh> _deformMesh;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _sourceBoundsRadius{ 0.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _boxMin{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float3 _boxMax{};
     };
 } // namespace sw

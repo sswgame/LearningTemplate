@@ -1124,7 +1124,7 @@ namespace sw
         if ( pObject->isPendingDestroy() || entry._loadedPurpose.has_value() == false )
             return true;
 
-        // 읽지 않은 필드(Transient, 저작 읽기의 RuntimeState)는 현재 실행의 값이다 — 읽기와 같은 판정(`shouldSerializeProperty`)으로 거른다.
+        // 읽지 않은 필드(NoSave, 저작 읽기의 RuntimeState)는 현재 실행의 값이다 — 읽기와 같은 판정(`shouldSerializeProperty`)으로 거른다.
         const SerializeContext& context = SerializeContext::getDefault( *entry._loadedPurpose );
         auto                    filter  = [&context]( const TypeInfo& owner, const PropertyInfo& prop )
         { return PropertySerializer::shouldSerializeProperty( owner, prop, context ); };

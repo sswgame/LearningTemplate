@@ -49,7 +49,7 @@ namespace sw
         float32 _thickness{ 0.05f };
         PROPERTY( Category = "Rope Line", DisplayName = "Load Index", Tooltip = "Pulley only: 0 = load A, 1 = load B" )
         uint32 _loadIndex{ 0 };
-        PROPERTY( Transient, ReadOnly, Watch = "Rope.Length", Tooltip = "Length of the drawn rope in m" )
+        PROPERTY( NoSave, ReadOnly, Watch = "Rope.Length", Tooltip = "Length of the drawn rope in m" )
         float32 _length{ 0.0f };
     };
 } // namespace sw

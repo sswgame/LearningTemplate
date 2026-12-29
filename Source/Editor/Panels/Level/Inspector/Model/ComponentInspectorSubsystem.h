@@ -67,7 +67,7 @@ namespace sw::editor
         /**
          * @brief 이 타입과 그 기반 타입들에 등록된 확장을 기반에서 파생 순서로 모읍니다.
          * @details 언리얼의 `IDetailCustomization` 처럼 하위 타입에도 적용된다. 게임이 만든 SceneComponent 파생에도 트랜스폼 항목이 그려진다.
-         *          확장이 걸린 단계의 타입이 `PROPERTY( InspectorExtension )` 으로 선언한 칸도 함께 모은다 — 그 타입의 확장이 등록되지 않았으면 칸은 반사로 그려진다.
+         *          확장이 걸린 단계의 타입이 `PROPERTY( Inspector = Custom )` 으로 선언한 칸도 함께 모은다 — 그 타입의 확장이 등록되지 않았으면 칸은 반사로 그려진다.
          *          타입마다 한 번 모아 두고 확장 목록이 바뀌거나(`resetTypeCache`) 타입 레지스트리 세대가 바뀔 때만 다시 모은다 — 인스펙터가 매 프레임 컴포넌트마다 부른다.
          *          돌려준 목록은 다음 확장 목록 변경(프레임 앞의 `syncWithRegistry`, 모듈 언로드)까지 유효하다.
          */

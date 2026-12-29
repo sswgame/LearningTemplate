@@ -102,7 +102,7 @@ namespace sw
         float32 _alpha{ 0.0f };
         PROPERTY( Category = "Style", DisplayName = "Color", Tooltip = "Text color; alpha is multiplied by the fade" )
         SRGBColor _color{ 1.0f, 0.85f, 0.25f, 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bWarnedNoWidgetComponent : 1; ///< 같은 오브젝트에 WidgetComponent 가 없다고 한 번 알렸다
     };
 } // namespace sw

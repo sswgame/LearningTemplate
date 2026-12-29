@@ -28,7 +28,7 @@ namespace sw::fixture
         FUNCTION( DevOnly )
         static uint32 readFixed() { return 7u; }
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint32 _hidden{ 0 };
     };
 } // namespace sw::fixture

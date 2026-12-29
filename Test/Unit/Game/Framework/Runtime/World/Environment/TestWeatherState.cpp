@@ -35,7 +35,7 @@ namespace
         {
             SW_REQUIRE_TRUE( outCatalog.loadFromDetachedText( R"(<WeatherCatalog transition="10">
                 <Weather id="Clear" minDuration="100" maxDuration="100"><Values wetness="0"/></Weather>
-                <Weather id="Rain" seasons="Summer:1" minDuration="50" maxDuration="50"><Values wetness="1"/></Weather>
+                <Weather id="Rain" minDuration="50" maxDuration="50"><Season season="Summer" weight="1"/><Values wetness="1"/></Weather>
             </WeatherCatalog>)",
                                                               "weather" ) );
         }
@@ -80,7 +80,7 @@ SW_TEST_CASE( WeatherStateTest, InvalidSeasonWeightSkipsTheWeather )
     WeatherCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<WeatherCatalog>
         <Weather id="Good"/>
-        <Weather id="Bad" seasons="Spring:-1"/>
+        <Weather id="Bad"><Season season="Spring" weight="-1"/></Weather>
     </WeatherCatalog>)",
                                                    "weather" ) );
     SW_EXPECT_TRUE( catalog.isEmpty() ); // 전부 아니면 없음: 맞는 날씨(Good)도 들어가지 않는다
@@ -90,7 +90,7 @@ SW_TEST_CASE( WeatherStateTest, InvalidSeasonWeightSkipsTheWeather )
 SW_TEST_CASE( WeatherStateTest, StartsOnceASeasonAllowsAWeather )
 {
     WeatherCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog><Weather id="Rain" seasons="Summer:1"/></WeatherCatalog>)", "weather" ) );
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<WeatherCatalog><Weather id="Rain"><Season season="Summer" weight="1"/></Weather></WeatherCatalog>)", "weather" ) );
     WeatherState weather;
     weather.initialize( &catalog, 7, WeatherStateTestUtil::kSpring );
     SW_EXPECT_TRUE( weather.getCurrent().empty() );

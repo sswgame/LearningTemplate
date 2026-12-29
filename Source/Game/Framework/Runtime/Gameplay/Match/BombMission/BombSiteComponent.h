@@ -103,7 +103,7 @@ namespace sw
         float32 _fuseProgress{ 0.0f };
         PROPERTY( RuntimeState )
         int32 _pendingStepCount{ 0 };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         int32        _appliedStage{ constant::invalid_index::kInt32 }; ///< 상호작용에 넣어 둔 정의의 (설치/해체, 편 바꿈) 조합
         Subscription _completedSubscription;
     };

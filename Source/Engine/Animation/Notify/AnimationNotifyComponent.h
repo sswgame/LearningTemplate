@@ -158,32 +158,32 @@ namespace sw
         PROPERTY( Category = "Animation", DisplayName = "Notify Table", Tooltip = "Notify name to handler table (*.notifies.xml)" )
         AssetRef<AnimationNotifyCatalog> _notifyTablePath;
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AnimationNotifyListenerAdapter         _binding;
         SharedAssetRef<AnimationNotifyCatalog> _table;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<ActiveState> _listActiveState;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AnimationNotifyAction> _listAction;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AnimationFiredNotify> _listPendingFired; ///< 2D 에서 워커가 복사한 이번 틱의 알림이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<const IAnimationPlayable*> _listPendingActive; ///< 2D 에서 워커가 복사한 재생 중인 항목이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         vector<AnimationFootContactTracker> _listFootContact;   ///< 테이블의 `<FootContact>` 와 인덱스가 같은 발 상태다.
         const AnimationNotifyCatalog*       _pFootContactTable; ///< `_listFootContact` 를 만든 테이블이다. 바뀌면 상태를 새로 만든다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         ComponentHandle _animator; ///< 받는 쪽으로 붙은 애니메이터(스켈레탈 또는 스프라이트)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         SceneTeleportCursor _teleport; ///< 순간이동하면 열린 칼 궤적의 지난 자리를 잊는다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _pendingDeltaSeconds; ///< 2D 에서 복사한 프레임의 이동 구간이다.
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         AssetReloadWatch<AnimationNotifyCatalog> _tableReload;
         Subscription                             _boneRequirement; ///< 발 닿음 본을 유닛 본 LOD 의 핵심 본으로 지키는 구독(`registerFootBones`)
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPendingFrame; ///< 2D: 처리를 기다리는 프레임이 있다
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         uint8 _bPendingRestarted; ///< 2D: 베낀 프레임 중 재생할 것이 바뀐 것이 있었다
     };
 } // namespace sw

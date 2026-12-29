@@ -87,11 +87,11 @@ namespace sw
         PROPERTY( Category = "Aim Assist", DisplayName = "Marker Duration", Min = 0.0, Units = s )
         Duration _markerDuration{ Duration::fromMilliseconds( 300 ) };
 
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         LockOnSelector _selector{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _aimError{ -1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _targetDistance{ 0.0f };
     };
 } // namespace sw

@@ -11,7 +11,7 @@ namespace sw::fixture
     struct ItemElementWithoutListType
     {
         REFLECT_BODY();
-        PROPERTY( ItemElement = "node" )
+        PROPERTY( XMLForm = Repeated, ItemElement = "node" )
         vector<int32> _listValue{};
     };
 } // namespace sw::fixture

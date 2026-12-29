@@ -236,7 +236,7 @@ namespace sw
         float32 _angularDamping;
         PROPERTY( Category = "Body", Tooltip = "Multiplier on gravity (0 floats)" )
         float32 _gravityFactor{ 1.0f };
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         Subscription _contactStaySubscription; ///< 유지 듣기 구독(`_bNotifyContactStay` 를 켠 동안)
         PROPERTY( Category = "Body", Tooltip = "Detects overlaps without blocking" )
         uint8 _bTrigger : 1;

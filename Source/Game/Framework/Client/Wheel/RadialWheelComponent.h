@@ -35,7 +35,7 @@ namespace sw
         void onTick( TickContext& context ) override;
 
         /** @brief 퀵슬롯 휠을 엽니다. 휠이 이미 열렸거나 퀵슬롯이 없으면 false 입니다. */
-        [[nodiscard]] FUNCTION( Category = "UI", Exec )
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
         bool openQuickWheel();
         /** @brief 열린 휠의 칸 @p index 를 고릅니다(휠 화면이 부른다). */
         void selectWheel( int32 index );
@@ -51,9 +51,9 @@ namespace sw
         hashed_string _wheelButton{};
         PROPERTY( Category = "Input", DisplayName = "Page Analog", Tooltip = "Pawn analog that cycles the quick slot page (empty: none)" )
         hashed_string _pageAnalog{};
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         UIOwnedScreen _screen;
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         optional<int32> _pageIndex;
     };
 } // namespace sw

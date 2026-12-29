@@ -60,7 +60,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0, Max = 1 )
         uint8 _bExhausted{ SW_FALSE }; ///< `exhaustRecover` 가 있는 수치가 0 에 닿아 잠긴 상태
         /** @brief `advance` 한 걸음 동안 다른 수치의 단계 `Drift` 를 모으는 자리입니다(호출마다 목록을 만들지 않는다). */
-        PROPERTY( Transient )
+        PROPERTY( NoSave )
         float32 _drift{ 0.0f };
     };
 

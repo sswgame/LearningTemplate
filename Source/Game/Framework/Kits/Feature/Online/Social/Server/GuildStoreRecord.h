@@ -26,7 +26,7 @@ namespace sw
         string _announcement{};
         PROPERTY()
         uint64 _masterID{ 0 };
-        PROPERTY( Name = "_createdMs" )
+        PROPERTY( Name = "createdMs" )
         UnixMilliseconds _created{};
         PROPERTY( Min = 0 )
         int32 _memberCount{ 0 };
@@ -45,7 +45,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         GuildRole _role{ GuildRole::Member };
-        PROPERTY( Name = "_joinedMs" )
+        PROPERTY( Name = "joinedMs" )
         UnixMilliseconds _joined{};
 
         ServiceRecordUnknownFields _unknownProperties{};
@@ -58,7 +58,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         uint64 _inviterID{ 0 };
-        PROPERTY( Name = "_expiresMs" )
+        PROPERTY( Name = "expiresMs" )
         UnixMilliseconds _expires{};
 
         ServiceRecordUnknownFields _unknownProperties{};
@@ -69,9 +69,9 @@ namespace sw
     struct GuildApplicationStoreRecord
     {
         REFLECT_BODY();
-        PROPERTY( Name = "_appliedMs" )
+        PROPERTY( Name = "appliedMs" )
         UnixMilliseconds _applied{};
-        PROPERTY( Name = "_expiresMs" )
+        PROPERTY( Name = "expiresMs" )
         UnixMilliseconds _expires{};
 
         ServiceRecordUnknownFields _unknownProperties{};
@@ -108,7 +108,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = GuildLimit::kMaxIDSize )
         string _id{};
-        PROPERTY( Name = "_expiresMs" )
+        PROPERTY( Name = "expiresMs" )
         UnixMilliseconds _expires{};
     };
 
@@ -167,9 +167,9 @@ namespace sw
         int64 _ownerScore{ 0 };
         PROPERTY( Min = 0 )
         int64 _attackerScore{ 0 };
-        PROPERTY( Name = "_warEndsMs" )
+        PROPERTY( Name = "warEndsMs" )
         UnixMilliseconds _warEnds{};
-        PROPERTY( Name = "_protectedUntilMs" )
+        PROPERTY( Name = "protectedUntilMs" )
         UnixMilliseconds _protectedUntil{};
 
         ServiceRecordUnknownFields _unknownProperties{};
@@ -182,7 +182,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY()
         SocialLinkState _state{ SocialLinkState::None };
-        PROPERTY( Name = "_sinceMs" )
+        PROPERTY( Name = "sinceMs" )
         UnixMilliseconds _since{};
 
         ServiceRecordUnknownFields _unknownProperties{};

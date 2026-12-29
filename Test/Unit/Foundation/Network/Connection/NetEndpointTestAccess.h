@@ -5,7 +5,7 @@
 
 namespace sw
 {
-    /** @brief `NetEndpoint` 의 테스트 전용 읽기 창구입니다. 운영 코드는 이 값을 부르지 않아 멤버를 private 로 닫았고, 개발 구성 칸(`PROPERTY( Transient )`)으로 읽는다. 잠금이 필요한 칸은 여기서 직접 잡는다. */
+    /** @brief `NetEndpoint` 의 테스트 전용 읽기 창구입니다. 운영 코드는 이 값을 부르지 않아 멤버를 private 로 닫았고, 개발 구성 칸(`PROPERTY( NoSave )`)으로 읽는다. 잠금이 필요한 칸은 여기서 직접 잡는다. */
     struct NetEndpointTestAccess
     {
         static constexpr const utf8* kMutexField          = "_mutex";

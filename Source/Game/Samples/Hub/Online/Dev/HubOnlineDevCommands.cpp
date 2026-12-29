@@ -38,9 +38,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( Required, ExternalKey = "_loginName" )
+        PROPERTY( Required, Name = "_loginName" )
         string _loginName{};
-        PROPERTY( Required, ExternalKey = "_password" )
+        PROPERTY( Required, Name = "_password" )
         string _password{};
     };
 
