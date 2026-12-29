@@ -14,10 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct BombMissionGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "BMGM" };
-        };
+        constexpr StateFormatDesc kBombMissionGameModeStateFormat{ "BMGM" };
     } // namespace
 
     BombMissionGameModeComponent::BombMissionGameModeComponent( GameObject& owner )
@@ -46,7 +43,7 @@ namespace sw
     void BombMissionGameModeComponent::serializeGameState( StateIO& io )
     {
         // 디렉터가 따로 쥔 판 상태는 없다(라운드 상태는 지점의 칸이다).
-        io.header( BombMissionGameModeComponentInternal::kStateFormat );
+        io.header( kBombMissionGameModeStateFormat );
         if ( io.isOk() )
             io.end();
     }

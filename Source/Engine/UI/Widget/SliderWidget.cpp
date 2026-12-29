@@ -18,32 +18,29 @@ namespace sw
 {
     namespace
     {
-        struct SliderWidgetInternal
-        {
-            /** @brief 한 단계를 정하지 않았을 때의 범위 비율입니다. */
-            static constexpr float32 kDefaultStepFraction = 0.05f;
+        /** @brief 한 단계를 정하지 않았을 때의 범위 비율입니다. */
+        constexpr float32 kDefaultStepFraction = 0.05f;
 
-            /** @brief 값 · 범위 · 색은 그리기만 바뀝니다. 세터와 칸 표가 함께 읽는다. */
-            static constexpr WidgetDirty kPaintDirty = WidgetDirty::Paint;
-        };
+        /** @brief 값 · 범위 · 색은 그리기만 바뀝니다. 세터와 칸 표가 함께 읽는다. */
+        constexpr WidgetDirty kSliderWidgetPaintDirty = WidgetDirty::Paint;
     } // namespace
 
     struct SliderWidget::BoundProperty
     {
         static constexpr WidgetPropertyDirty kArrRow[] = {
-            {SW_PROPERTY_NAME_TEXT( SliderWidget,    _value ), SliderWidgetInternal::kPaintDirty},
-            {SW_PROPERTY_NAME_TEXT( SliderWidget, _minValue ), SliderWidgetInternal::kPaintDirty},
-            {SW_PROPERTY_NAME_TEXT( SliderWidget, _maxValue ), SliderWidgetInternal::kPaintDirty},
-            {SW_PROPERTY_NAME_TEXT( SliderWidget,     _step ), SliderWidgetInternal::kPaintDirty}
+            {SW_PROPERTY_NAME_TEXT( SliderWidget,    _value ), kSliderWidgetPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget, _minValue ), kSliderWidgetPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget, _maxValue ), kSliderWidgetPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( SliderWidget,     _step ), kSliderWidgetPaintDirty}
         };
     };
 
     struct ProgressBarWidget::BoundProperty
     {
         static constexpr WidgetPropertyDirty kArrRow[] = {
-            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,         _percent ), SliderWidgetInternal::kPaintDirty},
-            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,       _fillColor ), SliderWidgetInternal::kPaintDirty},
-            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget, _backgroundColor ), SliderWidgetInternal::kPaintDirty}
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,         _percent ), kSliderWidgetPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget,       _fillColor ), kSliderWidgetPaintDirty},
+            {SW_PROPERTY_NAME_TEXT( ProgressBarWidget, _backgroundColor ), kSliderWidgetPaintDirty}
         };
     };
 
@@ -88,7 +85,7 @@ namespace sw
         _maxValue = MathUtil::max( minValue, maxValue );
         _step     = MathUtil::max( 0.0f, step );
         setValue( _value );
-        invalidate( SliderWidgetInternal::kPaintDirty );
+        invalidate( kSliderWidgetPaintDirty );
     }
 
     void SliderWidget::setValue( float32 value )
@@ -97,7 +94,7 @@ namespace sw
         if ( clamped == _value || MathUtil::isFinite( clamped ) == false ) // NaN 은 범위로 잘리지 않는다 — 스크린 리더(다른 프로세스)가 보낸 값도 여기로 온다
             return;
         _value = clamped;
-        invalidate( SliderWidgetInternal::kPaintDirty );
+        invalidate( kSliderWidgetPaintDirty );
         _onValueChanged.broadcast( _value );
     }
 
@@ -137,7 +134,7 @@ namespace sw
 
     float32 SliderWidget::computeEffectiveStep() const
     {
-        return _step > 0.0f ? _step : ( _maxValue - _minValue ) * SliderWidgetInternal::kDefaultStepFraction;
+        return _step > 0.0f ? _step : ( _maxValue - _minValue ) * kDefaultStepFraction;
     }
 
     float32 SliderWidget::computeValueAt( const float2& screenPoint ) const
@@ -252,7 +249,7 @@ namespace sw
         if ( clamped == _percent )
             return;
         _percent = clamped;
-        invalidate( SliderWidgetInternal::kPaintDirty );
+        invalidate( kSliderWidgetPaintDirty );
     }
 
     void ProgressBarWidget::synchronizeProperties()
@@ -277,7 +274,7 @@ namespace sw
         if ( _fillColor == color )
             return;
         _fillColor = color;
-        invalidate( SliderWidgetInternal::kPaintDirty );
+        invalidate( kSliderWidgetPaintDirty );
     }
 
     void ProgressBarWidget::setBackgroundColor( const float4& color )
@@ -285,7 +282,7 @@ namespace sw
         if ( _backgroundColor == color )
             return;
         _backgroundColor = color;
-        invalidate( SliderWidgetInternal::kPaintDirty );
+        invalidate( kSliderWidgetPaintDirty );
     }
 
     float2 ProgressBarWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const

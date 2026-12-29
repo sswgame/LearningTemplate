@@ -20,7 +20,7 @@ SW_TEST_CASE( NetSessionMessageTest, BodiesAreStrict )
 
     NetTrafficBody traffic;
     test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionTrafficMessage>>( traffic );
-    traffic._padding.resize( static_cast<size_t>( NetTrafficLimit::kMaxPaddingBytes ) );
+    traffic._padding.resize( static_cast<size_t>( NetTrafficBody::kMaxPaddingBytes ) );
     test::NetBodyTestUtil::expectStrict<NetSessionMessage::Table::MessageOf<NetSessionTrafficMessage>>( traffic );
     NetMessageWriter writer;
     SW_EXPECT_TRUE( ( writer.writeMessage<NetSessionMessage::Table, NetSessionTrafficMessage>( traffic ) ) );

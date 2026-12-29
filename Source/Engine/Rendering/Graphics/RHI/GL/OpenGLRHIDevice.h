@@ -101,17 +101,6 @@ namespace sw
         uint8 _bScissorEnabled{ SW_FALSE };
     };
 
-    /** @brief 모바일 압축 형식의 GL 번호입니다(`GL_KHR_texture_compression_astc_ldr` · GL 4.3 코어). glad 생성 범위에 없을 수 있어 번호로 둡니다. */
-    struct OpenGLRHIDeviceFormat
-    {
-        static constexpr uint32 kCompressedRGBAASTC4x4        = 0x93B0;
-        static constexpr uint32 kCompressedRGBA8ETC2EAC       = 0x9278;
-        static constexpr uint32 kCompressedR11EAC             = 0x9270;
-        static constexpr uint32 kCompressedRG11EAC            = 0x9272;
-        static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
-        static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
-    };
-
     /**
      * @class OpenGLProgramCache
      * @brief 링크한 프로그램을 바이너리로 디스크에 남기고 다음 실행이 다시 쓰는 캐시입니다. 컨텍스트를 쥔 스레드에서만 부릅니다(저장 워커의 `serialize` 는 GL 을 부르지 않는다).
@@ -166,6 +155,14 @@ namespace sw
         friend class OpenGLRHICommandContext;
 
     public:
+        // 모바일 압축 형식의 GL 번호입니다(`GL_KHR_texture_compression_astc_ldr` · GL 4.3 코어). glad 생성 범위에 없을 수 있어 번호로 둡니다.
+        static constexpr uint32 kCompressedRGBAASTC4x4        = 0x93B0;
+        static constexpr uint32 kCompressedRGBA8ETC2EAC       = 0x9278;
+        static constexpr uint32 kCompressedR11EAC             = 0x9270;
+        static constexpr uint32 kCompressedRG11EAC            = 0x9272;
+        static constexpr uint32 kCompressedSRGB8Alpha8ASTC4x4 = 0x93D0; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ASTC_4x4_KHR`(KHR_texture_compression_astc_ldr)
+        static constexpr uint32 kCompressedSRGB8Alpha8ETC2EAC = 0x9279; ///< `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC`(GL 4.3 · ES 3.0 코어)
+
         /**
          * @brief 컨텍스트를 기다리다 포기하는 시간입니다. 교착(놓지 않는 스레드)을 알아보는 시한이지 프레임 예산이 아니다.
          * @details 예전 250 ms 는 "렌더 워커가 프레임 끝마다 놓으니 한 프레임이면 된다" 였는데, Debug 의 무거운 프레임(셰이더 컴파일 · 단계 재설정)은 262 ms 를 쥐었고

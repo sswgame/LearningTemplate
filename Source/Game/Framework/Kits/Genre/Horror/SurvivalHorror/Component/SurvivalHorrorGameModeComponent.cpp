@@ -21,10 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct SurvivalHorrorGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "SHGM" };
-        };
+        constexpr StateFormatDesc kSurvivalHorrorGameModeStateFormat{ "SHGM" };
     } // namespace
 
     SurvivalHorrorGameModeComponent::SurvivalHorrorGameModeComponent( GameObject& owner )
@@ -436,8 +433,7 @@ namespace sw
 
     void SurvivalHorrorGameModeComponent::serializeGameState( StateIO& io )
     {
-        using Internal = SurvivalHorrorGameModeComponentInternal;
-        io.header( Internal::kStateFormat );
+        io.header( kSurvivalHorrorGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 세션은 그래프 · 깃발 · 가방 · 상자를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 세션에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).

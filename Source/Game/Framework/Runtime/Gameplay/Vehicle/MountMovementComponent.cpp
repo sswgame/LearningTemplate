@@ -20,17 +20,14 @@ namespace sw
 {
     namespace
     {
-        struct MountMovementComponentInternal
-        {
-            static constexpr float32 kMountMass = 500.0f;
+        constexpr float32 kMountMass = 500.0f;
 
-            /** @brief 이동 크기가 이 값 안이면 서 있는 것으로 봅니다. 스틱 떨림을 무시하기 위한 값입니다. */
-            static constexpr float32 kMoveDeadzone = 0.05f;
-            /** @brief 이동 크기가 이 값 아래이면 걷기이고, 이 값 위이면 속보입니다. */
-            static constexpr float32 kTrotThreshold = 0.5f;
-            /** @brief 이동 크기가 이 값 위이면 구보입니다. */
-            static constexpr float32 kCanterThreshold = 0.95f;
-        };
+        /** @brief 이동 크기가 이 값 안이면 서 있는 것으로 봅니다. 스틱 떨림을 무시하기 위한 값입니다. */
+        constexpr float32 kMoveDeadzone = 0.05f;
+        /** @brief 이동 크기가 이 값 아래이면 걷기이고, 이 값 위이면 속보입니다. */
+        constexpr float32 kTrotThreshold = 0.5f;
+        /** @brief 이동 크기가 이 값 위이면 구보입니다. */
+        constexpr float32 kCanterThreshold = 0.95f;
     } // namespace
 
     MountMovementComponent::MountMovementComponent( GameObject& owner )
@@ -41,7 +38,7 @@ namespace sw
         , _bUseRootMotion{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _inertia._mass                   = MountMovementComponentInternal::kMountMass;
+        _inertia._mass                   = kMountMass;
         _inertia._rollingResistanceScale = 0.0f; // 표면은 걷는 이동 계수가 이미 줄인다
     }
 
@@ -55,14 +52,13 @@ namespace sw
 
     MountGait MountMovementComponent::computeRequestedGait( float32 moveAmount, bool bSprint )
     {
-        using Internal = MountMovementComponentInternal;
-        if ( moveAmount <= Internal::kMoveDeadzone )
+        if ( moveAmount <= kMoveDeadzone )
             return MountGait::Idle;
-        if ( bSprint && moveAmount >= Internal::kTrotThreshold )
+        if ( bSprint && moveAmount >= kTrotThreshold )
             return MountGait::Gallop;
-        if ( moveAmount < Internal::kTrotThreshold )
+        if ( moveAmount < kTrotThreshold )
             return MountGait::Walk;
-        return moveAmount < Internal::kCanterThreshold ? MountGait::Trot : MountGait::Canter;
+        return moveAmount < kCanterThreshold ? MountGait::Trot : MountGait::Canter;
     }
 
     struct MountMovementComponent::GaitTuning
@@ -144,7 +140,6 @@ namespace sw
 
     void MountMovementComponent::advance( MountMoveState& inoutState, const ControlIntent& intent, float32 slopeSin, float32 deltaTime, float32& outTurn ) const
     {
-        using Internal           = MountMovementComponentInternal;
         const float3  worldMove  = intent.computeWorldMove();
         const float32 moveAmount = MathUtil::min( 1.0f, worldMove.getHorizontal().getLength() );
 
@@ -158,7 +153,7 @@ namespace sw
 
         // 의도의 월드 방향으로 몸을 돌린다. 걸음새마다 조향 속도가 다르다. 서 있으면 돌지 않는다.
         outTurn = 0.0f;
-        if ( moveAmount > Internal::kMoveDeadzone )
+        if ( moveAmount > kMoveDeadzone )
         {
             const float32 wantYaw = OrientationUtil::computeYaw( worldMove );
             const float32 newYaw  = OrientationUtil::turnTowardAngle( inoutState._facingYaw, wantYaw, computeGaitTurnRate( gait ) * deltaTime );

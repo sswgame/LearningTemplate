@@ -67,17 +67,11 @@ namespace sw
     namespace
     {
         /** @brief 잔액(`ledger_balance`) 키 `<보유자 키>/<자산 id>` 입니다. 보유자의 잔액은 `<보유자 키>/` 로 열거한다. */
-        struct LedgerBalanceKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%s";
-        };
+        constexpr utf8 kLedgerBalanceKeyLayout[] = "%s/%s";
         /** @brief 내역 색인(`ledger_history`) 키 `<보유자 키>/<이동 시각 16진>/<분개 키>` 입니다. 키 순서가 보유자 안 시각 순서다. */
-        struct LedgerHistoryKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%t/%s";
-        };
-        using LedgerBalanceKey = ServiceKey<LedgerBalanceKeyLayout>;
-        using LedgerHistoryKey = ServiceKey<LedgerHistoryKeyLayout>;
+        constexpr utf8 kLedgerHistoryKeyLayout[] = "%s/%t/%s";
+        using LedgerBalanceKey                   = ServiceKey<kLedgerBalanceKeyLayout>;
+        using LedgerHistoryKey                   = ServiceKey<kLedgerHistoryKeyLayout>;
 
         /** @brief 지운 계정의 빚을 메워 0 으로 만드는 다리에 쓰는 정책입니다. 잔액이 0 까지만 올라 상한에 닿지 않는다. */
         class DebtClearLedgerPolicy final : public ILedgerPolicy

@@ -325,7 +325,7 @@ namespace sw
         outAssignment                  = ServerAssignment{};
         ServerDirectoryReader* pReader = findReader( request._type );
         if ( pReader == nullptr || ServerRecord::isValidName( request._region ) == false )
-            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownType );
+            return ServerDirectoryServiceResult::fail( ServerDirectoryProtocol::kUnknownTypeError );
         MaintenanceSpan window;
         if ( isBlockedByMaintenance( request._type, accountID, now, &window ) )
         {
@@ -362,7 +362,7 @@ namespace sw
     {
         const ServerDirectoryReader* pReader = findReader( type );
         if ( pReader == nullptr )
-            return ServerDirectoryServiceResult::fail( ServerDirectoryError::kUnknownType );
+            return ServerDirectoryServiceResult::fail( ServerDirectoryProtocol::kUnknownTypeError );
         for ( const ServerStatus& status : pReader->getSnapshot() )
         {
             const bool bStale      = now - status._heartbeat > _settings._refresh._stale;
@@ -512,7 +512,7 @@ namespace sw
         {
             _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
             if ( _dependencies._pBus != nullptr )
-                (void)ServerDirectoryBus::kChangedTopic.publish( *_dependencies._pBus, ServerDirectoryChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
+                (void)ServerDirectoryLogic::kChangedTopic.publish( *_dependencies._pBus, ServerDirectoryChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
         } );
     }
 

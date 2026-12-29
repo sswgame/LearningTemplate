@@ -8,19 +8,16 @@ namespace sw
 {
     namespace
     {
-        struct StrandHairShapeInternal
-        {
-            static constexpr float32 kGoldenAngle = 2.39996323f;
-            static constexpr float32 kMinLength   = 0.001f;
-        };
+        constexpr float32 kStrandHairShapeGoldenAngle = 2.39996323f;
+        constexpr float32 kStrandHairShapeMinLength   = 0.001f;
     } // namespace
 
     void StrandHairShape::sanitize()
     {
         _strandCount = MathUtil::clamp( _strandCount, 1u, kMaxStrandCount );
         _pointCount  = MathUtil::clamp( _pointCount, kMinPointCount, kMaxPointCount );
-        _length      = MathUtil::max( _length, StrandHairShapeInternal::kMinLength );
-        _rootRadius  = MathUtil::max( _rootRadius, StrandHairShapeInternal::kMinLength );
+        _length      = MathUtil::max( _length, kStrandHairShapeMinLength );
+        _rootRadius  = MathUtil::max( _rootRadius, kStrandHairShapeMinLength );
         _capAngle    = MathUtil::clamp( _capAngle, 0.0f, MathUtil::kPi );
         _droop       = MathUtil::max( _droop, 0.0f );
     }
@@ -38,7 +35,7 @@ namespace sw
             const float32 fraction = ( static_cast<float32>( strandIndex ) + 0.5f ) / static_cast<float32>( _strandCount );
             const float32 height   = 1.0f - fraction * capHeight;
             const float32 ring     = MathUtil::sqrt( MathUtil::max( 1.0f - height * height, 0.0f ) );
-            const float32 angle    = StrandHairShapeInternal::kGoldenAngle * static_cast<float32>( strandIndex );
+            const float32 angle    = kStrandHairShapeGoldenAngle * static_cast<float32>( strandIndex );
             const float3  normal{ ring * MathUtil::cos( angle ), height, ring * MathUtil::sin( angle ) };
             const float3  root      = normal * _rootRadius;
             const float3  direction = ( normal + float3{ 0.0f, -_droop, 0.0f } ).normalized();

@@ -148,7 +148,7 @@ namespace sw
     struct EconomySellerRecord
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = EconomyListingLimit::kMaxPageCount )
+        PROPERTY( MaxCount = EconomyMarketRequest::kMaxPageCount )
         vector<string> _listKey{}; ///< `econ_listing` 의 키
 
         ServiceRecordUnknownFields _unknownProperties{};

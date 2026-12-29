@@ -31,11 +31,8 @@ namespace sw
             AnchorRoot = 1u << 1
         };
 
-        struct MeshVertexAnimationInternal
-        {
-            /** @brief 쿠킹본 헤더 크기입니다. */
-            static constexpr size_t kHeaderSize = 52;
-        };
+        /** @brief 쿠킹본 헤더 크기입니다. */
+        constexpr size_t kMeshVertexAnimationHeaderSize = 52;
     } // namespace
 
     bool MeshVertexAnimation::quantize( const vector<float3>& listPosition, const vector<float3>& listNormal )
@@ -96,7 +93,7 @@ namespace sw
     void MeshVertexAnimation::makeBytes( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
-        outBytes.reserve( MeshVertexAnimationInternal::kHeaderSize + _listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
+        outBytes.reserve( kMeshVertexAnimationHeaderSize + _listFrameVertex.size() * sizeof( MeshVertexAnimationElement ) );
         kFormat.write( outBytes );
         VertexAnimationFileFlag flags = _loopMode == LoopMode::Loop ? VertexAnimationFileFlag::Loop : VertexAnimationFileFlag::None;
         if ( _bAnchorRootMotion == SW_TRUE )
@@ -119,7 +116,7 @@ namespace sw
     {
         // 지역 값에 읽고 끝에서 모든 칸을 옮긴다. 진 다시 읽기는 쓰던 표를 남긴다.
         ByteReader reader{ pData, pData != nullptr ? byteCount : 0 };
-        if ( kFormat.read( reader, sourceLabel, MeshVertexAnimationInternal::kHeaderSize ) == false )
+        if ( kFormat.read( reader, sourceLabel, kMeshVertexAnimationHeaderSize ) == false )
             return false;
         const uint32                  frameCount       = reader.readUint32();
         const uint32                  vertexCount      = reader.readUint32();

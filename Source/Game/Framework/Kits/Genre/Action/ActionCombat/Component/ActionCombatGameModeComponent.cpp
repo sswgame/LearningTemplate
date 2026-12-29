@@ -13,17 +13,14 @@ namespace sw
 {
     namespace
     {
-        struct ActionCombatGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "KDAC" };
+        constexpr StateFormatDesc kActionCombatGameModeStateFormat{ "KDAC" };
 
-            static constexpr const utf8* kHealValue = "heal"; ///< 승리 결과 값 이름 — 허브 캐릭터의 보상 표(`MinigameRewardComponent`)가 같은 이름을 적는다
+        constexpr const utf8* kHealValue = "heal"; ///< 승리 결과 값 이름 — 허브 캐릭터의 보상 표(`MinigameRewardComponent`)가 같은 이름을 적는다
 
-            // 커맨드 표기의 버튼 번호(1, 2, 3)에 해당하는 비트
-            static constexpr uint16 kAttackButton = 1;
-            static constexpr uint16 kDashButton   = 2;
-            static constexpr uint16 kSwapButton   = 4;
-        };
+        // 커맨드 표기의 버튼 번호(1, 2, 3)에 해당하는 비트
+        constexpr uint16 kAttackButton = 1;
+        constexpr uint16 kDashButton   = 2;
+        constexpr uint16 kSwapButton   = 4;
     } // namespace
 
     ActionCombatGameModeComponent::ActionCombatGameModeComponent( GameObject& owner )
@@ -108,7 +105,7 @@ namespace sw
     {
         if ( isAcceptingInput() == false )
             return false;
-        _pendingButtons = static_cast<uint16>( _pendingButtons | ActionCombatGameModeComponentInternal::kSwapButton );
+        _pendingButtons = static_cast<uint16>( _pendingButtons | kSwapButton );
         return true;
     }
 
@@ -133,9 +130,9 @@ namespace sw
         if ( _moveRunner.hasMoves() == false )
             return;
         if ( inoutInput._bAttackPressed == SW_TRUE )
-            _pendingButtons = static_cast<uint16>( _pendingButtons | ActionCombatGameModeComponentInternal::kAttackButton );
+            _pendingButtons = static_cast<uint16>( _pendingButtons | kAttackButton );
         if ( inoutInput._bDashPressed == SW_TRUE )
-            _pendingButtons = static_cast<uint16>( _pendingButtons | ActionCombatGameModeComponentInternal::kDashButton );
+            _pendingButtons = static_cast<uint16>( _pendingButtons | kDashButton );
         inoutInput._bAttackPressed = SW_FALSE;
 
         InputFrame frame;
@@ -226,7 +223,7 @@ namespace sw
     {
         if ( getMatchResult() != MatchResult::Win || _victoryHeal <= 0 )
             return;
-        outListValue.push_back( MinigameResultValue{ hashed_string( ActionCombatGameModeComponentInternal::kHealValue ), _victoryHeal } );
+        outListValue.push_back( MinigameResultValue{ hashed_string( kHealValue ), _victoryHeal } );
     }
 
     void ActionCombatGameModeComponent::configureRoom( ActionCombatRoom& room ) const
@@ -242,7 +239,7 @@ namespace sw
 
     void ActionCombatGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( ActionCombatGameModeComponentInternal::kStateFormat );
+        io.header( kActionCombatGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         const bool bRoom = io.valueInitialized( _room, [this]( ActionCombatRoom& room )

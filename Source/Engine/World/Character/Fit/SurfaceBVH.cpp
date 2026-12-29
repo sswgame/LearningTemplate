@@ -148,7 +148,7 @@ namespace sw
         {
             const uint32   globalTriangle = handle.index();
             const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
-            if ( partFilter != CharacterGeometryConstant::kNoPart && surface._part != partFilter )
+            if ( partFilter != AppearanceGeometry::kNoPart && surface._part != partFilter )
                 continue;
             float3 a;
             float3 b;
@@ -178,7 +178,7 @@ namespace sw
         {
             const uint32   globalTriangle = handle.index();
             const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
-            if ( partFilter != CharacterGeometryConstant::kNoPart && surface._part != partFilter )
+            if ( partFilter != AppearanceGeometry::kNoPart && surface._part != partFilter )
                 continue;
             float3 a;
             float3 b;
@@ -202,7 +202,7 @@ namespace sw
         {
             const uint32   globalTriangle = handle.index();
             const Surface& surface        = _listSurface[_listTriangleSurface[globalTriangle]];
-            if ( partFilter != CharacterGeometryConstant::kNoPart && surface._part != partFilter )
+            if ( partFilter != AppearanceGeometry::kNoPart && surface._part != partFilter )
                 continue;
             float3 a;
             float3 b;

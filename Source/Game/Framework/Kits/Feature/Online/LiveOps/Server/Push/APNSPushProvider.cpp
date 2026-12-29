@@ -18,15 +18,12 @@ namespace sw
 {
     namespace
     {
-        struct APNSPushProviderInternal
-        {
-            static constexpr size_t      kMaxDeviceTokenSize = 200;
-            static constexpr const utf8* kPushTypeAlert      = "alert";
-            static constexpr const utf8* kPushTypeBackground = "background";
-            static constexpr const utf8* kBackgroundPriority = "5"; ///< 조용한 알림은 우선순위 5 여야 한다(APNs 규칙)
-            static constexpr Duration    kServerErrorRetry   = Duration::fromSeconds( 15 * constant::time::kSecondsPerMinute );
-            static constexpr Duration    kTokenSignFailed    = Duration::fromMilliseconds( -1 ); ///< `ensureProviderToken` 이 서명하지 못했다(키가 틀림)
-        };
+        constexpr size_t      kMaxDeviceTokenSize = 200;
+        constexpr const utf8* kPushTypeAlert      = "alert";
+        constexpr const utf8* kPushTypeBackground = "background";
+        constexpr const utf8* kBackgroundPriority = "5"; ///< 조용한 알림은 우선순위 5 여야 한다(APNs 규칙)
+        constexpr Duration    kServerErrorRetry   = Duration::fromSeconds( 15 * constant::time::kSecondsPerMinute );
+        constexpr Duration    kTokenSignFailed    = Duration::fromMilliseconds( -1 ); ///< `ensureProviderToken` 이 서명하지 못했다(키가 틀림)
     } // namespace
 
     APNSPushProvider::APNSPushProvider( APNSPushSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
@@ -47,7 +44,7 @@ namespace sw
 
     bool APNSPushProvider::isValidDeviceToken( string_view token )
     {
-        return CharUtil::isBoundedText( token, APNSPushProviderInternal::kMaxDeviceTokenSize, &CharUtil::isHexDigit<utf8> );
+        return CharUtil::isBoundedText( token, kMaxDeviceTokenSize, &CharUtil::isHexDigit<utf8> );
     }
 
     string APNSPushProvider::makePayloadJSON( const PushNotificationMessage& message )
@@ -80,12 +77,11 @@ namespace sw
 
     Duration APNSPushProvider::computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now )
     {
-        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseType::ServerError, APNSPushProviderInternal::kServerErrorRetry );
+        return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseType::ServerError, kServerErrorRetry );
     }
 
     Duration APNSPushProvider::ensureProviderToken( UnixMilliseconds now )
     {
-        using Internal             = APNSPushProviderInternal;
         const Duration sinceIssued = now - _tokenIssued;
         if ( _providerToken.empty() == false && sinceIssued < kTokenRefresh )
             return Duration::zero();
@@ -96,7 +92,7 @@ namespace sw
         if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPEM.reveal(), token ) == false )
         {
             SW_LOG_ERROR_ID( "ApnsPushProvider.CouldNotSignAPNs", "Could not sign the APNs provider token with the key '%#' - check the authentication key", _settings._keyID.c_str() );
-            return Internal::kTokenSignFailed;
+            return kTokenSignFailed;
         }
         _providerToken = std::move( token );
         _tokenIssued   = now;
@@ -105,7 +101,6 @@ namespace sw
 
     void APNSPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& /*locale*/, const PushNotificationMessage& message, UnixMilliseconds now )
     {
-        using Internal = APNSPushProviderInternal;
         // 문구는 현지화 키라 기기가 푼다
         if ( isValidDeviceToken( deviceToken ) == false )
         {
@@ -140,9 +135,9 @@ namespace sw
         request._bodyBytes.append( makePayloadJSON( message ) );
         request._listHeader.push_back( HTTPHeader::makeBearerAuthorization( _providerToken ) ); // 방식 이름은 대소문자를 가리지 않는다(RFC 9110 11.1). HTTP/2 가 머리 이름을 소문자로 쓴다
         request._listHeader.push_back( HTTPHeader{ "apns-topic", _settings._topic } );
-        request._listHeader.push_back( HTTPHeader{ "apns-push-type", bAlert ? Internal::kPushTypeAlert : Internal::kPushTypeBackground } );
+        request._listHeader.push_back( HTTPHeader{ "apns-push-type", bAlert ? kPushTypeAlert : kPushTypeBackground } );
         if ( bAlert == false )
-            request._listHeader.push_back( HTTPHeader{ "apns-priority", Internal::kBackgroundPriority } );
+            request._listHeader.push_back( HTTPHeader{ "apns-priority", kBackgroundPriority } );
         _deliveryQueue.trackRequest( _pHTTPClient->submitRequest( request ), deliveryID );
     }
 

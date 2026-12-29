@@ -11,18 +11,15 @@ namespace sw::editor
 {
     namespace
     {
-        struct LensFlareEditModelInternal
-        {
-            // 원소 · 칸 이름은 런타임 정의(`LensFlareAsset` · `LensFlareElement`)의 PROPERTY 이름이다.
-            static constexpr const utf8* kElementContainer = SW_PROPERTY_NAME_TEXT( LensFlareAsset, _listElement );
-            static constexpr const utf8* kShapeAttribute   = SW_PROPERTY_NAME_TEXT( LensFlareElement, _shape );
-            static constexpr const utf8* kAxisAttribute    = SW_PROPERTY_NAME_TEXT( LensFlareElement, _axisPosition );
-            static constexpr const utf8* kTextureAttribute = SW_PROPERTY_NAME_TEXT( LensFlareElement, _texture );
-            static constexpr const utf8* kImageShape       = "Image"; ///< 텍스처를 적는 모양
-            static constexpr const utf8* kPlainShape       = "Glow";  ///< 텍스처를 뺀 원소가 갖는 모양
+        // 원소 · 칸 이름은 런타임 정의(`LensFlareAsset` · `LensFlareElement`)의 PROPERTY 이름이다.
+        constexpr const utf8* kElementContainer = SW_PROPERTY_NAME_TEXT( LensFlareAsset, _listElement );
+        constexpr const utf8* kShapeAttribute   = SW_PROPERTY_NAME_TEXT( LensFlareElement, _shape );
+        constexpr const utf8* kAxisAttribute    = SW_PROPERTY_NAME_TEXT( LensFlareElement, _axisPosition );
+        constexpr const utf8* kTextureAttribute = SW_PROPERTY_NAME_TEXT( LensFlareElement, _texture );
+        constexpr const utf8* kImageShape       = "Image"; ///< 텍스처를 적는 모양
+        constexpr const utf8* kPlainShape       = "Glow";  ///< 텍스처를 뺀 원소가 갖는 모양
 
-            static constexpr float32 kLightDepth = 0.5f; ///< 미리 보기 빛의 깊이. 깊이 범위 안이면 결과가 같다
-        };
+        constexpr float32 kLightDepth = 0.5f; ///< 미리 보기 빛의 깊이. 깊이 범위 안이면 결과가 같다
     } // namespace
 
     LensFlareEditModel::LensFlareEditModel( CommandStack& stack )
@@ -41,7 +38,7 @@ namespace sw::editor
             _runtime = LensFlareAsset{};
             return;
         }
-        collectItems( getDocument().getParsed().getRootIndex(), LensFlareEditModelInternal::kElementContainer, _listFlareElement );
+        collectItems( getDocument().getParsed().getRootIndex(), kElementContainer, _listFlareElement );
         if ( matchRuntimeCount( _listFlareElement.size(), _runtime._listElement.size() ) == false )
         {
             _listFlareElement.clear();
@@ -61,14 +58,14 @@ namespace sw::editor
     {
         if ( index >= _listFlareElement.size() )
             return {};
-        return string( getDocument().getParsed().getElement( _listFlareElement[index] ).getAttributeValue( LensFlareEditModelInternal::kShapeAttribute ) );
+        return string( getDocument().getParsed().getElement( _listFlareElement[index] ).getAttributeValue( kShapeAttribute ) );
     }
 
     bool LensFlareEditModel::addFlareElement( uint32 index )
     {
         if ( index >= _listFlareElement.size() )
             return false;
-        return duplicateElement( _listFlareElement[index], { makeNumber( LensFlareEditModelInternal::kAxisAttribute, _runtime._listElement[index]._axisPosition + kNewElementAxisStep ) } );
+        return duplicateElement( _listFlareElement[index], { makeNumber( kAxisAttribute, _runtime._listElement[index]._axisPosition + kNewElementAxisStep ) } );
     }
 
     bool LensFlareEditModel::removeFlareElement( uint32 index )
@@ -78,29 +75,28 @@ namespace sw::editor
 
     bool LensFlareEditModel::setField( int32 element, string_view name, string_view text )
     {
-        using Internal               = LensFlareEditModelInternal;
         const CatalogXMLText& parsed = getDocument().getParsed();
         if ( parsed.hasElement( element ) == false )
             return setText( element, name, text ); // 기반이 이유를 남긴다
-        const string_view shape       = parsed.getElement( element ).getAttributeValue( Internal::kShapeAttribute );
-        const bool        bHasTexture = parsed.getElement( element ).findAttributeValue( Internal::kTextureAttribute ) != nullptr;
-        const bool        bSetTexture = name == Internal::kTextureAttribute && text.empty() == false;
-        if ( bSetTexture && shape != Internal::kImageShape )
+        const string_view shape       = parsed.getElement( element ).getAttributeValue( kShapeAttribute );
+        const bool        bHasTexture = parsed.getElement( element ).findAttributeValue( kTextureAttribute ) != nullptr;
+        const bool        bSetTexture = name == kTextureAttribute && text.empty() == false;
+        if ( bSetTexture && shape != kImageShape )
         {
             return setAttributes( element, {
-                                               CatalogXMLNewAttribute{  string( Internal::kShapeAttribute ), string( Internal::kImageShape )},
-                                               CatalogXMLNewAttribute{string( Internal::kTextureAttribute ),                  string( text )}
+                                               CatalogXMLNewAttribute{  string( kShapeAttribute ), string( kImageShape )},
+                                               CatalogXMLNewAttribute{string( kTextureAttribute ),        string( text )}
             } );
         }
         // 여기까지 온 텍스처 칸은 비우는 고침이거나 Image 원소의 텍스처를 바꾸는 고침이다
-        const bool bClearTexture = name == Internal::kTextureAttribute && text.empty();
-        const bool bLeaveImage   = name == Internal::kShapeAttribute && text != Internal::kImageShape;
+        const bool bClearTexture = name == kTextureAttribute && text.empty();
+        const bool bLeaveImage   = name == kShapeAttribute && text != kImageShape;
         const bool bDropTexture  = bClearTexture || bLeaveImage;
         if ( bHasTexture && bDropTexture )
         {
             vector<CatalogElementAttribute> listEdit;
-            listEdit.push_back( CatalogElementAttribute{ element, Internal::kShapeAttribute, bLeaveImage ? string( text ) : string( Internal::kPlainShape ) } );
-            listEdit.push_back( CatalogElementAttribute{ element, Internal::kTextureAttribute, nullopt } );
+            listEdit.push_back( CatalogElementAttribute{ element, kShapeAttribute, bLeaveImage ? string( text ) : string( kPlainShape ) } );
+            listEdit.push_back( CatalogElementAttribute{ element, kTextureAttribute, nullopt } );
             return editElements( listEdit, {} );
         }
         return setText( element, name, text );
@@ -113,7 +109,7 @@ namespace sw::editor
             return;
         vector<LensFlareRequest> listRequest( 1 );
         LensFlareRequest&        request = listRequest.front();
-        request._position                = float3{ light._x / aspect, light._y, LensFlareEditModelInternal::kLightDepth }; // 단위 행렬로 투영하므로 월드 자리가 곧 NDC 다
+        request._position                = float3{ light._x / aspect, light._y, kLightDepth }; // 단위 행렬로 투영하므로 월드 자리가 곧 NDC 다
         request._color                   = float3{ 1.0f, 1.0f, 1.0f };
 
         vector<LensFlareSprite>      listComputed;

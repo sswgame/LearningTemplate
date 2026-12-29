@@ -32,24 +32,20 @@
 
 namespace sw
 {
-    /** @brief 샘플 선 형식의 상한입니다. */
-    struct NetSimulationSampleLimit
-    {
-        static constexpr int32 kMaxAvatarCount = 64; ///< 상태 메시지 하나의 아바타 수 상한(연결 하나에 아바타 하나)
-        static constexpr int32 kAxisMin        = -1; ///< 이동 입력 한 축의 정수 범위 아래 끝(본문 `PROPERTY( Min )` 이 이 값을 쓴다)
-        static constexpr int32 kAxisMax        = 1;  ///< 이동 입력 한 축의 정수 범위 위 끝
-    };
-
     /** @brief 이동 입력(클라이언트 → 서버) 본문입니다. 순서가 뒤바뀐 낡은 입력은 서버가 버린다. */
     REFLECT()
     struct NetSimulationSampleInputBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kAxisMin = -1; ///< 이동 입력 한 축의 정수 범위 아래 끝(본문 `PROPERTY( Min )` 이 이 값을 쓴다)
+        static constexpr int32 kAxisMax = 1;  ///< 이동 입력 한 축의 정수 범위 위 끝
+
         PROPERTY()
         uint32 _clientTick{ 0 };
-        PROPERTY( Min = NetSimulationSampleLimit::kAxisMin, Max = NetSimulationSampleLimit::kAxisMax )
+        PROPERTY( Min = NetSimulationSampleInputBody::kAxisMin, Max = NetSimulationSampleInputBody::kAxisMax )
         int32 _moveX{ 0 };
-        PROPERTY( Min = NetSimulationSampleLimit::kAxisMin, Max = NetSimulationSampleLimit::kAxisMax )
+        PROPERTY( Min = NetSimulationSampleInputBody::kAxisMin, Max = NetSimulationSampleInputBody::kAxisMax )
         int32 _moveY{ 0 };
     };
 
@@ -71,9 +67,12 @@ namespace sw
     struct NetSimulationSampleStateBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxAvatarCount = 64; ///< 상태 메시지 하나의 아바타 수 상한(연결 하나에 아바타 하나)
+
         PROPERTY()
         uint32 _serverTick{ 0 };
-        PROPERTY( MaxCount = NetSimulationSampleLimit::kMaxAvatarCount )
+        PROPERTY( MaxCount = NetSimulationSampleStateBody::kMaxAvatarCount )
         vector<NetSimulationSampleAvatarState> _listAvatar{};
     };
 
@@ -134,7 +133,7 @@ namespace sw
             };
 
             /** @brief 이동 입력을 정수 축으로 양자화합니다. */
-            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), NetSimulationSampleLimit::kAxisMin, NetSimulationSampleLimit::kAxisMax ); }
+            static int32 quantizeAxis( float32 value ) { return MathUtil::clamp( MathUtil::roundToInt<int32>( value ), NetSimulationSampleInputBody::kAxisMin, NetSimulationSampleInputBody::kAxisMax ); }
 
             /** @brief 아바타 오브젝트를 만들거나 찾아 위치를 놓습니다. */
             static void placeAvatar( GameObjectManager& manager, uint32 netObjectID, float32 x, float32 z )

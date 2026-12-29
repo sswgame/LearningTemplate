@@ -11,28 +11,20 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 이 TU 의 기본값 모음입니다. 익명 네임스페이스에 상수를 그냥 두면 안 됩니다.
-         *        유니티 빌드(CI-*)는 여러 .cpp 를 한 TU 로 합치고, 그러면 세 라이트 컴포넌트의
-         *        `kDefaultColor` 가 같은 익명 네임스페이스에서 재정의됩니다(docs/agents/CppStyle.md 의 Internal 규칙).
-         */
-        struct SpotLightComponentInternal
-        {
-            /// @brief 기본 스포트 값입니다. 점광(차가운 색) · 주광(따뜻한 색)과 구분되도록 중간 색에서 출발합니다.
-            static constexpr SRGBColor kDefaultColor{ 1.0f, 0.95f, 0.7f };
-            static constexpr float32   kDefaultIntensity{ 3.0f };
-            /// @brief 기본 원뿔 각도입니다. 안쪽 15도, 바깥 30도(라디안).
-            static constexpr float32 kDefaultInnerCone{ 0.262f };
-            static constexpr float32 kDefaultOuterCone{ 0.524f };
-            /// @brief 원뿔 반각의 상한입니다. 90도를 넘으면 원뿔이 뒤집혀 "빛이 뒤로도 나갑니다".
-            static constexpr float32 kMaxConeAngle{ 1.5533f }; // 89도
-        };
+        /// @brief 기본 스포트 값입니다. 점광(차가운 색) · 주광(따뜻한 색)과 구분되도록 중간 색에서 출발합니다.
+        constexpr SRGBColor kSpotLightDefaultColor{ 1.0f, 0.95f, 0.7f };
+        constexpr float32   kSpotLightDefaultIntensity{ 3.0f };
+        /// @brief 기본 원뿔 각도입니다. 안쪽 15도, 바깥 30도(라디안).
+        constexpr float32 kDefaultInnerCone{ 0.262f };
+        constexpr float32 kDefaultOuterCone{ 0.524f };
+        /// @brief 원뿔 반각의 상한입니다. 90도를 넘으면 원뿔이 뒤집혀 "빛이 뒤로도 나갑니다".
+        constexpr float32 kSpotLightMaxConeAngle{ 1.5533f }; // 89도
     } // namespace
 
     SpotLightComponent::SpotLightComponent( GameObject& owner )
-        : LocalShadowLightComponent( owner, shaderslot::kLightTypeSpot, SpotLightComponentInternal::kDefaultColor, SpotLightComponentInternal::kDefaultIntensity )
-        , _innerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultInnerCone ) }
-        , _outerConeAngle{ Radians::fromRadians( SpotLightComponentInternal::kDefaultOuterCone ) }
+        : LocalShadowLightComponent( owner, shaderslot::kLightTypeSpot, kSpotLightDefaultColor, kSpotLightDefaultIntensity )
+        , _innerConeAngle{ Radians::fromRadians( kDefaultInnerCone ) }
+        , _outerConeAngle{ Radians::fromRadians( kDefaultOuterCone ) }
     {
     }
 
@@ -51,7 +43,7 @@ namespace sw
 
     void SpotLightComponent::setOuterConeAngle( float32 radians )
     {
-        _outerConeAngle = Radians::fromRadians( MathUtil::clamp( radians, 0.0f, SpotLightComponentInternal::kMaxConeAngle ) );
+        _outerConeAngle = Radians::fromRadians( MathUtil::clamp( radians, 0.0f, kSpotLightMaxConeAngle ) );
         if ( _innerConeAngle > _outerConeAngle )
             _innerConeAngle = _outerConeAngle;
         onPropertyChanged( SW_PROPERTY_NAME( SpotLightComponent, _outerConeAngle ) );

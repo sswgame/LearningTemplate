@@ -23,11 +23,8 @@ namespace sw
 {
     namespace
     {
-        struct NavTileRebakerInternal
-        {
-            /** @brief 장애물 회전이 이보다 바뀌면 다시 뚫습니다(라디안). */
-            static constexpr float32 kObstacleTurnThreshold = 0.1f;
-        };
+        /** @brief 장애물 회전이 이보다 바뀌면 다시 뚫습니다(라디안). */
+        constexpr float32 kObstacleTurnThreshold = 0.1f;
     } // namespace
 
     NavTileRebaker::NavTileRebaker()
@@ -138,7 +135,6 @@ namespace sw
 
     void NavTileRebaker::updateObstacles( const vector<unique_ptr<NavMeshState>>& listRuntime, const ComponentRegistry& registry, float32 moveThreshold )
     {
-        using Internal = NavTileRebakerInternal;
         for ( NavMeshObstacleComponent* pObstacle : registry.getAll<NavMeshObstacleComponent>() )
         {
             if ( NavMeshState::isLive( *pObstacle ) == false )
@@ -160,7 +156,7 @@ namespace sw
             const float3& second   = volume._listPoint[1];
             const float32 yaw      = OrientationUtil::computeYaw( second - first );
             const bool    bMoved   = ( center - pObstacle->_carvedPosition ).getLength() > moveThreshold;
-            const bool    bTurned  = MathUtil::abs( MathUtil::wrapAngle( yaw - pObstacle->_carvedYaw ) ) > Internal::kObstacleTurnThreshold;
+            const bool    bTurned  = MathUtil::abs( MathUtil::wrapAngle( yaw - pObstacle->_carvedYaw ) ) > kObstacleTurnThreshold;
             const bool    bChanged = pObstacle->_bCarved == SW_FALSE || pObstacle->_bShapeDirty == SW_TRUE || bMoved || bTurned;
             if ( bChanged == false )
                 continue;

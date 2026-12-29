@@ -26,7 +26,7 @@ namespace sw
             static constexpr uint32      kFirstKeyValue = static_cast<uint32>( SheddingCardValue::Skip );
             // shortcut: 맞고 카드는 문자열 표 없이 기호로 적는다(월 + 종류 첫 글자 G Y T P = 광 · 열끗 · 띠 · 피). 포커는 `CardPile::makeStandardCardText`. 카드 이름을 말로 보일 때 표 키로 올린다.
             static constexpr utf8  kArrHwatuTypeMark[] = { 'G', 'Y', 'T', 'P' };
-            static constexpr int32 kPokerDeckCardCount = StandardSuit::kCount * StandardRank::kKing;
+            static constexpr int32 kPokerDeckCardCount = Card::kSuitCount * Card::kKing;
 
             static uint8 makeChoiceBit( uint8 actionType ) { return static_cast<uint8>( 1u << actionType ); }
 

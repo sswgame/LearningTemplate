@@ -12,10 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct AreaSurvivalGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "AREA" };
-        };
+        constexpr StateFormatDesc kAreaSurvivalGameModeStateFormat{ "AREA" };
     } // namespace
 
     AreaSurvivalGameModeComponent::AreaSurvivalGameModeComponent( GameObject& owner )
@@ -122,7 +119,7 @@ namespace sw
 
     void AreaSurvivalGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( AreaSurvivalGameModeComponentInternal::kStateFormat );
+        io.header( kAreaSurvivalGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 판은 결정적이라 씨앗 · 걸음 수 · 명령 기록이 상태의 전부다. 읽을 때 다시 흘린다.

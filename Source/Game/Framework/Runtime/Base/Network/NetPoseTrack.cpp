@@ -9,11 +9,8 @@ namespace sw
 {
     namespace
     {
-        struct NetPoseTrackInternal
-        {
-            static constexpr int32   kSampleCapacity = 16;   ///< 0.1 초 간격으로 약 1.6 초
-            static constexpr float32 kJumpMargin     = 2.0f; ///< 틱 반올림 · 밀려난 걸음을 순간이동으로 보지 않는 여유
-        };
+        constexpr int32   kSampleCapacity = 16;   ///< 0.1 초 간격으로 약 1.6 초
+        constexpr float32 kJumpMargin     = 2.0f; ///< 틱 반올림 · 밀려난 걸음을 순간이동으로 보지 않는 여유
     } // namespace
 
     NetPoseTrack::NetPoseTrack()
@@ -54,7 +51,6 @@ namespace sw
 
     void NetPoseTrack::observe( size_t slot, const float3& position, float32 yaw, float32 moveSpeed )
     {
-        using Internal = NetPoseTrackInternal;
         SW_ASSERT( _renderClock.hasSample() );
         if ( slot >= _listSlot.size() )
             _listSlot.resize( slot + 1 );
@@ -63,11 +59,11 @@ namespace sw
         const bool   bContinued = entry._buffer.isEmpty() == false && entry._newestTick == _previousTick;
         if ( bContinued == false )
         {
-            entry._buffer.initialize( Internal::kSampleCapacity );
+            entry._buffer.initialize( kSampleCapacity );
         }
         else
         {
-            const float32 reach = moveSpeed * Internal::kJumpMargin * static_cast<float32>( serverTick - _previousTick ) * NetClock::kTickStep;
+            const float32 reach = moveSpeed * kJumpMargin * static_cast<float32>( serverTick - _previousTick ) * NetClock::kTickStep;
             if ( ( position - entry._newest._position ).getLength() > reach )
                 ++entry._newest._jumpCount;
         }

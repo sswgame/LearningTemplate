@@ -21,12 +21,9 @@ namespace sw
 {
     namespace
     {
-        struct Render2DSettingsInternal
-        {
-            static constexpr int32 kOrderBias = 0x8000; ///< 부호 있는 16 비트 순서를 부호 없는 정렬 키로 옮긴다
+        constexpr int32 kOrderBias = 0x8000; ///< 부호 있는 16 비트 순서를 부호 없는 정렬 키로 옮긴다
 
-            static constexpr const utf8* kDefaultLayerName = "Default";
-        };
+        constexpr const utf8* kDefaultLayerName = "Default";
     } // namespace
 
     Render2DSettings::Render2DSettings()
@@ -47,7 +44,6 @@ namespace sw
 
     bool Render2DSettings::readRoot( const XMLNode& root, ValidationContext& context )
     {
-        using Internal  = Render2DSettingsInternal;
         bool bHasLayers = false;
         for ( const XMLNode child : root.children() )
         {
@@ -79,7 +75,7 @@ namespace sw
             context.addError( "Render2DSettings.SortingLayersExceedLimit", "%# sorting layers exceed the limit %#", _listSortingLayer.size(), kMaxSortingLayerCount );
             return false;
         }
-        const optional<uint32> defaultIndex = findSortingLayer( hashed_string( Internal::kDefaultLayerName ) );
+        const optional<uint32> defaultIndex = findSortingLayer( hashed_string( kDefaultLayerName ) );
         if ( defaultIndex.has_value() == false )
         {
             context.addError( "Render2DSettings.SortingLayerListMust", "the sorting layer list must contain 'Default' (renderers without a layer use it)" );
@@ -138,7 +134,7 @@ namespace sw
     {
         const int32  order  = MathUtil::clamp( orderInLayer, kMinOrderInLayer, kMaxOrderInLayer );
         const uint32 layer  = MathUtil::min( layerIndex, kMaxSortingLayerCount - 1u );
-        const uint32 biased = static_cast<uint32>( order + Render2DSettingsInternal::kOrderBias );
+        const uint32 biased = static_cast<uint32>( order + kOrderBias );
         return ( layer << 16 ) | biased;
     }
 

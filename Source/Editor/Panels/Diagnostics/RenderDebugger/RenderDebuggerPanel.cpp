@@ -32,21 +32,18 @@ namespace sw::editor
 
     namespace
     {
-        struct RenderDebuggerPanelInternal
-        {
-            static constexpr EditorTextExtent kInitialSize       = EditorTextExtent::ofText( 120.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32          kEventListColumns  = 46.0f;                                     ///< 기록 목록 폭(글자 칸 수) — 패스 이름 · 번호 · 인덱스 수
-            static constexpr float32          kBufferListColumns = 36.0f;                                     ///< 버퍼 목록 폭(글자 칸 수)
-            static constexpr float32          kTileCellMax       = 12.0f;                                     ///< 가림 타일 칸 한 변의 위 한계(px)
-            static constexpr int32            kTableFlags        = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
-            static constexpr int32            kDepthDecimals     = 4;  ///< 깊이 값의 소수 자리(가림 타일 요약)
-            static constexpr int32            kStepForward       = 1;  ///< 다음 단추 — 기록 한 칸 앞
-            static constexpr int32            kStepBackward      = -1; ///< 이전 단추 — 기록 한 칸 뒤
-        };
+        constexpr EditorTextExtent kRenderDebuggerPanelInitialSize      = EditorTextExtent::ofText( 120.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        constexpr float32          kRenderDebuggerPanelEventListColumns = 46.0f;                                     ///< 기록 목록 폭(글자 칸 수) — 패스 이름 · 번호 · 인덱스 수
+        constexpr float32          kBufferListColumns                   = 36.0f;                                     ///< 버퍼 목록 폭(글자 칸 수)
+        constexpr float32          kTileCellMax                         = 12.0f;                                     ///< 가림 타일 칸 한 변의 위 한계(px)
+        constexpr int32            kRenderDebuggerPanelTableFlags       = ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY | ImGuiTableFlags_SizingFixedFit;
+        constexpr int32            kDepthDecimals                       = 4;  ///< 깊이 값의 소수 자리(가림 타일 요약)
+        constexpr int32            kRenderDebuggerPanelStepForward      = 1;  ///< 다음 단추 — 기록 한 칸 앞
+        constexpr int32            kRenderDebuggerPanelStepBackward     = -1; ///< 이전 단추 — 기록 한 칸 뒤
     } // namespace
 
     RenderDebuggerPanel::RenderDebuggerPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, RenderDebuggerPanelInternal::kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, kRenderDebuggerPanelInitialSize )
         , _viewModel{}
         , _pState{ nullptr }
         , _nodeGraph{ &ed::SetCurrentEditor }
@@ -131,11 +128,11 @@ namespace sw::editor
             const ScopedEditorChrome disabledScope = EditorChrome::beginDisabled( bEnabled == false || state._listEvent.empty() );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "Previous" ) } ) )
-                _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepBackward );
+                _viewModel.stepFrameDebugger( kRenderDebuggerPanelStepBackward );
             EditorAutomationTags::record( "renderDebugger.prev" );
             ImGui::SameLine();
             if ( EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EditorRenderDebug", "Next" ) } ) )
-                _viewModel.stepFrameDebugger( RenderDebuggerPanelInternal::kStepForward );
+                _viewModel.stepFrameDebugger( kRenderDebuggerPanelStepForward );
             EditorAutomationTags::record( "renderDebugger.next" );
         }
         ImGui::SameLine();
@@ -161,7 +158,7 @@ namespace sw::editor
 
         // 왼쪽: 기록(패스 실행 순서 · 패스 안 번호). 멈춤 뒤 기록은 흐리게 — 그리지 않았다.
         {
-            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##events", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kEventListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##events", EditorSize{ EditorWidth::columns( kRenderDebuggerPanelEventListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             EditorVirtualList       virtualList( static_cast<int32>( state._listEvent.size() ) ); // 장면 드로우는 수천 개다 — 보이는 줄만 그린다
             while ( virtualList.step() )
             {
@@ -344,7 +341,7 @@ namespace sw::editor
         }
 
         {
-            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##buffers", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kBufferListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##buffers", EditorSize{ EditorWidth::columns( kBufferListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
             for ( uint32 index = 0; index < static_cast<uint32>( state._listBuffer.size() ); ++index )
             {
                 const RenderBufferEntry& entry = state._listBuffer[index];
@@ -376,7 +373,7 @@ namespace sw::editor
             {
                 listTableColumn.push_back( EditorTableColumn{ layout._listColumnName[column].c_str() } );
             }
-            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, RenderDebuggerPanelInternal::kTableFlags, EditorSize::inherit() ) )
+            if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##bufferRows", listTableColumn, kRenderDebuggerPanelTableFlags, EditorSize::inherit() ) )
             {
                 EditorVirtualList virtualList( static_cast<int32>( rowCount ) );
                 while ( virtualList.step() )
@@ -406,7 +403,6 @@ namespace sw::editor
     void RenderDebuggerPanel::drawOcclusionTab()
     {
         const RenderDebuggerState& state = *_pState;
-        using Internal                   = RenderDebuggerPanelInternal;
 
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EditorRenderDebug", "StreamingHeader" ) );
         const TextureStreamingCounters& streaming = state._streaming;
@@ -444,12 +440,12 @@ namespace sw::editor
                                                 .addInteger( "rows", static_cast<int64>( pSnapshot->_rows ) )
                                                 .addInteger( "coveredCount", static_cast<int64>( stats._coveredTileCount ) )
                                                 .addInteger( "tileCount", static_cast<int64>( stats._tileCount ) )
-                                                .addDecimal( "nearestDepth", static_cast<float64>( stats._nearestDepth ), Internal::kDepthDecimals ) )
+                                                .addDecimal( "nearestDepth", static_cast<float64>( stats._nearestDepth ), kDepthDecimals ) )
                                .c_str() );
 
         // 타일 격자(HZB 16 px 밉의 최대 깊이) — 가까울수록 어둡고, 아무것도 없는 타일(깊이 1)은 바탕 그대로다. 그 뒤의 물체는 GPU 컬링이 거른다.
         const ImVec2  available = ImGui::GetContentRegionAvail();
-        const float32 cell      = MathUtil::min( Internal::kTileCellMax, MathUtil::min( available.x / static_cast<float32>( pSnapshot->_columns ), available.y / static_cast<float32>( pSnapshot->_rows ) ) );
+        const float32 cell      = MathUtil::min( kTileCellMax, MathUtil::min( available.x / static_cast<float32>( pSnapshot->_columns ), available.y / static_cast<float32>( pSnapshot->_rows ) ) );
         if ( cell <= 0.0f )
             return;
         const ImVec2 origin    = ImGui::GetCursorScreenPos();
@@ -521,7 +517,7 @@ namespace sw::editor
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnTriangles" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnBatches" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnName" ) } },
-                                                                              RenderDebuggerPanelInternal::kTableFlags ) )
+                                                                              kRenderDebuggerPanelTableFlags ) )
         {
             const int32       meshCount = static_cast<int32>( listMesh.size() ); // 메시 줄 다음에 머티리얼 줄
             EditorVirtualList virtualList( meshCount + static_cast<int32>( listMaterial.size() ) );
@@ -569,7 +565,7 @@ namespace sw::editor
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnCurrent" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnCount" ) },
                                                                                 { SW_LOCKEY( "EditorRenderDebug", "ColumnCaller" ) } },
-                                                                              RenderDebuggerPanelInternal::kTableFlags ) )
+                                                                              kRenderDebuggerPanelTableFlags ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( state._listMaterialChange.size() ) );
             while ( virtualList.step() )

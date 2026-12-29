@@ -17,13 +17,10 @@ namespace sw
 {
     namespace
     {
-        struct ConquestGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "CQGM" };
+        constexpr StateFormatDesc kConquestGameModeStateFormat{ "CQGM" };
 
-            static constexpr int32   kStartBuilding = 0;    ///< 시작 건물의 번호 — 판을 열며 처음 짓는다
-            static constexpr float32 kAutoPlayAxis  = 1.0f; ///< 자동 플레이의 지휘관 이동 축(오른쪽 — 적 쪽)
-        };
+        constexpr int32   kStartBuilding = 0;    ///< 시작 건물의 번호 — 판을 열며 처음 짓는다
+        constexpr float32 kAutoPlayAxis  = 1.0f; ///< 자동 플레이의 지휘관 이동 축(오른쪽 — 적 쪽)
     } // namespace
 
     ConquestGameModeComponent::ConquestGameModeComponent( GameObject& owner )
@@ -142,7 +139,7 @@ namespace sw
 
     optional<int32> ConquestGameModeComponent::findStartWorkers() const
     {
-        const ConquestBuilding* const pStart = _simulation.has_value() ? VectorUtil::findAt( _simulation->getBuildings(), ConquestGameModeComponentInternal::kStartBuilding ) : nullptr;
+        const ConquestBuilding* const pStart = _simulation.has_value() ? VectorUtil::findAt( _simulation->getBuildings(), kStartBuilding ) : nullptr;
         return pStart != nullptr ? optional<int32>( pStart->_workers ) : nullopt;
     }
 
@@ -151,7 +148,7 @@ namespace sw
         const optional<int32> workers = findStartWorkers();
         if ( isAwaitingPlayerCommand() == false || workers.has_value() == false )
             return ConquestActionResult::InvalidBuilding;
-        const ConquestActionResult result = requireSimulation().assignWorkers( ConquestGameModeComponentInternal::kStartBuilding, *workers + delta );
+        const ConquestActionResult result = requireSimulation().assignWorkers( kStartBuilding, *workers + delta );
         if ( result == ConquestActionResult::Ok )
         {
             SW_LOG_INFO_ID( "Conquest.WorkersAssigned", "[Conquest] %# workers on the start building (%# free)", requireSimulation().getBuildings().front()._workers, requireSimulation().computeFreeWorkers() );
@@ -196,7 +193,7 @@ namespace sw
     {
         (void)trainAtBestBuilding(); // 자원 · 인구가 모자라면 다음 걸음에 다시 해 본다
         requireSimulation().issueOrder( ConquestOrder::Charge );
-        requireSimulation().setCommanderMove( ConquestGameModeComponentInternal::kAutoPlayAxis );
+        requireSimulation().setCommanderMove( kAutoPlayAxis );
     }
 
     void ConquestGameModeComponent::reportEvents()
@@ -234,7 +231,7 @@ namespace sw
 
     void ConquestGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( ConquestGameModeComponentInternal::kStateFormat );
+        io.header( kConquestGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판(`_simulation`)만 쓰고 읽는다. 열리지 않은 판은 규칙 상태도 카탈로그도 없어 어느 쪽이든 거절이다.

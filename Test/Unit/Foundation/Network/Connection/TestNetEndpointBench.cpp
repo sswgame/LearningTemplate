@@ -7,13 +7,13 @@
  */
 #include "pch.h"
 
-#include "Core/Time/Duration.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/BitWriter.h"
+#include "Core/Time/Duration.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -32,14 +32,11 @@ using namespace sw;
 
 namespace
 {
-    struct NetEndpointBenchInternal
-    {
-        static constexpr int32    kArrConnectionCount[] = { 10, 100, 1000 };
-        static constexpr int32    kLargeCapacity        = 4096; ///< 정원만 크고 연결은 그대로인 서버. 받기가 정원을 따라 느는지 본다
-        static constexpr int32    kStepCount            = 300;
-        static constexpr int32    kMessageSize          = 32;
-        static constexpr Duration kFrame                = Duration::fromSeconds( 1 ) / 60;
-    };
+    constexpr int32    kArrNetEndpointBenchConnectionCount[] = { 10, 100, 1000 };
+    constexpr int32    kNetEndpointBenchLargeCapacity        = 4096; ///< 정원만 크고 연결은 그대로인 서버. 받기가 정원을 따라 느는지 본다
+    constexpr int32    kNetEndpointBenchStepCount            = 300;
+    constexpr int32    kNetEndpointBenchMessageSize          = 32;
+    constexpr Duration kNetEndpointBenchFrame                = Duration::fromSeconds( 1 ) / 60;
 
     /** @brief 서버 하나와 클라이언트 여럿입니다. `step` 이 서버의 갱신만 시계로 잽니다. */
     struct EndpointBenchFixture
@@ -76,7 +73,7 @@ namespace
 
         void step()
         {
-            _time += NetEndpointBenchInternal::kFrame;
+            _time += kNetEndpointBenchFrame;
             for ( NetEndpoint& client : _listClient )
             {
                 client.update( _time );
@@ -90,10 +87,10 @@ namespace
         /** @brief 클라이언트마다 비신뢰 메시지를 하나씩 보냅니다. 보내기 간격(1/30 초)에 맞춰 두 프레임에 한 번 부릅니다. */
         void sendFromEveryClient()
         {
-            const uint8 arrMessage[NetEndpointBenchInternal::kMessageSize] = { NetMessageRange::kGame };
+            const uint8 arrMessage[kNetEndpointBenchMessageSize] = { NetMessageRange::kGame };
             for ( NetEndpoint& client : _listClient )
             {
-                (void)client.send( NetSendTarget::connection( 0 ), NetChannelType::Unreliable, arrMessage, NetEndpointBenchInternal::kMessageSize );
+                (void)client.send( NetSendTarget::connection( 0 ), NetChannelType::Unreliable, arrMessage, kNetEndpointBenchMessageSize );
             }
         }
     };
@@ -125,10 +122,9 @@ namespace
  */
 SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = NetEndpointBenchInternal;
-    for ( const int32 connectionCount : Internal::kArrConnectionCount )
+    for ( const int32 connectionCount : kArrNetEndpointBenchConnectionCount )
     {
-        for ( const int32 capacity : { connectionCount, Internal::kLargeCapacity } )
+        for ( const int32 capacity : { connectionCount, kNetEndpointBenchLargeCapacity } )
         {
             EndpointBenchFixture fixture;
             SW_REQUIRE_TRUE( fixture.connectClients( capacity, connectionCount ) );
@@ -136,9 +132,9 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._pTags = "bench", ._pDisabledReas
             fixture._server.pollInbound( inbound ); // 연결 사건을 비운다
 
             fixture._updateNanos = 0;
-            int64 pollNanos  = 0;
-            int64 pollCount  = 0;
-            for ( int32 frame = 0; frame < Internal::kStepCount; ++frame )
+            int64 pollNanos      = 0;
+            int64 pollCount      = 0;
+            for ( int32 frame = 0; frame < kNetEndpointBenchStepCount; ++frame )
             {
                 if ( frame % 2 == 0 )
                     fixture.sendFromEveryClient();
@@ -151,7 +147,7 @@ SW_TEST_CASE( NetEndpointBenchTest, StepCost, ._pTags = "bench", ._pDisabledReas
 
             SW_REQUIRE_TRUE( pollCount > 0 );
             SW_LOG_INFO_ID( "NetEndpointBenchTest.StepCost", "%# connections of %#: update %# ns per step, pollInbound %# ns per step (%# messages)",
-                            connectionCount, capacity, fixture._updateNanos / Internal::kStepCount, pollNanos / Internal::kStepCount, pollCount );
+                            connectionCount, capacity, fixture._updateNanos / kNetEndpointBenchStepCount, pollNanos / kNetEndpointBenchStepCount, pollCount );
         }
     }
 }
@@ -164,7 +160,7 @@ SW_TEST_CASE( NetEndpointBenchTest, SameRemoteLimitCost, ._pTags = "bench", ._pD
 {
     static constexpr int32 kCheckCount  = 200000;
     static constexpr int32 kReopenCount = 2000;
-    for ( const int32 connectionCount : NetEndpointBenchInternal::kArrConnectionCount )
+    for ( const int32 connectionCount : kArrNetEndpointBenchConnectionCount )
     {
         NetSlotTable table;
         table.reset( connectionCount + 1 );
@@ -263,7 +259,7 @@ SW_TEST_CASE( NetEndpointBenchTest, HeldUnreliableCost, ._pTags = "bench", ._pDi
 SW_TEST_CASE( NetEndpointBenchTest, RouterHoldLimitCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kPollCount = 100;
-    for ( const int32 connectionCount : NetEndpointBenchInternal::kArrConnectionCount )
+    for ( const int32 connectionCount : kArrNetEndpointBenchConnectionCount )
     {
         for ( const bool bHasHandler : { false, true } )
         {

@@ -23,9 +23,7 @@ using namespace sw;
 
 namespace
 {
-    struct AudioDataVariantTestUtil
-    {
-        static constexpr string_view kLibrary = R"(<AudioEventLibrary>
+    constexpr string_view kAudioVariantLibraryText = R"(<AudioEventLibrary>
             <_listParameter><AudioParameterDef _name="Speed" _maxValue="10" /></_listParameter>
             <_listEvent>
                 <AudioEventDef _name="Step" _bus="sfx" _pitchMax="2" _priority="40">
@@ -34,15 +32,13 @@ namespace
                 <AudioEventDef _name="Fire" _bus="sfx"><_listClip><AudioClipEntry _path="b.ogg" /></_listClip></AudioEventDef>
             </_listEvent>
         </AudioEventLibrary>)";
-    };
-    using Util = AudioDataVariantTestUtil;
 } // namespace
 
 /** @brief [AudioDataVariantTest] 라이브러리 변형은 이벤트를 이름으로 합친다 — 적은 칸만 바뀌고, 클립은 물려받으며, _op="Remove" 는 지우고 새 이름은 더한다 */
 SW_TEST_CASE( AudioDataVariantTest, LibraryVariantMergesEventsByName )
 {
     test::MapDataInheritanceSource source;
-    source.add( "parent.audioevents.xml", Util::kLibrary );
+    source.add( "parent.audioevents.xml", kAudioVariantLibraryText );
     const string_view child = R"(<AudioEventLibrary _base="parent.audioevents.xml"><_listEvent>
         <AudioEventDef _name="Step" _pitchMax="5" />
         <AudioEventDef _name="Fire" _op="Remove" />
@@ -121,7 +117,7 @@ SW_TEST_CASE( AudioDataVariantTest, MixerVariantMergesBusesByName )
 SW_TEST_CASE( AudioDataVariantTest, DeltaRoundTrips )
 {
     AudioEventLibrary parent;
-    SW_REQUIRE_TRUE( parent.loadFromDetachedText( Util::kLibrary ) );
+    SW_REQUIRE_TRUE( parent.loadFromDetachedText( kAudioVariantLibraryText ) );
     AudioEventLibrary edited                               = parent;
     edited.findEvent( hashed_string( "Step" ) )->_pitchMax = 7.0f;
 
@@ -179,7 +175,7 @@ SW_TEST_CASE( AudioDataVariantTest, PresetWithMissingParentIsNotSaved )
     SW_EXPECT_LOG( "AudioEventLibrary.EventPresetParentInvalid" );
     SW_EXPECT_LOG( "AudioEventLibrary.PresetParentMissing" );
     AudioEventLibrary library;
-    SW_REQUIRE_TRUE( library.loadFromDetachedText( Util::kLibrary ) );
+    SW_REQUIRE_TRUE( library.loadFromDetachedText( kAudioVariantLibraryText ) );
     library.findEvent( hashed_string( "Fire" ) )->_parentEvent = hashed_string( "Missing" );
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( library, "edited" ) );
     SW_EXPECT_TRUE( library.saveToString().empty() );
@@ -191,7 +187,7 @@ SW_TEST_CASE( AudioDataVariantTest, PingPongLoopModeIsRejected )
     SW_EXPECT_LOG( "AudioEventLibrary.EventLoopModePingPong" );
     SW_EXPECT_LOG( "AudioMusic.SegmentLoopModePingPong" );
     AudioEventLibrary library;
-    SW_REQUIRE_TRUE( library.loadFromDetachedText( Util::kLibrary ) );
+    SW_REQUIRE_TRUE( library.loadFromDetachedText( kAudioVariantLibraryText ) );
     SW_EXPECT_TRUE( ValidationContext::validateAndReport( library, "loop" ) );
     library.findEvent( hashed_string( "Step" ) )->_loopMode = LoopMode::PingPong;
     SW_EXPECT_FALSE( ValidationContext::validateAndReport( library, "loop" ) );

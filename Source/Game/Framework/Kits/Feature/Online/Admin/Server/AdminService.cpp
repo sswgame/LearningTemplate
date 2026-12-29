@@ -168,7 +168,7 @@ namespace sw
             _settings._pBalanceNotification->notifyBalancesChanged( pending._targetID, inoutReply._listBalance ); // 대상 계정이 접속해 있으면 지갑이 바로 맞는다
         const bool bSanctionChanged = pending._method == AdminProtocol::Table::getIDOf<AdminSetSanctionMethod>() && serviceResult == AdminResult::Ok && inoutReply._bReplayed == SW_FALSE;
         if ( bSanctionChanged && _settings._pBus != nullptr )
-            (void)ServiceSanctionBus::kChangedTopic.publish( *_settings._pBus, ServiceSanctionChanged{ pending._targetID } ); // 실패는 발행이 로그로 남겼다. 채팅은 묵힘 시한 안에 다시 읽는다
+            (void)ServiceSanctionStore::kChangedTopic.publish( *_settings._pBus, ServiceSanctionChanged{ pending._targetID } ); // 실패는 발행이 로그로 남겼다. 채팅은 묵힘 시한 안에 다시 읽는다
         respondCall( callID, serviceResult, inoutReply );
     }
 

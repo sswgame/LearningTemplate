@@ -20,10 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct AreaGraphInternal
-        {
-            static constexpr float32 kWallGap = 0.01f; ///< 막힌 걸음이 서는 자리와 벽 사이(m) — 오른쪽 · 위 변 위는 이웃 방이라 안쪽에 세운다
-        };
+        constexpr float32 kWallGap = 0.01f; ///< 막힌 걸음이 서는 자리와 벽 사이(m) — 오른쪽 · 위 변 위는 이웃 방이라 안쪽에 세운다
     } // namespace
 
     float2 AreaDef::clamp( const float2& position, float32 margin ) const
@@ -255,7 +252,7 @@ namespace sw
             result._pEntered = pNext;
             return result;
         }
-        result._position = pArea->clamp( target, AreaGraphInternal::kWallGap );
+        result._position = pArea->clamp( target, kWallGap );
         result._pBlocked = pNext != nullptr ? findLinkBetween( areaID, pNext->_id ) : nullptr;
         return result;
     }

@@ -16,13 +16,10 @@ namespace sw
 {
     namespace
     {
-        struct CanvasRendererInternal
-        {
-            static_assert( shaderslot::kCanvasTextureCount == std::extent_v<decltype( shadermath::CanvasRootConstants::_textures )>, "루트 상수의 일괄 텍스처 칸 수가 캔버스 텍스처 칸 수와 같아야 한다" );
+        static_assert( shaderslot::kCanvasTextureCount == std::extent_v<decltype( shadermath::CanvasRootConstants::_textures )>, "루트 상수의 일괄 텍스처 칸 수가 캔버스 텍스처 칸 수와 같아야 한다" );
 
-            /** @brief 사각형 하나의 정점 수입니다 — canvas.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다(정점 입력이 없는 PSO 라 정점 버퍼를 걸지 않는다). */
-            static constexpr uint32 kVerticesPerQuad = 6;
-        };
+        /** @brief 사각형 하나의 정점 수입니다 — canvas.hlsl 이 SV_VertexID 로 모서리 여섯을 만든다(정점 입력이 없는 PSO 라 정점 버퍼를 걸지 않는다). */
+        constexpr uint32 kVerticesPerQuad = 6;
     } // namespace
 
     CanvasRenderer::CanvasRenderer()
@@ -117,7 +114,7 @@ namespace sw
             }
             cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             // 시작 인스턴스는 0 — D3D 는 SV_InstanceID 에 시작 인스턴스를 더하지 않는다. 시작 사각형은 루트 상수로 간다.
-            cmd.drawInstanced( CanvasRendererInternal::kVerticesPerQuad, batch._quadCount, 0, 0 );
+            cmd.drawInstanced( kVerticesPerQuad, batch._quadCount, 0, 0 );
             ++drawnBatchCount;
         }
         // 가위를 대상 전체로 되돌린다(같은 패스에서 뒤에 그리는 것이 있어도 잘리지 않게).

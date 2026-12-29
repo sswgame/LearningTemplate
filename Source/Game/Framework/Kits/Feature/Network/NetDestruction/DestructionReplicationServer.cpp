@@ -467,7 +467,7 @@ namespace sw
     {
         using Internal               = DestructionReplicationServerInternal;
         const NetChannelType channel = bReliable ? NetChannelType::ReliableOrdered : NetChannelType::Unreliable;
-        constexpr size_t     kMax    = static_cast<size_t>( NetDestructionLimit::kMaxPoseCount );
+        constexpr size_t     kMax    = static_cast<size_t>( DestructionPoseBody::kMaxPoseCount );
         DestructionPoseBody  body;
         body._netID      = entry._netID;
         body._serverTick = serverTick;

@@ -19,17 +19,14 @@ namespace sw
 {
     namespace
     {
-        struct ShooterInvasionComponentInternal
-        {
-            static constexpr float32 kMaxStepSeconds = 0.1f; ///< 긴 프레임은 자른다(적의 틱과 같다)
-            static constexpr float32 kInvaderSpeed   = 1.0f; ///< 걷지 않으므로 값은 몸 이동이 받는 양수면 된다
-            static constexpr float32 kEyeFraction    = 0.9f; ///< 저격수 키에서 눈의 높이
-            static constexpr float32 kAimBelowEye    = 0.3f; ///< 조준선은 눈 아래로 긋는다 — 눈을 곧장 향하면 선이 점으로만 보인다
-            static constexpr float32 kAimLineWidth   = 0.01f;
-            static constexpr float32 kShotLineWidth  = 0.05f;
-            static constexpr uint32  kAimLineMillis  = 32; ///< 프레임마다 다시 긋는다
-            static constexpr uint32  kShotLineMillis = 150;
-        };
+        constexpr float32 kShooterInvasionMaxStepSeconds = 0.1f; ///< 긴 프레임은 자른다(적의 틱과 같다)
+        constexpr float32 kInvaderSpeed                  = 1.0f; ///< 걷지 않으므로 값은 몸 이동이 받는 양수면 된다
+        constexpr float32 kEyeFraction                   = 0.9f; ///< 저격수 키에서 눈의 높이
+        constexpr float32 kAimBelowEye                   = 0.3f; ///< 조준선은 눈 아래로 긋는다 — 눈을 곧장 향하면 선이 점으로만 보인다
+        constexpr float32 kAimLineWidth                  = 0.01f;
+        constexpr float32 kShotLineWidth                 = 0.05f;
+        constexpr uint32  kAimLineMillis                 = 32; ///< 프레임마다 다시 긋는다
+        constexpr uint32  kShotLineMillis                = 150;
     } // namespace
 
     ShooterInvasionComponent::ShooterInvasionComponent( GameObject& owner )
@@ -40,7 +37,7 @@ namespace sw
     void ShooterInvasionComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        _stepSeconds      = MathUtil::min( context.getDeltaTime().count(), ShooterInvasionComponentInternal::kMaxStepSeconds );
+        _stepSeconds      = MathUtil::min( context.getDeltaTime().count(), kShooterInvasionMaxStepSeconds );
         const bool bNever = _killsToInvade <= 0 && _invasion._state == ShooterInvasionState::Dormant;
         if ( bNever || _stepSeconds <= 0.0f )
             return;
@@ -58,7 +55,6 @@ namespace sw
 
     void ShooterInvasionComponent::stepInvasion( GameObjectManager& manager )
     {
-        using Internal                            = ShooterInvasionComponentInternal;
         ShooterGameModeComponent* const pGame     = findMutableGameMode<ShooterGameModeComponent>( manager );
         ShooterPlayerComponent* const   pPlayer   = getOwner().getComponent<ShooterPlayerComponent>();
         const bool                      bNoPlayer = pPlayer == nullptr || pPlayer->isAlive() == false;
@@ -82,7 +78,7 @@ namespace sw
         const bool                         bAlive   = pEnemy != nullptr && pEnemy->isAlive();
         if ( bAlive )
         {
-            eye                   = pEnemy->getPosition()._value + float3{ 0.0f, pEnemy->getHeight() * Internal::kEyeFraction, 0.0f };
+            eye                   = pEnemy->getPosition()._value + float3{ 0.0f, pEnemy->getHeight() * kEyeFraction, 0.0f };
             const bool bCannotAim = pEnemy->getPhase() == ShooterEnemyPhase::Rising || pEnemy->getPhase() == ShooterEnemyPhase::Staggered;
             bInSight              = bCannotAim == false && pGame->hasClearLine( eye, target );
         }
@@ -90,7 +86,7 @@ namespace sw
         const ShooterInvasionAction action = _invasion.step( _stepSeconds, bAlive, bInSight, _warning, _aim, _reload );
         if ( action == ShooterInvasionAction::Spawn )
         {
-            const GameObjectHandle             spawned  = pGame->spawnInvader( manager, AbsolutePosition{ target }, _invaderHealth, Internal::kInvaderSpeed );
+            const GameObjectHandle             spawned  = pGame->spawnInvader( manager, AbsolutePosition{ target }, _invaderHealth, kInvaderSpeed );
             const ShooterEnemyComponent* const pInvader = ShooterEnemyComponent::findOn( manager, spawned );
             if ( pInvader != nullptr )
                 _invaderNetID = pInvader->getNetObjectID();
@@ -102,9 +98,9 @@ namespace sw
         if ( bShoot == false && _invasion.isAiming() == false )
             return;
         const float3 from = origin.toLocal( AbsolutePosition{ eye } );
-        const float3 to   = pPlayer->getEyePosition() - float3{ 0.0f, Internal::kAimBelowEye, 0.0f };
-        pGame->spawnTracer( from, to, bShoot ? Internal::kShotLineWidth : Internal::kAimLineWidth, _aimColor,
-                            Duration::fromMilliseconds( bShoot ? Internal::kShotLineMillis : Internal::kAimLineMillis ) );
+        const float3 to   = pPlayer->getEyePosition() - float3{ 0.0f, kAimBelowEye, 0.0f };
+        pGame->spawnTracer( from, to, bShoot ? kShotLineWidth : kAimLineWidth, _aimColor,
+                            Duration::fromMilliseconds( bShoot ? kShotLineMillis : kAimLineMillis ) );
         if ( bShoot )
         {
             ++_shotCount;

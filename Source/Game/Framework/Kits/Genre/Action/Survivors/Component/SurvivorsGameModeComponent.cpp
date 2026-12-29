@@ -18,11 +18,8 @@ namespace sw
 {
     namespace
     {
-        struct SurvivorsGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "SVRN" };
-            static constexpr Duration        kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
-        };
+        constexpr StateFormatDesc kSurvivorsGameModeStateFormat{ "SVRN" };
+        constexpr Duration        kAutoPlayTurn = Duration::fromSeconds( 4 ); ///< 자동 플레이가 한 바퀴 도는 시간
     } // namespace
 
     SurvivorsGameModeComponent::SurvivorsGameModeComponent( GameObject& owner )
@@ -305,7 +302,7 @@ namespace sw
         if ( _run.getPhase() == SurvivorsPhase::Playing )
         {
             // 원을 그리며 돈다(보석이 떨어진 자리를 다시 지난다).
-            const float32 angle = MathUtil::kTwoPi * _run.getElapsed() / SurvivorsGameModeComponentInternal::kAutoPlayTurn.toSecondsFloat32();
+            const float32 angle = MathUtil::kTwoPi * _run.getElapsed() / kAutoPlayTurn.toSecondsFloat32();
             _move               = float2{ MathUtil::cos( angle ), MathUtil::sin( angle ) };
             return;
         }
@@ -324,7 +321,7 @@ namespace sw
 
     void SurvivorsGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( SurvivorsGameModeComponentInternal::kStateFormat );
+        io.header( kSurvivorsGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         io.value( _run );

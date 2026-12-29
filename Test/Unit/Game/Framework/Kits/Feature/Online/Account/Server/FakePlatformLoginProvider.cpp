@@ -6,10 +6,7 @@ namespace sw
 {
     namespace
     {
-        struct FakePlatformLoginProviderInternal
-        {
-            static constexpr utf8 kSubjectPrefix[] = "subject:";
-        };
+        constexpr utf8 kSubjectPrefix[] = "subject:";
     } // namespace
 } // namespace sw
 
@@ -60,7 +57,7 @@ namespace sw::test
     void FakePlatformLoginProvider::update( UnixMilliseconds now )
     {
         (void)now;
-        const string_view prefix{ FakePlatformLoginProviderInternal::kSubjectPrefix };
+        const string_view prefix{ kSubjectPrefix };
         for ( const PendingTicket& pending : _listPending )
         {
             _verificationBuffer.push( PlatformLoginVerification{} );

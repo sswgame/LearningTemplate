@@ -78,7 +78,7 @@ namespace sw
     class PartyLobbyLogic;
     class ServerBus;
     class ServerBusMessage;
-    template <typename TShape>
+    template <const utf8* kLayout>
     class ServiceKey;
 
     /** @brief 빌려 쓰는 객체들입니다. 대기열보다 오래 살아야 합니다. */
@@ -119,6 +119,13 @@ namespace sw
     class SW_KIT_SERVER_API MatchQueueLogic
     {
     public:
+        static constexpr ServerBusTopicFamily<MatchTicket>          kQueueTopic{ "mm.queue." };               ///< 뒤에 모드 id. 권한 서버로 가는 티켓이다
+        static constexpr ServerBusTopicFamily<MatchTicketCancel>    kCancelTopic{ "mm.cancel." };             ///< 뒤에 모드 id. 권한 서버로 가는 티켓 취소이다
+        static constexpr ServerBusTopicFamily<MatchTicketCancel>    kOriginCancelTopic{ "mm.origincancel." }; ///< 뒤에 서버 16진. 티켓을 낸 서버로 가는 다른 서버의 취소이다
+        static constexpr ServerBusTopicFamily<MatchAssignment>      kResultTopic{ "mm.result." };             ///< 뒤에 서버 16진. 티켓을 낸 서버로 가는 결과이다
+        static constexpr ServerBusTopicFamily<MatchFormed>          kAssignTopic{ "mm.assign." };             ///< 뒤에 게임 서버 16진. 게임 서버로 가는 접속 예정자 목록이다
+        static constexpr ServerBusTopicFamily<MatchBackfillRequest> kBackfillTopic{ "mm.backfill." };         ///< 뒤에 모드 id. 게임 서버가 권한 서버로 보내는 경기 중 빈 슬롯이다
+
         REFLECT_BODY( DevReflect );
         MatchQueueLogic();
         ~MatchQueueLogic();
@@ -166,20 +173,15 @@ namespace sw
         /** @brief 만들기 요청에 모드의 규칙(시작 인원)을 적습니다. 클라이언트가 보낸 값은 버립니다. `validateLobby` 를 통과한 요청에 부릅니다. */
         void applyModeRules( LobbySnapshot& inoutLobby ) const;
 
-        struct LeaseKeyLayout;
+        /** @brief 모드 하나의 권한 임대 캐시 키 `mm/lease/<모드>` 입니다. */
+        static constexpr utf8 kLeaseKeyLayout[] = "mm/lease/%s";
         /** @brief 게임 서버 하나에 배정된 명단 기록의 키입니다. 기록 이름은 경기 id 16진이고, 백필은 뒤에 `.<티켓 id 16진>` 이 붙습니다. */
-        struct MatchRecordKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/match/%x/%s";
-        };
+        static constexpr utf8 kMatchRecordKeyLayout[] = "mm/match/%x/%s";
         /** @brief 게임 서버 하나의 명단 기록 목록(정렬 집합, 멤버는 기록 이름, 점수는 끝나는 시각)의 키입니다. */
-        struct MatchListKeyLayout
-        {
-            static constexpr const utf8* kLayout = "mm/matches/%x";
-        };
-        using LeaseKey       = ServiceKey<LeaseKeyLayout>;
-        using MatchRecordKey = ServiceKey<MatchRecordKeyLayout>;
-        using MatchListKey   = ServiceKey<MatchListKeyLayout>;
+        static constexpr utf8 kMatchListKeyLayout[] = "mm/matches/%x";
+        using LeaseKey                              = ServiceKey<kLeaseKeyLayout>;
+        using MatchRecordKey                        = ServiceKey<kMatchRecordKeyLayout>;
+        using MatchListKey                          = ServiceKey<kMatchListKeyLayout>;
 
         static string makeAssignTopic( uint64 serverID );
 
@@ -465,14 +467,4 @@ namespace sw
         uint32                                   _sequence; ///< `allocateID` 의 순번이다
     };
 
-    /** @brief 매칭의 서버 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다(지연 로드 모듈은 데이터를 가져올 수 없습니다). */
-    struct MatchQueueBus
-    {
-        static constexpr ServerBusTopicFamily<MatchTicket>          kQueueTopic{ "mm.queue." };               ///< 뒤에 모드 id. 권한 서버로 가는 티켓이다
-        static constexpr ServerBusTopicFamily<MatchTicketCancel>    kCancelTopic{ "mm.cancel." };             ///< 뒤에 모드 id. 권한 서버로 가는 티켓 취소이다
-        static constexpr ServerBusTopicFamily<MatchTicketCancel>    kOriginCancelTopic{ "mm.origincancel." }; ///< 뒤에 서버 16진. 티켓을 낸 서버로 가는 다른 서버의 취소이다
-        static constexpr ServerBusTopicFamily<MatchAssignment>      kResultTopic{ "mm.result." };             ///< 뒤에 서버 16진. 티켓을 낸 서버로 가는 결과이다
-        static constexpr ServerBusTopicFamily<MatchFormed>          kAssignTopic{ "mm.assign." };             ///< 뒤에 게임 서버 16진. 게임 서버로 가는 접속 예정자 목록이다
-        static constexpr ServerBusTopicFamily<MatchBackfillRequest> kBackfillTopic{ "mm.backfill." };         ///< 뒤에 모드 id. 게임 서버가 권한 서버로 보내는 경기 중 빈 슬롯이다
-    };
 } // namespace sw

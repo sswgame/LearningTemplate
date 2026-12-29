@@ -61,21 +61,21 @@ namespace sw::editor
         float32 iconScale{ 0.0f };
         if ( EditorFontSetupInternal::readTypography( themeName, fontSize, iconScale ) == false )
             return false;
-        // 후보는 `SystemFontCandidates` 의 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
+        // 후보는 `SystemFontLocator` 의 후보 표다. 하나도 없으면 ImGui 기본 글꼴로 대신하지 않고 멈춘다 — 대신하면 한글 · 아이콘이 빈 상자로 그려져도 원인이 로그 한 줄에 묻힌다.
         const string_view arrIconName[] = { EditorPaths::kIconFontFileName };
-        const DiskPath    basePath      = findFontFile( fonts, SystemFontCandidates::kBase );
-        const DiskPath    monoPath      = findFontFile( fonts, SystemFontCandidates::kMono );
-        const string      koreanPath    = findFontFile( fonts, SystemFontCandidates::kKorean ).str();
-        const string      kanaPath      = findFontFile( fonts, SystemFontCandidates::kJapanese ).str();
+        const DiskPath    basePath      = findFontFile( fonts, SystemFontLocator::kArrBaseCandidate );
+        const DiskPath    monoPath      = findFontFile( fonts, SystemFontLocator::kArrMonoCandidate );
+        const string      koreanPath    = findFontFile( fonts, SystemFontLocator::kArrKoreanCandidate ).str();
+        const string      kanaPath      = findFontFile( fonts, SystemFontLocator::kArrJapaneseCandidate ).str();
         const string      iconPath      = findFontFile( fonts, arrIconName ).str();
         if ( basePath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoBaseFontEditortooldefaults", "SystemFontCandidates::kBase 의 본문 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoBaseFontEditortooldefaults", "SystemFontLocator::kArrBaseCandidate 의 본문 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( monoPath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoMonospaceFontEditortooldefaults", "SystemFontCandidates::kMono 의 고정폭 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoMonospaceFontEditortooldefaults", "SystemFontLocator::kArrMonoCandidate 의 고정폭 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( koreanPath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoKoreanFontEditortooldefaults", "SystemFontCandidates::kKorean 의 한글 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoKoreanFontEditortooldefaults", "SystemFontLocator::kArrKoreanCandidate 의 한글 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( kanaPath.empty() )
-            SW_LOG_ERROR_ID( "EditorFontSetup.NoJapaneseFontEditortooldefaults", "SystemFontCandidates::kJapanese 의 일본어 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
+            SW_LOG_ERROR_ID( "EditorFontSetup.NoJapaneseFontEditortooldefaults", "SystemFontLocator::kArrJapaneseCandidate 의 일본어 글꼴이 에디터 팩 fonts/ 와 OS 글꼴 폴더에 없습니다" );
         if ( iconPath.empty() )
             SW_LOG_ERROR_ID( "EditorFontSetup.EditorIconFontNot", "Editor icon font '%#' not found under editor/fonts", EditorPaths::kIconFontFileName );
         const bool bFontMissing = basePath.empty() || monoPath.empty() || koreanPath.empty() || kanaPath.empty() || iconPath.empty();

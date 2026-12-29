@@ -18,19 +18,16 @@ namespace sw
 {
     namespace
     {
-        struct CanvasMarkerProjectionInternal
-        {
-            /** @brief 마커 투영 컴퓨트의 입력 행 배치입니다. 값은 canvas_marker.hlsl 과 함께 binding_slots.hlsli 12 절에서 읽는다(numthreads 는 셰이더 쪽). */
-            static constexpr uint32 kRowViewProjection = SW_CANVAS_MARKER_ROW_VIEW_PROJECTION;
-            static constexpr uint32 kRowCamera         = SW_CANVAS_MARKER_ROW_CAMERA;
-            static constexpr uint32 kRowViewport       = SW_CANVAS_MARKER_ROW_VIEWPORT;
-            static constexpr uint32 kRowLimits         = SW_CANVAS_MARKER_ROW_LIMITS;
-            static constexpr uint32 kRowFirstMarker    = SW_CANVAS_MARKER_ROW_FIRST_MARKER;
-            static constexpr uint32 kMarkerRowCount    = SW_CANVAS_MARKER_ROW_COUNT;
-            static constexpr uint32 kMarkerFlagActive  = SW_CANVAS_MARKER_FLAG_ACTIVE;
-            /** @brief 셰이더 행에 쓰는 "인스턴스 칸 없음" 비트입니다(canvas_marker.hlsl 이 이 값이면 월드 점을 쓴다). */
-            static constexpr uint32 kNoInstanceSlot = constant::InvalidIndex::kUint32;
-        };
+        /** @brief 마커 투영 컴퓨트의 입력 행 배치입니다. 값은 canvas_marker.hlsl 과 함께 binding_slots.hlsli 12 절에서 읽는다(numthreads 는 셰이더 쪽). */
+        constexpr uint32 kRowViewProjection = SW_CANVAS_MARKER_ROW_VIEW_PROJECTION;
+        constexpr uint32 kRowCamera         = SW_CANVAS_MARKER_ROW_CAMERA;
+        constexpr uint32 kRowViewport       = SW_CANVAS_MARKER_ROW_VIEWPORT;
+        constexpr uint32 kRowLimits         = SW_CANVAS_MARKER_ROW_LIMITS;
+        constexpr uint32 kRowFirstMarker    = SW_CANVAS_MARKER_ROW_FIRST_MARKER;
+        constexpr uint32 kMarkerRowCount    = SW_CANVAS_MARKER_ROW_COUNT;
+        constexpr uint32 kMarkerFlagActive  = SW_CANVAS_MARKER_FLAG_ACTIVE;
+        /** @brief 셰이더 행에 쓰는 "인스턴스 칸 없음" 비트입니다(canvas_marker.hlsl 이 이 값이면 월드 점을 쓴다). */
+        constexpr uint32 kNoInstanceSlot = constant::InvalidIndex::kUint32;
     } // namespace
 
     CanvasMarkerProjection::CanvasMarkerProjection()
@@ -46,7 +43,6 @@ namespace sw
     void CanvasMarkerProjection::prepare( const RHIUploadPhase& phase, const CanvasFrameData& frame )
     {
         IRHIDevice& device     = phase.getDevice();
-        using Internal         = CanvasMarkerProjectionInternal;
         _markerCount           = 0;
         _bMarkerReadsInstances = SW_FALSE;
         if ( frame._listMarker.empty() )
@@ -54,25 +50,25 @@ namespace sw
         // 입력 행 배치는 canvas_marker.hlsl 의 kRow* 와 1:1 이다(뷰 · 투영 4행 · 카메라 · 뷰포트 · 한계 · 여백 1행 뒤에 마커마다 두 행).
         const CanvasMarkerView& view        = frame._markerView;
         const uint32            markerCount = static_cast<uint32>( frame._listMarker.size() );
-        const uint32            rowCount    = Internal::kRowFirstMarker + markerCount * Internal::kMarkerRowCount;
+        const uint32            rowCount    = kRowFirstMarker + markerCount * kMarkerRowCount;
         _listMarkerRowScratch.assign( rowCount, float4{} );
         const float32* pMatrix = view._viewProjection.data(); // 행 우선 16 개 — 행 벡터 규약 그대로 올린다(셰이더가 행 곱으로 푼다)
         for ( uint32 row = 0; row < 4; ++row )
         {
-            _listMarkerRowScratch[Internal::kRowViewProjection + row] = float4{ pMatrix[static_cast<size_t>( row ) * 4], pMatrix[static_cast<size_t>( row ) * 4 + 1], pMatrix[static_cast<size_t>( row ) * 4 + 2], pMatrix[static_cast<size_t>( row ) * 4 + 3] };
+            _listMarkerRowScratch[kRowViewProjection + row] = float4{ pMatrix[static_cast<size_t>( row ) * 4], pMatrix[static_cast<size_t>( row ) * 4 + 1], pMatrix[static_cast<size_t>( row ) * 4 + 2], pMatrix[static_cast<size_t>( row ) * 4 + 3] };
         }
-        _listMarkerRowScratch[Internal::kRowCamera]   = float4{ view._cameraPosition._x, view._cameraPosition._y, view._cameraPosition._z, BitUtil::bitsToFloat( markerCount ) };
-        _listMarkerRowScratch[Internal::kRowViewport] = float4{ view._viewportSize._x, view._viewportSize._y, view._uiScale, view._edgeMargin };
-        _listMarkerRowScratch[Internal::kRowLimits]   = float4{ view._minClipW, view._minDistanceScale, view._maxDistanceScale, 0.0f };
-        bool bAnyInstanceSlot                         = false;
+        _listMarkerRowScratch[kRowCamera]   = float4{ view._cameraPosition._x, view._cameraPosition._y, view._cameraPosition._z, BitUtil::bitsToFloat( markerCount ) };
+        _listMarkerRowScratch[kRowViewport] = float4{ view._viewportSize._x, view._viewportSize._y, view._uiScale, view._edgeMargin };
+        _listMarkerRowScratch[kRowLimits]   = float4{ view._minClipW, view._minDistanceScale, view._maxDistanceScale, 0.0f };
+        bool bAnyInstanceSlot               = false;
         for ( uint32 index = 0; index < markerCount; ++index )
         {
             const CanvasMarkerRecord& record = frame._listMarker[index];
-            const uint32              rowAt  = Internal::kRowFirstMarker + index * Internal::kMarkerRowCount;
-            const uint32              bits   = record._flags | ( record._bActive != 0 ? Internal::kMarkerFlagActive : 0u );
+            const uint32              rowAt  = kRowFirstMarker + index * kMarkerRowCount;
+            const uint32              bits   = record._flags | ( record._bActive != 0 ? kMarkerFlagActive : 0u );
             _listMarkerRowScratch[rowAt]     = float4{ record._worldPosition._x, record._worldPosition._y, record._worldPosition._z, record._maxDistance };
             _listMarkerRowScratch[rowAt + 1] = float4{ record._screenOffset._x, record._screenOffset._y, record._referenceDistance, BitUtil::bitsToFloat( bits ) };
-            _listMarkerRowScratch[rowAt + 2] = float4{ record._worldOffset._x, record._worldOffset._y, record._worldOffset._z, BitUtil::bitsToFloat( record._instanceSlot.value_or( Internal::kNoInstanceSlot ) ) };
+            _listMarkerRowScratch[rowAt + 2] = float4{ record._worldOffset._x, record._worldOffset._y, record._worldOffset._z, BitUtil::bitsToFloat( record._instanceSlot.value_or( kNoInstanceSlot ) ) };
             bAnyInstanceSlot                 = bAnyInstanceSlot || record._instanceSlot.has_value();
         }
         if ( _markerRowBuffer.ensureCapacity( &device, sizeof( float4 ), rowCount, kRHIStructuredReadUsage, true, false, nullptr ) == false )

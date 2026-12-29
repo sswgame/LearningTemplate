@@ -147,47 +147,26 @@ namespace sw
     namespace
     {
         /** @brief 외부 주체 → 계정(`login_external`) 키 `<제공자>/<주체 다이제스트 16진>` 입니다. */
-        struct LoginExternalKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%s";
-        };
+        constexpr utf8 kLoginExternalKeyLayout[] = "%s/%s";
         /** @brief 계정 → 외부 주체(`login_account_external`) 키 `<계정 16진>/<제공자>` 입니다. 계정의 연동을 `<계정 16진>/` 로 열거한다. */
-        struct LoginAccountExternalKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%s";
-        };
+        constexpr utf8 kLoginAccountExternalKeyLayout[] = "%x/%s";
         /** @brief 연동 비밀(`login_account_secret`) 키 `<계정 16진>/<제공자>` 입니다. 연동 줄과 같은 모양이다. */
-        struct LoginAccountSecretKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%s";
-        };
+        constexpr utf8 kLoginAccountSecretKeyLayout[] = "%x/%s";
         /** @brief 철회 대기열(`login_revoke_queue`) 키 `<제공자>/<계정 16진>` 입니다. */
-        struct LoginRevokeKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%x";
-        };
+        constexpr utf8 kLoginRevokeKeyLayout[] = "%s/%x";
         /** @brief 탈퇴 예약(`account_deletion`) 키 `<예정 시각 16진>/<계정 16진>` 입니다. 키 순서가 예정 순서다. */
-        struct LoginDeletionKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%t/%x";
-        };
+        constexpr utf8 kLoginDeletionKeyLayout[] = "%t/%x";
         /** @brief 계정 단위 표(`login_account_id` · `login_account_session` · 탈퇴 뒤 대기열) 키 `<계정 16진>` 입니다. */
-        struct LoginAccountKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
+        constexpr utf8 kLoginAccountKeyLayout[] = "%x";
         /** @brief 세션(`login_session`) 키 `<세션 16진>` 입니다. 세션 TTL 색인 줄의 끝 칸이기도 하다. */
-        struct LoginSessionKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
-        using LoginAccountKey         = ServiceKey<LoginAccountKeyLayout>;
-        using LoginSessionKey         = ServiceKey<LoginSessionKeyLayout>;
-        using LoginExternalKey        = ServiceKey<LoginExternalKeyLayout>;
-        using LoginAccountExternalKey = ServiceKey<LoginAccountExternalKeyLayout>;
-        using LoginAccountSecretKey   = ServiceKey<LoginAccountSecretKeyLayout>;
-        using LoginRevokeKey          = ServiceKey<LoginRevokeKeyLayout>;
-        using LoginDeletionKey        = ServiceKey<LoginDeletionKeyLayout>;
+        constexpr utf8 kLoginSessionKeyLayout[] = "%x";
+        using LoginAccountKey                   = ServiceKey<kLoginAccountKeyLayout>;
+        using LoginSessionKey                   = ServiceKey<kLoginSessionKeyLayout>;
+        using LoginExternalKey                  = ServiceKey<kLoginExternalKeyLayout>;
+        using LoginAccountExternalKey           = ServiceKey<kLoginAccountExternalKeyLayout>;
+        using LoginAccountSecretKey             = ServiceKey<kLoginAccountSecretKeyLayout>;
+        using LoginRevokeKey                    = ServiceKey<kLoginRevokeKeyLayout>;
+        using LoginDeletionKey                  = ServiceKey<kLoginDeletionKeyLayout>;
 
         struct LoginStoreLogicInternal
         {

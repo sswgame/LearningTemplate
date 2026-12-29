@@ -31,11 +31,8 @@ namespace sw
     namespace
     {
         /** @brief 계정별 구매 수(`econ_purchase`) 키 `<계정 16진>/<상품 id>` 입니다. */
-        struct EconomyPurchaseCountKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%s";
-        };
-        using EconomyPurchaseCountKey = ServiceKey<EconomyPurchaseCountKeyLayout>;
+        constexpr utf8 kEconomyPurchaseCountKeyLayout[] = "%x/%s";
+        using EconomyPurchaseCountKey                   = ServiceKey<kEconomyPurchaseCountKeyLayout>;
 
         struct EconomyStoreLogicInternal
         {

@@ -145,17 +145,14 @@ namespace sw
 
     namespace
     {
-        struct HideSeekNetSimulationGameInternal
-        {
-            static constexpr float3  kPaintArenaCenter{ 0.0f, 0.0f, 100.0f }; ///< 씬의 `GamePaint` 자리
-            static constexpr float32 kCameraDistance = 12.0f;
-            static constexpr float32 kCameraPitch    = 0.6f;
-        };
+        constexpr float3  kPaintArenaCenter{ 0.0f, 0.0f, 100.0f }; ///< 씬의 `GamePaint` 자리
+        constexpr float32 kCameraDistance                       = 12.0f;
+        constexpr float32 kHideSeekNetSimulationGameCameraPitch = 0.6f;
 
         // 씬이 바닥을 가져 뷰포트 바닥은 깔지 않는다(크기 0).
         const NetSimulationGameAutoRegister s_hideSeekNetSimulationAutoRegister{
             HideSeekNetSimulationGame::kName, &HideSeekNetSimulationGame::create,
-            NetSimulationPreviewFraming{ HideSeekNetSimulationGameInternal::kPaintArenaCenter, HideSeekNetSimulationGameInternal::kCameraDistance, 0.0f, HideSeekNetSimulationGameInternal::kCameraPitch, 0.0f }
+            NetSimulationPreviewFraming{ kPaintArenaCenter, kCameraDistance, 0.0f, kHideSeekNetSimulationGameCameraPitch, 0.0f }
         };
     } // namespace
 } // namespace sw

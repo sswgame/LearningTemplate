@@ -17,11 +17,8 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorDebugHUDViewModelInternal
-        {
-            /** @brief 섹션 본문을 다시 부르는 간격입니다(게임 HUD 와 같은 4 Hz). */
-            static constexpr Duration kRefreshInterval = Duration::fromMilliseconds( 250 );
-        };
+        /** @brief 섹션 본문을 다시 부르는 간격입니다(게임 HUD 와 같은 4 Hz). */
+        constexpr Duration kEditorDebugHUDViewModelRefreshInterval = Duration::fromMilliseconds( 250 );
     } // namespace
 
     EditorDebugHUDViewModel::EditorDebugHUDViewModel()
@@ -46,7 +43,7 @@ namespace sw::editor
         if ( _refreshTimer <= Duration::zero() )
         {
             refresh();
-            _refreshTimer = EditorDebugHUDViewModelInternal::kRefreshInterval;
+            _refreshTimer = kEditorDebugHUDViewModelRefreshInterval;
         }
     }
 

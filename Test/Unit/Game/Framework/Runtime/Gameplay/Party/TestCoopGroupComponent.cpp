@@ -365,7 +365,7 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
     PartyStateBody crowded;
     crowded._listSeat.resize( 1 );
-    crowded._listSeat[0]._listMember.resize( PartyNetLimit::kMaxMember );
+    crowded._listSeat[0]._listMember.resize( PartyNetSeat::kMaxMember );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );
     crowded._listSeat[0]._listMember.emplace_back();
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( crowded );
@@ -374,19 +374,19 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetStateMessage>>( manySeats );
 
     PartyMarkStateBody marks;
-    marks._listMark.resize( PartyNetLimit::kMaxMark );
+    marks._listMark.resize( PartyMarkStateBody::kMaxMark );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetMarkStateMessage>>( marks );
     marks._listMark.emplace_back();
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetMarkStateMessage>>( marks );
 
     PartyNetCommand command;
-    command._memberName.assign( PartyNetLimit::kMaxNameLength, 'a' );
+    command._memberName.assign( PartyNetCommand::kMaxNameLength, 'a' );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( command );
     command._memberName.push_back( 'a' );
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetCommandMessage>>( command );
 
     RaisingNetState raising;
-    raising._listStat.resize( RaisingNetLimit::kMaxStat );
+    raising._listStat.resize( RaisingNetState::kMaxStat );
     raising._fatigue = RaisingComponent::kMaxFatigue;
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
     raising._fatigue = RaisingComponent::kMaxFatigue + 1;
@@ -396,7 +396,7 @@ SW_TEST_CASE( CoopGroupComponentTest, BodiesOverLimitAreRejected )
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetRaisingStateMessage>>( raising );
 
     RaisingNetRequest request;
-    request._activityName.assign( RaisingNetLimit::kMaxNameLength, 'a' );
+    request._activityName.assign( RaisingNetRequest::kMaxNameLength, 'a' );
     test::NetBodyTestUtil::expectStrict<PartyNetMessage::Table::MessageOf<PartyNetRaisingRequestMessage>>( request );
     request._activityName.push_back( 'a' );
     test::NetBodyTestUtil::expectWriteRefused<PartyNetMessage::Table::MessageOf<PartyNetRaisingRequestMessage>>( request );

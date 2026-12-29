@@ -29,13 +29,10 @@ namespace sw
 
     namespace
     {
-        struct TelemetrySchemaInternal
-        {
-            static constexpr const utf8* kRootName = "TelemetrySchema";
+        constexpr const utf8* kTelemetrySchemaRootName = "TelemetrySchema";
 
-            static constexpr const utf8* kArrRootChild[]  = { "Pipeline", "Event" };
-            static constexpr const utf8* kArrEventChild[] = { "Field" };
-        };
+        constexpr const utf8* kArrTelemetrySchemaRootChild[] = { "Pipeline", "Event" };
+        constexpr const utf8* kArrEventChild[]               = { "Field" };
     } // namespace
 
     TelemetryFieldDef::TelemetryFieldDef()
@@ -57,12 +54,12 @@ namespace sw
 
     bool TelemetrySchema::loadFromAsset( const AssetID& assetID )
     {
-        return XMLReadUtil::loadAssetDocument( assetID, TelemetrySchemaInternal::kRootName, *this, &TelemetrySchema::loadRoot );
+        return XMLReadUtil::loadAssetDocument( assetID, kTelemetrySchemaRootName, *this, &TelemetrySchema::loadRoot );
     }
 
     bool TelemetrySchema::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, TelemetrySchemaInternal::kRootName, *this, &TelemetrySchema::loadRoot );
+        return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, kTelemetrySchemaRootName, *this, &TelemetrySchema::loadRoot );
     }
 
     const TelemetryEventDef* TelemetrySchema::findEvent( const hashed_string& eventID ) const
@@ -72,12 +69,11 @@ namespace sw
 
     bool TelemetrySchema::loadRoot( const XMLNode& root, ValidationContext& context )
     {
-        using Internal = TelemetrySchemaInternal;
         // 파일 하나는 통째로 받거나 통째로 버린다 — 반쯤 읽힌 스키마는 어느 사건이 빠졌는지 보이지 않는다.
         auto [rootParams, bValid]           = XMLFields::readProperties<TelemetrySchemaRootParams>( root, context );
         vector<TelemetryEventDef> listEvent = _listEvent;
         TelemetryPipelineSettings settings  = _settings;
-        bValid                              = root.reportUnknownChildren( Internal::kArrRootChild, context ) && bValid;
+        bValid                              = root.reportUnknownChildren( kArrTelemetrySchemaRootChild, context ) && bValid;
         // 적지 않은 칸은 정의 구조체의 초기값이다. 깨진 값 · 범위 밖 값은 자르지 않고 오류이며, 파일 전체를 받지 않는다(칸 · 범위는 PROPERTY 가 정본이다).
         for ( const XMLNode node : root.children( "Pipeline" ) )
         {
@@ -88,7 +84,7 @@ namespace sw
         {
             auto [event, bEventRead] = XMLFields::readProperties<TelemetryEventDef>( node, context );
             bValid                   = bEventRead && bValid;
-            bValid                   = node.reportUnknownChildren( Internal::kArrEventChild, context ) && bValid;
+            bValid                   = node.reportUnknownChildren( kArrEventChild, context ) && bValid;
             if ( event._id.empty() )
             {
                 bValid = false;

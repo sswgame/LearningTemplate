@@ -19,18 +19,15 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorDebugHUDViewInternal
-        {
-            static constexpr float32 kBoxCornerRadius = 6.0f;
-            static constexpr float32 kMinGraphMax     = 0.001f;
+        constexpr float32 kBoxCornerRadius = 6.0f;
+        constexpr float32 kMinGraphMax     = 0.001f;
 
-            /** @brief 상자 여백 · 열 간격 · 바깥 여백입니다. */
-            static constexpr EditorPx kPadding{ 8.0f };
-            static constexpr EditorPx kColumnGap{ 12.0f };
-            static constexpr EditorPx kMargin{ 12.0f };
-            /** @brief 그래프 높이입니다. */
-            static constexpr EditorPx kGraphHeight{ 24.0f };
-        };
+        /** @brief 상자 여백 · 열 간격 · 바깥 여백입니다. */
+        constexpr EditorPx kEditorDebugHUDViewPadding{ 8.0f };
+        constexpr EditorPx kColumnGap{ 12.0f };
+        constexpr EditorPx kEditorDebugHUDViewMargin{ 12.0f };
+        /** @brief 그래프 높이입니다. */
+        constexpr EditorPx kEditorDebugHUDViewGraphHeight{ 24.0f };
     } // namespace
 
     float32 EditorDebugHUDView::draw( ImDrawList* pDrawList, const float2& canvasPosition, const float2& canvasSize, const float2& topRightInset, const EditorDebugHUDViewModel& model )
@@ -44,7 +41,7 @@ namespace sw::editor
 
         // 크기를 먼저 측정한다 — 제목 줄 · 이름 열 · 값 열 · 그래프.
         const float32                          lineHeight = ImGui::GetTextLineHeight();
-        const float32                          padding    = EditorDebugHUDViewInternal::kPadding.toScreen();
+        const float32                          padding    = kEditorDebugHUDViewPadding.toScreen();
         fixed_string<constant::buffer::kMax64> viewLine;
         formatstring( viewLine, "%.0f x %.0f", static_cast<float64>( canvasSize._x ),
                       static_cast<float64>( canvasSize._y ) );
@@ -65,18 +62,18 @@ namespace sw::editor
                 valueWidth = MathUtil::max( valueWidth, ImGui::CalcTextSize( writer.getLineAt( index )._value.c_str() ).x );
                 height += lineHeight;
             }
-            height += writer.hasGraph() ? EditorDebugHUDViewInternal::kGraphHeight.toScreen() : 0.0f;
+            height += writer.hasGraph() ? kEditorDebugHUDViewGraphHeight.toScreen() : 0.0f;
         }
         if ( skippedProfilerSectionCount > 0 )
             height += lineHeight;
-        const float32 width = padding * 2.0f + labelWidth + EditorDebugHUDViewInternal::kColumnGap.toScreen() + valueWidth;
-        const float32 x0    = canvasPosition._x + canvasSize._x - topRightInset._x - width - EditorDebugHUDViewInternal::kMargin.toScreen();
-        const float32 y0    = canvasPosition._y + topRightInset._y + EditorDebugHUDViewInternal::kMargin.toScreen();
+        const float32 width = padding * 2.0f + labelWidth + kColumnGap.toScreen() + valueWidth;
+        const float32 x0    = canvasPosition._x + canvasSize._x - topRightInset._x - width - kEditorDebugHUDViewMargin.toScreen();
+        const float32 y0    = canvasPosition._y + topRightInset._y + kEditorDebugHUDViewMargin.toScreen();
         const float32 boxH  = height + padding * 2.0f;
-        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), EditorDebugHUDViewInternal::kBoxCornerRadius );
-        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), EditorDebugHUDViewInternal::kBoxCornerRadius );
+        pDrawList->AddRectFilled( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBg" ) ), kBoxCornerRadius );
+        pDrawList->AddRect( ImVec2{ x0, y0 }, ImVec2{ x0 + width, y0 + boxH }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Viewport", "OverlayBorder" ) ), kBoxCornerRadius );
 
-        const float32 valueX = x0 + padding + labelWidth + EditorDebugHUDViewInternal::kColumnGap.toScreen();
+        const float32 valueX = x0 + padding + labelWidth + kColumnGap.toScreen();
         float32       y      = y0 + padding;
         pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), "view" );
         pDrawList->AddText( ImVec2{ valueX, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), viewLine.c_str() );
@@ -99,9 +96,9 @@ namespace sw::editor
             {
                 // 막대 그래프 — 값이 끝(getGraphMax)을 넘으면 꽉 찬 막대다.
                 const vector<float32>& listValue = writer.getGraph();
-                const float32          graphH    = EditorDebugHUDViewInternal::kGraphHeight.toScreen();
+                const float32          graphH    = kEditorDebugHUDViewGraphHeight.toScreen();
                 const float32          barWidth  = ( width - padding * 2.0f ) / static_cast<float32>( MathUtil::max( listValue.size(), size_t{ 1 } ) );
-                const float32          maxValue  = MathUtil::max( writer.getGraphMax(), EditorDebugHUDViewInternal::kMinGraphMax );
+                const float32          maxValue  = MathUtil::max( writer.getGraphMax(), kMinGraphMax );
                 for ( size_t index = 0; index < listValue.size(); ++index )
                 {
                     const float32 ratio = MathUtil::clamp( listValue[index] / maxValue, 0.0f, 1.0f );
@@ -118,6 +115,6 @@ namespace sw::editor
             formatstring( note, "%# section(s) need the profiler", skippedProfilerSectionCount );
             pDrawList->AddText( ImVec2{ x0 + padding, y }, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) ), note.c_str() );
         }
-        return topRightInset._y + boxH + EditorDebugHUDViewInternal::kMargin.toScreen();
+        return topRightInset._y + boxH + kEditorDebugHUDViewMargin.toScreen();
     }
 } // namespace sw::editor

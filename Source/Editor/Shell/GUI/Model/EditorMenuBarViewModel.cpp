@@ -20,11 +20,8 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorMenuBarViewModelInternal
-        {
-            static constexpr Duration kSucceededToast = Duration::fromSeconds( 4 ); ///< 빌드 성공 알림이 떠 있는 시간
-            static constexpr Duration kFailedToast    = Duration::fromSeconds( 6 ); ///< 빌드 실패 알림은 더 오래 둔다(이유를 읽을 시간)
-        };
+        constexpr Duration kSucceededToast = Duration::fromSeconds( 4 ); ///< 빌드 성공 알림이 떠 있는 시간
+        constexpr Duration kFailedToast    = Duration::fromSeconds( 6 ); ///< 빌드 실패 알림은 더 오래 둔다(이유를 읽을 시간)
     } // namespace
 
     void EditorMenuBarViewModel::requestOpenDocumentPanel( const EditorAssetType& type )
@@ -93,12 +90,12 @@ namespace sw::editor
                 fixed_string<constant::buffer::kMax32> secondsBuffer;
                 formatstring( secondsBuffer, "%.2f", static_cast<float64>( duration ) );
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingSucceeded", TextArgumentList().addText( "target", displayName ).addText( "seconds", secondsBuffer.c_str() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationType::Success, EditorMenuBarViewModelInternal::kSucceededToast } );
+                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationType::Success, kSucceededToast } );
             }
             else if ( state == RunState::Failed )
             {
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingFailed", TextArgumentList().addText( "target", displayName ).addInteger( "code", compiler.getLastExitCode() ) );
-                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationType::Error, EditorMenuBarViewModelInternal::kFailedToast } );
+                notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingFailedTitle" ), content, NotificationType::Error, kFailedToast } );
             }
         }
 

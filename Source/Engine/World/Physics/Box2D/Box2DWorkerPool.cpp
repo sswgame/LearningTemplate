@@ -9,16 +9,13 @@ namespace sw
 {
     namespace
     {
-        struct Box2DWorkerPoolInternal
-        {
-            /**
-             * @brief 대기열이 비었을 때 잠들기 전에 다시 볼 횟수입니다(양보 한 번에 한 번 본다).
-             * @details Box2D 는 한 스텝 안에서 짧은 태스크를 여러 번 넣는다(충돌 → 솔버 → 바디 마무리). 그 사이마다 잠들고 깨면 깨우는 비용이
-             *          태스크보다 크다. 스텝과 스텝 사이(프레임 길이)에는 이만큼 본 뒤 잠든다. 물리 폴더는 OS 시계를 읽지 않아(EngineLayers.toml [folderGuard])
-             *          시간 대신 횟수로 센다. 양보 한 번이 1 µs 안팎이라 수십 µs 를 돈다(enkiTS · Jolt 잡 시스템도 횟수로 돈다).
-             */
-            static constexpr uint32 kSpinCount = 64;
-        };
+        /**
+         * @brief 대기열이 비었을 때 잠들기 전에 다시 볼 횟수입니다(양보 한 번에 한 번 본다).
+         * @details Box2D 는 한 스텝 안에서 짧은 태스크를 여러 번 넣는다(충돌 → 솔버 → 바디 마무리). 그 사이마다 잠들고 깨면 깨우는 비용이
+         *          태스크보다 크다. 스텝과 스텝 사이(프레임 길이)에는 이만큼 본 뒤 잠든다. 물리 폴더는 OS 시계를 읽지 않아(EngineLayers.toml [folderGuard])
+         *          시간 대신 횟수로 센다. 양보 한 번이 1 µs 안팎이라 수십 µs 를 돈다(enkiTS · Jolt 잡 시스템도 횟수로 돈다).
+         */
+        constexpr uint32 kSpinCount = 64;
     } // namespace
 
     Box2DWorkerPool::Box2DWorkerPool( uint32 workerCount, const ThreadCreationKey& key )
@@ -135,7 +132,7 @@ namespace sw
             if ( tryRunOne() )
                 continue;
             bool bRan = false;
-            for ( uint32 spin = 0; spin < Box2DWorkerPoolInternal::kSpinCount && stopToken.isStopRequested() == false; ++spin )
+            for ( uint32 spin = 0; spin < kSpinCount && stopToken.isStopRequested() == false; ++spin )
             {
                 if ( tryRunOne() )
                 {

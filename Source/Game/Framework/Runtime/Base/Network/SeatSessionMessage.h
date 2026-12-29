@@ -29,16 +29,6 @@ namespace sw
 {
     class INetPeers;
 
-    /** @brief 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 `SeatSessionMessage` 가 함께 쓴다. */
-    struct SeatSessionLimit
-    {
-        static constexpr int32 kMaxSeatCount   = 16;
-        static constexpr int32 kLastSeat       = kMaxSeatCount - 1;
-        static constexpr int32 kNoSeat         = -1;
-        static constexpr int32 kMaxStateBytes  = 4096;
-        static constexpr int32 kMaxRecordBytes = 4096;
-    };
-
     /** @brief 매 틱 갱신하는 조종 입력이고, 그대로 입력 메시지의 본문입니다. */
     REFLECT()
     struct SeatInput
@@ -69,7 +59,10 @@ namespace sw
     struct SeatRecord
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = SeatSessionLimit::kMaxRecordBytes, Min = 0, Max = 255 )
+
+        static constexpr int32 kMaxRecordBytes = 4096;
+
+        PROPERTY( MaxCount = SeatRecord::kMaxRecordBytes, Min = 0, Max = 255 )
         vector<uint8> _bytes{};
         PROPERTY()
         uint32 _key{ 0 };
@@ -80,8 +73,13 @@ namespace sw
     struct SeatWelcomeBody
     {
         REFLECT_BODY();
-        PROPERTY( Min = SeatSessionLimit::kNoSeat, Max = SeatSessionLimit::kLastSeat )
-        int32 _seat{ SeatSessionLimit::kNoSeat };
+
+        static constexpr int32 kMaxSeatCount = 16;
+        static constexpr int32 kLastSeat     = kMaxSeatCount - 1;
+        static constexpr int32 kNoSeat       = -1;
+
+        PROPERTY( Min = SeatWelcomeBody::kNoSeat, Max = SeatWelcomeBody::kLastSeat )
+        int32 _seat{ SeatWelcomeBody::kNoSeat };
     };
 
     /** @brief 행동 본문입니다. 자리는 서버가 연결로 정한다. */
@@ -100,9 +98,12 @@ namespace sw
     struct SeatStateBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxStateBytes = 4096;
+
         PROPERTY()
         uint32 _sequence{ 0 };
-        PROPERTY( MaxCount = SeatSessionLimit::kMaxStateBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = SeatStateBody::kMaxStateBytes, Min = 0, Max = 255 )
         vector<uint8> _bytes{};
     };
 
@@ -122,7 +123,7 @@ namespace sw
     struct SeatHeardBody
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0, Max = SeatSessionLimit::kLastSeat )
+        PROPERTY( Min = 0, Max = SeatWelcomeBody::kLastSeat )
         int32 _seat{ 0 }; ///< 말한 자리
         PROPERTY()
         uint32 _epoch{ 0 }; ///< 말한 흐름 — 바뀌면 순번이 처음부터다
@@ -145,10 +146,10 @@ namespace sw
                                            NetLimitedMessageDesc<NetMessageBodyDesc<struct SeatSessionVoiceMessage, 5, NetMessageDirection::ToServer, NetChannelType::Unreliable, SeatVoiceBody>, NetRequestLimit::kPerTick>,
                                            NetMessageBodyDesc<struct SeatSessionHeardMessage, 6, NetMessageDirection::ToClient, NetChannelType::Unreliable, SeatHeardBody>>;
 
-        static constexpr int32   kMaxSeatCount       = SeatSessionLimit::kMaxSeatCount;
-        static constexpr int32   kNoSeat             = SeatSessionLimit::kNoSeat;
-        static constexpr int32   kMaxStateBytes      = SeatSessionLimit::kMaxStateBytes;
-        static constexpr int32   kMaxRecordBytes     = SeatSessionLimit::kMaxRecordBytes;
+        static constexpr int32   kMaxSeatCount       = SeatWelcomeBody::kMaxSeatCount;
+        static constexpr int32   kNoSeat             = SeatWelcomeBody::kNoSeat;
+        static constexpr int32   kMaxStateBytes      = SeatStateBody::kMaxStateBytes;
+        static constexpr int32   kMaxRecordBytes     = SeatRecord::kMaxRecordBytes;
         static constexpr int32   kMaxUnreliableState = 1000; ///< 넘으면 신뢰 채널(조각)로 보낸다
         static constexpr uint32  kMaxQueuedActions   = 64;
         static constexpr uint32  kMaxQueuedVoice     = 128;   ///< 16 자리가 프레임 하나 동안 낸 패킷보다 넉넉하다

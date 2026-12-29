@@ -85,7 +85,7 @@ SW_TEST_CASE( DestructionNetStateTest, PoseBodyIsStrict )
     Bodies::expectStrict<NetDestructionMessage::Table::MessageOf<NetDestructionPoseMessage>>( body );
     body._listRest = { DestructionRestPose{ 5u, { float3{ 0.1f, 2.0f, 3.0f }, quaternion{} } }, DestructionRestPose{ 6u, {} } };
     Bodies::expectStrict<NetDestructionMessage::Table::MessageOf<NetDestructionPoseMessage>>( body );
-    body._listRest.resize( static_cast<size_t>( NetDestructionLimit::kMaxPoseCount ) + 1u );
+    body._listRest.resize( static_cast<size_t>( DestructionPoseBody::kMaxPoseCount ) + 1u );
     Bodies::expectWriteRefused<NetDestructionMessage::Table::MessageOf<NetDestructionPoseMessage>>( body );
 }
 

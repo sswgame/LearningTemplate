@@ -53,11 +53,6 @@ namespace sw
         private:
             InterfacePortOwner<TOwner> _owner;
         };
-
-        struct NileGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "NILE" };
-        };
     } // namespace
 
     /**
@@ -130,6 +125,8 @@ namespace sw
         PROPERTY( RuntimeState )
         uint8                  _bAutoPlanToggle : 1; ///< T 로 켠 자동 계획(설정 PROPERTY 와 전역 변수와는 별개인 실행 상태다).
         [[maybe_unused]] uint8 _reserved        : 7;
+
+        static constexpr StateFormatDesc kStateFormat{ "NILE" };
     };
 
     NileGameModeComponent::NileGameModeComponent( GameObject& owner )
@@ -236,7 +233,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void NileGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( NileGameModeComponentInternal::kStateFormat );
+        io.header( kStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판(`hasCity`)만 쓰고 읽는다. 읽을 도시는 열린 도시와 같은 크기 · 카탈로그 · 지갑으로 만든다.

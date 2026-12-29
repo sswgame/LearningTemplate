@@ -31,10 +31,10 @@ namespace
         static sw::Card makeCard( uint8 suit, uint8 rank ) { return sw::Card{ static_cast<uint16>( suit * 13 + rank - 1 ), suit, rank }; }
     };
 
-    constexpr uint8 kClubs    = sw::StandardSuit::kClubs;
-    constexpr uint8 kDiamonds = sw::StandardSuit::kDiamonds;
-    constexpr uint8 kHearts   = sw::StandardSuit::kHearts;
-    constexpr uint8 kSpades   = sw::StandardSuit::kSpades;
+    constexpr uint8 kClubs    = sw::Card::kClubs;
+    constexpr uint8 kDiamonds = sw::Card::kDiamonds;
+    constexpr uint8 kHearts   = sw::Card::kHearts;
+    constexpr uint8 kSpades   = sw::Card::kSpades;
 } // namespace
 
 /** @brief [KlondikeGameTest] 웨이스트 · 열 · 파운데이션 사이의 옮기기: 규칙에 맞는 것만 옮기고, 열의 맨 위가 뒤집힌 패가 되면 저절로 뒤집으며, 되돌리기가 한 수씩 되돌린다. */
@@ -47,8 +47,8 @@ SW_TEST_CASE( KlondikeGameTest, MovesFollowTheStackingRules )
     state._arrFaceDownCount[1] = 1;
     state._arrTableau[3].push( KlondikeGameTestUtil::makeCard( kClubs, 2 ) );
     state._arrTableau[4].push( KlondikeGameTestUtil::makeCard( kHearts, 3 ) );
-    state._waste.push( KlondikeGameTestUtil::makeCard( kClubs, sw::StandardRank::kAce ) );
-    state._waste.push( KlondikeGameTestUtil::makeCard( kHearts, sw::StandardRank::kKing ) ); // 맨 위
+    state._waste.push( KlondikeGameTestUtil::makeCard( kClubs, sw::Card::kAce ) );
+    state._waste.push( KlondikeGameTestUtil::makeCard( kHearts, sw::Card::kKing ) ); // 맨 위
 
     sw::KlondikeGame game;
     SW_REQUIRE_TRUE( KlondikeGameTestAccess::initializeFromState( game, sw::KlondikeRules{}, state ) );
@@ -122,9 +122,9 @@ SW_TEST_CASE( KlondikeGameTest, AutoCompleteIsOneUndoStep )
     sw::KlondikeState state;
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kClubs, 3 ) );
     state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kClubs, 2 ) );
-    state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kClubs, sw::StandardRank::kAce ) );
+    state._arrTableau[0].push( KlondikeGameTestUtil::makeCard( kClubs, sw::Card::kAce ) );
     state._arrTableau[1].push( KlondikeGameTestUtil::makeCard( kDiamonds, 2 ) );
-    state._arrTableau[1].push( KlondikeGameTestUtil::makeCard( kDiamonds, sw::StandardRank::kAce ) );
+    state._arrTableau[1].push( KlondikeGameTestUtil::makeCard( kDiamonds, sw::Card::kAce ) );
 
     sw::KlondikeGame game;
     SW_REQUIRE_TRUE( KlondikeGameTestAccess::initializeFromState( game, sw::KlondikeRules{}, state ) );

@@ -21,17 +21,14 @@ namespace sw::editor
 {
     namespace
     {
-        struct DebugStatsPanelInternal
-        {
-            static constexpr float32 kSectionColumns = 16.0f;
-            static constexpr float32 kSearchColumns  = 24.0f;
-            static constexpr float32 kLabelWeight    = 1.0f;
-            static constexpr float32 kValueWeight    = 1.2f;
-            static constexpr float32 kMapColumns     = 24.0f; ///< 지도 한 변(글자 폭 배수)
-            static constexpr float32 kDotRadius      = 3.0f;
-            static constexpr float32 kPickRadius     = 8.0f;
-            static constexpr float32 kGraphLines     = 4.0f; ///< 그래프 높이(글 줄 수)
-        };
+        constexpr float32 kSectionColumns               = 16.0f;
+        constexpr float32 kDebugStatsPanelSearchColumns = 24.0f;
+        constexpr float32 kLabelWeight                  = 1.0f;
+        constexpr float32 kDebugStatsPanelValueWeight   = 1.2f;
+        constexpr float32 kMapColumns                   = 24.0f; ///< 지도 한 변(글자 폭 배수)
+        constexpr float32 kDotRadius                    = 3.0f;
+        constexpr float32 kDebugStatsPanelPickRadius    = 8.0f;
+        constexpr float32 kDebugStatsPanelGraphLines    = 4.0f; ///< 그래프 높이(글 줄 수)
     } // namespace
 
     SW_EDITOR_PANEL( DebugStatsPanel, DebugStatsPanel::kPanelID, EditorPanelCategory::Tool, Profiler );
@@ -55,7 +52,7 @@ namespace sw::editor
         }
         drawSectionCombo();
         ImGui::SameLine();
-        if ( EditorWidgets::drawSearchField( "##debugStatsFilter", _filter, SW_LOCKEY( "EditorDebugStats", "FilterHint" ), EditorWidth::columns( DebugStatsPanelInternal::kSearchColumns ), true, "debugStats.filter" ) )
+        if ( EditorWidgets::drawSearchField( "##debugStatsFilter", _filter, SW_LOCKEY( "EditorDebugStats", "FilterHint" ), EditorWidth::columns( kDebugStatsPanelSearchColumns ), true, "debugStats.filter" ) )
             _viewModel.setFilter( _filter.c_str() );
         drawExportButtons();
         drawGraph();
@@ -66,7 +63,7 @@ namespace sw::editor
     void DebugStatsPanel::drawSectionCombo()
     {
         const uint32 sectionIndex = _viewState._sectionIndex;
-        EditorChrome::setNextItemWidthColumns( DebugStatsPanelInternal::kSectionColumns );
+        EditorChrome::setNextItemWidthColumns( kSectionColumns );
         // 섹션이 기본 목록 높이(8 줄)보다 많다 — 접힌 줄 없이 고르게 펼친다.
         const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##debugStatsSection", _viewState._listSection[sectionIndex].c_str(), ImGuiComboFlags_HeightLargest );
         EditorAutomationTags::record( "debugStats.section" );
@@ -100,7 +97,7 @@ namespace sw::editor
             return;
         fixed_string<constant::buffer::kMax256> overlay;
         formatstring( overlay, "%# min %.2f avg %.2f max %.2f", _viewState._graphTitle.c_str(), _viewState._graphMin, _viewState._graphAverage, _viewState._graphMax );
-        const float32    height = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, DebugStatsPanelInternal::kGraphLines ) ).y;
+        const float32    height = EditorChrome::measureTextExtent( EditorTextExtent::ofText( 0.0f, kDebugStatsPanelGraphLines ) ).y;
         const float32    top    = _viewState._graphMax > 0.0f ? _viewState._graphMax : 1.0f;
         const EditorSize size{ EditorWidth::fill(), EditorHeight::measured( height ) };
         EditorWidgets::plotLines( "##debugStatsGraph", _viewState._listGraph.data(), static_cast<int32>( _viewState._listGraph.size() ), 0, overlay.c_str(), 0.0f, top, size );
@@ -110,7 +107,7 @@ namespace sw::editor
     {
         if ( _viewState._listMapDot.empty() )
             return;
-        const float32 side = MathUtil::min( ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * DebugStatsPanelInternal::kMapColumns );
+        const float32 side = MathUtil::min( ImGui::GetContentRegionAvail().x, ImGui::GetFontSize() * kMapColumns );
         if ( side <= 0.0f )
             return;
         const ImVec2      origin    = ImGui::GetCursorScreenPos();
@@ -120,12 +117,12 @@ namespace sw::editor
         for ( const DebugStatsMapPoint& dot : _viewState._listMapDot )
         {
             const ImVec2 center( origin.x + dot._position._x * side, origin.y + dot._position._y * side );
-            pDrawList->AddCircleFilled( center, DebugStatsPanelInternal::kDotRadius, ImGui::GetColorU32( dot._levelIndex == 0 ? ImGuiCol_Text : ImGuiCol_PlotHistogram ) );
+            pDrawList->AddCircleFilled( center, kDotRadius, ImGui::GetColorU32( dot._levelIndex == 0 ? ImGuiCol_Text : ImGuiCol_PlotHistogram ) );
         }
         if ( bClicked )
         {
             const ImVec2 mouse = ImGui::GetIO().MousePos;
-            (void)_viewModel.selectMapPoint( float2{ ( mouse.x - origin.x ) / side, ( mouse.y - origin.y ) / side }, DebugStatsPanelInternal::kPickRadius / side );
+            (void)_viewModel.selectMapPoint( float2{ ( mouse.x - origin.x ) / side, ( mouse.y - origin.y ) / side }, kDebugStatsPanelPickRadius / side );
         }
     }
 
@@ -140,8 +137,8 @@ namespace sw::editor
                                            ImGuiTableFlags_NoBordersInBody | ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_NoSavedSettings;
         const ScopedEditorTable   table  = EditorWidgets::beginHeaderTable(
             "##debugStatsTable",
-            { EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Line" ), DebugStatsPanelInternal::kLabelWeight ),
-              EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Value" ), DebugStatsPanelInternal::kValueWeight ) },
+            { EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Line" ), kLabelWeight ),
+              EditorTableColumn::stretch( SW_LOCKEY( "EditorDebugStats", "Value" ), kDebugStatsPanelValueWeight ) },
             kFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;

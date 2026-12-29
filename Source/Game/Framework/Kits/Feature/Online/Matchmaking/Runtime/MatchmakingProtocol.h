@@ -134,7 +134,7 @@ namespace sw
      * @struct MatchmakingProtocol
      * @brief 매칭의 메시지 타입 목록, 등록 항목, 캐시 기록 코덱입니다. 본문은 스키마 결합형이며 `MessageTypes::write` · `read` 로만 쓰고 읽습니다.
      * @details 알림 본문은 `PartySnapshot`, `PartyInvite`, `LobbySnapshot`, `MatchAssignment` 입니다. 서버 버스 본문(`MatchTicket`, `MatchTicketCancel`, `MatchFormed`, `MatchAssignment`)은
-     *          B 가 아니라 주제 정의(`MatchQueueBus`)로 쓰며, 버스에만 쓰는 타입은 이 목록에 없습니다.
+     *          B 가 아니라 주제 정의(`MatchQueueLogic::k*Topic`)로 쓰며, 버스에만 쓰는 타입은 이 목록에 없습니다.
      */
     struct SW_KIT_API MatchmakingProtocol
     {

@@ -56,32 +56,26 @@ namespace sw
         float32 _circleInward{ 0.04f };
         PROPERTY( Category = "Auto Play", DisplayName = "Melee", Tooltip = "Also presses Melee when a visible enemy is inside the player's melee reach" )
         uint8 _bMelee : 1;
+
+        static constexpr float32 kAutoAimTurnRate = 3.0f;
+
+        static constexpr BlackboardKey<float3>  kCirclePointKey{ "CirclePoint" };
+        static constexpr BlackboardKey<bool>    kHasEnemyKey{ "HasEnemy" };
+        static constexpr BlackboardKey<float3>  kAimPointKey{ "AimPoint" };
+        static constexpr BlackboardKey<bool>    kTargetVisibleKey{ "TargetVisible" };
+        static constexpr BlackboardKey<float32> kAimErrorKey{ "AimError" };
+        static constexpr BlackboardKey<float32> kAimToleranceKey{ "AimTolerance" };
+        static constexpr BlackboardKey<float32> kEngageDistanceKey{ "EngageDistance" };
+        static constexpr BlackboardKey<float32> kCloseRangeDistanceKey{ "CloseRangeDistance" };
+        static constexpr BlackboardKey<float32> kMeleeReachKey{ "MeleeReach" };
+        static constexpr BlackboardKey<bool>    kMeleeKey{ "Melee" };
+        static constexpr BlackboardKey<bool>    kMeleeOnlyKey{ "MeleeOnly" };
+        static constexpr BlackboardKey<int32>   kWeaponIndexKey{ "WeaponIndex" };
+        static constexpr BlackboardKey<int32>   kRifleAmmoKey{ "RifleAmmo" };
+        static constexpr BlackboardKey<int32>   kShotgunAmmoKey{ "ShotgunAmmo" };
+        /** @brief 겨눌 적을 찾는 거리(m)입니다. 아레나보다 커서 모든 적이 후보다. */
+        static constexpr float32 kSearchRadius = 1000.0f;
     };
-
-    namespace
-    {
-        struct ShooterAutoAimControllerComponentInternal
-        {
-            static constexpr float32 kAutoAimTurnRate = 3.0f;
-
-            static constexpr BlackboardKey<float3>  kCirclePointKey{ "CirclePoint" };
-            static constexpr BlackboardKey<bool>    kHasEnemyKey{ "HasEnemy" };
-            static constexpr BlackboardKey<float3>  kAimPointKey{ "AimPoint" };
-            static constexpr BlackboardKey<bool>    kTargetVisibleKey{ "TargetVisible" };
-            static constexpr BlackboardKey<float32> kAimErrorKey{ "AimError" };
-            static constexpr BlackboardKey<float32> kAimToleranceKey{ "AimTolerance" };
-            static constexpr BlackboardKey<float32> kEngageDistanceKey{ "EngageDistance" };
-            static constexpr BlackboardKey<float32> kCloseRangeDistanceKey{ "CloseRangeDistance" };
-            static constexpr BlackboardKey<float32> kMeleeReachKey{ "MeleeReach" };
-            static constexpr BlackboardKey<bool>    kMeleeKey{ "Melee" };
-            static constexpr BlackboardKey<bool>    kMeleeOnlyKey{ "MeleeOnly" };
-            static constexpr BlackboardKey<int32>   kWeaponIndexKey{ "WeaponIndex" };
-            static constexpr BlackboardKey<int32>   kRifleAmmoKey{ "RifleAmmo" };
-            static constexpr BlackboardKey<int32>   kShotgunAmmoKey{ "ShotgunAmmo" };
-            /** @brief 겨눌 적을 찾는 거리(m)입니다. 아레나보다 커서 모든 적이 후보다. */
-            static constexpr float32 kSearchRadius = 1000.0f;
-        };
-    } // namespace
 
     bool ShooterAutoPlayParams::isEnemiesOff() const
     {
@@ -103,17 +97,15 @@ namespace sw
         , _bMelee{ SW_FALSE }
     {
         // 사람처럼 돈다 — 표적이 바뀔 때 한 프레임에 수십 도 돌면 3인칭 몸 · 카메라가 튄다.
-        setTurnRate( ShooterAutoAimControllerComponentInternal::kAutoAimTurnRate );
+        setTurnRate( kAutoAimTurnRate );
         requireBehaviorTree();
-        using Internal = ShooterAutoAimControllerComponentInternal;
-        getBlackboard().declare( Internal::kCirclePointKey, Internal::kHasEnemyKey, Internal::kAimPointKey, Internal::kTargetVisibleKey, kTargetDistanceKey,
-                                 Internal::kAimErrorKey, Internal::kAimToleranceKey, Internal::kEngageDistanceKey, Internal::kCloseRangeDistanceKey, Internal::kMeleeReachKey,
-                                 Internal::kMeleeKey, Internal::kMeleeOnlyKey, Internal::kWeaponIndexKey, Internal::kRifleAmmoKey, Internal::kShotgunAmmoKey );
+        getBlackboard().declare( kCirclePointKey, kHasEnemyKey, kAimPointKey, kTargetVisibleKey, kTargetDistanceKey,
+                                 kAimErrorKey, kAimToleranceKey, kEngageDistanceKey, kCloseRangeDistanceKey, kMeleeReachKey,
+                                 kMeleeKey, kMeleeOnlyKey, kWeaponIndexKey, kRifleAmmoKey, kShotgunAmmoKey );
     }
 
     void ShooterAutoAimControllerComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
-        using Internal                             = ShooterAutoAimControllerComponentInternal;
         Blackboard&                     blackboard = getBlackboard();
         const GameObjectManager*        pManager   = pawn.findManager();
         const ShooterPlayerComponent*   pPlayer    = pawn.getOwner().getComponent<ShooterPlayerComponent>();
@@ -121,7 +113,7 @@ namespace sw
             pManager != nullptr && pPlayer != nullptr ? GameModeComponent::resolve<ShooterGameModeComponent>( *pManager, pPlayer->getGameMode() ) : nullptr;
         if ( pGameMode == nullptr || pPlayer->isAlive() == false )
         {
-            blackboard.clearValue( Internal::kCirclePointKey ); // 트리가 서고 초점을 지운다
+            blackboard.clearValue( kCirclePointKey ); // 트리가 서고 초점을 지운다
             return;
         }
 
@@ -129,14 +121,14 @@ namespace sw
         const WorldOrigin& origin = pManager->getWorldOrigin(); // 시뮬레이션은 절대, 블랙보드(이동 · 시선)는 씬 자리다
         const float3       feet   = pPlayer->getFeetPosition()._value;
         const float3       circle = float3{ -feet._z * _circleTangent - feet._x * _circleInward, 0.0f, feet._x * _circleTangent - feet._z * _circleInward };
-        blackboard.set( Internal::kCirclePointKey, origin.toLocal( float3{ feet._x + circle._x, 0.0f, feet._z + circle._z } ) );
+        blackboard.set( kCirclePointKey, origin.toLocal( float3{ feet._x + circle._x, 0.0f, feet._z + circle._z } ) );
 
         // 보이는 적 가운데 가장 가까운 가슴. 보이는 적이 없으면 가장 가까운 적을 겨누되 쏘지 않는다(엄폐물에 탄을 버리지 않는다 — 트리가 TargetVisible 을 본다).
         const float3            eye = origin.toAbsolute( pPlayer->getEyePosition() );
         vector<LockOnCandidate> listCandidate;
         pGameMode->collectAimCandidates( eye, listCandidate );
-        const uint64 bestID = LockOnSelector::findBest( LockOnRules::makeNearest( Internal::kSearchRadius ), eye, float3{ 0.0f, 0.0f, 1.0f }, listCandidate );
-        blackboard.set( Internal::kHasEnemyKey, bestID != 0 );
+        const uint64 bestID = LockOnSelector::findBest( LockOnRules::makeNearest( kSearchRadius ), eye, float3{ 0.0f, 0.0f, 1.0f }, listCandidate );
+        blackboard.set( kHasEnemyKey, bestID != 0 );
         if ( bestID == 0 )
             return;
         const LockOnCandidate& best         = *VectorUtil::findBy<&LockOnCandidate::_id>( listCandidate, bestID );
@@ -146,27 +138,27 @@ namespace sw
 
         const float3  toTarget  = aimPoint - eye;
         const float32 targetYaw = OrientationUtil::computeYaw( toTarget );
-        blackboard.set( Internal::kAimPointKey, origin.toLocal( aimPoint ) );
-        blackboard.set( Internal::kTargetVisibleKey, bVisible );
+        blackboard.set( kAimPointKey, origin.toLocal( aimPoint ) );
+        blackboard.set( kTargetVisibleKey, bVisible );
         blackboard.set( kTargetDistanceKey, bestDistance );
-        blackboard.set( Internal::kAimErrorKey, MathUtil::abs( MathUtil::wrapAngle( targetYaw - getControlYaw() ) ) );
-        blackboard.set( Internal::kAimToleranceKey, _aimTolerance.radians() );
-        blackboard.set( Internal::kEngageDistanceKey, _engageDistance );
-        blackboard.set( Internal::kMeleeReachKey, pPlayer->getMeleeReach() );
+        blackboard.set( kAimErrorKey, MathUtil::abs( MathUtil::wrapAngle( targetYaw - getControlYaw() ) ) );
+        blackboard.set( kAimToleranceKey, _aimTolerance.radians() );
+        blackboard.set( kEngageDistanceKey, _engageDistance );
+        blackboard.set( kMeleeReachKey, pPlayer->getMeleeReach() );
         // 근접 강제는 쏘지 않는다. 쏘면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접이 날지가 판마다 갈렸다.
         // 쏘지 않으면 적은 제 공격 자리(멈춤 거리 1.45 m)까지 오고, 그 자리는 근접 거리(2.2 m) 안이라 휘두름이 반드시 난다.
         const ShooterAutoPlayParams* const pParams      = GameInstanceSubsystem::findSubsystem<ShooterAutoPlayParams>();
         const bool                         bMeleeForced = pParams != nullptr && pParams->isMeleeForced();
         const bool                         bRifleForced = pParams != nullptr && pParams->isRifleForced();
-        blackboard.set( Internal::kCloseRangeDistanceKey, bRifleForced ? 0.0f : _closeRangeDistance );
-        blackboard.set( Internal::kMeleeKey, _bMelee == SW_TRUE || bMeleeForced );
-        blackboard.set( Internal::kMeleeOnlyKey, bMeleeForced );
+        blackboard.set( kCloseRangeDistanceKey, bRifleForced ? 0.0f : _closeRangeDistance );
+        blackboard.set( kMeleeKey, _bMelee == SW_TRUE || bMeleeForced );
+        blackboard.set( kMeleeOnlyKey, bMeleeForced );
         // 무기: 0 소총 · 1 산탄총. 탄은 탄창 + 예비 — 트리가 남은 쪽만 고른다.
         const WeaponState& rifle   = pPlayer->getWeapon( 0 );
         const WeaponState& shotgun = pPlayer->getWeapon( 1 );
-        blackboard.set( Internal::kWeaponIndexKey, pPlayer->getWeaponIndex() );
-        blackboard.set( Internal::kRifleAmmoKey, rifle.getMagazineAmmo() + rifle.getReserveAmmo() );
-        blackboard.set( Internal::kShotgunAmmoKey, shotgun.getMagazineAmmo() + shotgun.getReserveAmmo() );
+        blackboard.set( kWeaponIndexKey, pPlayer->getWeaponIndex() );
+        blackboard.set( kRifleAmmoKey, rifle.getMagazineAmmo() + rifle.getReserveAmmo() );
+        blackboard.set( kShotgunAmmoKey, shotgun.getMagazineAmmo() + shotgun.getReserveAmmo() );
     }
 } // namespace sw
 

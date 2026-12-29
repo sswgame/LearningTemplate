@@ -10,11 +10,8 @@ namespace sw::editor
 {
     namespace
     {
-        struct ConquestMapEditModelInternal
-        {
-            // 원소 이름은 런타임 로더(`ConquestCatalog::loadSite`)가 읽는 철자다.
-            static constexpr const utf8* kSiteElement = "Site";
-        };
+        // 원소 이름은 런타임 로더(`ConquestCatalog::loadSite`)가 읽는 철자다.
+        constexpr const utf8* kSiteElement = "Site";
     } // namespace
 
     ConquestMapEditModel::ConquestMapEditModel( CommandStack& stack, CatalogDocument::InteractionDelegate readInteraction )
@@ -28,7 +25,7 @@ namespace sw::editor
         _listSiteElement.clear();
         if ( isRuntimeLoaded() == false )
             return;
-        collectChildren( getDocument().getParsed().getRootIndex(), ConquestMapEditModelInternal::kSiteElement, _listSiteElement );
+        collectChildren( getDocument().getParsed().getRootIndex(), kSiteElement, _listSiteElement );
         if ( matchRuntimeCount( _listSiteElement.size(), _runtime.getSites().size() ) == false )
             _listSiteElement.clear();
     }

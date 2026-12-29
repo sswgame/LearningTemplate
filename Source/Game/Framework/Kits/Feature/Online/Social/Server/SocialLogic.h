@@ -73,13 +73,6 @@ namespace sw
         SocialServiceResult    _result{ SocialResult::Ok };
     };
 
-    /** @brief 버스 주제입니다. 내보내는 클래스의 정적 멤버로 두지 않습니다. 지연 로드 모듈에서는 데이터를 가져올 수 없기 때문입니다. */
-    struct SocialBus
-    {
-        static constexpr ServerBusTopic<SocialLinkChanged> kLinksTopic{ "social.links" };       ///< 관계가 바뀐 두 사람이다
-        static constexpr ServerBusTopic<SocialPresence>    kPresenceTopic{ "social.presence" }; ///< 접속 상태이다
-    };
-
     /**
      * @class SocialLogic
      * @brief 친구 로직입니다. 서비스 스레드에서 씁니다.
@@ -87,6 +80,9 @@ namespace sw
     class SW_KIT_SERVER_API SocialLogic
     {
     public:
+        static constexpr ServerBusTopic<SocialLinkChanged> kLinksTopic{ "social.links" };       ///< 관계가 바뀐 두 사람이다
+        static constexpr ServerBusTopic<SocialPresence>    kPresenceTopic{ "social.presence" }; ///< 접속 상태이다
+
         static const ServiceRecordTable<SocialLinkStoreRecord>& getLinkTable();      ///< "social_link" 이다
         static const ServiceRecordTable<SocialCounts>&          getCountTable();     ///< "social_count" 이다
         static const ServiceIndexTable&                         getBlockedByTable(); ///< "social_blocked_by" 이다. 막음의 역색인 `<막힌 사람>/<막은 사람>`(값 없음)입니다. 막힌 쪽 줄은 없으므로 탈퇴 정리가 "나를 막은 사람" 을 여기서 찾는다.
@@ -137,7 +133,7 @@ namespace sw
          * @details 쓰는 일의 시도 연결로 부르면 읽은 줄이 커밋 조건이 되어 읽은 뒤 막아도 그 커밋이 들어가지 않는다. 깨진 줄은 Corrupt 다(막음을 없는 것으로 읽지 않는다).
          */
         [[nodiscard]] static ServiceStoreResult readBlockState( IServiceStoreConnection& connection, AccountID ownerID, AccountID otherID, AccountBlockState& outState );
-        /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `SocialBus` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
+        /** @brief 다른 서버가 낸 버스 메시지를 처리합니다. `kLinksTopic` · `kPresenceTopic` 주제이며 자기 서버가 낸 것은 호출하는 쪽이 거릅니다. */
         void handleBusMessage( const ServerBus& bus, const ServerBusMessage& message );
 
         void  takeCompletions( vector<SocialCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }

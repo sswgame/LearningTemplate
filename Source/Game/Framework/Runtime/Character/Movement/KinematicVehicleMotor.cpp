@@ -21,10 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct KinematicVehicleMotorInternal
-        {
-            static constexpr float32 kStopEpsilon = 0.05f; ///< 이보다 느리면 멈춘 것으로 본다(브레이크 → 후진 전환)
-        };
+        constexpr float32 kStopEpsilon = 0.05f; ///< 이보다 느리면 멈춘 것으로 본다(브레이크 → 후진 전환)
     } // namespace
 
     bool KinematicVehicleSettings::loadFromAsset( const AssetID& assetID )
@@ -330,7 +327,7 @@ namespace sw
         }
         else if ( throttle > 0.0f )
         {
-            if ( speed < -KinematicVehicleMotorInternal::kStopEpsilon )
+            if ( speed < -kStopEpsilon )
                 speed = MathUtil::min( 0.0f, speed + braking * throttle * deltaTime );
             else if ( speed < cap * throttle )
                 speed = MathUtil::min( cap * throttle, speed + acceleration * throttle * deltaTime );
@@ -339,7 +336,7 @@ namespace sw
         }
         else if ( throttle < 0.0f )
         {
-            if ( speed > KinematicVehicleMotorInternal::kStopEpsilon )
+            if ( speed > kStopEpsilon )
             {
                 speed = MathUtil::max( 0.0f, speed + braking * throttle * deltaTime );
             }

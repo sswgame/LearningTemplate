@@ -34,11 +34,7 @@ namespace
         static const MeshInstanceBatch* getBatch( const SpriteInstanceBatch& self ) { return test::ReflectedFieldRead::readReference<unique_ptr<MeshInstanceBatch>>( self, kBatchField ).get(); }
     };
 
-    struct GPUInstanceFlagsTestUtil
-    {
-        static constexpr uint32 kAllLayerBits = GPUInstance::makeViewLayerBits( 0xFFFFFFFFu );
-    };
-    using Util = GPUInstanceFlagsTestUtil;
+    constexpr uint32 kGPUInstanceAllLayerBits = GPUInstance::makeViewLayerBits( 0xFFFFFFFFu );
 } // namespace
 
 /**
@@ -55,9 +51,9 @@ SW_TEST_CASE( GPUInstanceFlagsTest, BitLayoutKeepsPassesBelowLayers )
     SW_EXPECT_EQUAL( 0u, empty & main );
     SW_EXPECT_EQUAL( 0u, ( empty | main ) & ( shadow | capture ) );
     SW_EXPECT_EQUAL( 0u, shadow & capture );
-    SW_EXPECT_EQUAL( 0u, ( empty | GPUInstance::kPassMask ) & Util::kAllLayerBits );
+    SW_EXPECT_EQUAL( 0u, ( empty | GPUInstance::kPassMask ) & kGPUInstanceAllLayerBits );
     SW_EXPECT_EQUAL( 0u, ( empty | GPUInstance::kPassMask ) & channelBits );
-    SW_EXPECT_EQUAL( 0u, channelBits & Util::kAllLayerBits );
+    SW_EXPECT_EQUAL( 0u, channelBits & kGPUInstanceAllLayerBits );
     SW_EXPECT_TRUE( ( empty | GPUInstance::kPassMask ) < ( 1u << GPUInstance::kChannelShift ) );
     SW_EXPECT_EQUAL( 32u, GPUInstance::kLayerShift + GPUInstance::kLayerCount );              // 레이어가 단어의 남은 비트를 다 쓴다
     SW_EXPECT_EQUAL( GPUInstance::kDefaultFlags, GPUInstance::makeFlags( true, true, true, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask ) );
@@ -190,14 +186,14 @@ SW_TEST_CASE( GPUInstanceFlagsTest, PassBitSelectsRows )
 {
     const uint32 noShadow   = GPUInstance::makeFlags( true, false, true, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask );
     const uint32 shadowOnly = GPUInstance::makeFlags( false, true, false, GPUInstance::kDefaultLayerMask, shaderslot::kLightingChannelDefaultMask );
-    SW_EXPECT_TRUE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::MainPass, Util::kAllLayerBits ) );
-    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::Shadow, Util::kAllLayerBits ) );
-    SW_EXPECT_TRUE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::Capture, Util::kAllLayerBits ) );
-    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( shadowOnly, GPUInstance::Flag::MainPass, Util::kAllLayerBits ) );
-    SW_EXPECT_TRUE( GPUInstance::isVisibleInView( shadowOnly, GPUInstance::Flag::Shadow, Util::kAllLayerBits ) );
-    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( shadowOnly, GPUInstance::Flag::Capture, Util::kAllLayerBits ) );
+    SW_EXPECT_TRUE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::MainPass, kGPUInstanceAllLayerBits ) );
+    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::Shadow, kGPUInstanceAllLayerBits ) );
+    SW_EXPECT_TRUE( GPUInstance::isVisibleInView( noShadow, GPUInstance::Flag::Capture, kGPUInstanceAllLayerBits ) );
+    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( shadowOnly, GPUInstance::Flag::MainPass, kGPUInstanceAllLayerBits ) );
+    SW_EXPECT_TRUE( GPUInstance::isVisibleInView( shadowOnly, GPUInstance::Flag::Shadow, kGPUInstanceAllLayerBits ) );
+    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( shadowOnly, GPUInstance::Flag::Capture, kGPUInstanceAllLayerBits ) );
     const uint32 emptySlot = GPUInstance::kDefaultFlags | static_cast<uint32>( GPUInstance::Flag::Empty );
-    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( emptySlot, GPUInstance::Flag::MainPass, Util::kAllLayerBits ) );
+    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( emptySlot, GPUInstance::Flag::MainPass, kGPUInstanceAllLayerBits ) );
 }
 
 /**
@@ -212,7 +208,7 @@ SW_TEST_CASE( GPUInstanceFlagsTest, LayerMaskHidesFromCamera )
     SW_EXPECT_FALSE( GPUInstance::isVisibleInView( layer3, GPUInstance::Flag::MainPass, camera0 ) );
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( layer0or3, GPUInstance::Flag::MainPass, camera0 ) );
     SW_EXPECT_TRUE( GPUInstance::isVisibleInView( layer3, GPUInstance::Flag::MainPass, GPUInstance::makeViewLayerBits( 1u << 3 ) ) );
-    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( GPUInstance::makeFlags( true, true, true, 0u, shaderslot::kLightingChannelDefaultMask ), GPUInstance::Flag::MainPass, Util::kAllLayerBits ) );
+    SW_EXPECT_FALSE( GPUInstance::isVisibleInView( GPUInstance::makeFlags( true, true, true, 0u, shaderslot::kLightingChannelDefaultMask ), GPUInstance::Flag::MainPass, kGPUInstanceAllLayerBits ) );
 }
 
 /**

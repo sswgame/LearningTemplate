@@ -34,12 +34,9 @@ namespace sw
 {
     namespace
     {
-        struct TameableComponentInternal
-        {
-            static constexpr int32   kMaxPoints            = 100;         ///< 호감 · 충성도의 위 끝(`TamedCreatureRecord` 의 복제 범위와 같다)
-            static constexpr uint32  kSeedSalt             = 0x54414D45u; ///< "TAME" — 같은 씨앗을 쓰는 다른 규칙과 수열을 가른다
-            static constexpr float32 kHealthRatioTolerance = 0.01f;       ///< 받은 체력 비율의 간격(`TamedCreatureRecord::_healthRatio` 의 Step)
-        };
+        constexpr int32   kMaxPoints            = 100;         ///< 호감 · 충성도의 위 끝(`TamedCreatureRecord` 의 복제 범위와 같다)
+        constexpr uint32  kSeedSalt             = 0x54414D45u; ///< "TAME" — 같은 씨앗을 쓰는 다른 규칙과 수열을 가른다
+        constexpr float32 kHealthRatioTolerance = 0.01f;       ///< 받은 체력 비율의 간격(`TamedCreatureRecord::_healthRatio` 의 Step)
     } // namespace
 
     TameableComponent::TameableComponent( GameObject& owner )
@@ -142,12 +139,12 @@ namespace sw
 
         if ( _bSeeded == SW_FALSE )
         {
-            _random.setSeed( DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _seed ).getValue(), TameableComponentInternal::kSeedSalt ) );
+            _random.setSeed( DeterministicRandom32::deriveSeed( WorldSeed::makeForWorld( *this, _seed ).getValue(), kSeedSalt ) );
             _bSeeded = SW_TRUE;
         }
         if ( _random.nextChance( pSpecies->computeChance( _affinity ) ) == false )
         {
-            _affinity = MathUtil::min( _affinity + pSpecies->_affinityPerAttempt, TameableComponentInternal::kMaxPoints );
+            _affinity = MathUtil::min( _affinity + pSpecies->_affinityPerAttempt, kMaxPoints );
             return finish( TamingResult::RollFailed );
         }
         _bTamed  = SW_TRUE;
@@ -172,7 +169,7 @@ namespace sw
             return finish( TamingResult::TooFar );
         if ( pBag->consumeItem( pSpecies->_food.key(), 1 ) == false )
             return finish( TamingResult::NoFood );
-        _loyalty = MathUtil::min( _loyalty + pSpecies->_loyaltyPerFeed, TameableComponentInternal::kMaxPoints );
+        _loyalty = MathUtil::min( _loyalty + pSpecies->_loyaltyPerFeed, kMaxPoints );
         queueExperience( pSpecies->_experiencePerFeed );
         return finish( TamingResult::Fed );
     }
@@ -219,7 +216,7 @@ namespace sw
         _loyalty  = record._loyalty;
         queueExperience( record._experience - makeRecord( record._healthRatio )._experience );
         const optional<float32> shown = findHealthRatio();
-        if ( shown.has_value() && MathUtil::abs( *shown - record._healthRatio ) <= TameableComponentInternal::kHealthRatioTolerance )
+        if ( shown.has_value() && MathUtil::abs( *shown - record._healthRatio ) <= kHealthRatioTolerance )
             return;
         _pendingHealthRatio = record._healthRatio;
         _bPendingHealth     = SW_TRUE;

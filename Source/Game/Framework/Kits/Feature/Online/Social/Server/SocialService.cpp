@@ -292,7 +292,7 @@ namespace sw
 
     void SocialService::onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
     {
-        (void)attachHostOnce( host, { SocialBus::kLinksTopic.getName(), SocialBus::kPresenceTopic.getName() } );
+        (void)attachHostOnce( host, { SocialLogic::kLinksTopic.getName(), SocialLogic::kPresenceTopic.getName() } );
         if ( _pSocialLogic == nullptr || _pGuildLogic == nullptr )
             return;
         _pSocialLogic->update( now );

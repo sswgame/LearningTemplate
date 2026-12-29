@@ -567,8 +567,8 @@ namespace sw
                 glGetInternalformativ( GL_TEXTURE_2D, internalFormat, GL_INTERNALFORMAT_SUPPORTED, 1, &supported );
                 return supported == GL_TRUE;
             };
-            _bTextureASTC = isFormatSupported( OpenGLRHIDeviceFormat::kCompressedRGBAASTC4x4 ) ? SW_TRUE : SW_FALSE;
-            _bTextureETC2 = isFormatSupported( OpenGLRHIDeviceFormat::kCompressedRGBA8ETC2EAC ) ? SW_TRUE : SW_FALSE;
+            _bTextureASTC = isFormatSupported( OpenGLRHIDevice::kCompressedRGBAASTC4x4 ) ? SW_TRUE : SW_FALSE;
+            _bTextureETC2 = isFormatSupported( OpenGLRHIDevice::kCompressedRGBA8ETC2EAC ) ? SW_TRUE : SW_FALSE;
         }
 
         // ZERO_TO_ONE = Direct3D 의 깊이 NDC [0,1]. 클립 원점은 대상마다 달라야 해서 여기서 고정하지 않는다.

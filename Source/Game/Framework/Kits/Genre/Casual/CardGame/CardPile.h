@@ -30,6 +30,20 @@ namespace sw
     {
         REFLECT_BODY();
 
+        // 트럼프 무늬입니다. 다이아와 하트가 빨강입니다.
+        static constexpr uint8 kClubs     = 0;
+        static constexpr uint8 kDiamonds  = 1;
+        static constexpr uint8 kHearts    = 2;
+        static constexpr uint8 kSpades    = 3;
+        static constexpr uint8 kJoker     = 4;
+        static constexpr int32 kSuitCount = 4;
+
+        // 트럼프 숫자입니다.
+        static constexpr uint8 kAce   = 1;
+        static constexpr uint8 kJack  = 11;
+        static constexpr uint8 kQueen = 12;
+        static constexpr uint8 kKing  = 13;
+
         static constexpr uint16 kNoCard = 0xFFFFu; ///< "카드 없음" 을 나타내는 번호이다
 
         PROPERTY()
@@ -42,26 +56,6 @@ namespace sw
         bool isValid() const { return _id != kNoCard; }
         bool operator==( const Card& other ) const { return _id == other._id && _suit == other._suit && _rank == other._rank; }
         bool operator!=( const Card& other ) const { return ( *this == other ) == false; }
-    };
-
-    /** @brief 트럼프 무늬입니다. 다이아와 하트가 빨강입니다. */
-    struct StandardSuit
-    {
-        static constexpr uint8 kClubs    = 0;
-        static constexpr uint8 kDiamonds = 1;
-        static constexpr uint8 kHearts   = 2;
-        static constexpr uint8 kSpades   = 3;
-        static constexpr uint8 kJoker    = 4;
-        static constexpr int32 kCount    = 4;
-    };
-
-    /** @brief 트럼프 숫자입니다. */
-    struct StandardRank
-    {
-        static constexpr uint8 kAce   = 1;
-        static constexpr uint8 kJack  = 11;
-        static constexpr uint8 kQueen = 12;
-        static constexpr uint8 kKing  = 13;
     };
 
     /**
@@ -77,7 +71,7 @@ namespace sw
         // 트럼프 덱 도우미입니다.
         /** @brief 52장(무늬 순, 숫자 순, 번호 0..51)과 조커 @p jokerCount 장(번호 52부터)을 @p outPile 에 채웁니다. 섞지는 않습니다. */
         static void makeStandardDeck( CardPile& outPile, int32 jokerCount = 0 );
-        static bool isRedSuit( uint8 suit ) { return suit == StandardSuit::kDiamonds || suit == StandardSuit::kHearts; }
+        static bool isRedSuit( uint8 suit ) { return suit == Card::kDiamonds || suit == Card::kHearts; }
         /** @brief @p listCardInDrawOrder 의 첫 카드가 가장 먼저 뽑히는 더미를 만듭니다(테스트와 리플레이용 덱). */
         static void makePileInDrawOrder( const vector<Card>& listCardInDrawOrder, CardPile& outPile );
         /** @brief 조커를 뺀 트럼프 덱(`makeStandardDeck`)의 카드인지 반환합니다. 번호, 무늬, 숫자가 덱의 정의와 모두 같아야 합니다. */

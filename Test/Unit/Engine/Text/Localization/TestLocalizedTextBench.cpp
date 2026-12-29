@@ -21,11 +21,8 @@ using namespace sw;
 
 namespace
 {
-    struct LocalizedTextBenchInternal
-    {
-        /** @brief 잴 때 부르는 횟수입니다. */
-        static constexpr uint32 kCallCount = 100000;
-    };
+    /** @brief 잴 때 부르는 횟수입니다. */
+    constexpr uint32 kLocalizedTextBenchCallCount = 100000;
 } // namespace
 
 /**
@@ -33,27 +30,26 @@ namespace
  */
 SW_TEST_CASE( LocalizedTextBenchTest, FormatCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
-    using Internal = LocalizedTextBenchInternal;
     size_t totalLength = 0; // 결과를 써서 최적화가 호출을 지우지 못하게 한다
     {
         const Stopwatch watch;
-        for ( uint32 callIndex = 0; callIndex < Internal::kCallCount; ++callIndex )
+        for ( uint32 callIndex = 0; callIndex < kLocalizedTextBenchCallCount; ++callIndex )
         {
             const string text = SW_LOCKEYFORMAT( "EdFormat", "Tests", TextArgumentList().addInteger( "registryCount", static_cast<int64>( callIndex ) ) );
             totalLength += text.size();
         }
-        SW_LOG_INFO_ID( "LocalizedTextBenchTest.FormatCost", "SW_LOCKEYFORMAT: %# ns per call", watch.getElapsed().toNanoseconds() / Internal::kCallCount );
+        SW_LOG_INFO_ID( "LocalizedTextBenchTest.FormatCost", "SW_LOCKEYFORMAT: %# ns per call", watch.getElapsed().toNanoseconds() / kLocalizedTextBenchCallCount );
     }
     {
         const Stopwatch watch;
-        for ( uint32 callIndex = 0; callIndex < Internal::kCallCount; ++callIndex )
+        for ( uint32 callIndex = 0; callIndex < kLocalizedTextBenchCallCount; ++callIndex )
         {
             string text;
             (void)TextFormatter::format( "{registryCount, plural, one {# test} other {# tests}}", TextArgumentList().addInteger( "registryCount", static_cast<int64>( callIndex ) ),
                                          CultureInfo{}, text );
             totalLength += text.size();
         }
-        SW_LOG_INFO_ID( "LocalizedTextBenchTest.FormatCost", "TextFormatter only: %# ns per call", watch.getElapsed().toNanoseconds() / Internal::kCallCount );
+        SW_LOG_INFO_ID( "LocalizedTextBenchTest.FormatCost", "TextFormatter only: %# ns per call", watch.getElapsed().toNanoseconds() / kLocalizedTextBenchCallCount );
     }
     SW_EXPECT_TRUE( totalLength > 0 );
 }

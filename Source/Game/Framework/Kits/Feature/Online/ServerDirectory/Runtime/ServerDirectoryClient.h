@@ -1,7 +1,7 @@
 /**
  * @file ServerDirectoryClient.h
  * @brief 서버 디렉터리 클라이언트입니다. 요청은 `call<ServerDirectoryGetStatusMethod>( onReply )` 이고, 응답은 호출 콜백이 받습니다.
- * @details - 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다. 오류 코드(`_errorCode`)는 `OnlineError::kOk`, 공통 오류, 키트 오류(`ServerDirectoryError`) 중 하나이다.
+ * @details - 요청 · 응답 규칙은 `OnlineProtocolClient` 에 있다. 오류 코드(`_errorCode`)는 `OnlineError::kOk`, 공통 오류, 키트 오류(`ServerDirectoryProtocol::kUnknownTypeError`) 중 하나이다.
  *          - 상태는 로그인 전에도 묻는다. 서버 고르기 화면과 점검 안내 화면이 쓴다. 배정은 로그인한 뒤에 한다.
  *
  *          언리얼 Online Services 의 비동기 호출과 완료 델리게이트에 해당한다.

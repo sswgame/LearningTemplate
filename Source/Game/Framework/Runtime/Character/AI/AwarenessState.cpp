@@ -10,10 +10,7 @@ namespace sw
 {
     namespace
     {
-        struct AwarenessStateInternal
-        {
-            static constexpr float32 kFarSightScale = 0.25f; ///< 시야 끝에서도 이 속도로 쌓인다(오래 서 있으면 끝내 들킨다)
-        };
+        constexpr float32 kFarSightScale = 0.25f; ///< 시야 끝에서도 이 속도로 쌓인다(오래 서 있으면 끝내 들킨다)
     } // namespace
 
     void AwarenessState::update( const AwarenessSettings& settings, const AwarenessInput& input, float32 deltaTime )
@@ -32,7 +29,7 @@ namespace sw
 
         if ( bSeen )
         {
-            const float32 reach   = MathUtil::lerp( AwarenessStateInternal::kFarSightScale, 1.0f, MathUtil::saturate( input._closeness ) );
+            const float32 reach   = MathUtil::lerp( kFarSightScale, 1.0f, MathUtil::saturate( input._closeness ) );
             const float32 caution = _bCautious != SW_FALSE ? settings._cautionScale : 1.0f;
             const float32 visible = MathUtil::max( settings._minVisibility, MathUtil::saturate( input._visibility ) );
             _suspicion            = MathUtil::min( 1.0f, _suspicion + settings._sightGainRate * reach * visible * caution * deltaTime );

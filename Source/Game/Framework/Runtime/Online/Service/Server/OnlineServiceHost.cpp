@@ -44,17 +44,11 @@ namespace sw
         };
 
         /** @brief 로그인한 계정의 서버 전체 요청 창 `host/acct/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct HostAccountWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "host/acct/%x";
-        };
+        constexpr utf8 kHostAccountWindowKeyLayout[] = "host/acct/%x";
         /** @brief 로그인 전 주소의 서버 전체 요청 창 `host/addr/<주소 키 16진>` 입니다(`NetAddress::makeLimitKey`). */
-        struct HostRemoteWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "host/addr/%x";
-        };
-        using HostAccountWindowKey = ServiceKey<HostAccountWindowKeyLayout>;
-        using HostRemoteWindowKey  = ServiceKey<HostRemoteWindowKeyLayout>;
+        constexpr utf8 kHostRemoteWindowKeyLayout[] = "host/addr/%x";
+        using HostAccountWindowKey                  = ServiceKey<kHostAccountWindowKeyLayout>;
+        using HostRemoteWindowKey                   = ServiceKey<kHostRemoteWindowKeyLayout>;
 
         struct OnlineServiceHostInternal
         {
@@ -295,7 +289,7 @@ namespace sw
             return unexpected( Error{ ErrorType::ExternalFailure, "online service host could not set up its stream endpoint" } );
         }
         _requestServer.initialize( &_endpoint, settings._requestSettings );
-        if ( _requestServer.registerMethod( OnlineHostMethod::kHello, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false )
+        if ( _requestServer.registerMethod( OnlineMethodRange::kHello, SW_DELEGATE_METHOD( NetRequestFunction, &OnlineServiceHost::onNetRequest, this ) ) == false )
         {
             releaseTransportSide();
             return unexpected( Error{ ErrorType::AlreadyExists, "online service host methods are already registered" } );
@@ -704,12 +698,12 @@ namespace sw
             return; // 닫히는 연결
         ConnectionState& connection = connectionIt->second;
         const uint16     method     = context._token._method;
-        if ( method == OnlineHostMethod::kHello && connection._bHelloDone == SW_FALSE )
+        if ( method == OnlineMethodRange::kHello && connection._bHelloDone == SW_FALSE )
         {
             handleHello( context, connection );
             return;
         }
-        if ( method == OnlineHostMethod::kHello )
+        if ( method == OnlineMethodRange::kHello )
         {
             // Hello 는 연결마다 한 번이다. 두 번째부터 답하면 요청 창(계정 · 주소)을 거치지 않는 요청을 끝없이 보낼 수 있다
             (void)respondError( context._token, OnlineError::kInvalidRequest );

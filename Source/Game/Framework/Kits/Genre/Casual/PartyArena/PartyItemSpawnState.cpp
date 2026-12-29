@@ -15,10 +15,7 @@ namespace sw
 {
     namespace
     {
-        struct PartyItemSpawnStateInternal
-        {
-            static constexpr uint32 kInstanceBytes = 24; ///< 놓인 것마다 위치(12) + 이름(4) + 나이(4) + 스폰 번호(4)
-        };
+        constexpr uint32 kInstanceBytes = 24; ///< 놓인 것마다 위치(12) + 이름(4) + 나이(4) + 스폰 번호(4)
     } // namespace
 
     PartyItemSpawnState::PartyItemSpawnState( const PartyItemSpawner& catalog, const float3& center, float32 spawnRadius, uint32 seed )
@@ -36,7 +33,7 @@ namespace sw
 
     void PartyItemSpawnState::serializeState( StateIO& io )
     {
-        io.list( _listInstance, PartyItemSpawnStateInternal::kInstanceBytes, [&]( PartyItemInstance& instance )
+        io.list( _listInstance, kInstanceBytes, [&]( PartyItemInstance& instance )
         {
             io.value( instance._position );
             io.value( instance._itemID );

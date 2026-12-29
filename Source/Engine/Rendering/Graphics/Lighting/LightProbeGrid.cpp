@@ -15,14 +15,11 @@ namespace sw
 {
     namespace
     {
-        struct LightProbeGridInternal
-        {
-            /// @brief 머리말 바이트 수 — 매직 · 버전 · 시작점 · 간격 · 프로브 수 셋.
-            static constexpr FormatDesc kFormat{ "SWLP" };
-            static constexpr size_t     kHeaderBytes = sizeof( uint32 ) * 2 + sizeof( float32 ) * 6 + sizeof( uint32 ) * 3;
-            /// @brief 프로브 하나의 바이트 수입니다.
-            static constexpr size_t kProbeBytes = sizeof( float32 ) * SH9Color::kCoefficientCount;
-        };
+        /// @brief 머리말 바이트 수 — 매직 · 버전 · 시작점 · 간격 · 프로브 수 셋.
+        constexpr FormatDesc kLightProbeGridFormat{ "SWLP" };
+        constexpr size_t     kLightProbeGridHeaderBytes = sizeof( uint32 ) * 2 + sizeof( float32 ) * 6 + sizeof( uint32 ) * 3;
+        /// @brief 프로브 하나의 바이트 수입니다.
+        constexpr size_t kProbeBytes = sizeof( float32 ) * SH9Color::kCoefficientCount;
     } // namespace
 
     uint32 LightProbeGridLayout::getProbeCount() const
@@ -83,11 +80,10 @@ namespace sw
 
     void LightProbeGrid::makeBytes( vector<uint8>& outBytes ) const
     {
-        using Internal = LightProbeGridInternal;
         outBytes.clear();
-        outBytes.reserve( Internal::kHeaderBytes + Internal::kProbeBytes * _listProbe.size() );
+        outBytes.reserve( kLightProbeGridHeaderBytes + kProbeBytes * _listProbe.size() );
         ByteWriter writer{ outBytes };
-        Internal::kFormat.write( outBytes );
+        kLightProbeGridFormat.write( outBytes );
         writer.writeFloat3( _layout._origin );
         writer.writeFloat3( _layout._spacing );
         writer.writeUint32( _layout._countX );
@@ -104,11 +100,10 @@ namespace sw
 
     expected<void> LightProbeGrid::readFromBytes( const uint8* pData, size_t size )
     {
-        using Internal = LightProbeGridInternal;
-        if ( pData == nullptr || size < Internal::kHeaderBytes )
+        if ( pData == nullptr || size < kLightProbeGridHeaderBytes )
             return unexpected( Error{ ErrorType::InvalidArgument, "probe file is shorter than its header" } );
         ByteReader     reader{ pData, size };
-        expected<void> head = Internal::kFormat.check( reader );
+        expected<void> head = kLightProbeGridFormat.check( reader );
         if ( head.has_value() == false )
             return unexpected( head.error() );
         LightProbeGridLayout layout{};
@@ -121,7 +116,7 @@ namespace sw
         uint64         probeCount = 0;
         LightProbeGrid staged{};
         const bool     bCountOk = ByteReader::tryMultiplyCounts( { layout._countX, layout._countY, layout._countZ }, probeCount ) && probeCount <= LightProbeGridLayout::kMaxProbeCount;
-        const bool     bRead    = bCountOk && reader.readList( staged._listProbe, probeCount, Internal::kProbeBytes, [&]( SH9Color& probe )
+        const bool     bRead    = bCountOk && reader.readList( staged._listProbe, probeCount, kProbeBytes, [&]( SH9Color& probe )
         {
             for ( float32& coefficient : probe._arrCoefficient )
             {

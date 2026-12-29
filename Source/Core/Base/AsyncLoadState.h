@@ -54,9 +54,5 @@ namespace sw
         Highest, ///< 프레임이 기다리는 것 · 가장 급한 스트리밍 소스
     };
 
-    /** @brief `Priority` 의 단계 수 · 이름입니다. Core 열거라 리플렉션(`EnumNameCache::getEnumName`)이 닿지 않아 이름을 여기서 낸다. */
-    struct PriorityInfo
-    {
-        static constexpr uint32 kCount = 5; ///< 단계 수(IO 큐 줄 수)
-    };
+    inline constexpr uint32 kPriorityCount = 5; ///< `Priority` 의 단계 수(IO 큐 줄 수)
 } // namespace sw

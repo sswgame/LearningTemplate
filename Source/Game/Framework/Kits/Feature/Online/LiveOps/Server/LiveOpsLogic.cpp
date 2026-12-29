@@ -186,7 +186,7 @@ namespace sw
 
     bool LiveOpsLogic::isKillSwitchOff() const
     {
-        return _dependencies._pRemoteConfig != nullptr && _dependencies._pRemoteConfig->isFeatureEnabled( LiveOpsBus::kKillSwitchFlag, 0, true ) == false;
+        return _dependencies._pRemoteConfig != nullptr && _dependencies._pRemoteConfig->isFeatureEnabled( LiveOpsLogic::kKillSwitchFlag, 0, true ) == false;
     }
 
     string LiveOpsLogic::resolveValue( const string& value ) const
@@ -326,7 +326,7 @@ namespace sw
         {
             _reloadJob.request(); // 이 서버는 다음 tick 에 다시 읽고 알린다
             if ( _dependencies._pBus != nullptr )
-                (void)LiveOpsBus::kChangedTopic.publish( *_dependencies._pBus, LiveOpsChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
+                (void)LiveOpsLogic::kChangedTopic.publish( *_dependencies._pBus, LiveOpsChanged{} ); // 실패는 발행이 로그로 남겼다. 다른 서버는 주기로 다시 읽는다
         } );
     }
 } // namespace sw

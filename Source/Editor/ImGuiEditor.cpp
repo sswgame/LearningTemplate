@@ -555,7 +555,7 @@ namespace sw::editor
             _dockLayout.initializePersistencePaths();
         _dockLayout.applyINIFilename();
 
-        // 글꼴은 `SystemFontCandidates` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
+        // 글꼴은 `SystemFontLocator` 후보 표와 테마 글자 크기에서 온다. 못 찾으면 이유를 남겼고 기동을 멈춘다.
         if ( _fontSetup.apply( *_pIconGlyphTable, EditorSubsystem::getSubsystem<FontSubsystem>(), _preferences->get<EditorAppearanceConfig>()._themeName ) == false )
         {
             shutdownImGuiContext();

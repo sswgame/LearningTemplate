@@ -186,20 +186,14 @@ namespace sw
         int32 _durability{ 0 };
         PROPERTY( RuntimeState, Min = 0, Watch = "Med.Saves", Tooltip = "Saves made by drinking the save item" )
         int32 _saveCount{ 0 };
+
+        static constexpr StateFormatDesc kStateFormat{ "FDMV" };
+        static constexpr uint16          kPunchButton = 1; ///< 커맨드 "1"
+        static constexpr uint16          kHeavyButton = 2; ///< 커맨드 "2"
+        static constexpr int32           kRightFacing = 1;
+
+        static constexpr utf8 kPresenceStat[] = "presence"; ///< 낀 옷(아이템의 `<Stats>`)에서 읽는 능력치 이름 — NPC 가 차림을 볼 때 더한다
     };
-
-    namespace
-    {
-        struct MedievalDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDMV" };
-            static constexpr uint16          kPunchButton = 1; ///< 커맨드 "1"
-            static constexpr uint16          kHeavyButton = 2; ///< 커맨드 "2"
-            static constexpr int32           kRightFacing = 1;
-
-            static constexpr utf8 kPresenceStat[] = "presence"; ///< 낀 옷(아이템의 `<Stats>`)에서 읽는 능력치 이름 — NPC 가 차림을 볼 때 더한다
-        };
-    } // namespace
 
     MedievalDemoComponent::MedievalDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
@@ -313,16 +307,16 @@ namespace sw
 
         const bool bHasStamina = _stamina.canSpend( _attackStaminaCost );
         if ( pawn.wasNamedButtonTriggered( s_punchButton ) && bHasStamina )
-            _pendingButtons = static_cast<uint16>( _pendingButtons | MedievalDemoComponentInternal::kPunchButton );
+            _pendingButtons = static_cast<uint16>( _pendingButtons | kPunchButton );
         if ( pawn.wasNamedButtonTriggered( s_heavyButton ) && bHasStamina )
-            _pendingButtons = static_cast<uint16>( _pendingButtons | MedievalDemoComponentInternal::kHeavyButton );
+            _pendingButtons = static_cast<uint16>( _pendingButtons | kHeavyButton );
         const int32 stepCount = _moveTimer.consume( frameTime ).getCount();
         for ( int32 step = 0; step < stepCount; ++step )
         {
             InputFrame frame;
             frame._buttons                  = _pendingButtons;
             _pendingButtons                 = 0;
-            const optional<int32> startedAt = _moveRunner.step( frame, MedievalDemoComponentInternal::kRightFacing );
+            const optional<int32> startedAt = _moveRunner.step( frame, kRightFacing );
             if ( startedAt.has_value() )
                 landStrike( bag, _moveRunner.getMove( *startedAt ) );
         }
@@ -335,7 +329,7 @@ namespace sw
         static const hashed_string s_washButton{ CommonInputActions::kMedWash };
         static const hashed_string s_approachButton{ CommonInputActions::kMedApproach };
         static const hashed_string s_persuadeButton{ CommonInputActions::kMedPersuade };
-        static const hashed_string s_presenceStat{ MedievalDemoComponentInternal::kPresenceStat };
+        static const hashed_string s_presenceStat{ kPresenceStat };
 
         if ( pawn.wasNamedButtonTriggered( s_equipButton ) )
         {
@@ -523,7 +517,7 @@ namespace sw
 
     void MedievalDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( MedievalDemoComponentInternal::kStateFormat );
+        io.header( kStateFormat );
         (void)io.optionalValue( _crafter, [this]() -> optional<Crafter>
         {
             if ( _pRecipes == nullptr )

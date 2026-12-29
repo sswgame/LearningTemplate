@@ -191,18 +191,15 @@ namespace sw
         uint64 _hash{ 0 };
     };
 
-    /** @brief `net.traffic` 부하 본문의 상한입니다. */
-    struct NetTrafficLimit
-    {
-        static constexpr int32 kMaxPaddingBytes = 1000; ///< 종류 바이트와 길이 칸을 더해도 메시지가 조각나지 않는다(`NetConnection::kMaxSingleMessageSize`)
-    };
-
     /** @brief `net.traffic` 부하 본문입니다. 크기만 뜻이 있어 0 으로 채운다. */
     REFLECT()
     struct NetTrafficBody
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = NetTrafficLimit::kMaxPaddingBytes, Min = 0, Max = 255 )
+
+        static constexpr int32 kMaxPaddingBytes = 1000; ///< 종류 바이트와 길이 칸을 더해도 메시지가 조각나지 않는다(`NetConnection::kMaxSingleMessageSize`)
+
+        PROPERTY( MaxCount = NetTrafficBody::kMaxPaddingBytes, Min = 0, Max = 255 )
         vector<uint8> _padding{};
     };
 

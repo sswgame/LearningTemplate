@@ -26,12 +26,9 @@ namespace sw::editor
 {
     namespace
     {
-        struct DebugStatsViewModelInternal
-        {
-            /** @brief 섹션 본문을 다시 부르는 간격입니다(게임 HUD 와 같은 4 Hz). */
-            static constexpr Duration kRefreshInterval = Duration::fromMilliseconds( 250 );
-            static constexpr float32  kFocusRadius     = 2.0f;
-        };
+        /** @brief 섹션 본문을 다시 부르는 간격입니다(게임 HUD 와 같은 4 Hz). */
+        constexpr Duration kDebugStatsViewModelRefreshInterval = Duration::fromMilliseconds( 250 );
+        constexpr float32  kDebugStatsViewModelFocusRadius     = 2.0f;
     } // namespace
 
     DebugStatsViewModel::DebugStatsViewModel()
@@ -66,7 +63,7 @@ namespace sw::editor
             return;
         rebuild( outState, bDue );
         if ( bDue )
-            _refreshTimer = DebugStatsViewModelInternal::kRefreshInterval;
+            _refreshTimer = kDebugStatsViewModelRefreshInterval;
         _bDirty = SW_FALSE;
     }
 
@@ -159,7 +156,7 @@ namespace sw::editor
         editor::EditorSubsystem::getSubsystem<DebugHUDRegistrySubsystem>().setTarget( handle );
         const SceneComponent* const pRoot = pObject->getPrimarySceneComponent();
         if ( pRoot != nullptr )
-            (void)SceneViewModel::requestFocus( pRoot->getWorldPosition(), DebugStatsViewModelInternal::kFocusRadius ); // 씬 뷰가 없으면 고르기만 한다
+            (void)SceneViewModel::requestFocus( pRoot->getWorldPosition(), kDebugStatsViewModelFocusRadius ); // 씬 뷰가 없으면 고르기만 한다
         return true;
     }
 

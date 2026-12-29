@@ -14,14 +14,11 @@ namespace sw
 {
     namespace
     {
-        struct MatchGameModeComponentInternal
-        {
-            static constexpr Duration kDefaultResultHoldSeconds = Duration::fromSeconds( 3 );
-        };
+        constexpr Duration kDefaultResultHoldSeconds = Duration::fromSeconds( 3 );
     } // namespace
 
     MatchGameModeComponent::MatchGameModeComponent( GameObject& owner )
-        : MatchGameModeComponent( owner, MatchGameModeComponentInternal::kDefaultResultHoldSeconds )
+        : MatchGameModeComponent( owner, kDefaultResultHoldSeconds )
     {
     }
 

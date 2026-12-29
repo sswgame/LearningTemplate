@@ -996,15 +996,15 @@ SW_TEST_CASE( VoxelBodyTest, OverlapIgnoresTheTouchingFace )
 SW_TEST_CASE( VoxelSurvivalTest, ItemStatNamesAreChecked )
 {
     VoxelSurvivalFixture fixture;
-    SW_EXPECT_TRUE( fixture._items.validateStatNames( VoxelItemStat::kArrName ) );
+    SW_EXPECT_TRUE( fixture._items.validateStatNames( VoxelSurvivalState::kArrStatName ) );
 
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
     ItemCatalog itemTypo;
     SW_REQUIRE_TRUE( itemTypo.loadFromDetachedText( R"(<ItemCatalog><Item id="pick"><Stats teir="2"/></Item></ItemCatalog>)", "VoxelSurvivalTest" ) );
-    SW_EXPECT_FALSE( itemTypo.validateStatNames( VoxelItemStat::kArrName ) );
+    SW_EXPECT_FALSE( itemTypo.validateStatNames( VoxelSurvivalState::kArrStatName ) );
     ItemCatalog levelTypo;
     SW_REQUIRE_TRUE( levelTypo.loadFromDetachedText( R"(<ItemCatalog><Item id="ingot"/><EnhanceTable id="tool"><Level success="1"><Stats sped="4"/><Material item="ingot" count="1"/></Level></EnhanceTable></ItemCatalog>)", "VoxelSurvivalTest" ) );
-    SW_EXPECT_FALSE( levelTypo.validateStatNames( VoxelItemStat::kArrName ) );
+    SW_EXPECT_FALSE( levelTypo.validateStatNames( VoxelSurvivalState::kArrStatName ) );
 }
 
 SW_TEST_CASE( VoxelSurvivalTest, StarvingDrainsHealthAndEatingStopsIt )

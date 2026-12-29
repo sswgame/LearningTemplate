@@ -23,18 +23,15 @@ namespace sw::editor
 {
     namespace
     {
-        struct AbilityCatalogEditModelInternal
-        {
-            using NameFunction = string ( * )();
+        using AbilityNameFunction = string ( * )();
 
-            /** @brief 종류마다 이름 칸의 속성 이름입니다(그 원소를 읽는 칸 구조체의 멤버). 원소 이름은 열거자 옆 글이다(`AbilityEntryType`). */
-            static constexpr auto kArrNameAttribute = EnumArray<AbilityEntryType, NameFunction>::makeKeyed( {
-                {      AbilityEntryType::Effect, &XMLFields::getMemberAttributeName<&AbilityEffectParams::_id>},
-                {     AbilityEntryType::Ability,       &XMLFields::getMemberAttributeName<&AbilityParams::_id>},
-                {  AbilityEntryType::AbilitySet,     &XMLFields::getMemberAttributeName<&AbilityIDParams::_id>},
-                {AbilityEntryType::Presentation,   &XMLFields::getMemberAttributeName<&AbilityCueParams::_tag>},
-            } );
-        };
+        /** @brief 종류마다 이름 칸의 속성 이름입니다(그 원소를 읽는 칸 구조체의 멤버). 원소 이름은 열거자 옆 글이다(`AbilityEntryType`). */
+        constexpr auto kArrAbilityNameAttribute = EnumArray<AbilityEntryType, AbilityNameFunction>::makeKeyed( {
+            {      AbilityEntryType::Effect, &XMLFields::getMemberAttributeName<&AbilityEffectParams::_id>},
+            {     AbilityEntryType::Ability,       &XMLFields::getMemberAttributeName<&AbilityParams::_id>},
+            {  AbilityEntryType::AbilitySet,     &XMLFields::getMemberAttributeName<&AbilityIDParams::_id>},
+            {AbilityEntryType::Presentation,   &XMLFields::getMemberAttributeName<&AbilityCueParams::_tag>},
+        } );
     } // namespace
 
     AbilityCatalogReference::AbilityCatalogReference()
@@ -136,7 +133,7 @@ namespace sw::editor
             {
                 if ( row._name != getElementName( type ) )
                     continue;
-                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kArrNameAttribute[type]() );
+                const string* pName = row.findAttributeValue( kArrAbilityNameAttribute[type]() );
                 _listEntry.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, type } );
                 // 겹친 id 는 처음 것이 남는다(`collectIssues` 가 둘째부터 알린다)
                 _arrMapEntryByID[type].try_emplace( _listEntry.back()._id, static_cast<int32>( _listEntry.size() ) - 1 );
@@ -260,7 +257,7 @@ namespace sw::editor
             const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
             if ( entry._id.empty() )
             {
-                const string nameAttribute = AbilityCatalogEditModelInternal::kArrNameAttribute[entry._type]();
+                const string nameAttribute = kArrAbilityNameAttribute[entry._type]();
                 _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "type", getElementName( entry._type ) ).addText( "attribute", nameAttribute ) ), entryIndex } );
                 continue;
             }

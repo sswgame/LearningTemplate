@@ -13,10 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct ServiceMailCampaignInternal
-        {
-            static constexpr int32 kPageSize = 64;
-        };
+        constexpr int32 kServiceMailCampaignPageSize = 64;
 
         /**
          * @brief 색인보다 먼저 쓴 수령 표식의 묶음 줄(`<끝>/<id>/`)을 만듭니다(백필). 끝 시각은 캠페인 레코드에서 읽는다.
@@ -117,7 +114,7 @@ namespace sw
 
     ServiceStoreResult ServiceMailCampaign::listCampaigns( IServiceStoreConnection& connection, vector<ServiceMailCampaign>& outListCampaign )
     {
-        return ServiceRecordReader::visitAll( connection, getCampaignTable(), "", ServiceMailCampaignInternal::kPageSize, [&]( const ServiceRecord& record ) -> bool
+        return ServiceRecordReader::visitAll( connection, getCampaignTable(), "", kServiceMailCampaignPageSize, [&]( const ServiceRecord& record ) -> bool
         {
             ServiceMailCampaign campaign;
             if ( decode( record, campaign ) ) // 읽지 못한 레코드는 표가 오류 로그를 남기고 건너뛴다

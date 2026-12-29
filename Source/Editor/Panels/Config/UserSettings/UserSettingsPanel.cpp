@@ -23,19 +23,16 @@ namespace sw::editor
 {
     namespace
     {
-        struct UserSettingsPanelInternal
-        {
-            static constexpr float32 kNameColumnWidth = 240.0f; ///< 논리 px
+        constexpr float32 kUserSettingsPanelNameColumnWidth = 240.0f; ///< 논리 px
 
-            /// 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄). 85 칸은 범주 탭 아홉 개 중 뒤쪽(debug)을 스크롤 화살표 뒤로 숨겨 엔진 범주가 한 줄에 드는 폭으로 연다.
-            static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 125.0f, 28.0f );
-        };
+        /// 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄). 85 칸은 범주 탭 아홉 개 중 뒤쪽(debug)을 스크롤 화살표 뒤로 숨겨 엔진 범주가 한 줄에 드는 폭으로 연다.
+        constexpr EditorTextExtent kUserSettingsPanelInitialSize = EditorTextExtent::ofText( 125.0f, 28.0f );
     } // namespace
 
     SW_EDITOR_PANEL( UserSettingsPanel, UserSettingsPanel::kPanelID, EditorPanelCategory::Tool, UserSettings );
 
     UserSettingsPanel::UserSettingsPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, UserSettingsPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed, kUserSettingsPanelInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
         , _viewState{}
         , _listChoice{}
@@ -71,7 +68,7 @@ namespace sw::editor
                 continue;
             _selectedCategory.select( static_cast<int32>( categoryIndex ) );
             if ( const ScopedEditorTable table = EditorWidgets::beginTable( "##UserSettingsTable", {
-                                                                                                       EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ UserSettingsPanelInternal::kNameColumnWidth }
+                                                                                                       EditorTableColumn::fixed( "Setting", EditorWidth::px( EditorPx{ kUserSettingsPanelNameColumnWidth }
                                                                                                           ) ),
                                                                                                        { "Value", ImGuiTableColumnFlags_WidthStretch }
             },

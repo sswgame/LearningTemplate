@@ -18,16 +18,10 @@ namespace sw
     namespace
     {
         /** @brief TTL 색인 키 `<시각 16진>/<대상 키>` 입니다. 시각이 앞이라 기간이 지난 줄을 범위로 읽는다. */
-        struct ServiceTTLIndexKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%t/%s";
-        };
+        constexpr utf8 kServiceTTLIndexKeyLayout[] = "%t/%s";
         /** @brief TTL 색인 백필 진행(`service_ttl_backfill`) 키 `<표 이름>/<규칙 접두>` 입니다. 규칙 하나(표 · 접두)에 진행 줄 하나다. */
-        struct ServiceTTLBackfillProgressKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%s";
-        };
-        using ServiceTTLBackfillProgressKey = ServiceKey<ServiceTTLBackfillProgressKeyLayout>;
+        constexpr utf8 kServiceTTLBackfillProgressKeyLayout[] = "%s/%s";
+        using ServiceTTLBackfillProgressKey                   = ServiceKey<kServiceTTLBackfillProgressKeyLayout>;
 
         /** @brief TTL 색인 백필의 쪽 하나입니다. 규칙의 표(`_keyPrefix` 아래)를 읽어 레코드마다 색인 줄을 넣는다. */
         class ServiceTTLIndexBackfillStep final : public IServiceBackfillStep
@@ -230,14 +224,14 @@ namespace sw
 
     string ServiceTTLRule::makeTTLIndexKey( UnixMilliseconds time, string_view target )
     {
-        return ServiceKey<ServiceTTLIndexKeyLayout>{ time, target }.str();
+        return ServiceKey<kServiceTTLIndexKeyLayout>{ time, target }.str();
     }
 
     bool ServiceTTLRule::parseTTLIndexKey( string_view indexKey, UnixMilliseconds& outTime, string_view& outTarget )
     {
         UnixMilliseconds time{};
         string_view      target;
-        if ( ServiceKey<ServiceTTLIndexKeyLayout>::tryParse( indexKey, time, target ) == false || target.empty() )
+        if ( ServiceKey<kServiceTTLIndexKeyLayout>::tryParse( indexKey, time, target ) == false || target.empty() )
             return false;
         outTime   = time;
         outTarget = target;

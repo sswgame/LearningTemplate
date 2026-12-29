@@ -21,10 +21,7 @@ namespace sw
 {
     namespace
     {
-        struct GameDataXMLInternal
-        {
-            static constexpr const utf8* kArrCurveChild[] = { "Key" };
-        };
+        constexpr const utf8* kArrCurveChild[] = { "Key" };
     } // namespace
 
     void GameDataXML::reportAddFailed( ValidationContext& context, const Error& error, const string_view firstSource )
@@ -78,7 +75,7 @@ namespace sw
         outCurve._listKey.clear();
         // 키는 자식 `<Key>` 뿐이다 — 옛 꼴 `<Curve time scale/>` 를 말없이 버리면 곡선 없는 표가 된다
         bool bValid = curveNode.reportUnknownAttributes( {}, context );
-        bValid      = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context ) && bValid;
+        bValid      = curveNode.reportUnknownChildren( kArrCurveChild, context ) && bValid;
         for ( const XMLNode keyNode : curveNode.children( "Key" ) )
         {
             // 키의 칸은 `FloatCurveKey` 의 PROPERTY 다(시간 · 값은 Required). 이 형식은 보간을 적지 않으면 직선이다(코드 초기값은 Cubic).

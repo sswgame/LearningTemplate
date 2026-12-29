@@ -30,14 +30,11 @@ namespace sw
 {
     namespace
     {
-        struct KinematicVehicleComponentInternal
-        {
-            /** @brief 땅 광선을 차 위 몇 미터에서 쏘는지 나타냅니다. */
-            static constexpr float32 kProbeAbove = 2.0f;
-            /** @brief 땅 광선의 길이입니다(미터). */
-            static constexpr float32         kProbeLength = 50.0f;
-            static constexpr StateFormatDesc kStateFormat{ "KVEH" };
-        };
+        /** @brief 땅 광선을 차 위 몇 미터에서 쏘는지 나타냅니다. */
+        constexpr float32 kProbeAbove = 2.0f;
+        /** @brief 땅 광선의 길이입니다(미터). */
+        constexpr float32         kKinematicVehicleProbeLength = 50.0f;
+        constexpr StateFormatDesc kKinematicVehicleStateFormat{ "KVEH" };
 
         const StatefulComponentAutoRegister<KinematicVehicleComponent> s_kinematicVehicleComponentStateRegistration{ "KinematicVehicleComponent" };
     } // namespace
@@ -53,7 +50,6 @@ namespace sw
 
     float32 KinematicVehicleComponent::PhysicsGround::sampleHeight( float32 x, float32 z ) const
     {
-        using Internal                        = KinematicVehicleComponentInternal;
         const ScenePhysicsSubsystem* pPhysics = _pManager != nullptr ? &_pManager->getSubsystem<sw::ScenePhysicsSubsystem>() : nullptr;
         const IPhysicsScene3D*       pScene   = pPhysics != nullptr ? pPhysics->findScene3D() : nullptr;
         if ( pScene == nullptr )
@@ -62,20 +58,19 @@ namespace sw
         const float3             origin{ x, _probeTop, z };
         PhysicsQueryFilter       filter{ pPhysics->getGroundQueryLayerMask() }; // 걸을 수 있는 세계만 — 앞의 캐릭터 · 파편에 올라타지 않는다
         filter._ignoreUserData = _ownerID;                                      // 제 몸은 땅이 아니다 — 겹침용 키네마틱 바디를 단 차가 제 지붕을 딛고 틱마다 떠올랐다
-        if ( pScene->raycast( origin, float3{ 0.0f, -1.0f, 0.0f }, Internal::kProbeLength, filter, hit ) == false )
+        if ( pScene->raycast( origin, float3{ 0.0f, -1.0f, 0.0f }, kKinematicVehicleProbeLength, filter, hit ) == false )
             return _fallbackHeight;
         return _probeTop - hit._distance;
     }
 
     VehicleSurface KinematicVehicleComponent::PhysicsGround::sampleSurface( float32 x, float32 z ) const
     {
-        using Internal = KinematicVehicleComponentInternal;
         VehicleSurface surface;
         SurfaceSample  sample;
         if ( _pManager == nullptr || _pSurfaceTable == nullptr )
             return surface;
         const float3 from{ x, _probeTop, z };
-        const float3 to{ x, _probeTop - Internal::kProbeLength, z };
+        const float3 to{ x, _probeTop - kKinematicVehicleProbeLength, z };
         if ( SurfaceSample::trySampleBelow( *_pManager, *_pSurfaceTable, from, to, _ownerID, false, sample ) == false || sample._pType == nullptr )
             return surface; // 맞은 것이 없다 — 평면 위(구름 저항 0). 표에 없는 재질은 질의가 이름마다 오류를 남겼다
         surface._rollingResistance = sample._pType->_rollingResistance;
@@ -130,7 +125,7 @@ namespace sw
         _ground._pManager       = _bUsePhysicsGround ? owner.getMutableManager() : nullptr;
         _ground._ownerID        = owner.getObjectID();
         _ground._fallbackHeight = start._y;
-        _ground._probeTop       = start._y + KinematicVehicleComponentInternal::kProbeAbove;
+        _ground._probeTop       = start._y + kProbeAbove;
         if ( _bUsePhysicsGround )
         {
             _ground._pSurfaceTable = SurfaceTypeCatalog::findDefault();
@@ -171,7 +166,7 @@ namespace sw
             }
         }
         motor.setPosition( origin.toAbsolute( motor.getPosition() ) );
-        io.header( KinematicVehicleComponentInternal::kStateFormat );
+        io.header( kKinematicVehicleStateFormat );
         io.value( motor );
         if ( io.isWriting() )
             return;
@@ -248,7 +243,6 @@ namespace sw
 
     void KinematicVehicleComponent::onTick( TickContext& context )
     {
-        using Internal = KinematicVehicleComponentInternal;
         Component::onTick( context );
         _listFrameEvent.clear();
         const PawnComponent* pPawn    = getOwner().getComponent<PawnComponent>();
@@ -266,7 +260,7 @@ namespace sw
         }
         const ControlIntent         intent = pPawn != nullptr ? pPawn->getIntent() : ControlIntent{};
         const KinematicVehicleInput input  = _autoInput.has_value() ? *_autoInput : toVehicleInput( intent, _motor.getYaw(), PawnComponent::findOwnerButton( *this, _driftButton ), PawnComponent::findOwnerButton( *this, _boostButton ), PawnComponent::findOwnerButton( *this, _jumpButton ) );
-        _ground._probeTop                  = _motor.getPosition()._y + Internal::kProbeAbove;
+        _ground._probeTop                  = _motor.getPosition()._y + kProbeAbove;
         _lastInput                         = input;
         KinematicVehicleInput driven       = input;
         _driveModifier.apply( driven._throttle, driven._steer, _motor.getForwardSpeed() );

@@ -335,8 +335,8 @@ SW_TEST_CASE( CardGameReadStateTest, StandardCardMatchesTheDeckRule )
     {
         SW_EXPECT_TRUE( sw::CardPile::isStandardCard( card ) );
     }
-    SW_EXPECT_FALSE( sw::CardPile::isStandardCard( sw::Card{ 5, sw::StandardSuit::kClubs, sw::StandardRank::kAce } ) );
-    SW_EXPECT_FALSE( sw::CardPile::isStandardCard( sw::Card{ 52, sw::StandardSuit::kJoker, 0 } ) );
+    SW_EXPECT_FALSE( sw::CardPile::isStandardCard( sw::Card{ 5, sw::Card::kClubs, sw::Card::kAce } ) );
+    SW_EXPECT_FALSE( sw::CardPile::isStandardCard( sw::Card{ 52, sw::Card::kJoker, 0 } ) );
     SW_EXPECT_FALSE( sw::CardPile::isStandardCard( sw::Card{ 60, 0, 1 } ) );
 }
 
@@ -371,7 +371,7 @@ SW_TEST_CASE( CardGameReadStateTest, KlondikeRefusesImpossibleBoards )
     SW_EXPECT_FALSE( clone.readInto( restored ) );
 
     KlondikeFixture joker = valid;
-    joker._state._waste.push( sw::Card{ 52, sw::StandardSuit::kJoker, 0 } );
+    joker._state._waste.push( sw::Card{ 52, sw::Card::kJoker, 0 } );
     SW_EXPECT_FALSE( joker.readInto( restored ) );
 
     KlondikeFixture foundationOrder          = valid;
@@ -604,7 +604,7 @@ SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
     SW_EXPECT_FALSE( holeClone.readInto( restored ) );
 
     PokerFixture joker = valid;
-    joker._deck.push( sw::Card{ 52, sw::StandardSuit::kJoker, 0 } );
+    joker._deck.push( sw::Card{ 52, sw::Card::kJoker, 0 } );
     SW_EXPECT_FALSE( joker.readInto( restored ) );
 
     PokerFixture turnAfterEnd = valid;

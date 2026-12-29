@@ -10,10 +10,7 @@ namespace sw
 {
     namespace
     {
-        struct KlondikeGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "KLGM" };
-        };
+        constexpr StateFormatDesc kKlondikeGameModeStateFormat{ "KLGM" };
     } // namespace
 
     KlondikeGameModeComponent::KlondikeGameModeComponent( GameObject& owner )
@@ -196,7 +193,7 @@ namespace sw
 
     void KlondikeGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( KlondikeGameModeComponentInternal::kStateFormat );
+        io.header( kKlondikeGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 열린 판(`_game`)만 쓰고 읽는다. 열리지 않은 판은 어느 쪽이든 거절이다.

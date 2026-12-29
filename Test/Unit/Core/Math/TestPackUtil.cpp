@@ -22,15 +22,10 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 패킹 테스트의 도우미입니다. */
-    struct PackUtilTestInternal
-    {
-        static constexpr uint32 kQuietNaNBits = 0x7FC00000u;
-    };
+    constexpr uint32 kQuietNaNBits = 0x7FC00000u;
 } // namespace
 
 using namespace sw;
-using Internal = PackUtilTestInternal;
 
 /**
  * @brief [PackUtilTest] 비트 배치 — 모든 묶음에서 x(첫 성분)가 아래 비트다(DXGI R8G8B8A8 · R16G16 · R10G10B10A2 와 같은 배치)
@@ -63,7 +58,7 @@ SW_TEST_CASE( PackUtilTest, RoundingFollowsHeaderRules )
  */
 SW_TEST_CASE( PackUtilTest, OutOfRangeNaNAndNegativeZero )
 {
-    const float32 nan          = BitUtil::bitsToFloat( Internal::kQuietNaNBits );
+    const float32 nan          = BitUtil::bitsToFloat( kQuietNaNBits );
     const float32 negativeZero = BitUtil::bitsToFloat( 0x80000000u );
     SW_EXPECT_EQUAL( 0xFF0000FFu, PackUtil::packUnorm8x4( float4{ 7.0f, -3.0f, nan, 2.0f } ) );
     SW_EXPECT_EQUAL( 0u, PackUtil::packUnorm16x2( float2{ negativeZero, nan } ) );

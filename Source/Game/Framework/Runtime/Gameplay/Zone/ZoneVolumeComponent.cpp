@@ -27,11 +27,8 @@ namespace sw
 {
     namespace
     {
-        struct ZoneVolumeComponentInternal
-        {
-            static constexpr float32 kMinCellHalfSize = 0.01f; ///< 셀을 정하는 반 크기 하한(m) — 속성 하한(Half Extents Min)과 같고, 코드로 0 을 넣어도 셀이 0 이 되지 않게 한다
-            static constexpr float32 kRigidBodyHeight = 1.0f;  ///< 강체의 잠긴 비율 분모(m) — 상자 · 통 · 파편 크기. 부피 정밀도는 바디의 부력 계산(밀도)이 맡는다
-        };
+        constexpr float32 kMinCellHalfSize = 0.01f; ///< 셀을 정하는 반 크기 하한(m) — 속성 하한(Half Extents Min)과 같고, 코드로 0 을 넣어도 셀이 0 이 되지 않게 한다
+        constexpr float32 kRigidBodyHeight = 1.0f;  ///< 강체의 잠긴 비율 분모(m) — 상자 · 통 · 파편 크기. 부피 정밀도는 바디의 부력 계산(밀도)이 맡는다
 
         /** @brief 모양 하나의 로컬 반 크기 · 안팎과 깊이 판정 · 힘장 모양 값입니다. 퍼짐 @p growth 는 수평으로만 — 독가스가 땅을 따라 번진다. */
         struct ZoneVolumeShapeRow
@@ -210,7 +207,7 @@ namespace sw
         _bOpened                = SW_TRUE;
         const GameObject& owner = getOwner();
         // 깊이는 반 크기 · 반지름으로 나눈다(`trySampleInWorld`). 칸 하한(Half Extents Min)은 데이터만 보므로 코드로 정한 크기(`configure`)도 여기서 본다.
-        const float32 minHalf = ZoneVolumeComponentInternal::kMinCellHalfSize;
+        const float32 minHalf = kMinCellHalfSize;
         // z 반 크기는 모양의 것이다(구 · 원기둥은 반지름 x)
         const float32 shapeHalfZ  = kArrZoneVolumeShapeRow[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
         const bool    bShapeEmpty = _halfExtents._x < minHalf || _halfExtents._y < minHalf || shapeHalfZ < minHalf;
@@ -306,7 +303,7 @@ namespace sw
         const AABB     worldBox     = tryComputeWorldBounds( world );
         const float32  halfZ        = kArrZoneVolumeShapeRow[_shape]._pComputeHalfExtents( _halfExtents, 0.0f )._z;
         // 셀은 퍼짐을 뺀 반 크기의 두 배다 — 퍼지는 볼륨이 셀을 프레임마다 키워 색인을 다시 짓지 않게(셀은 성능만 바꾼다).
-        const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), ZoneVolumeComponentInternal::kMinCellHalfSize ) * 2.0f;
+        const float32 cellSize = MathUtil::max( MathUtil::max( _halfExtents._x, halfZ ), kMinCellHalfSize ) * 2.0f;
         ZoneOccupantIndex::queryCandidates( manager, cellSize, worldBox._min._x, worldBox._min._z, worldBox._max._x, worldBox._max._z, _listKeyScratch, _listCandidateScratch );
         for ( const ZoneOccupantCandidate& candidate : _listCandidateScratch )
         {
@@ -315,7 +312,7 @@ namespace sw
             ZoneSample sample;
             const bool bInside = candidate._pController != nullptr
                                    ? trySampleInWorld( world, worldInverse, candidate._pController->getWorldPosition(), candidate._pController->getScaledCapsuleHeight(), sample )
-                                   : trySampleInWorld( world, worldInverse, candidate._pBody->getWorldPosition(), ZoneVolumeComponentInternal::kRigidBodyHeight, sample );
+                                   : trySampleInWorld( world, worldInverse, candidate._pBody->getWorldPosition(), kRigidBodyHeight, sample );
             if ( bInside )
                 _tracker.touch( *candidate._pObject, sample );
         }

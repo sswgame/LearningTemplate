@@ -50,7 +50,7 @@ SW_TEST_CASE( CharacterSurfaceBindingTest, PaintWithoutRegionOpensChannelScalar 
 {
     CharacterSurfaceState state;
     state.initialize( CharacterSurfaceBindingTestUtil::makeTable(), 2, 2 );
-    SW_REQUIRE_TRUE( state.paintHit( 1, CharacterGeometryConstant::kNoGroup, "Blood", float2{ 0.5f, 0.5f }, 0.2f, 0.7f ) );
+    SW_REQUIRE_TRUE( state.paintHit( 1, AppearanceGeometry::kNoGroup, "Blood", float2{ 0.5f, 0.5f }, 0.2f, 0.7f ) );
     SW_EXPECT_NEAR( 0.7f, state.computeMaxValue( "Blood" ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, state.computeFloorValue( "Blood" ), 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, state.computeMaxValue( "Dirt" ), 1.0e-6f );
@@ -62,7 +62,7 @@ SW_TEST_CASE( CharacterSurfaceBindingTest, MaskPixelsPackSlotsOverFloor )
     CharacterSurfaceState state;
     state.initialize( CharacterSurfaceBindingTestUtil::makeTable(), 2, 1 );
     SW_REQUIRE_TRUE( state.addAllRegionsValue( "Dirt", 0.5f ) );
-    SW_REQUIRE_TRUE( state.paintHit( 0, CharacterGeometryConstant::kNoGroup, "Blood", float2{ 0.5f, 0.5f }, 0.2f, 1.0f ) );
+    SW_REQUIRE_TRUE( state.paintHit( 0, AppearanceGeometry::kNoGroup, "Blood", float2{ 0.5f, 0.5f }, 0.2f, 1.0f ) );
 
     CharacterSurfaceBinding::MaskSlot arrSlot[SurfaceChannelDef::kMaskSlotsPerTexture];
     arrSlot[0] = { state.findMask( 0, "Dirt" ), 1.0f, state.computeFloorValue( "Dirt" ) };

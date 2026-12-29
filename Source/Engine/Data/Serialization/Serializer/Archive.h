@@ -26,11 +26,9 @@ namespace sw
      * @details 한 값 읽기(`readString` · `readCount` …)는 값을 돌려준다(`[[nodiscard]]`, 실패면 0 · 빈 값) — 출력 인자 꼴은 반환 `bool` 을 버리면 실패를
      *          잃었고 실패 때 출력 칸이 옛 값으로 남았다. 실패는 끈적한 `isError()` 하나로 본다(`ByteReader::hasFailed` · 언리얼 `FArchive::IsError` 와 같은 자리).
      */
-    REFLECT( DevReflect )
     class SW_API Archive
     {
     public:
-        REFLECT_BODY( DevReflect );
         /// @brief 매직 값과 버전을 담은 헤더입니다.
         struct Header
         {

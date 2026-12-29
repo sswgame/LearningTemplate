@@ -38,15 +38,9 @@ namespace sw
     };
 
     /** @brief 채널 범위이자 그 채널의 대화방 id(`channel.<번호 16진>`)의 글 형식입니다. 채널 채팅 금지와 대화방 제재가 같은 글이 되게 한 곳에 둡니다. */
-    struct ServiceChannelScopeFormat
-    {
-        static constexpr const utf8* kLayout = "channel.%x";
-    };
+    inline constexpr utf8 kServiceChannelScopeFormat[] = "channel.%x";
     /** @brief 서버 범위(`server.<서버 id 16진>`)의 글 형식입니다. */
-    struct ServiceServerScopeFormat
-    {
-        static constexpr const utf8* kLayout = "server.%x";
-    };
+    inline constexpr utf8 kServiceServerScopeFormat[] = "server.%x";
 
     /** @brief 범위 하나에 걸린 제재입니다. 범위는 서버 · 채널 · 대화방(대화 채널 id)의 글입니다. 전체 범위는 `ServiceSanctionState::_arrUntilByType` 입니다. */
     REFLECT()

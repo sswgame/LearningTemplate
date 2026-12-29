@@ -8,16 +8,13 @@ namespace sw::editor
 {
     namespace
     {
-        struct HapticEffectEditModelInternal
-        {
-            // 원소 · 칸 이름은 런타임 정의(`HapticEffectDef` · `HapticKeyDef`)의 PROPERTY 이름이다.
-            static constexpr const utf8* kKeyContainer  = SW_PROPERTY_NAME_TEXT( HapticEffectDef, _listKey );
-            static constexpr const utf8* kTimeAttribute = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _time );
-            static constexpr const utf8* kLowAttribute  = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _low );
-            static constexpr const utf8* kHighAttribute = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _high );
+        // 원소 · 칸 이름은 런타임 정의(`HapticEffectDef` · `HapticKeyDef`)의 PROPERTY 이름이다.
+        constexpr const utf8* kKeyContainer  = SW_PROPERTY_NAME_TEXT( HapticEffectDef, _listKey );
+        constexpr const utf8* kTimeAttribute = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _time );
+        constexpr const utf8* kLowAttribute  = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _low );
+        constexpr const utf8* kHighAttribute = SW_PROPERTY_NAME_TEXT( HapticKeyDef, _high );
 
-            static constexpr float32 kMiddle = 0.5f; ///< 두 키의 가운데
-        };
+        constexpr float32 kMiddle = 0.5f; ///< 두 키의 가운데
     } // namespace
 
     HapticEffectEditModel::HapticEffectEditModel( CommandStack& stack )
@@ -34,32 +31,31 @@ namespace sw::editor
             _runtime = HapticEffectDef{};
             return;
         }
-        collectItems( getDocument().getParsed().getRootIndex(), HapticEffectEditModelInternal::kKeyContainer, _listKeyElement );
+        collectItems( getDocument().getParsed().getRootIndex(), kKeyContainer, _listKeyElement );
         if ( matchRuntimeCount( _listKeyElement.size(), _runtime._listKey.size() ) == false )
             _listKeyElement.clear();
     }
 
     bool HapticEffectEditModel::addKey( uint32 key )
     {
-        using Internal = HapticEffectEditModelInternal;
         if ( key >= _listKeyElement.size() )
             return false;
         HapticKeyDef added = _runtime._listKey[key];
         if ( key + 1 < _runtime._listKey.size() )
         {
             const HapticKeyDef& next = _runtime._listKey[key + 1];
-            added._time              = MathUtil::lerp( added._time, next._time, Internal::kMiddle );
-            added._low               = MathUtil::lerp( added._low, next._low, Internal::kMiddle );
-            added._high              = MathUtil::lerp( added._high, next._high, Internal::kMiddle );
+            added._time              = MathUtil::lerp( added._time, next._time, kMiddle );
+            added._low               = MathUtil::lerp( added._low, next._low, kMiddle );
+            added._high              = MathUtil::lerp( added._high, next._high, kMiddle );
         }
         else
         {
             added._time += kNewKeyInterval.toSecondsFloat32();
         }
         return duplicateElement( _listKeyElement[key], {
-                                                           makeNumber( Internal::kTimeAttribute, added._time ),
-                                                           makeNumber( Internal::kLowAttribute, added._low ),
-                                                           makeNumber( Internal::kHighAttribute, added._high ),
+                                                           makeNumber( kTimeAttribute, added._time ),
+                                                           makeNumber( kLowAttribute, added._low ),
+                                                           makeNumber( kHighAttribute, added._high ),
                                                        } );
     }
 
@@ -70,7 +66,7 @@ namespace sw::editor
         vector<CatalogElementAttribute> listEdit;
         const bool                      bNewFirst = key == 0 && _listKeyElement.size() > 1;
         if ( bNewFirst )
-            listEdit.push_back( CatalogElementAttribute{ _listKeyElement[1], HapticEffectEditModelInternal::kTimeAttribute, string( "0" ) } );
+            listEdit.push_back( CatalogElementAttribute{ _listKeyElement[1], kTimeAttribute, string( "0" ) } );
         return editElements( listEdit, { _listKeyElement[key] } );
     }
 

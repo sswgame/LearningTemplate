@@ -56,22 +56,19 @@ namespace sw
 
     namespace
     {
-        struct CharacterBodyDynamicsComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "BDYN" };
-            static constexpr uint16          kSmearResolution = 64;    ///< 번짐 격자(굽기 텍스처보다 성기다 — 번짐은 부드럽다)
-            static constexpr float32         kSmearDilution   = 0.5f;  ///< 흐름 한 번이 세기 대비 묽히는 비율
-            static constexpr float32         kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
-            /** 눈 밝기를 다시 재는 간격. 동공은 시간 상수 초 단위로 따라가므로 틱마다 해 방향 광선을 쏘지 않는다(캐릭터 수 × 해 수만큼 프레임마다 쏘던 것). */
-            static constexpr Duration kLuminanceInterval = Duration::fromMilliseconds( 100 );
-            static constexpr float32  kHitPaintReach     = 0.5f;  ///< 맞은 점(히트박스) 앞에서 표면까지 광선이 되짚는 거리(m)
-            static constexpr float32  kTearCoverageCap   = 0.25f; ///< 부품 하나의 찢긴 면적 상한 — 옷이 통째로 사라지지 않게
-            static constexpr float32  kFlushPerSecond    = 0.5f;
-            static constexpr float32  kRunFlushRiseTime  = 4.0f; ///< 달려서 홍조가 다 오르는 초
-            static constexpr float32  kRunFlushFallTime  = 8.0f;
-            static constexpr float32  kColdFlush         = 0.6f;
-            static constexpr float32  kTestHitDamage     = 10.0f;
-        };
+        constexpr StateFormatDesc kCharacterBodyDynamicsStateFormat{ "BDYN" };
+        constexpr uint16          kSmearResolution = 64;    ///< 번짐 격자(굽기 텍스처보다 성기다 — 번짐은 부드럽다)
+        constexpr float32         kSmearDilution   = 0.5f;  ///< 흐름 한 번이 세기 대비 묽히는 비율
+        constexpr float32         kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
+        /** 눈 밝기를 다시 재는 간격. 동공은 시간 상수 초 단위로 따라가므로 틱마다 해 방향 광선을 쏘지 않는다(캐릭터 수 × 해 수만큼 프레임마다 쏘던 것). */
+        constexpr Duration kLuminanceInterval = Duration::fromMilliseconds( 100 );
+        constexpr float32  kHitPaintReach     = 0.5f;  ///< 맞은 점(히트박스) 앞에서 표면까지 광선이 되짚는 거리(m)
+        constexpr float32  kTearCoverageCap   = 0.25f; ///< 부품 하나의 찢긴 면적 상한 — 옷이 통째로 사라지지 않게
+        constexpr float32  kFlushPerSecond    = 0.5f;
+        constexpr float32  kRunFlushRiseTime  = 4.0f; ///< 달려서 홍조가 다 오르는 초
+        constexpr float32  kRunFlushFallTime  = 8.0f;
+        constexpr float32  kColdFlush         = 0.6f;
+        constexpr float32  kTestHitDamage     = 10.0f;
 
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
         const StatefulComponentAutoRegister<CharacterBodyDynamicsComponent> s_characterBodyDynamicsComponentStateRegistration{ "CharacterBodyDynamicsComponent" };
@@ -143,25 +140,24 @@ namespace sw
         hit._direction = OrientationUtil::computeForward( yaw );
         hit._normal    = -hit._direction;
         hit._point     = pScene->getWorldPosition() + OrientationUtil::computeRight( yaw ) * side + float3{ 0.0f, height, 0.0f };
-        hit._damage    = CharacterBodyDynamicsComponentInternal::kTestHitDamage;
+        hit._damage    = kTestHitDamage;
         CharacterHitResult::deliverHit( owner, hit );
         return true;
     }
 
     void CharacterBodyDynamicsComponent::paintHits( CharacterAppearanceComponent& appearance )
     {
-        using Internal                 = CharacterBodyDynamicsComponentInternal;
         CharacterSurfaceState& surface = appearance.getSurfaceState();
         const bool             bBlood  = ContentRulesComponent::isBloodShown( getOwner().getManager() );
         const auto             paint   = [this, &surface, bBlood]( const CharacterAppearanceComponent::SurfaceSpot& spot, const hashed_string& channel )
         {
             if ( bBlood || channel != _hitStainChannel )
-                (void)surface.paintHit( spot._part, CharacterGeometryConstant::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f );
+                (void)surface.paintHit( spot._part, AppearanceGeometry::kNoGroup, channel, spot._uv, _hitPaintRadius, 1.0f );
         };
         for ( const PendingHit& hit : _listPendingHit )
         {
-            const float3  origin = hit._point - hit._direction * Internal::kHitPaintReach;
-            const float32 reach  = Internal::kHitPaintReach * 2.0f;
+            const float3  origin = hit._point - hit._direction * kHitPaintReach;
+            const float32 reach  = kHitPaintReach * 2.0f;
             const auto    skin   = appearance.traceSurface( origin, hit._direction, reach, false );
             if ( skin.has_value() )
             {
@@ -175,7 +171,7 @@ namespace sw
             {
                 paint( *cloth, _hitStainChannel );
                 const SurfaceMask* pTear   = surface.findMask( cloth->_part, _tearChannel );
-                const bool         bCanCut = pTear != nullptr && pTear->computeCoverage( 0.5f ) < Internal::kTearCoverageCap;
+                const bool         bCanCut = pTear != nullptr && pTear->computeCoverage( 0.5f ) < kTearCoverageCap;
                 if ( _bClothingDamage == SW_TRUE && bCanCut )
                     paint( *cloth, _tearChannel );
             }
@@ -185,7 +181,6 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::updateFlush( CharacterAppearanceComponent& appearance, float32 seconds )
     {
-        using Internal               = CharacterBodyDynamicsComponentInternal;
         const SceneComponent* pScene = getOwner().getPrimarySceneComponent();
         const bool            bSkip  = pScene == nullptr || seconds <= 0.0f;
         if ( bSkip || appearance.hasSurfaceState() == false )
@@ -193,7 +188,7 @@ namespace sw
         const float3  position = pScene->getWorldPosition();
         const float32 speed    = _lastPosition.has_value() ? ( position - *_lastPosition ).getLength() / seconds : 0.0f;
         _lastPosition          = position;
-        const float32 change   = speed > _runFlushSpeed ? seconds / Internal::kRunFlushRiseTime : -seconds / Internal::kRunFlushFallTime;
+        const float32 change   = speed > _runFlushSpeed ? seconds / kRunFlushRiseTime : -seconds / kRunFlushFallTime;
         _runFlush              = MathUtil::saturate( _runFlush + change );
 
         CharacterSurfaceState& surface = appearance.getSurfaceState();
@@ -202,8 +197,8 @@ namespace sw
         if ( bTagged )
             target = 1.0f;
         if ( surface.computeMaxValue( _snowChannel ) > 0.0f )
-            target = MathUtil::max( target, Internal::kColdFlush );
-        const float32 step = seconds * Internal::kFlushPerSecond;
+            target = MathUtil::max( target, kColdFlush );
+        const float32 step = seconds * kFlushPerSecond;
         surface.addAllRegionsValue( _flushChannel, MathUtil::clamp( target - surface.computeMaxValue( _flushChannel ), -step, step ) );
     }
 
@@ -284,7 +279,7 @@ namespace sw
         _listSmearResistance.clear();
         for ( size_t index = 0; index < listLayer.size(); ++index )
         {
-            _listSmear[index].initialize( CharacterBodyDynamicsComponentInternal::kSmearResolution );
+            _listSmear[index].initialize( kSmearResolution );
             _listSmearResistance.push_back( listLayer[index]._smearResistance );
         }
         (void)_restore.open( *this ); // 번짐은 같은 해석의 피부 층에만 옮긴다
@@ -304,7 +299,7 @@ namespace sw
         { return smear.isClean() == false; } ) == false )
             return; // 번지지 않은 피부는 외형에서 그대로 선다
         uint64 resolvedHash = _appliedHash;
-        io.header( CharacterBodyDynamicsComponentInternal::kStateFormat );
+        io.header( kCharacterBodyDynamicsStateFormat );
         io.value( resolvedHash );
         if ( io.validate( resolvedHash == _appliedHash ) == false )
             return; // 외형이 바뀌었다 — 층이 달라 번짐을 옮길 자리가 없다
@@ -418,7 +413,7 @@ namespace sw
                 return;
             }
             _eyeLuminance = measureEyeLuminance( manager, eyeWorld.getTranslation() );
-            _luminanceHold.start( CharacterBodyDynamicsComponentInternal::kLuminanceInterval );
+            _luminanceHold.start( kLuminanceInterval );
         }
         const BodyPupilDef& pupil        = profile._pupil;
         const float32       emotion      = pupil._emotionCurve.empty() ? 0.0f : computeTriggerStrength( pupil._emotionCurve );
@@ -475,13 +470,13 @@ namespace sw
                 const float2 from = def.samplePath( distance );
                 distance += def._speed * seconds;
                 const float2 to = def.samplePath( distance );
-                if ( surface.paintHit( *partIndex, CharacterGeometryConstant::kNoGroup, def._channel, to, def._radius, def._wetValue ) == false )
+                if ( surface.paintHit( *partIndex, AppearanceGeometry::kNoGroup, def._channel, to, def._radius, def._wetValue ) == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "BodyDynamics.FluidChannelUnknown", "'%#': fluid '%#' channel '%#' is not in the surface channels - no tears are drawn", getOwner().getName().c_str(), def._name.c_str(),
                                           def._channel.c_str() );
                 }
                 if ( def._residueChannel.empty() == false )
-                    (void)surface.paintHit( *partIndex, CharacterGeometryConstant::kNoGroup, def._residueChannel, to, def._radius, def._residueValue );
+                    (void)surface.paintHit( *partIndex, AppearanceGeometry::kNoGroup, def._residueChannel, to, def._radius, def._residueValue );
                 // 화장 번짐 — 눈물 길 아래의 층이 흐름 방향으로 끌리고 묽어진다(층의 번짐 저항만큼 덜).
                 const float2  flow    = to - from;
                 const float32 length2 = flow.getLength();
@@ -489,7 +484,7 @@ namespace sw
                     continue;
                 for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
                 {
-                    _listSmear[layerIndex].advect( to, flow * ( 1.0f / length2 ), def._radius * 2.0f, _fluidSmearStrength * seconds, _listSmearResistance[layerIndex], CharacterBodyDynamicsComponentInternal::kSmearDilution );
+                    _listSmear[layerIndex].advect( to, flow * ( 1.0f / length2 ), def._radius * 2.0f, _fluidSmearStrength * seconds, _listSmearResistance[layerIndex], kSmearDilution );
                 }
             }
             uint32 arrivedCount = 0; // 이번에 경로 끝(턱)에 닿은 줄기 — 방울이 된다
@@ -507,7 +502,7 @@ namespace sw
             const float2 center = profile._listFluid.empty() ? float2{ 0.5f, 0.5f } : profile._listFluid.front().samplePath( 0.0f );
             for ( size_t layerIndex = 0; layerIndex < _listSmear.size(); ++layerIndex )
             {
-                _listSmear[layerIndex].drag( center, float2{ 1.0f, 0.0f }, CharacterBodyDynamicsComponentInternal::kWipeRadius, _pendingWipe, _listSmearResistance[layerIndex] );
+                _listSmear[layerIndex].drag( center, float2{ 1.0f, 0.0f }, kWipeRadius, _pendingWipe, _listSmearResistance[layerIndex] );
             }
             _pendingWipe = 0.0f;
         }

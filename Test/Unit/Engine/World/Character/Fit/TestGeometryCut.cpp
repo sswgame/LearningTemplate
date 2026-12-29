@@ -285,7 +285,7 @@ SW_TEST_CASE( GeometryCutTest, AppendOffsetsIndicesAndFillsParts )
     SW_EXPECT_EQUAL( 4u + source._listIndex[0], target._listIndex[6] );
     SW_EXPECT_NEAR( 3.0f, Util::computeArea( target ), 1.0e-5f );
     SW_REQUIRE_EQUAL( 6u, static_cast<uint32>( target._listTrianglePart.size() ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( CharacterGeometryConstant::kNoPart ), static_cast<uint32>( target._listTrianglePart[0] ) ); // 앞쪽은 부품이 없었다
+    SW_EXPECT_EQUAL( static_cast<uint32>( AppearanceGeometry::kNoPart ), static_cast<uint32>( target._listTrianglePart[0] ) ); // 앞쪽은 부품이 없었다
     SW_EXPECT_EQUAL( 7u, static_cast<uint32>( target._listTrianglePart[2] ) );
 
     // 번호를 주지 않으면 소스의 부품 번호를 이어 간다.
@@ -318,7 +318,7 @@ SW_TEST_CASE( GeometryCutTest, AppendFillsMissingOptionalProperties )
     SW_EXPECT_NEAR( 2.0f, target._listUV[6]._x, 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, target._listSkin[0]._arrWeight[0], 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, target._listSkin[4]._arrWeight[0], 1.0e-6f );
-    SW_EXPECT_EQUAL( static_cast<uint32>( CharacterGeometryConstant::kNoGroup ), static_cast<uint32>( target._listVertexGroup[0] ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( AppearanceGeometry::kNoGroup ), static_cast<uint32>( target._listVertexGroup[0] ) );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( target._listVertexGroup[4] ) );
 
     // 반대 방향: 필드가 있는 쪽에 없는 소스를 붙인다.
@@ -326,7 +326,7 @@ SW_TEST_CASE( GeometryCutTest, AppendFillsMissingOptionalProperties )
     AppearanceGeometry::appendGeometry( target, bare );
     SW_REQUIRE_TRUE( target.isValid() );
     SW_EXPECT_TRUE( target._listNormal[8] == float3::UnitY );
-    SW_EXPECT_EQUAL( static_cast<uint32>( CharacterGeometryConstant::kNoGroup ), static_cast<uint32>( target._listVertexGroup[8] ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( AppearanceGeometry::kNoGroup ), static_cast<uint32>( target._listVertexGroup[8] ) );
 }
 
 /**
@@ -348,7 +348,7 @@ SW_TEST_CASE( GeometryCutTest, AppendMergesGroupsByName )
     SW_EXPECT_TRUE( target._listGroupName[2] == hashed_string( "arm" ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( target._listVertexGroup[4] ) ); // head 는 대상의 번호 1 이다
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( target._listVertexGroup[5] ) ); // arm 은 새 번호 2 다
-    SW_EXPECT_EQUAL( static_cast<uint32>( CharacterGeometryConstant::kNoGroup ), static_cast<uint32>( target._listVertexGroup[7] ) );
+    SW_EXPECT_EQUAL( static_cast<uint32>( AppearanceGeometry::kNoGroup ), static_cast<uint32>( target._listVertexGroup[7] ) );
 }
 
 /**

@@ -224,7 +224,7 @@ namespace sw
         RaisingNetState state;
         for ( const RaisingStatValue& stat : _listStat )
         {
-            if ( state._listStat.size() >= RaisingNetLimit::kMaxStat )
+            if ( state._listStat.size() >= RaisingNetState::kMaxStat )
                 break;
             state._listStat.push_back( RaisingNetStat{ string( stat._statID.view() ), stat._value } );
         }

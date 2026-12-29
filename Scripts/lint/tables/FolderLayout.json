@@ -147,6 +147,7 @@
         "NameSources",
         "DataValidators",
         "SelfTests",
+        "DevFeature",
         "Visualizer",
         "Variables",
         "AssetTypeActions",

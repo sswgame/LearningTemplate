@@ -340,7 +340,7 @@ namespace sw
             part._listCovered.assign( geometry.getTriangleCount(), SW_FALSE );
             part._listHidden.assign( geometry.getTriangleCount(), SW_FALSE );
             if ( input._pBindBones == nullptr )
-                part._listVertexRegion.assign( geometry.getVertexCount(), CharacterGeometryConstant::kNoGroup );
+                part._listVertexRegion.assign( geometry.getVertexCount(), AppearanceGeometry::kNoGroup );
             SW_PROFILE_SCOPE( "Fit.prepare.falloff" );
             FitSolverInternal::computeFalloffAxes( geometry, input._pBindBones, part._listFalloffAxis );
         }

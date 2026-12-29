@@ -37,11 +37,8 @@ namespace sw
     namespace
     {
         /** @brief 운영자 등급(`admin_role`) 키 `<계정 16진>` 입니다. */
-        struct AdminRoleKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
-        using AdminRoleKey = ServiceKey<AdminRoleKeyLayout>;
+        constexpr utf8 kAdminRoleKeyLayout[] = "%x";
+        using AdminRoleKey                   = ServiceKey<kAdminRoleKeyLayout>;
 
         struct AdminStoreLogicInternal
         {

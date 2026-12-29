@@ -20,12 +20,9 @@ namespace sw
 {
     namespace
     {
-        struct JumpMoveComponentInternal
-        {
-            static constexpr int32   kLastStage   = 2;    ///< 셋째 점프가 끝이다
-            static constexpr float32 kProbeLift   = 0.2f; ///< 발밑 광선을 발보다 이만큼 위에서 쏜다
-            static constexpr float32 kProbeLength = 0.5f;
-        };
+        constexpr int32   kLastStage           = 2;    ///< 셋째 점프가 끝이다
+        constexpr float32 kJumpMoveProbeLift   = 0.2f; ///< 발밑 광선을 발보다 이만큼 위에서 쏜다
+        constexpr float32 kJumpMoveProbeLength = 0.5f;
     } // namespace
 
     JumpMoveComponent::JumpMoveComponent( GameObject& owner )
@@ -108,7 +105,7 @@ namespace sw
             return;
         _bJumped = SW_FALSE;
         ++_jumpLandingCount;
-        if ( _chainStage >= JumpMoveComponentInternal::kLastStage )
+        if ( _chainStage >= kLastStage )
         {
             applyStage( 0 );
             return;
@@ -143,10 +140,10 @@ namespace sw
         const SceneComponent* const pScene = findOwnerScene();
         if ( pScene == nullptr )
             return;
-        const float3           origin      = pScene->getWorldPosition() + float3{ 0.0f, JumpMoveComponentInternal::kProbeLift, 0.0f };
+        const float3           origin      = pScene->getWorldPosition() + float3{ 0.0f, kJumpMoveProbeLift, 0.0f };
         const PhysicsLayerMask groundLayer = manager.getSubsystem<ScenePhysicsSubsystem>().getGroundQueryLayerMask(); // 발밑에 낀 다른 몸 · 파편이 상자를 가리지 않는다
         CharacterHitResult     hit;
-        const bool             bHit = CharacterHitResult::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, JumpMoveComponentInternal::kProbeLength, groundLayer, getOwner().getObjectID(), hit );
+        const bool             bHit = CharacterHitResult::raycast3D( manager, origin, float3{ 0.0f, -1.0f, 0.0f }, kJumpMoveProbeLength, groundLayer, getOwner().getObjectID(), hit );
         if ( bHit == false || hit._pObject == nullptr )
             return;
         GameObject* const       pObject = manager.findGameObjectByID( hit._pObject->getObjectID() );

@@ -25,14 +25,11 @@ namespace sw
 {
     namespace
     {
-        struct ParkGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "PARK" };
+        constexpr StateFormatDesc kParkGameModeStateFormat{ "PARK" };
 
-            static constexpr float32 kWalkGridMargin        = 24.0f; ///< 걷는 격자가 정문 · 놀이기구 자리 밖으로 더 덮는 거리(m) — 코스터 줄 입구와 둘러보는 자리가 든다
-            static constexpr float32 kStationCenterDistance = 6.0f;  ///< 줄 입구를 잡는 스테이션 가운데의 트랙 거리(m)
-            static constexpr float32 kEntranceSideDistance  = 5.0f;  ///< 스테이션에서 줄 입구까지 바깥쪽 거리(m)
-        };
+        constexpr float32 kWalkGridMargin        = 24.0f; ///< 걷는 격자가 정문 · 놀이기구 자리 밖으로 더 덮는 거리(m) — 코스터 줄 입구와 둘러보는 자리가 든다
+        constexpr float32 kStationCenterDistance = 6.0f;  ///< 줄 입구를 잡는 스테이션 가운데의 트랙 거리(m)
+        constexpr float32 kEntranceSideDistance  = 5.0f;  ///< 스테이션에서 줄 입구까지 바깥쪽 거리(m)
     } // namespace
 
     ParkGameModeComponent::ParkGameModeComponent( GameObject& owner )
@@ -258,7 +255,6 @@ namespace sw
 
     bool ParkGameModeComponent::rebuildWalkGrid()
     {
-        using Internal = ParkGameModeComponentInternal;
         float3 minimum = _settings._gatePosition;
         float3 maximum = _settings._gatePosition;
         for ( const RidePlacement& placement : _listPlacement )
@@ -266,7 +262,7 @@ namespace sw
             minimum = float3::min( minimum, float3::min( placement._position, placement._ride._entrance ) );
             maximum = float3::max( maximum, float3::max( placement._position, placement._ride._entrance ) );
         }
-        const float32 margin = Internal::kWalkGridMargin + _settings._wanderRadius;
+        const float32 margin = kWalkGridMargin + _settings._wanderRadius;
         const float3  origin{ minimum._x - margin, _settings._gatePosition._y, minimum._z - margin };
         const int32   width  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( maximum._x + margin - origin._x ) / _walkCellSize ) );
         const int32   height = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( ( maximum._z + margin - origin._z ) / _walkCellSize ) );
@@ -376,8 +372,8 @@ namespace sw
             }
             ride = ThemeParkSimulation::makeRideFromCoaster( placement._layoutID, pLayout->_name, stats, placement._ride._capacity, placement._loadTime );
             // 줄 입구는 스테이션 중앙 옆(바깥쪽)이다.
-            const CoasterTrackFrame stationFrame = pCoaster->_pTrack->sample( ParkGameModeComponentInternal::kStationCenterDistance );
-            ride._entrance                       = stationFrame._position - stationFrame._right * ParkGameModeComponentInternal::kEntranceSideDistance;
+            const CoasterTrackFrame stationFrame = pCoaster->_pTrack->sample( kStationCenterDistance );
+            ride._entrance                       = stationFrame._position - stationFrame._right * kEntranceSideDistance;
             ride._entrance._y                    = placement._position._y;
             ride._runningCostPerMinute           = _settings._coasterBaseRunningCost + static_cast<int32>( stats._length / _settings._coasterTrackPerRunningCost );
             SW_LOG_INFO_ID( "ParkGameMode.TestRunMLap", "[Park] test run of %#: %# m, %# s lap, top speed %# m/s, %# inversions, airtime %# s -> excitement %# · intensity %# · nausea %#",
@@ -421,7 +417,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void ParkGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( ParkGameModeComponentInternal::kStateFormat );
+        io.header( kParkGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         if ( io.valueInitialized( _simulation, [this]( ThemeParkSimulation& simulation )

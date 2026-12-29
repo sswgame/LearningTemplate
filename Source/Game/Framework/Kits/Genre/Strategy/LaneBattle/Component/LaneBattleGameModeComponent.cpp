@@ -14,10 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct LaneBattleGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "LANE" };
-        };
+        constexpr StateFormatDesc kLaneBattleGameModeStateFormat{ "LANE" };
     } // namespace
 
     LaneBattleGameModeComponent::LaneBattleGameModeComponent( GameObject& owner )
@@ -234,7 +231,7 @@ namespace sw
 
     void LaneBattleGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( LaneBattleGameModeComponentInternal::kStateFormat );
+        io.header( kLaneBattleGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 판은 결정적이라 씨앗 · 걸음 수 · 명령 기록이 상태의 전부다. 읽을 때 다시 흘린다.

@@ -13,17 +13,14 @@ namespace sw
 {
     namespace
     {
-        struct WaylandTextPainterInternal
-        {
-            static constexpr uint32 kMaxAlpha = 255u;
+        constexpr uint32 kMaxAlpha = 255u;
 
-            /** @brief 윤곽 둘레로 거리값을 담는 픽셀 수입니다(덮임 비율을 구하는 데 1 픽셀이면 된다). */
-            static constexpr uint32 kSpreadPx = 2;
-            /** @brief SDF 바이트에서 윤곽(거리 0)의 값과 거리 한 칸(spread 픽셀)이 바이트 몇을 움직이는지입니다(`SDFGlyphBitmap`: 128 = 윤곽, 큰 값 = 안쪽). */
-            static constexpr float32 kSDFEdgeValue    = 128.0f;
-            static constexpr float32 kSDFValueSpan    = 127.0f;
-            static constexpr float32 kCoverageMaxByte = 255.0f;
-        };
+        /** @brief 윤곽 둘레로 거리값을 담는 픽셀 수입니다(덮임 비율을 구하는 데 1 픽셀이면 된다). */
+        constexpr uint32 kSpreadPx = 2;
+        /** @brief SDF 바이트에서 윤곽(거리 0)의 값과 거리 한 칸(spread 픽셀)이 바이트 몇을 움직이는지입니다(`SDFGlyphBitmap`: 128 = 윤곽, 큰 값 = 안쪽). */
+        constexpr float32 kSDFEdgeValue    = 128.0f;
+        constexpr float32 kSDFValueSpan    = 127.0f;
+        constexpr float32 kCoverageMaxByte = 255.0f;
     } // namespace
 
     WaylandTextPainter::WaylandTextPainter()
@@ -78,14 +75,14 @@ namespace sw
             return false;
         }
         _pixelSize = pixelSize;
-        _latinFace = openFirstFace( SystemFontCandidates::kBase );
+        _latinFace = openFirstFace( SystemFontLocator::kArrBaseCandidate );
         if ( _latinFace == kInvalidFontFaceID )
         {
             SW_LOG_ERROR_ID( "WaylandTextPainter.WaylandTextNoLatin", "Wayland text: no Latin font from the system font folders (NotoSans, DejaVuSans, LiberationSans ...) - text is not drawn" );
             return false;
         }
-        _fallbackFace = openFirstFace( SystemFontCandidates::kKorean ); // 없으면 그 글자는 건너뛴다
-        _kanaFace     = openFirstFace( SystemFontCandidates::kJapanese );
+        _fallbackFace = openFirstFace( SystemFontLocator::kArrKoreanCandidate ); // 없으면 그 글자는 건너뛴다
+        _kanaFace     = openFirstFace( SystemFontLocator::kArrJapaneseCandidate );
         if ( _fallbackFace == kInvalidFontFaceID && _kanaFace == kInvalidFontFaceID )
             SW_LOG_INFO_ID( "WaylandTextPainter.WaylandTextNoKorean", "Wayland text: no Korean/Japanese font was found - those letters are skipped" );
         return true;
@@ -106,7 +103,7 @@ namespace sw
             return false; // 라틴 · 한글 · 가나 글꼴 어디에도 없다
         SDFRasterParams params{};
         params._pixelSize = _pixelSize;
-        params._spreadPx  = WaylandTextPainterInternal::kSpreadPx;
+        params._spreadPx  = kSpreadPx;
         // 시스템 글꼴도 바깥 파일이다 — 그리는 버퍼보다 큰 윤곽은 굽지 않는다(굽기는 넓이만큼 메모리를 잡는다).
         if ( _pRasterizer->findOversizedOutline( face, *glyphIndex, params._pixelSize, params._spreadPx * 2, maxSidePx ).has_value() )
         {
@@ -123,12 +120,12 @@ namespace sw
         outGlyph._top     = static_cast<int32>( bitmap._bearingPx._y );
         outGlyph._listCoverage.resize( bitmap._bytes.size() );
         // 거리 d(픽셀, 안쪽 +)는 바이트 128 + 127 * d / spread 다 — 가장자리 픽셀의 덮임 비율은 0.5 + d 를 0 ~ 1 로 자른 값이다.
-        const float32 slope = static_cast<float32>( WaylandTextPainterInternal::kSpreadPx ) / WaylandTextPainterInternal::kSDFValueSpan;
+        const float32 slope = static_cast<float32>( kSpreadPx ) / kSDFValueSpan;
         for ( size_t index = 0; index < bitmap._bytes.size(); ++index )
         {
-            float32 coverage              = 0.5f + ( static_cast<float32>( bitmap._bytes[index] ) - WaylandTextPainterInternal::kSDFEdgeValue ) * slope;
+            float32 coverage              = 0.5f + ( static_cast<float32>( bitmap._bytes[index] ) - kSDFEdgeValue ) * slope;
             coverage                      = coverage < 0.0f ? 0.0f : ( coverage > 1.0f ? 1.0f : coverage );
-            outGlyph._listCoverage[index] = MathUtil::roundToInt<uint8>( coverage * WaylandTextPainterInternal::kCoverageMaxByte );
+            outGlyph._listCoverage[index] = MathUtil::roundToInt<uint8>( coverage * kCoverageMaxByte );
         }
         return true;
     }
@@ -184,9 +181,9 @@ namespace sw
                     const uint32 backRed   = ( back >> 16 ) & 0xFFu;
                     const uint32 backGreen = ( back >> 8 ) & 0xFFu;
                     const uint32 backBlue  = back & 0xFFu;
-                    const uint32 red       = ( foreRed * alpha + backRed * ( WaylandTextPainterInternal::kMaxAlpha - alpha ) ) / WaylandTextPainterInternal::kMaxAlpha;
-                    const uint32 green     = ( foreGreen * alpha + backGreen * ( WaylandTextPainterInternal::kMaxAlpha - alpha ) ) / WaylandTextPainterInternal::kMaxAlpha;
-                    const uint32 blue      = ( foreBlue * alpha + backBlue * ( WaylandTextPainterInternal::kMaxAlpha - alpha ) ) / WaylandTextPainterInternal::kMaxAlpha;
+                    const uint32 red       = ( foreRed * alpha + backRed * ( kMaxAlpha - alpha ) ) / kMaxAlpha;
+                    const uint32 green     = ( foreGreen * alpha + backGreen * ( kMaxAlpha - alpha ) ) / kMaxAlpha;
+                    const uint32 blue      = ( foreBlue * alpha + backBlue * ( kMaxAlpha - alpha ) ) / kMaxAlpha;
                     pRow[targetX]          = ( red << 16 ) | ( green << 8 ) | blue;
                 }
             }

@@ -20,11 +20,8 @@ namespace sw
 {
     namespace
     {
-        struct OnlineServerConfigInternal
-        {
-            static constexpr string_view kJSONExtension   = ".json";
-            static constexpr string_view kOnlineExtension = ".online.json";
-        };
+        constexpr string_view kJSONExtension   = ".json";
+        constexpr string_view kOnlineExtension = ".online.json";
     } // namespace
 
     Duration ServiceTTLConfig::getExpireAfter() const
@@ -62,10 +59,10 @@ namespace sw
     string OnlineServerConfig::makeConfigPath( string_view serverConfigPath )
     {
         string_view stem = serverConfigPath;
-        if ( StringUtil::endsWith( stem, OnlineServerConfigInternal::kJSONExtension ) )
-            stem = stem.substr( 0, stem.size() - OnlineServerConfigInternal::kJSONExtension.size() );
+        if ( StringUtil::endsWith( stem, kJSONExtension ) )
+            stem = stem.substr( 0, stem.size() - kJSONExtension.size() );
         StringBuilder<constant::buffer::kMax256> path;
-        path.appendFormat( "%#%#", stem, OnlineServerConfigInternal::kOnlineExtension );
+        path.appendFormat( "%#%#", stem, kOnlineExtension );
         return path.toString();
     }
 

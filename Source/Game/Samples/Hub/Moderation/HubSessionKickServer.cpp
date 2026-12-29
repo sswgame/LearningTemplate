@@ -14,10 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct HubSessionKickServerInternal
-        {
-            static constexpr Duration kKickFlush = Duration::fromSeconds( 2 ); ///< 사유가 닿기를 기다리는 시간
-        };
+        constexpr Duration kKickFlush = Duration::fromSeconds( 2 ); ///< 사유가 닿기를 기다리는 시간
     } // namespace
 
     HubSessionKickServer::HubSessionKickServer()
@@ -68,7 +65,7 @@ namespace sw
         {
             SW_LOG_INFO_ID( "HubKick.RejoinRefused", "[HubKick] account %# was removed from this session - connection %# is refused", accountID, connectionID );
             sendKicked( connectionID, bannedIt->second );
-            _pPeers->disconnect( connectionID, NetLinger::waitUpTo( HubSessionKickServerInternal::kKickFlush ) );
+            _pPeers->disconnect( connectionID, NetLinger::waitUpTo( kKickFlush ) );
             return false;
         }
         leave( connectionID ); // 같은 연결을 두 번 들이지 않는다
@@ -129,7 +126,7 @@ namespace sw
         }
         SW_LOG_INFO_ID( "HubKick.Removed", "[HubKick] account %# is removed from the session (reason %#)", accountID, static_cast<int32>( reason ) );
         sendKicked( connectionID, reason );
-        _pPeers->disconnect( connectionID, NetLinger::waitUpTo( HubSessionKickServerInternal::kKickFlush ) );
+        _pPeers->disconnect( connectionID, NetLinger::waitUpTo( kKickFlush ) );
         leave( connectionID ); // 사유를 비우는 동안 투표 · 명단에 남지 않는다. 뒤의 끊김 사건은 아무것도 하지 않는다
     }
 

@@ -502,12 +502,9 @@ namespace sw::editor
 
     namespace
     {
-        struct AdminToolSubsystemInternal
-        {
-            /** @brief 확장 서브시스템 등록 순서입니다(패널 `AdminToolPanel` 과 같은 자리). */
-            static constexpr int32 kSubsystemOrder = 9200;
-        };
+        /** @brief 확장 서브시스템 등록 순서입니다(패널 `AdminToolPanel` 과 같은 자리). */
+        constexpr int32 kAdminToolSubsystemSubsystemOrder = 9200;
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( AdminToolSubsystem, AdminToolSubsystemInternal::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( AdminToolSubsystem, kAdminToolSubsystemSubsystemOrder );
 } // namespace sw::editor

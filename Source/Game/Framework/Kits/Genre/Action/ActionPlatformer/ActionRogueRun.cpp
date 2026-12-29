@@ -17,12 +17,9 @@ namespace sw
 {
     namespace
     {
-        struct ActionRogueRunInternal
-        {
-            static constexpr int32 kRewardChoiceCount = 3; ///< 한 번에 펴는 축복 · 가면 수(HUD 의 고르기 칸 수)
+        constexpr int32 kActionRogueRunRewardChoiceCount = 3; ///< 한 번에 펴는 축복 · 가면 수(HUD 의 고르기 칸 수)
 
-            static constexpr const utf8* kStartChoiceID = "start";
-        };
+        constexpr const utf8* kStartChoiceID = "start";
     } // namespace
 
     void ActionRogueRun::serializeState( StateIO& io )
@@ -187,7 +184,7 @@ namespace sw
         }
         _phase = ActionRoguePhase::Prepare;
         _listChoice.clear();
-        _listChoice.push_back( hashed_string( ActionRogueRunInternal::kStartChoiceID ) );
+        _listChoice.push_back( hashed_string( kStartChoiceID ) );
         for ( const RunUpgradeDef& upgrade : upgrades.getAll() )
         {
             if ( upgrade._type == RunUpgradeType::Permanent && VectorUtil::contains( listLocked, CatalogKey<RunUpgradeDef>{ upgrade._id } ) == false )
@@ -227,7 +224,7 @@ namespace sw
     {
         if ( _phase != ActionRoguePhase::Room )
             return;
-        _gold += def._gold + getBonus( def, upgrades, hashed_string( ActionRogueStat::kGold ) );
+        _gold += def._gold + getBonus( def, upgrades, hashed_string( ActionRogueRun::kGoldStat ) );
         _build.clearRoom();
         DepletionUtil::take( _satiety, def._satietyPerRoom );
         // 방 하나에서 한 명만 구한다 — 같은 종류의 방에 적은 시설은 문서 순서로 하나씩 열린다.
@@ -254,7 +251,7 @@ namespace sw
 
     void ActionRogueRun::openBoonPhase( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades )
     {
-        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeType::Boon ), ActionRogueRunInternal::kRewardChoiceCount, _random, _listChoice, &_permanent );
+        _build.roll( upgrades, RunBuild::makeMask( RunUpgradeType::Boon ), kActionRogueRunRewardChoiceCount, _random, _listChoice, &_permanent );
         if ( _listChoice.empty() )
             openPath( def, upgrades );
         else
@@ -272,7 +269,7 @@ namespace sw
         if ( listOffer.empty() )
             return false;
         _random.shuffle( listOffer );
-        listOffer.resize( MathUtil::min( listOffer.size(), static_cast<size_t>( ActionRogueRunInternal::kRewardChoiceCount ) ) );
+        listOffer.resize( MathUtil::min( listOffer.size(), static_cast<size_t>( kActionRogueRunRewardChoiceCount ) ) );
         _listChoice = std::move( listOffer );
         _phase      = ActionRoguePhase::Mask;
         return true;
@@ -336,7 +333,7 @@ namespace sw
 
     void ActionRogueRun::hurt( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, int32 damage )
     {
-        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( def, upgrades, hashed_string( ActionRogueStat::kTaken ) ) ) );
+        (void)DepletionUtil::take( _health, MathUtil::max( 0, damage + getBonus( def, upgrades, hashed_string( ActionRogueRun::kTakenStat ) ) ) );
     }
 
     bool ActionRogueRun::spendMana( int32 cost )
@@ -391,12 +388,12 @@ namespace sw
 
     int32 ActionRogueRun::getMaxHealth( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 1, def._health + getBonus( def, upgrades, hashed_string( ActionRogueStat::kHealth ) ) );
+        return MathUtil::max( 1, def._health + getBonus( def, upgrades, hashed_string( ActionRogueRun::kHealthStat ) ) );
     }
 
     int32 ActionRogueRun::getMaxMana( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades ) const
     {
-        return MathUtil::max( 0, def._mana + getBonus( def, upgrades, hashed_string( ActionRogueStat::kMana ) ) );
+        return MathUtil::max( 0, def._mana + getBonus( def, upgrades, hashed_string( ActionRogueRun::kManaStat ) ) );
     }
 
     void ActionRogueRun::describeChoices( const ActionRogueDef& def, const RunUpgradeCatalog& upgrades, vector<string>& outListText ) const

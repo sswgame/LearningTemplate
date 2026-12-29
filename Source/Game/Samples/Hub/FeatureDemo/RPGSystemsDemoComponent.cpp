@@ -176,15 +176,9 @@ namespace sw
         hashed_string _lastReaction{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _idleTotal{ 0 };
-    };
 
-    namespace
-    {
-        struct RPGSystemsDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDRS" };
-        };
-    } // namespace
+        static constexpr StateFormatDesc kStateFormat{ "FDRS" };
+    };
 
     RPGSystemsDemoComponent::RPGSystemsDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
@@ -220,7 +214,7 @@ namespace sw
 
     void RPGSystemsDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( RPGSystemsDemoComponentInternal::kStateFormat ); // 진행은 상태 칸이라 `reflectedAs` 가 싣는다
+        io.header( kStateFormat ); // 진행은 상태 칸이라 `reflectedAs` 가 싣는다
     }
 } // namespace sw
 

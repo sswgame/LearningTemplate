@@ -62,8 +62,8 @@ namespace sw
     private:
         unique_ptr<IFontRasterizer>  _pRasterizer;
         FontFaceID                   _latinFace;
-        FontFaceID                   _fallbackFace; ///< 한글 후보(`SystemFontCandidates::kKorean`)
-        FontFaceID                   _kanaFace;     ///< 가나 · 한자 후보(`kJapanese`) — 한글 글꼴에 없는 글자를 채운다(에디터의 한글 다음 일본어 병합과 같다)
+        FontFaceID                   _fallbackFace; ///< 한글 후보(`SystemFontLocator::kArrKoreanCandidate`)
+        FontFaceID                   _kanaFace;     ///< 가나 · 한자 후보(`SystemFontLocator::kArrJapaneseCandidate`) — 한글 글꼴에 없는 글자를 채운다(에디터의 한글 다음 일본어 병합과 같다)
         uint32                       _pixelSize;
         unordered_map<uint32, Glyph> _mapGlyph;
         SystemFontLocator            _systemFontLocator; ///< 후보 글꼴 파일 찾기(리눅스 하위 폴더 색인을 이 그리기가 든다)

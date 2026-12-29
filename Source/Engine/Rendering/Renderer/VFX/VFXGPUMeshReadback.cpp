@@ -17,12 +17,9 @@ namespace sw
 {
     namespace
     {
-        struct VFXGPUMeshReadbackInternal
-        {
-            static constexpr uint32 kWordBytes = static_cast<uint32>( sizeof( uint32 ) );
-            /** @brief 간접 인자 원소 안 인스턴스 수의 바이트 위치입니다. */
-            static constexpr uint32 kInstanceCountOffset = static_cast<uint32>( offsetof( RHIDrawIndexedIndirectCommand, _instanceCount ) );
-        };
+        constexpr uint32 kVFXGPUMeshReadbackWordBytes = static_cast<uint32>( sizeof( uint32 ) );
+        /** @brief 간접 인자 원소 안 인스턴스 수의 바이트 위치입니다. */
+        constexpr uint32 kInstanceCountOffset = static_cast<uint32>( offsetof( RHIDrawIndexedIndirectCommand, _instanceCount ) );
     } // namespace
 
     VFXGPUMeshReadback::VFXGPUMeshReadback()
@@ -42,7 +39,6 @@ namespace sw
     void VFXGPUMeshReadback::requestReadback( IRHIDevice& device, IRHICommandList& cmd, const vector<VFXGPUSimulation::MeshProbeSource>& listSource, const vector<GPUInstance>& listInstance,
                                               RHIBufferHandle mainIndirectArgs, bool bGPUCullingActive )
     {
-        using Internal = VFXGPUMeshReadbackInternal;
         // 컬링이 돌지 않은 프레임의 인자는 CPU 가 채운 배치 전체 수다 — 그린 수가 아니라 되읽지 않는다(진단 gv_gpuCulling=0).
         if ( bGPUCullingActive == false || mainIndirectArgs == nullptr )
             return;
@@ -56,10 +52,10 @@ namespace sw
         if ( _probeBuffer.isValid() == false )
         {
             const array<uint32, kWordCount> arrZero{};
-            if ( _probeBuffer.ensureCapacity( &device, Internal::kWordBytes, kWordCount, kRHIStructuredReadUsage, true, false, arrZero.data() ) == false )
+            if ( _probeBuffer.ensureCapacity( &device, kVFXGPUMeshReadbackWordBytes, kWordCount, kRHIStructuredReadUsage, true, false, arrZero.data() ) == false )
                 return; // 이유는 ensureCapacity 가 남겼다
         }
-        if ( _readback.isInitialized() == false && _readback.initialize( &device, Internal::kWordBytes, kWordCount ) == false )
+        if ( _readback.isInitialized() == false && _readback.initialize( &device, kVFXGPUMeshReadbackWordBytes, kWordCount ) == false )
             return;
 
         ReadbackMeta meta{};
@@ -86,10 +82,10 @@ namespace sw
         {
             if ( emitterIndex >= meta._emitterCount || source._instanceSlot >= listInstance.size() )
                 continue;
-            const uint64 wordOffset = static_cast<uint64>( emitterIndex ) * kWordsPerEmitter * Internal::kWordBytes;
+            const uint64 wordOffset = static_cast<uint64>( emitterIndex ) * kWordsPerEmitter * kVFXGPUMeshReadbackWordBytes;
             const uint64 batchArgs  = static_cast<uint64>( meta._arrBatch[emitterIndex] ) * sizeof( RHIDrawIndexedIndirectCommand );
-            cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset, source._argsBuffer, static_cast<uint64>( SW_VFX_ARGS_WORD_ALIVE ) * Internal::kWordBytes, Internal::kWordBytes );
-            cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset + Internal::kWordBytes, mainIndirectArgs, batchArgs + Internal::kInstanceCountOffset, Internal::kWordBytes );
+            cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset, source._argsBuffer, static_cast<uint64>( SW_VFX_ARGS_WORD_ALIVE ) * kVFXGPUMeshReadbackWordBytes, kVFXGPUMeshReadbackWordBytes );
+            cmd.copyBufferRegion( _probeBuffer._buffer, wordOffset + kVFXGPUMeshReadbackWordBytes, mainIndirectArgs, batchArgs + kInstanceCountOffset, kVFXGPUMeshReadbackWordBytes );
             ++emitterIndex;
         }
         cmd.transitionBuffers( _listAfter.data(), static_cast<uint32>( _listAfter.size() ) );
@@ -99,19 +95,18 @@ namespace sw
 
     void VFXGPUMeshReadback::poll()
     {
-        using Internal                   = VFXGPUMeshReadbackInternal;
         uint64                    serial = 0;
         const ReadbackMeta* const pMeta  = _readback.takeLatest( _listPollBytes, serial );
         if ( pMeta == nullptr )
             return;
         const ReadbackMeta& meta     = *pMeta;
         const uint32        needWord = meta._emitterCount * kWordsPerEmitter;
-        if ( _listPollBytes.size() < static_cast<size_t>( needWord ) * Internal::kWordBytes )
+        if ( _listPollBytes.size() < static_cast<size_t>( needWord ) * kVFXGPUMeshReadbackWordBytes )
             return;
         array<uint32, size_t{ kMaxEmitters } * kWordsPerEmitter> arrWord{}; // requestReadback 이 방출기 수를 kMaxEmitters 로 자른다
         if ( needWord > arrWord.size() )
             return;
-        Memory::copy( arrWord.data(), _listPollBytes.data(), static_cast<size_t>( needWord ) * Internal::kWordBytes );
+        Memory::copy( arrWord.data(), _listPollBytes.data(), static_cast<size_t>( needWord ) * kVFXGPUMeshReadbackWordBytes );
         uint32 aliveCount = 0;
         uint32 drawnCount = 0;
         for ( uint32 emitterIndex = 0; emitterIndex < meta._emitterCount; ++emitterIndex )

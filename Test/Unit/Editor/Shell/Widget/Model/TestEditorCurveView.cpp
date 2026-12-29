@@ -24,10 +24,7 @@ namespace
         static bool tryComputeValueRange( const FloatCurve& curve, float32& outMin, float32& outMax ) { return test::ReflectedMethod<bool( const FloatCurve&, float32&, float32& )>::callStatic<EditorCurveView>( kTryComputeValueRange, curve, outMin, outMax ); }
     };
 
-    struct EditorCurveViewTestInternal
-    {
-        static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
-    };
+    constexpr float32 kEditorCurveViewTestTolerance = MathUtil::kLooseEpsilon;
 } // namespace
 
 /**
@@ -43,7 +40,7 @@ SW_TEST_CASE( EditorCurveViewTest, ValueRangeIncludesOvershoot )
     float32 minValue{ 0.0f };
     float32 maxValue{ 0.0f };
     SW_REQUIRE_TRUE( EditorCurveViewTestAccess::tryComputeValueRange( curve, minValue, maxValue ) );
-    SW_EXPECT_NEAR( 0.0f, minValue, EditorCurveViewTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, minValue, kEditorCurveViewTestTolerance );
     SW_EXPECT_TRUE( maxValue > 4.0f );
     FloatCurve empty;
     SW_EXPECT_FALSE( EditorCurveViewTestAccess::tryComputeValueRange( empty, minValue, maxValue ) );
@@ -53,8 +50,8 @@ SW_TEST_CASE( EditorCurveViewTest, ValueRangeIncludesOvershoot )
 SW_TEST_CASE( EditorCurveViewTest, EasingPreviewFollowsTheCurve )
 {
     const FloatCurve easeIn = EditorCurveView::makeEasingPreview( BlendCurve::EaseIn );
-    SW_EXPECT_NEAR( 0.0f, *easeIn.evaluate( 0.0f ), EditorCurveViewTestInternal::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, *easeIn.evaluate( 1.0f ), EditorCurveViewTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 0.0f, *easeIn.evaluate( 0.0f ), kEditorCurveViewTestTolerance );
+    SW_EXPECT_NEAR( 1.0f, *easeIn.evaluate( 1.0f ), kEditorCurveViewTestTolerance );
     SW_EXPECT_TRUE( *easeIn.evaluate( 0.5f ) < 0.5f );
 
     float32 minValue{ 0.0f };
@@ -89,7 +86,7 @@ SW_TEST_CASE( EditorCurveViewTest, ZoomKeepsTheSpanBounded )
         view.zoomAt( pivot, 2.0f );
     }
     SW_EXPECT_NEAR( EditorCurveView::kMinSpan, view._timeMax - view._timeMin, EditorCurveView::kMinSpan * 0.1f );
-    SW_EXPECT_NEAR( 0.5f, ( view._timeMin + view._timeMax ) * 0.5f, EditorCurveViewTestInternal::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, ( view._timeMin + view._timeMax ) * 0.5f, kEditorCurveViewTestTolerance );
     for ( uint32 step = 0; step < 200; ++step )
     {
         view.zoomAt( pivot, 0.5f );

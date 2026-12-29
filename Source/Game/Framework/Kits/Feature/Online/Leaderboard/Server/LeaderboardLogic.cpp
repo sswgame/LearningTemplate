@@ -88,68 +88,38 @@ namespace sw
     namespace
     {
         /** @brief 점수(`lb_score`) 키 `<보드>/<기간 16진>/<계정 16진>` 입니다. 기간 id 는 기간 시작 시각(시즌 보드는 시즌 id)이다. */
-        struct LeaderboardScoreKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%x/%x";
-        };
+        constexpr utf8 kLeaderboardScoreKeyLayout[] = "%s/%x/%x";
         /** @brief 시즌 결과(`lb_season_result`) 키 `<보드>/<시즌 16진 8자>/<계정 16진>` 입니다. 시즌은 8자라 작업 id 와 우편 멱등 키가 64바이트 안에 든다. */
-        struct LeaderboardSeasonResultKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%h/%x";
-        };
+        constexpr utf8 kLeaderboardSeasonResultKeyLayout[] = "%s/%h/%x";
         /**
          * @brief 시즌 정산 예약 작업 id `lb.settle.<보드>.<시즌 16진 8자>` 입니다.
          * @details 보드 칸은 뒤의 '.' 까지라 '.' 든 보드 id 는 만들기(`tryMake`)가 레이아웃 오류로 거절한다(보드 id 규칙 `LeaderboardNameRule` 과 따로 지킨다).
          */
-        struct LeaderboardSettlementJobKeyLayout
-        {
-            static constexpr const utf8* kLayout = "lb.settle.%s.%h";
-        };
+        constexpr utf8 kLeaderboardSettlementJobKeyLayout[] = "lb.settle.%s.%h";
         /** @brief 시즌 보상 우편의 멱등 키 `lb.<보드>.<시즌 16진 8자>.<계정 16진>` 입니다. */
-        struct LeaderboardSeasonRewardMailKeyLayout
-        {
-            static constexpr const utf8* kLayout = "lb.%s.%h.%x";
-        };
+        constexpr utf8 kLeaderboardSeasonRewardMailKeyLayout[] = "lb.%s.%h.%x";
         /** @brief 캐시 표시 이름 키 `lb/name/<계정 16진>` 입니다. */
-        struct LeaderboardNameKeyLayout
-        {
-            static constexpr const utf8* kLayout = "lb/name/%x";
-        };
+        constexpr utf8 kLeaderboardNameKeyLayout[] = "lb/name/%x";
         /** @brief 캐시 순위가 다 채워졌다는 표시 키 `<순위 키>/ready` 입니다. 순위 키(`lb/<보드>/<기간>`)가 '/' 를 담아 경로 칸이다. */
-        struct LeaderboardReadyKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%p/ready";
-        };
+        constexpr utf8 kLeaderboardReadyKeyLayout[] = "%p/ready";
         /** @brief 캐시 순위(정렬 집합) 키 `lb/<보드>/<기간 16진>` 입니다. */
-        struct LeaderboardRankKeyLayout
-        {
-            static constexpr const utf8* kLayout = "lb/%s/%x";
-        };
+        constexpr utf8 kLeaderboardRankKeyLayout[] = "lb/%s/%x";
         /** @brief 통계(`lb_stat`) 키 `<계정 16진>/<통계 이름>` 입니다. */
-        struct LeaderboardStatKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%s";
-        };
+        constexpr utf8 kLeaderboardStatKeyLayout[] = "%x/%s";
         /** @brief 업적 달성(`lb_achievement`) 키 `<계정 16진>/<업적 id>` 입니다. */
-        struct LeaderboardAchievementKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%s";
-        };
+        constexpr utf8 kLeaderboardAchievementKeyLayout[] = "%x/%s";
         /** @brief 업적 보상 우편의 멱등 키 `ach.<계정 16진>.<업적 id>` 입니다. */
-        struct LeaderboardAchievementRewardMailKeyLayout
-        {
-            static constexpr const utf8* kLayout = "ach.%x.%s";
-        };
-        using LeaderboardScoreKey                 = ServiceKey<LeaderboardScoreKeyLayout>;
-        using LeaderboardStatKey                  = ServiceKey<LeaderboardStatKeyLayout>;
-        using LeaderboardAchievementKey           = ServiceKey<LeaderboardAchievementKeyLayout>;
-        using LeaderboardAchievementRewardMailKey = ServiceKey<LeaderboardAchievementRewardMailKeyLayout>;
-        using LeaderboardSeasonResultKey          = ServiceKey<LeaderboardSeasonResultKeyLayout>;
-        using LeaderboardSettlementJobKey         = ServiceKey<LeaderboardSettlementJobKeyLayout>;
-        using LeaderboardSeasonRewardMailKey      = ServiceKey<LeaderboardSeasonRewardMailKeyLayout>;
-        using LeaderboardNameKey                  = ServiceKey<LeaderboardNameKeyLayout>;
-        using LeaderboardReadyKey                 = ServiceKey<LeaderboardReadyKeyLayout>;
-        using LeaderboardRankKey                  = ServiceKey<LeaderboardRankKeyLayout>;
+        constexpr utf8 kLeaderboardAchievementRewardMailKeyLayout[] = "ach.%x.%s";
+        using LeaderboardScoreKey                                   = ServiceKey<kLeaderboardScoreKeyLayout>;
+        using LeaderboardStatKey                                    = ServiceKey<kLeaderboardStatKeyLayout>;
+        using LeaderboardAchievementKey                             = ServiceKey<kLeaderboardAchievementKeyLayout>;
+        using LeaderboardAchievementRewardMailKey                   = ServiceKey<kLeaderboardAchievementRewardMailKeyLayout>;
+        using LeaderboardSeasonResultKey                            = ServiceKey<kLeaderboardSeasonResultKeyLayout>;
+        using LeaderboardSettlementJobKey                           = ServiceKey<kLeaderboardSettlementJobKeyLayout>;
+        using LeaderboardSeasonRewardMailKey                        = ServiceKey<kLeaderboardSeasonRewardMailKeyLayout>;
+        using LeaderboardNameKey                                    = ServiceKey<kLeaderboardNameKeyLayout>;
+        using LeaderboardReadyKey                                   = ServiceKey<kLeaderboardReadyKeyLayout>;
+        using LeaderboardRankKey                                    = ServiceKey<kLeaderboardRankKeyLayout>;
 
         struct LeaderboardLogicInternal
         {

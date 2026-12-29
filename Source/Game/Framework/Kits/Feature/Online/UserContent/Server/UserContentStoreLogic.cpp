@@ -18,25 +18,16 @@ namespace sw
     namespace
     {
         /** @brief 콘텐츠 키 `<종류>/<올린 시각 16진>/<고유 16진>` 입니다. 키 순서가 종류 안의 시간 순서라 목록이 최근 것부터 읽는다. */
-        struct UserContentKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%t/%x";
-        };
-        using UserContentKey = ServiceKey<UserContentKeyLayout>;
+        constexpr utf8 kUserContentKeyLayout[] = "%s/%t/%x";
+        using UserContentKey                   = ServiceKey<kUserContentKeyLayout>;
 
         /** @brief 계정 색인 키 `<계정 16진>/<멱등 키 위 16진>.<아래 16진>` 입니다. 재전송 확인은 키 하나로, 계정 상한 · 탈퇴 정리는 `<계정>/` 접두로 읽는다. */
-        struct UserContentUploadKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x.%x";
-        };
-        using UserContentUploadKey = ServiceKey<UserContentUploadKeyLayout>;
+        constexpr utf8 kUserContentUploadKeyLayout[] = "%x/%x.%x";
+        using UserContentUploadKey                   = ServiceKey<kUserContentUploadKeyLayout>;
 
         /** @brief 신고한 표식 키 `<신고한 계정 16진>/<콘텐츠 키>` 입니다. 탈퇴 정리는 `<계정>/` 접두로 읽는다. */
-        struct UserContentReportedKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%p";
-        };
-        using UserContentReportedKey = ServiceKey<UserContentReportedKeyLayout>;
+        constexpr utf8 kUserContentReportedKeyLayout[] = "%x/%p";
+        using UserContentReportedKey                   = ServiceKey<kUserContentReportedKeyLayout>;
 
         struct UserContentStoreLogicInternal
         {
@@ -275,7 +266,7 @@ namespace sw
                 return UserContentServiceResult::fail( OnlineError::kInvalidRequest );
         }
         // 쪽이 통째로 숨긴 콘텐츠면 다음 쪽으로 넘어간다. 상한까지 모두 숨긴 것이면 빈 목록과 커서를 주고 클라이언트가 이어 읽는다.
-        // shortcut: 올린 계정마다 제재 레코드를 하나씩 읽는다(쪽마다 많아야 `kMaxListCount`), 목록 호출이 저장소 부하로 보이면 제재 버스를 듣는 캐시(`ServiceSanctionBus`)로 올린다
+        // shortcut: 올린 계정마다 제재 레코드를 하나씩 읽는다(쪽마다 많아야 `kMaxListCount`), 목록 호출이 저장소 부하로 보이면 제재 버스를 듣는 캐시(`ServiceSanctionStore::kChangedTopic`)로 올린다
         const string                   typePrefix = UserContentKey::makePrefix( *type );
         unordered_map<AccountID, bool> mapHidden;
         outReply._nextCursor = request._cursor;

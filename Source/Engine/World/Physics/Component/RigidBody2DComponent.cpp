@@ -16,16 +16,13 @@ namespace sw
 {
     namespace
     {
-        struct RigidBody2DComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "RB2S" };
-            /** @brief 감쇠 기본값입니다(Box2D `b2DefaultBodyDef` 의 기본 감쇠). */
-            static constexpr float32 kDefaultDamping = 0.0f;
-        };
+        constexpr StateFormatDesc kRigidBody2DStateFormat{ "RB2S" };
+        /** @brief 감쇠 기본값입니다(Box2D `b2DefaultBodyDef` 의 기본 감쇠). */
+        constexpr float32 kRigidBody2DDefaultDamping = 0.0f;
     } // namespace
 
     RigidBody2DComponent::RigidBody2DComponent( GameObject& owner )
-        : RigidBodyBaseComponent{ owner, RigidBody2DComponentInternal::kDefaultDamping }
+        : RigidBodyBaseComponent{ owner, kRigidBody2DDefaultDamping }
         , _motion{ *this }
     {
     }
@@ -38,7 +35,7 @@ namespace sw
 
     void RigidBody2DComponent::serializeState( StateIO& io )
     {
-        _motion.serializeState( io, RigidBody2DComponentInternal::kStateFormat );
+        _motion.serializeState( io, kRigidBody2DStateFormat );
     }
 
     void RigidBody2DComponent::hashCombineState( Hasher& inoutBuilder ) const

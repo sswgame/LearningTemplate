@@ -26,12 +26,12 @@ SW_TEST_CASE( SurvivalPerkTest, LearnedRankAddsItsStats )
 
     StatBlock stats;
     pGrowth->computeSkillStats( stats );
-    SW_EXPECT_NEAR( 0.0f, stats.getValue( SurvivorMeleeStat::kStrikeDamage ), 1.0e-3f );
+    SW_EXPECT_NEAR( 0.0f, stats.getValue( SurvivorMeleeComponent::kStrikeDamageStat ), 1.0e-3f );
 
     SW_EXPECT_EQUAL( 1, pGrowth->addExperience( 100 ) );
     SW_EXPECT_TRUE( pGrowth->rankUpSkill( hashed_string( "brawler" ) ) == SkillResult::Ok );
     pGrowth->computeSkillStats( stats );
-    SW_EXPECT_NEAR( 50.0f, stats.getValue( SurvivorMeleeStat::kStrikeDamage ), 1.0e-3f );
+    SW_EXPECT_NEAR( 50.0f, stats.getValue( SurvivorMeleeComponent::kStrikeDamageStat ), 1.0e-3f );
 }
 
 /** @brief [SurvivalPerkTest] 근접 공격이 읽지 않는 이름의 특전은 오류다. 점수만 쓰고 아무 일도 없던 특전이다 */
@@ -45,12 +45,12 @@ SW_TEST_CASE( SurvivalPerkTest, PerkStatNothingReadsIsAnError )
     CharacterGrowthComponent* pGrowth = pObject->addComponent<CharacterGrowthComponent>();
     pGrowth->setSkillTreeCatalog( &catalog );
     pGrowth->setSkillTreeID( hashed_string( "good" ) );
-    SW_EXPECT_TRUE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ) );
+    SW_EXPECT_TRUE( pGrowth->validateSkillStatNames( SurvivorMeleeComponent::kArrStatName ) );
 
     SW_EXPECT_LOG( "StatBlock.UnknownName" );
     pGrowth->addExtraSkillTreeID( hashed_string( "typo" ) );
-    SW_EXPECT_FALSE( pGrowth->validateSkillStatNames( SurvivorMeleeStat::kArrName ) );
-    SW_EXPECT_FALSE( catalog.validateStatNames( SurvivorMeleeStat::kArrName ) );
+    SW_EXPECT_FALSE( pGrowth->validateSkillStatNames( SurvivorMeleeComponent::kArrStatName ) );
+    SW_EXPECT_FALSE( catalog.validateStatNames( SurvivorMeleeComponent::kArrStatName ) );
 }
 
 SW_TEST_FILE_END()

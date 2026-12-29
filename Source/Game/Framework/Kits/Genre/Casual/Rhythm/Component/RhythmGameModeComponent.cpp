@@ -13,10 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct RhythmGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "RHGM" };
-        };
+        constexpr StateFormatDesc kRhythmGameModeStateFormat{ "RHGM" };
     } // namespace
 
     RhythmGameModeComponent::RhythmGameModeComponent( GameObject& owner )
@@ -150,7 +147,7 @@ namespace sw
 
     void RhythmGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( RhythmGameModeComponentInternal::kStateFormat );
+        io.header( kRhythmGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 판은 같은 채보 · 같은 판정 창으로 연 뒤에 읽는다(키트 계약).

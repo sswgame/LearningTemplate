@@ -73,7 +73,6 @@
 - 줄임말 `matgraph` 를 푼다: 생성 셰이더의 폴더 · 파일과 `.matgraph.xml` 에셋 형식 이름, 69 파일 149 곳이다. 에셋 형식 이름이 바뀌므로 데이터와 함께 옮긴다(`reports/w-naming.md`).
 - 낱말 린트가 셰이더의 파일 · 폴더 이름과 매크로 매개변수 이름을 보지 않는다. 매개변수 204 개는 지금 걸릴 것이 없고, 파일 · 폴더 이름은 `matgraph` 밖에 `cctv` · `ssgi` · `vsm` · `painterly` 를 표에 올려야 한다(`reports/w-naming.md`).
 - 파이썬 스크립트에 글자로 적힌 폴더 이름 `"Source"` · `"Test"` 50 곳을 `project_paths.py` 의 이름(`Config/Build/DevFolders.json` 의 `_folderNames`)으로 옮긴다. 경로 중간의 `Test/Unit` 도 테스트로 읽는 판정(`Source/…/Test/Unit/…`)을 뿌리에서만 읽게 할지 함께 정한다.
-- 상수 하나를 들려고 만든 형식을 없애고 관련된 형식의 `static constexpr` 로 옮긴다(사용자 결정 2026-12-30, 예: `Core/Path/PathKey.h` 의 `LowercaseFold` · `DiskCaseFold`. `w-constholder` 가 하는 중). 규칙은 CppStyle 「Constants」 에 적었다.
 - `w-splitengine` 이 고친 결함 셋에 회귀 테스트를 더한다(`reports/w-splitengine.md`): 클립을 기다리다 풀로 돌아간 애니메이터가 빈 상태 이름을 틀던 것, 물리 시계를 되돌릴 때 지면 누적기만 바뀌던 것, DX12 에서 놓인 텍스처의 전송 시리얼 칸이 남던 것.
 - 책임별로 쪼갤 큰 클래스 가운데 `Source/Game/Framework` 의 셋이 남았다: `CharacterAppearanceComponent` · `AbilitySystemComponent` · `CameraDirectorComponent`(조사 `LT-wt/notes/w-split.md` 의 차례 8 · 9 · 12).
 - 컴포넌트를 손으로 등록하는 목록 일곱이 남았다(자리와 까닭은 `reports/w-complist.md` 「남긴 것」). 에미터 · 내비게이션 · 리스너는 자동 등록으로 옮겼다. 어댑터 객체 둘: `IAnimationLODClient`(`PROPERTY( Interface )` 포트로 바꾸면 옮길 수 있다) · `INavGeometrySource`(등록 순서가 우선순위다). 바로 등록하는 목록 다섯: `AnimationSubsystem::registerMesh` · `ScenePhysicsSubsystem::registerComponent` · `registerCollider2D`(순서가 바뀌면 물리 결정성을 봐야 한다) · `UIWidgetComponentSubsystem::registerComponent` · `GameFeatureComponentSubsystem::addReceiver`.

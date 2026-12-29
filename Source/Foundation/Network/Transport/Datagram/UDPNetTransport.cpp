@@ -12,13 +12,10 @@ namespace sw
 {
     namespace
     {
-        struct UDPNetTransportInternal
-        {
-            static constexpr int32 kMaxReceiveAttempt = 64; ///< 한 번의 받기가 건너뛰는 못 쓸 데이터그램 수의 끝
+        constexpr int32 kMaxReceiveAttempt = 64; ///< 한 번의 받기가 건너뛰는 못 쓸 데이터그램 수의 끝
 
-            static constexpr int32 kWakePollLimit = 64; ///< 한 번 깰 때 비우는 깨우기 데이터그램 상한 — 다른 로컬 프로세스가 쏟아부어도 여기서 묶이지 않는다
-            static constexpr uint8 kWakeByte      = 1;  ///< 깨우기 데이터그램의 한 바이트(값은 보지 않는다)
-        };
+        constexpr int32 kWakePollLimit           = 64; ///< 한 번 깰 때 비우는 깨우기 데이터그램 상한 — 다른 로컬 프로세스가 쏟아부어도 여기서 묶이지 않는다
+        constexpr uint8 kUDPNetTransportWakeByte = 1;  ///< 깨우기 데이터그램의 한 바이트(값은 보지 않는다)
     } // namespace
 
     UDPNetTransport::UDPNetTransport()
@@ -152,7 +149,7 @@ namespace sw
         uint8      arrByte[sizeof( uint64 )]{};
         NetAddress from{};
         int32      size = 0;
-        for ( int32 attempt = 0; attempt < UDPNetTransportInternal::kWakePollLimit; ++attempt )
+        for ( int32 attempt = 0; attempt < kWakePollLimit; ++attempt )
         {
             if ( PlatformSocketUtil::receiveFrom( _wakeSocketHandle, from, arrByte, static_cast<int32>( sizeof( arrByte ) ), size ) != SocketReceiveResult::Received )
                 break;
@@ -167,7 +164,7 @@ namespace sw
             INetTransport::wake(); // 닫힌 소켓은 기본 대기에서 잔다(`waitForReceive`)
             return;
         }
-        const uint8 byte = UDPNetTransportInternal::kWakeByte;
+        const uint8 byte = kUDPNetTransportWakeByte;
         (void)PlatformSocketUtil::sendTo( _wakeSocketHandle, _wakeAddress, &byte, static_cast<int32>( sizeof( byte ) ) ); // 실패(버퍼 가득)면 이미 깨울 바이트가 쌓여 있다
     }
 
@@ -177,7 +174,7 @@ namespace sw
             return false;
         // 받는 쪽 버퍼에 바로 받는다(사본 없음). 한도보다 한 바이트 크게 잡아 너무 큰 데이터그램을 알아본다.
         // 오류 · 너무 큰 데이터그램은 건너뛰고 다음 것을 본다. 시도마다 `beginWrite` 가 앞 데이터그램 · 앞 시도가 쓴 바이트를 지운다.
-        for ( int32 attempt = 0; attempt < UDPNetTransportInternal::kMaxReceiveAttempt; ++attempt )
+        for ( int32 attempt = 0; attempt < kMaxReceiveAttempt; ++attempt )
         {
             uint8* const              pBuffer = outBuffer.beginWrite( static_cast<size_t>( kNetMaxPacketSize ) + 1 );
             int32                     size    = 0;

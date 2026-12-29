@@ -23,13 +23,10 @@ namespace sw
 {
     namespace
     {
-        struct ScavengerGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "SCGM" };
-            static constexpr int32           kPlayer = 0; ///< 늘 사람이 잡는 승무원(카메라 · 감시 값의 주인)
-            /** @brief 축 방향과 이웃 방향이 이만큼은 맞아야 그 이웃으로 본다(내적). */
-            static constexpr float32 kNeighborAlignment = 0.5f;
-        };
+        constexpr StateFormatDesc kScavengerGameModeStateFormat{ "SCGM" };
+        constexpr int32           kScavengerGameModePlayer = 0; ///< 늘 사람이 잡는 승무원(카메라 · 감시 값의 주인)
+        /** @brief 축 방향과 이웃 방향이 이만큼은 맞아야 그 이웃으로 본다(내적). */
+        constexpr float32 kNeighborAlignment = 0.5f;
     } // namespace
 
     ScavengerGameModeComponent::ScavengerGameModeComponent( GameObject& owner )
@@ -143,7 +140,7 @@ namespace sw
         const bool bKnown = VectorUtil::isValidIndex( _listCommand, player );
         if ( isAcceptingInput() == false || bKnown == false )
             return false;
-        if ( player != ScavengerGameModeComponentInternal::kPlayer && command.isIdle() == false )
+        if ( player != kScavengerGameModePlayer && command.isIdle() == false )
             SeatMaskUtil::claim( _humanMask, player );
         ScavengerCommand& pending = _listCommand[static_cast<size_t>( player )];
         pending._moveTo           = command._moveTo;
@@ -181,7 +178,7 @@ namespace sw
 
     void ScavengerGameModeComponent::releaseCrew( int32 player )
     {
-        if ( player == ScavengerGameModeComponentInternal::kPlayer || VectorUtil::isValidIndex( _listCommand, player ) == false )
+        if ( player == kScavengerGameModePlayer || VectorUtil::isValidIndex( _listCommand, player ) == false )
             return;
         if ( SeatMaskUtil::releaseLocal( _humanMask, _remoteMask, player ) )
             _listCommand[static_cast<size_t>( player )] = ScavengerCommand{};
@@ -196,7 +193,7 @@ namespace sw
     {
         if ( isAutoPlayOn() )
             return false;
-        return player == ScavengerGameModeComponentInternal::kPlayer || SeatMaskUtil::has( _humanMask | _remoteMask, player );
+        return player == kScavengerGameModePlayer || SeatMaskUtil::has( _humanMask | _remoteMask, player );
     }
 
     bool ScavengerGameModeComponent::isReplica() const
@@ -208,7 +205,7 @@ namespace sw
     int32 ScavengerGameModeComponent::getLocalCrew() const
     {
         const ScavengerNetSessionComponent* const pSession = getOwner().getComponent<ScavengerNetSessionComponent>();
-        return pSession != nullptr ? pSession->getLocalSeat() : ScavengerGameModeComponentInternal::kPlayer;
+        return pSession != nullptr ? pSession->getLocalSeat() : kScavengerGameModePlayer;
     }
 
     int32 ScavengerGameModeComponent::computeCrewSteps( int32 from, int32 to ) const
@@ -224,7 +221,7 @@ namespace sw
     {
         if ( _expedition.has_value() == false || _expedition->findCrewMember( 1 ) == nullptr )
             return nullopt;
-        return computeCrewSteps( ScavengerGameModeComponentInternal::kPlayer, 1 );
+        return computeCrewSteps( kScavengerGameModePlayer, 1 );
     }
 
     hashed_string ScavengerGameModeComponent::findNeighborToward( int32 player, const float2& direction ) const
@@ -235,7 +232,7 @@ namespace sw
             return hashed_string{};
         const float3  from = computeAreaPosition( pMember->_areaID )._value;
         hashed_string best{};
-        float32       bestAlignment = ScavengerGameModeComponentInternal::kNeighborAlignment;
+        float32       bestAlignment = kNeighborAlignment;
         for ( const AreaLink& link : requireExpedition().getFacility().getGraph().getLinks() )
         {
             if ( link._from != pMember->_areaID && link._to != pMember->_areaID )
@@ -268,7 +265,7 @@ namespace sw
         if ( pMember == nullptr || pMember->isDead() )
             return command;
         // 레버는 승무원 0 만 당긴다(자동 플레이일 때만 봇이 승무원 0 이다).
-        const bool bMayPullLever = player == ScavengerGameModeComponentInternal::kPlayer;
+        const bool bMayPullLever = player == kScavengerGameModePlayer;
         if ( requireExpedition().getPhase() != ScavengerPhase::Landed )
         {
             // 자물쇠 따개가 없고 살 돈이 있으면 먼저 산다.
@@ -507,7 +504,7 @@ namespace sw
 
     bool ScavengerGameModeComponent::isPlayerLightOn() const
     {
-        const ScavengerCrewMember* const pPlayer = requireExpedition().findCrewMember( ScavengerGameModeComponentInternal::kPlayer );
+        const ScavengerCrewMember* const pPlayer = requireExpedition().findCrewMember( kScavengerGameModePlayer );
         return pPlayer != nullptr && pPlayer->_bLightOn == SW_TRUE;
     }
 
@@ -526,7 +523,7 @@ namespace sw
     {
         if ( _expedition.has_value() == false )
             return nullopt;
-        return _expedition->computeWarningSteps( ScavengerGameModeComponentInternal::kPlayer );
+        return _expedition->computeWarningSteps( kScavengerGameModePlayer );
     }
 
     hashed_string ScavengerGameModeComponent::findRemoteDoor() const
@@ -638,12 +635,12 @@ namespace sw
 
     float32 ScavengerGameModeComponent::getPlayerHealth() const
     {
-        return requireExpedition().findCrewMember( ScavengerGameModeComponentInternal::kPlayer )->_healthStateMachine.getHealth(); // 승무원은 한 명 이상이다(`ScavengerExpedition::make`)
+        return requireExpedition().findCrewMember( kScavengerGameModePlayer )->_healthStateMachine.getHealth(); // 승무원은 한 명 이상이다(`ScavengerExpedition::make`)
     }
 
     float32 ScavengerGameModeComponent::getPlayerSpeedScale() const
     {
-        return requireExpedition().findCrewMember( ScavengerGameModeComponentInternal::kPlayer )->_carry.computeSpeedScale();
+        return requireExpedition().findCrewMember( kScavengerGameModePlayer )->_carry.computeSpeedScale();
     }
 
     hashed_string ScavengerGameModeComponent::getWeather() const
@@ -745,7 +742,7 @@ namespace sw
 
     bool ScavengerGameModeComponent::isPlayerInShip() const
     {
-        const ScavengerCrewMember* const pPlayer = requireExpedition().findCrewMember( ScavengerGameModeComponentInternal::kPlayer );
+        const ScavengerCrewMember* const pPlayer = requireExpedition().findCrewMember( kScavengerGameModePlayer );
         return pPlayer != nullptr && pPlayer->_areaID == ScavengerFacility::getShipAreaID();
     }
 
@@ -790,8 +787,7 @@ namespace sw
 
     void ScavengerGameModeComponent::serializeGameState( StateIO& io )
     {
-        using Internal = ScavengerGameModeComponentInternal;
-        io.header( Internal::kStateFormat );
+        io.header( kScavengerGameModeStateFormat );
         if ( io.isOk() == false )
             return;
         // 원정은 지갑 · 깃발 · 창고를 빌린다 — 지역 사본에 읽으면 빌린 주소가 사본을 가리킨다. 새로 연 원정에 바로 읽는다(거절되면 베이스가 앞 상태로 되돌린다).

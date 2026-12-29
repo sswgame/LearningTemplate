@@ -15,7 +15,7 @@
 
 namespace sw
 {
-    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near"><Modifier melee="1.2" shot="0.9"/></Class>`). 이름은 `MechModifierName::kArrClassName` 이다. */
+    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near"><Modifier melee="1.2" shot="0.9"/></Class>`). 이름은 `MechCatalog::kArrClassModifierName` 이다. */
     REFLECT()
     struct MechClassDef
     {
@@ -135,7 +135,7 @@ namespace sw
     bool MechCatalog::loadClass( const XMLNode& node, ValidationContext& context )
     {
         const auto [def, bDefRead] = XMLFields::readProperties<MechClassDef>( node, context );
-        if ( bDefRead == false || def._modifier.validateNames( MechModifierName::kArrClassName, "Class", context ) == false )
+        if ( bDefRead == false || def._modifier.validateNames( MechCatalog::kArrClassModifierName, "Class", context ) == false )
             return false;
         _arrClassModifier[def._rangeClass] = def._modifier;
         return true;
@@ -192,7 +192,7 @@ namespace sw
         const XMLNode statNode = node.findChild( "Stats" );
         if ( statNode && skill._modifier.readAttributes( statNode, context ) == false )
             return false;
-        if ( skill._modifier.validateNames( MechModifierName::kArrSkillName, skill._id.c_str(), context ) == false )
+        if ( skill._modifier.validateNames( MechCatalog::kArrSkillModifierName, skill._id.c_str(), context ) == false )
             return false;
         return GameDataXML::addUnique( skill, context, _catalogSkill );
     }

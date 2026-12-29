@@ -91,12 +91,6 @@ namespace sw
         NetObjectID _netID{ 0 };
     };
 
-    /** @brief 파괴 선 형식의 상한입니다. */
-    struct NetDestructionLimit
-    {
-        static constexpr int32 kMaxPoseCount = 64; ///< 자세 메시지 하나의 덩어리 수. 자세 하나가 16 바이트를 넘어 메시지 예산(900 바이트)이 먼저 찬다
-    };
-
     /**
      * @brief 덩어리 자세를 비트 그대로 싣는 바이트입니다 — 멈춤 확정 · 멈춤 반복 자세와 떨어진 덩어리를 맞힌 이벤트의 자세. 범위는 NaN · 무한대를 거절하는 경계다.
      * @details 회전 성분은 정규화한 값이라 ±1 안이지만 반올림으로 1 을 조금 넘을 수 있어 ±2 로 둔다. 단위 회전인지는 받는 쪽이 본다.
@@ -176,13 +170,16 @@ namespace sw
     struct DestructionPoseBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxPoseCount = 64; ///< 자세 메시지 하나의 덩어리 수. 자세 하나가 16 바이트를 넘어 메시지 예산(900 바이트)이 먼저 찬다
+
         PROPERTY()
         NetObjectID _netID{ 0 };
         PROPERTY()
         uint32 _serverTick{ 0 };
-        PROPERTY( MaxCount = NetDestructionLimit::kMaxPoseCount )
+        PROPERTY( MaxCount = DestructionPoseBody::kMaxPoseCount )
         vector<DestructionRestPose> _listRest{};
-        PROPERTY( MaxCount = NetDestructionLimit::kMaxPoseCount )
+        PROPERTY( MaxCount = DestructionPoseBody::kMaxPoseCount )
         vector<DestructionMovingPose> _listMoving{};
     };
 

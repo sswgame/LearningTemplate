@@ -26,10 +26,7 @@ using namespace sw;
 
 namespace
 {
-    struct StreamEndpointBenchInternal
-    {
-        static constexpr int32 kArrConnectionCount[] = { 1000, 10000 };
-    };
+    constexpr int32 kArrStreamEndpointBenchConnectionCount[] = { 1000, 10000 };
 
     /** @brief 보낸 바이트를 세고 버리는 전송입니다. 상대가 없어 콜백도 부르지 않습니다. */
     class DiscardStreamTransport final : public IStreamTransport
@@ -106,7 +103,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._pTags = "bench", ._pD
 {
     static constexpr int32 kIdlePollCount = 2000;
     static constexpr int32 kPingPollCount = 50;
-    for ( const int32 connectionCount : StreamEndpointBenchInternal::kArrConnectionCount )
+    for ( const int32 connectionCount : kArrStreamEndpointBenchConnectionCount )
     {
         for ( const bool bPingEveryPoll : { false, true } )
         {
@@ -145,7 +142,7 @@ SW_TEST_CASE( StreamEndpointBenchTest, SweepAndPingCost, ._pTags = "bench", ._pD
 SW_TEST_CASE( StreamEndpointBenchTest, OpenCloseCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
     static constexpr int32 kRoundCount = 5;
-    for ( const int32 connectionCount : StreamEndpointBenchInternal::kArrConnectionCount )
+    for ( const int32 connectionCount : kArrStreamEndpointBenchConnectionCount )
     {
         StreamEndpointBenchFixture fixture;
         SW_REQUIRE_TRUE( fixture._endpoint.initialize( &fixture._transport, StreamEndpointDesc{} ) );

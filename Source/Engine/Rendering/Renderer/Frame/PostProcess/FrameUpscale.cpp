@@ -30,11 +30,8 @@ namespace sw
 {
     namespace
     {
-        struct FrameUpscaleInternal
-        {
-            /// `gv_upscaler` 의 FSR 1 선택지 순번입니다(engine.settings.xml 의 graphics.upscaler — off 0, spatial 1).
-            static constexpr int32 kUpscalerSpatial = 1;
-        };
+        /// `gv_upscaler` 의 FSR 1 선택지 순번입니다(engine.settings.xml 의 graphics.upscaler — off 0, spatial 1).
+        constexpr int32 kUpscalerSpatial = 1;
     } // namespace
 
     FrameUpscale::FrameUpscale( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const RenderFrameSettings& frameSettings, const FramePSOManager& psoManager )
@@ -53,10 +50,9 @@ namespace sw
 
     void FrameUpscale::prepareUpscale( FrameViewTarget& view, uint32 viewportWidth, uint32 viewportHeight )
     {
-        using Internal                            = FrameUpscaleInternal;
         view._bUpscaleThisFrame                   = SW_FALSE;
         const TransientAttachmentPool& pool       = view._transientPool;
-        const bool                     bSpatial   = _frameSettings._upscaler == Internal::kUpscalerSpatial;
+        const bool                     bSpatial   = _frameSettings._upscaler == kUpscalerSpatial;
         const bool                     bSmaller   = view._outputRect._width < viewportWidth || view._outputRect._height < viewportHeight; // Present 원본(출력 공간)의 사각형이 화면보다 작다(풀 배율 · 자동 렌더 배율)
         const bool                     bCandidate = _pDevice != nullptr && bSpatial && bSmaller && view._settings._upscaleZoom == 0 && pool.hasSize();
         const RenderGraphPassDesc*     pTonemap   = _pipeline.findTonemapPass();

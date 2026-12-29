@@ -8,7 +8,7 @@ namespace sw
 {
     string ChatProtocol::makeChannelTopic( string_view channelID )
     {
-        return ChatBus::kChannelTopic.makeTopic( channelID );
+        return ChatProtocol::kChannelTopic.makeTopic( channelID );
     }
 
     const OnlineProtocolEntry ChatProtocol::kOnlineEntry{ "Chat", ChatProtocol::Table{} };

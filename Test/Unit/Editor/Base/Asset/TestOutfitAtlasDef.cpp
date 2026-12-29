@@ -14,24 +14,21 @@ using namespace sw::editor;
 
 namespace
 {
-    struct OutfitAtlasDefTestInternal
-    {
-        static constexpr const utf8* kValidText = R"(<OutfitAtlas group="Outfit" size="512" padding="2">
+    constexpr const utf8* kValidText = R"(<OutfitAtlas group="Outfit" size="512" padding="2">
   <Part name="Torso" mesh="game/x/models/torso.mesh"/>
   <Part name="Legs" mesh="game/x/models/legs.mesh"/>
   <Map name="BaseColor" type="PixelArt">
-    <Source part="Torso" texture="raw/game/x/textures/torso_basecolor.png"/>
-    <Source part="Legs" texture="raw/game/x/textures/legs_basecolor.png"/>
+<Source part="Torso" texture="raw/game/x/textures/torso_basecolor.png"/>
+<Source part="Legs" texture="raw/game/x/textures/legs_basecolor.png"/>
   </Map>
 </OutfitAtlas>)";
 
-        static constexpr const utf8* kUnknownPartText = R"(<OutfitAtlas group="Outfit">
+    constexpr const utf8* kUnknownPartText = R"(<OutfitAtlas group="Outfit">
   <Part name="Torso" mesh="game/x/models/torso.mesh"/>
   <Map name="BaseColor">
-    <Source part="Arms" texture="raw/game/x/textures/arms_basecolor.png"/>
+<Source part="Arms" texture="raw/game/x/textures/arms_basecolor.png"/>
   </Map>
 </OutfitAtlas>)";
-    };
 
     /** @brief 고치기 전 검사가 받던, 잘못된 정의 하나와 그때 남는 로그 id 입니다. */
     struct BrokenOutfitAtlas
@@ -66,7 +63,7 @@ namespace
 SW_TEST_CASE( OutfitAtlasDefTest, ParsesPartsMapsAndNumbers )
 {
     OutfitAtlasDef def;
-    SW_REQUIRE_TRUE( OutfitAtlasDef::loadFromDetachedText( OutfitAtlasDefTestInternal::kValidText, "knight.outfitatlas.xml", def ) );
+    SW_REQUIRE_TRUE( OutfitAtlasDef::loadFromDetachedText( kValidText, "knight.outfitatlas.xml", def ) );
     SW_EXPECT_TRUE( def._group == hashed_string( "Outfit" ) );
     SW_EXPECT_EQUAL( 512, def._size );
     SW_EXPECT_EQUAL( 2, def._padding );
@@ -102,7 +99,7 @@ SW_TEST_CASE( OutfitAtlasDefTest, UnknownPartIsRefusedAndClearsTheDef )
     SW_EXPECT_LOG( "Outfit.MapPartUnknown" );
     SW_EXPECT_LOG( "Outfit.MapSourceCount" ); // Torso 의 원본이 없다
     OutfitAtlasDef def;
-    SW_EXPECT_FALSE( OutfitAtlasDef::loadFromDetachedText( OutfitAtlasDefTestInternal::kUnknownPartText, "broken.outfitatlas.xml", def ) );
+    SW_EXPECT_FALSE( OutfitAtlasDef::loadFromDetachedText( kUnknownPartText, "broken.outfitatlas.xml", def ) );
     SW_EXPECT_TRUE( def._listPart.empty() );
     SW_EXPECT_TRUE( def._listMap.empty() );
 }

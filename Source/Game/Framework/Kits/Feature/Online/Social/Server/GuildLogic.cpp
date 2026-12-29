@@ -44,53 +44,29 @@ namespace sw
     namespace
     {
         /** @brief 멤버(`social_guild_member`) 키 `<길드>/<계정>` 입니다. */
-        struct GuildMemberKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
+        constexpr utf8 kGuildMemberKeyLayout[] = "%x/%x";
         /** @brief 초대(`social_guild_invite`) 키 `<계정>/<길드>` 입니다. 받은 사람 앞으로 열거한다. */
-        struct GuildInviteKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
+        constexpr utf8 kGuildInviteKeyLayout[] = "%x/%x";
         /** @brief 가입 신청(`social_guild_application`) 키 `<길드>/<계정>` 입니다. */
-        struct GuildApplicationKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
+        constexpr utf8 kGuildApplicationKeyLayout[] = "%x/%x";
         /** @brief 신청의 역색인(`social_account_application`) 키 `<계정>/<길드>` 입니다. 신청 키의 칸을 뒤집은 것이다. */
-        struct GuildAccountApplicationKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
+        constexpr utf8 kGuildAccountApplicationKeyLayout[] = "%x/%x";
         /** @brief 맡긴 사람(`social_guild_depositor`) 키 `<길드>/<맡긴 사람>` 입니다. */
-        struct GuildDepositorKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x";
-        };
+        constexpr utf8 kGuildDepositorKeyLayout[] = "%x/%x";
         /** @brief 꺼내기 허용(`social_guild_storage_grant`) 키 `<길드>/<맡긴 사람>/<받는 계정>/<자산>` 입니다. 맡긴 사람의 허용은 `<길드>/<맡긴 사람>/` 로 열거한다. */
-        struct GuildGrantKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%x/%x/%s";
-        };
+        constexpr utf8 kGuildGrantKeyLayout[] = "%x/%x/%x/%s";
         /** @brief 길드(`social_guild`) 키 `<길드 16진>` 입니다. */
-        struct GuildKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
+        constexpr utf8 kGuildKeyLayout[] = "%x";
         /** @brief 계정의 길드 링크(`social_account_guild`) 키 `<계정 16진>` 입니다. */
-        struct GuildAccountKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x";
-        };
-        using GuildKey                   = ServiceKey<GuildKeyLayout>;
-        using GuildAccountKey            = ServiceKey<GuildAccountKeyLayout>;
-        using GuildMemberKey             = ServiceKey<GuildMemberKeyLayout>;
-        using GuildInviteKey             = ServiceKey<GuildInviteKeyLayout>;
-        using GuildApplicationKey        = ServiceKey<GuildApplicationKeyLayout>;
-        using GuildAccountApplicationKey = ServiceKey<GuildAccountApplicationKeyLayout>;
-        using GuildDepositorKey          = ServiceKey<GuildDepositorKeyLayout>;
-        using GuildGrantKey              = ServiceKey<GuildGrantKeyLayout>;
+        constexpr utf8 kGuildAccountKeyLayout[] = "%x";
+        using GuildKey                          = ServiceKey<kGuildKeyLayout>;
+        using GuildAccountKey                   = ServiceKey<kGuildAccountKeyLayout>;
+        using GuildMemberKey                    = ServiceKey<kGuildMemberKeyLayout>;
+        using GuildInviteKey                    = ServiceKey<kGuildInviteKeyLayout>;
+        using GuildApplicationKey               = ServiceKey<kGuildApplicationKeyLayout>;
+        using GuildAccountApplicationKey        = ServiceKey<kGuildAccountApplicationKeyLayout>;
+        using GuildDepositorKey                 = ServiceKey<kGuildDepositorKeyLayout>;
+        using GuildGrantKey                     = ServiceKey<kGuildGrantKeyLayout>;
 
         /** @brief 활동 요청 하나가 읽은 상태입니다. 읽을 때 지난 일(날짜 · 퀘스트 기간 · 만료 버프 · 끝난 전쟁)을 정리해 두고, 커밋할 때만 저장합니다. */
         struct GuildActivityState

@@ -60,10 +60,7 @@ namespace sw
             uint8 _side{ 0 };
         };
 
-        struct LoopbackStreamNetworkInternal
-        {
-            static constexpr uint16 kFirstEphemeralPort = 40000;
-        };
+        constexpr uint16 kFirstEphemeralPort = 40000;
 
         /**
          * @brief 망 전체 — 잠금 하나가 링크 · 전송의 슬롯 테이블 · 이벤트 큐 · 난수를 지킨다. 콜백은 잠금 밖에서.
@@ -88,7 +85,7 @@ namespace sw
                 , _mapListener{}
                 , _conditions{}
                 , _random{ seed }
-                , _nextEphemeralPort{ LoopbackStreamNetworkInternal::kFirstEphemeralPort }
+                , _nextEphemeralPort{ kFirstEphemeralPort }
             {
             }
 

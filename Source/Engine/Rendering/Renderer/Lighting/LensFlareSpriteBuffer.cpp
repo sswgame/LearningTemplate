@@ -16,23 +16,19 @@ namespace sw
 {
     namespace
     {
-        struct LensFlareSpriteBufferInternal
-        {
-            /// @brief 카메라 바로 앞 · 뒤를 가르는 w 의 바닥입니다(0 으로 나누지 않게).
-            static constexpr float32 kMinClipW = 1.0e-5f;
-            /// @brief 화면비의 바닥입니다(높이가 너비보다 훨씬 큰 창에서 0 으로 나누지 않게).
-            static constexpr float32 kMinAspect = MathUtil::kCoarseEpsilon;
-        };
+        /// @brief 카메라 바로 앞 · 뒤를 가르는 w 의 바닥입니다(0 으로 나누지 않게).
+        constexpr float32 kLensFlareSpriteBufferMinClipW = 1.0e-5f;
+        /// @brief 화면비의 바닥입니다(높이가 너비보다 훨씬 큰 창에서 0 으로 나누지 않게).
+        constexpr float32 kMinAspect = MathUtil::kCoarseEpsilon;
     } // namespace
 
     bool LensFlareSpriteBuffer::projectLight( const LensFlareRequest& request, const float4x4& viewProj, float3& outNdcDepth )
     {
-        using Internal = LensFlareSpriteBufferInternal;
         // 방향광은 빛이 오는 쪽(나아가는 방향의 반대) 무한히 먼 점이다 — w 0 의 방향으로 투영한다. 깊이는 먼 평면(1)이다.
         const float4 source = request._bDirectional != SW_FALSE ? float4{ -request._direction._x, -request._direction._y, -request._direction._z, 0.0f }
                                                                 : float4{ request._position._x, request._position._y, request._position._z, 1.0f };
         const float4 clip   = float4::transform( source, viewProj );
-        if ( clip._w <= Internal::kMinClipW )
+        if ( clip._w <= kLensFlareSpriteBufferMinClipW )
             return false;
         const float32 depth = request._bDirectional != SW_FALSE ? 1.0f : clip._z / clip._w;
         outNdcDepth         = float3{ clip._x / clip._w, clip._y / clip._w, depth };
@@ -60,7 +56,7 @@ namespace sw
         outListRange.clear();
         // Image 원소는 따로 모았다가 텍스처 경로 차례로 묶는다(텍스처 바꿈을 구간 수로 줄인다).
         inoutListImage.clear();
-        const float32 safeAspect = MathUtil::max( aspect, LensFlareSpriteBufferInternal::kMinAspect );
+        const float32 safeAspect = MathUtil::max( aspect, kMinAspect );
         for ( const LensFlareRequest& request : listRequest )
         {
             float3 ndcDepth{};

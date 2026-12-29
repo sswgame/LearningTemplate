@@ -271,7 +271,7 @@ namespace sw
         const float32 clamped = MathUtil::clamp( value, 0.0f, _listChannel[*channelIndex]._maxValue );
         if ( _listMask[part * _listChannel.size() + *channelIndex].paintCircle( uvCenter, uvRadius, clamped ) > 0 )
             ++_revision;
-        if ( region != CharacterGeometryConstant::kNoGroup )
+        if ( region != AppearanceGeometry::kNoGroup )
             (void)addRegionValue( region, channel, clamped );
         return true;
     }

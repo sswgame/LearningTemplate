@@ -45,24 +45,20 @@ namespace sw
         Discard ENUMERATOR( DisplayName = "Discard" ),     ///< 두 칸이 찬 채 셋째 가면을 골랐다 — 쓴 가면 · 남는 가면 · 새 가면 가운데 버릴 하나를 고른다
     };
 
-    /** @brief 판이 읽는 축복 · 영구 강화 능력치의 이름입니다. 그 밖의 이름을 적은 카탈로그로는 판을 열지 않는다. */
-    struct ActionRogueStat
-    {
-        static constexpr utf8 kHealth[] = "health";
-        static constexpr utf8 kMana[]   = "mana";
-        static constexpr utf8 kTaken[]  = "taken"; ///< 받는 피해에 더한다
-        static constexpr utf8 kGold[]   = "gold";  ///< 방마다 받는 금화에 더한다
-        static constexpr utf8 kMelee[]  = "melee";
-        static constexpr utf8 kSpell[]  = "spell";
-
-        static constexpr const utf8* kArrName[] = { kHealth, kMana, kTaken, kGold, kMelee, kSpell };
-    };
-
     /** @brief 갈림길 판 하나의 상태와 규칙입니다. 카탈로그는 소유하지 않고 부르는 쪽이 넘깁니다. */
     REFLECT()
     class SW_KIT_API ActionRogueRun
     {
     public:
+        // 판이 읽는 축복 · 영구 강화 능력치의 이름입니다. 그 밖의 이름을 적은 카탈로그로는 판을 열지 않는다.
+        static constexpr utf8        kHealthStat[]  = "health";
+        static constexpr utf8        kManaStat[]    = "mana";
+        static constexpr utf8        kTakenStat[]   = "taken"; ///< 받는 피해에 더한다
+        static constexpr utf8        kGoldStat[]    = "gold";  ///< 방마다 받는 금화에 더한다
+        static constexpr utf8        kMeleeStat[]   = "melee";
+        static constexpr utf8        kSpellStat[]   = "spell";
+        static constexpr const utf8* kArrStatName[] = { kHealthStat, kManaStat, kTakenStat, kGoldStat, kMeleeStat, kSpellStat };
+
         REFLECT_BODY();
 
         static constexpr int32 kStartSlot     = 0; ///< 준비 단계의 시작 칸

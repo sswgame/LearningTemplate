@@ -8,10 +8,7 @@ namespace sw
 {
     namespace
     {
-        struct CommandMoveRunnerInternal
-        {
-            static constexpr int32 kIdle = -1;
-        };
+        constexpr int32 kIdle = -1;
     } // namespace
 
     CommandMoveRunner::CommandMoveRunner()
@@ -19,7 +16,7 @@ namespace sw
         , _listCommand{}
         , _buffer{}
         , _timeline{}
-        , _playing{ CommandMoveRunnerInternal::kIdle }
+        , _playing{ kIdle }
         , _cancelCount{ 0 }
         , _heldButtons{ 0 }
     {
@@ -59,7 +56,7 @@ namespace sw
     {
         _buffer.clear();
         _timeline.cancel();
-        _playing     = CommandMoveRunnerInternal::kIdle;
+        _playing     = kIdle;
         _cancelCount = 0;
         _heldButtons = 0;
     }
@@ -70,13 +67,13 @@ namespace sw
         held._buttons   = static_cast<uint16>( frame._buttons | _heldButtons );
         _heldButtons    = frame._buttons;
         _buffer.push( held );
-        if ( _playing != CommandMoveRunnerInternal::kIdle )
+        if ( _playing != kIdle )
         {
             (void)_timeline.advanceFrame();
             if ( _timeline.getPhase() == MovePhase::Finished )
             {
                 _timeline.cancel();
-                _playing = CommandMoveRunnerInternal::kIdle;
+                _playing = kIdle;
             }
         }
         const InputCommand* pCommand = _buffer.findCompleted( _listCommand, facing );
@@ -84,7 +81,7 @@ namespace sw
         {
             const int32          index    = static_cast<int32>( pCommand - _listCommand.data() );
             const MoveFrameData& move     = _listMove[static_cast<size_t>( index )];
-            const bool           bIdle    = _playing == CommandMoveRunnerInternal::kIdle;
+            const bool           bIdle    = _playing == kIdle;
             const bool           bCancels = bIdle == false && _timeline.canCancelInto( move );
             const bool           bAllowed = bIdle || bCancels;
             if ( bAllowed && _timeline.start( move ) )
@@ -93,7 +90,7 @@ namespace sw
                 _cancelCount += bCancels ? 1 : 0;
             }
         }
-        const bool bActiveStarts = _playing != CommandMoveRunnerInternal::kIdle && _timeline.getFrame() == _timeline.getMove()._startup;
+        const bool bActiveStarts = _playing != kIdle && _timeline.getFrame() == _timeline.getMove()._startup;
         return bActiveStarts ? optional<int32>{ _playing } : optional<int32>{};
     }
 } // namespace sw

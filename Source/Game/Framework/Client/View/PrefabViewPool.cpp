@@ -17,11 +17,8 @@ namespace sw
     namespace
     {
         /** @brief 방 바닥 표식의 모양(m)입니다. */
-        struct PrefabViewPoolInternal
-        {
-            static constexpr float32 kFloorHeight = 0.1f;
-            static constexpr float32 kFloorInset  = 0.2f; ///< 방 바닥 사이의 틈
-        };
+        constexpr float32 kPrefabViewPoolFloorHeight = 0.1f;
+        constexpr float32 kFloorInset                = 0.2f; ///< 방 바닥 사이의 틈
     } // namespace
 
     PrefabViewPool::PrefabViewPool()
@@ -102,8 +99,7 @@ namespace sw
 
     void PrefabViewPool::showAreaFloor( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AreaDef& area, const SRGBColor& tint )
     {
-        using Internal = PrefabViewPoolInternal;
-        const float3 size{ area._width - Internal::kFloorInset, Internal::kFloorHeight, area._height - Internal::kFloorInset };
+        const float3 size{ area._width - kFloorInset, kPrefabViewPoolFloorHeight, area._height - kFloorInset };
         showStanding( manager, prefab, AbsolutePosition::fromGround( area.getCenter() ), size, tint );
     }
 

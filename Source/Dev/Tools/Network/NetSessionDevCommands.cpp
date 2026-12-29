@@ -53,7 +53,7 @@ namespace sw
 
             /**
              * @brief `net.traffic <메시지 수> [<바이트>]` — 붙은 상대마다 채움 바이트가 그만큼인 신뢰 메시지를 그 수만큼 보냅니다(재전송 · 손실 수치를 보는 부하).
-             * @details 작은 메시지는 패킷 하나에 여럿 실려 패킷 수가 적다 — 손실을 확실히 맞히려면 메시지를 패킷 하나 크기(`NetTrafficLimit::kMaxPaddingBytes` 까지)로 키운다.
+             * @details 작은 메시지는 패킷 하나에 여럿 실려 패킷 수가 적다 — 손실을 확실히 맞히려면 메시지를 패킷 하나 크기(`NetTrafficBody::kMaxPaddingBytes` 까지)로 키운다.
              */
             static DevCommandResult runTraffic( const vector<string>& listArgument )
             {
@@ -67,7 +67,7 @@ namespace sw
                     return DevCommandFailure::make( kNoSessionReply );
                 messageCount = MathUtil::min( messageCount, kMaxTrafficMessageCount );
                 NetTrafficBody body;
-                body._padding.resize( static_cast<size_t>( MathUtil::min( messageBytes, NetTrafficLimit::kMaxPaddingBytes ) ) );
+                body._padding.resize( static_cast<size_t>( MathUtil::min( messageBytes, NetTrafficBody::kMaxPaddingBytes ) ) );
                 NetMessageWriter trafficWriter;
                 if ( trafficWriter.writeMessage<NetSessionMessage::Table, NetSessionTrafficMessage>( body ) == false )
                     return DevCommandFailure::make( "net traffic: the message could not be written" );

@@ -18,11 +18,8 @@ namespace sw
 {
     namespace
     {
-        struct SRPGCursorComponentInternal
-        {
-            /** @brief 축이 이보다 기울어야 커서를 한 칸 옮긴다(스틱 떨림을 칸 이동으로 읽지 않게). */
-            static constexpr float32 kCursorThreshold = 0.5f;
-        };
+        /** @brief 축이 이보다 기울어야 커서를 한 칸 옮긴다(스틱 떨림을 칸 이동으로 읽지 않게). */
+        constexpr float32 kCursorThreshold = 0.5f;
     } // namespace
 
     SRPGCursorComponent::SRPGCursorComponent( GameObject& owner )
@@ -54,7 +51,7 @@ namespace sw
     void SRPGCursorComponent::moveCursor( const GameModeInput& input, const SRPGGameModeComponent& director )
     {
         const float2  axis      = input.getVector2D( _moveAction );
-        const float32 threshold = SRPGCursorComponentInternal::kCursorThreshold;
+        const float32 threshold = kCursorThreshold;
         const int2    fresh{ _cursorEdgeX.consume( axis._x, threshold ), _cursorEdgeY.consume( axis._y, threshold ) };
         const int2    moved{ _cursor._x + fresh._x, _cursor._y + fresh._y };
         if ( director.getField().isInside( moved ) )

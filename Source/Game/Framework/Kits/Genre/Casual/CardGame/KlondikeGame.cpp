@@ -57,7 +57,7 @@ namespace sw
                     {
                         // `isWon` 은 장수만 세고 `canPlaceOnFoundation` 은 장수로 다음 숫자를 정한다 — 순서가 틀린 더미는 가짜 승리다
                         const Card& card = foundation.getAt( index );
-                        if ( card._suit != suit || card._rank != index + StandardRank::kAce )
+                        if ( card._suit != suit || card._rank != index + Card::kAce )
                             return false;
                     }
                 }
@@ -69,7 +69,7 @@ namespace sw
             static bool canStackOnTableau( const Card& card, const CardPile& column )
             {
                 if ( column.isEmpty() )
-                    return card._rank == StandardRank::kKing;
+                    return card._rank == Card::kKing;
                 const Card top = column.getTop();
                 return CardPile::isRedSuit( top._suit ) != CardPile::isRedSuit( card._suit ) && card._rank + 1 == top._rank;
             }
@@ -270,7 +270,7 @@ namespace sw
     {
         for ( const CardPile& foundation : _state._arrFoundation )
         {
-            if ( foundation.getCount() != StandardRank::kKing )
+            if ( foundation.getCount() != Card::kKing )
                 return false;
         }
         return true;

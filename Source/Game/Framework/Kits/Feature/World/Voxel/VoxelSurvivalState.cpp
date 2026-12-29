@@ -18,12 +18,9 @@ namespace sw
 {
     namespace
     {
-        struct VoxelSurvivalStateInternal
-        {
-            static constexpr Duration kMinMineDuration  = Duration::fromSeconds( 0.05 );
-            static constexpr float32  kWrongToolPenalty = 3.0f; ///< 등급이 모자란 도구로 캐면 이만큼 더 걸린다
-            static constexpr uint32   kRandomSeed       = 0x564F584Cu;
-        };
+        constexpr Duration kMinMineDuration  = Duration::fromSeconds( 0.05 );
+        constexpr float32  kWrongToolPenalty = 3.0f; ///< 등급이 모자란 도구로 캐면 이만큼 더 걸린다
+        constexpr uint32   kRandomSeed       = 0x564F584Cu;
 
         /** @brief 제작 대기열이 끝난 결과를 가방에 넣는 받는 쪽입니다. */
         class VoxelBagReceiver final : public IItemCollector
@@ -52,7 +49,7 @@ namespace sw
         , _pRecipes{ nullptr }
         , _pNeeds{ nullptr }
         , _needs{}
-        , _random{ VoxelSurvivalStateInternal::kRandomSeed }
+        , _random{ kRandomSeed }
         , _recipeID{}
         , _selectedIndex{ 0 }
         , _bagCursor{ kHotbarSlotCount - 1 }
@@ -128,7 +125,7 @@ namespace sw
     int32 VoxelSurvivalState::getAttackDamage() const
     {
         const ItemDef* const pHeld  = findHeldDef();
-        const float32        attack = pHeld != nullptr ? pHeld->_stats.getValue( hashed_string( VoxelItemStat::kAttack ) ) : 0.0f;
+        const float32        attack = pHeld != nullptr ? pHeld->_stats.getValue( hashed_string( VoxelSurvivalState::kAttackStat ) ) : 0.0f;
         return MathUtil::max( 1, static_cast<int32>( attack ) );
     }
 
@@ -140,20 +137,20 @@ namespace sw
         float32              tier       = 0.0f;
         if ( bRightTool )
         {
-            const hashed_string          speedName( VoxelItemStat::kSpeed );
+            const hashed_string          speedName( VoxelSurvivalState::kSpeedStat );
             const int32                  level  = getSelectedSlot()._enhanceLevel;
             const EnhanceLevelDef* const pLevel = level > 0 ? _pItems->findEnhanceLevel( *pHeld, level ) : nullptr;
             speed                               = pHeld->_stats.getValue( speedName );
             if ( pLevel != nullptr )
                 speed += pLevel->_stats.getValue( speedName );
             speed = MathUtil::max( 1.0f, speed );
-            tier  = pHeld->_stats.getValue( hashed_string( VoxelItemStat::kTier ) );
+            tier  = pHeld->_stats.getValue( hashed_string( VoxelSurvivalState::kTierStat ) );
         }
         VoxelMining mining;
         mining._bDrops          = block._toolTier <= 0 || ( bRightTool && tier >= static_cast<float32>( block._toolTier ) );
         mining._bUsesDurability = bRightTool && pHeld->_maxDurability > 0.0f;
-        const float32 slow      = mining._bDrops ? 1.0f : VoxelSurvivalStateInternal::kWrongToolPenalty;
-        mining._seconds         = MathUtil::max( VoxelSurvivalStateInternal::kMinMineDuration.toSecondsFloat32(), block._hardness * slow / speed );
+        const float32 slow      = mining._bDrops ? 1.0f : kWrongToolPenalty;
+        mining._seconds         = MathUtil::max( kMinMineDuration.toSecondsFloat32(), block._hardness * slow / speed );
         return mining;
     }
 

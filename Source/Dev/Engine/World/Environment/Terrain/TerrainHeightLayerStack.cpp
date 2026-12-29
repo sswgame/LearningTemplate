@@ -14,11 +14,8 @@ namespace sw
 {
     namespace
     {
-        struct TerrainHeightLayerStackInternal
-        {
-            /** @brief 덮개 형식 표지(`TerrainHeightOverlay::getType`)입니다. 주소만 쓴다. */
-            static constexpr uint8 kType = 0;
-        };
+        /** @brief 덮개 형식 표지(`TerrainHeightOverlay::getType`)입니다. 주소만 쓴다. */
+        constexpr uint8 kTerrainHeightLayerStackType = 0;
     } // namespace
 
     void TerrainHeightLayer::applyTo( vector<float32>& inoutListHeight, uint32 resolution, const TerrainSampleRect& rect ) const
@@ -45,7 +42,7 @@ namespace sw
     }
 
     TerrainHeightLayerStack::TerrainHeightLayerStack()
-        : TerrainHeightOverlay{ &TerrainHeightLayerStackInternal::kType }
+        : TerrainHeightOverlay{ &kTerrainHeightLayerStackType }
         , _listLayer{}
         , _listComposedHeight{}
     {
@@ -64,7 +61,7 @@ namespace sw
     TerrainHeightLayerStack* TerrainHeightLayerStack::findMutable( const TerrainComponent& terrain )
     {
         TerrainHeightOverlay* const pOverlay = terrain.findHeightOverlay();
-        if ( pOverlay == nullptr || pOverlay->getType() != &TerrainHeightLayerStackInternal::kType )
+        if ( pOverlay == nullptr || pOverlay->getType() != &kTerrainHeightLayerStackType )
             return nullptr;
         return static_cast<TerrainHeightLayerStack*>( pOverlay );
     }

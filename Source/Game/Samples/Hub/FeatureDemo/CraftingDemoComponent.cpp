@@ -24,10 +24,7 @@ namespace sw
 {
     namespace
     {
-        struct CraftingDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDCR" };
-        };
+        constexpr StateFormatDesc kCraftingDemoStateFormat{ "FDCR" };
     } // namespace
 
     CraftingDemoComponent::CraftingDemoComponent( GameObject& owner )
@@ -126,7 +123,7 @@ namespace sw
 
     void CraftingDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( CraftingDemoComponentInternal::kStateFormat );
+        io.header( kCraftingDemoStateFormat );
         (void)io.optionalValue( _crafter, [this]() -> optional<Crafter>
         {
             if ( _pRecipes == nullptr )

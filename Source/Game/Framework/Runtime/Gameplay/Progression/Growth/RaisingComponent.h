@@ -103,20 +103,15 @@ namespace sw
         int32 _value{ 0 };
     };
 
-    /** @brief 넷 본문의 상한입니다. */
-    struct RaisingNetLimit
-    {
-        static constexpr uint32 kMaxStat       = 32;
-        static constexpr uint32 kMaxNameLength = 64; ///< 활동 · 능력치 · 형태 id 글의 바이트
-    };
-
     /** @brief 클라이언트가 서버에 내는 육성 요청입니다. 서버는 받은 글을 제 정의와 견줘 쓰고 `hashed_string` 으로 새로 만들지 않습니다. */
     REFLECT()
     struct SW_GAME_API RaisingNetRequest
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = RaisingNetLimit::kMaxNameLength )
+        static constexpr uint32 kMaxNameLength = 64; ///< 활동 · 능력치 · 형태 id 글의 바이트
+
+        PROPERTY( MaxCount = RaisingNetRequest::kMaxNameLength )
         string _activityName{}; ///< 계승 요청이면 비었다
         PROPERTY()
         bool _bInherit{ false };
@@ -128,7 +123,7 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = RaisingNetLimit::kMaxNameLength )
+        PROPERTY( MaxCount = RaisingNetRequest::kMaxNameLength )
         string _statName{};
         PROPERTY()
         int32 _value{ 0 };
@@ -142,9 +137,11 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = RaisingNetLimit::kMaxStat )
+        static constexpr uint32 kMaxStat = 32;
+
+        PROPERTY( MaxCount = RaisingNetState::kMaxStat )
         vector<RaisingNetStat> _listStat{};
-        PROPERTY( MaxCount = RaisingNetLimit::kMaxNameLength )
+        PROPERTY( MaxCount = RaisingNetRequest::kMaxNameLength )
         string _formName{};
         PROPERTY( Min = 0, Max = 100 )
         int32 _fatigue{ 0 };

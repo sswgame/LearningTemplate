@@ -52,16 +52,16 @@ namespace
         switch ( pText[0] )
         {
             case 'A':
-                rank = sw::StandardRank::kAce;
+                rank = sw::Card::kAce;
                 break;
             case 'K':
-                rank = sw::StandardRank::kKing;
+                rank = sw::Card::kKing;
                 break;
             case 'Q':
-                rank = sw::StandardRank::kQueen;
+                rank = sw::Card::kQueen;
                 break;
             case 'J':
-                rank = sw::StandardRank::kJack;
+                rank = sw::Card::kJack;
                 break;
             case 'T':
                 rank = 10;
@@ -70,17 +70,17 @@ namespace
                 rank = static_cast<uint8>( pText[0] - '0' );
                 break;
         }
-        uint8 suit = sw::StandardSuit::kClubs;
+        uint8 suit = sw::Card::kClubs;
         switch ( pText[1] )
         {
             case 'd':
-                suit = sw::StandardSuit::kDiamonds;
+                suit = sw::Card::kDiamonds;
                 break;
             case 'h':
-                suit = sw::StandardSuit::kHearts;
+                suit = sw::Card::kHearts;
                 break;
             case 's':
-                suit = sw::StandardSuit::kSpades;
+                suit = sw::Card::kSpades;
                 break;
             default:
                 break;
@@ -212,7 +212,7 @@ SW_TEST_CASE( PokerHandTest, BestOfSevenPicksStrongestFive )
     SW_EXPECT_EQUAL( uint8( 10 ), hidden._arrTieBreak[0] );
     for ( const sw::Card& card : hidden._arrBest )
     {
-        SW_EXPECT_EQUAL( sw::StandardSuit::kHearts, card._suit );
+        SW_EXPECT_EQUAL( sw::Card::kHearts, card._suit );
     }
 
     // 보드가 로열 플러시이면 두 손이 같다

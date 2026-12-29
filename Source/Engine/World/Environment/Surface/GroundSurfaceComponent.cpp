@@ -17,11 +17,8 @@ namespace sw
 {
     namespace
     {
-        struct GroundSurfaceComponentInternal
-        {
-            /** @brief 발 위에서 쏘기 시작하는 높이(m)입니다 — 발이 바닥에 조금 묻혀도 바닥을 맞힌다. */
-            static constexpr float32 kProbeLift = 0.3f;
-        };
+        /** @brief 발 위에서 쏘기 시작하는 높이(m)입니다 — 발이 바닥에 조금 묻혀도 바닥을 맞힌다. */
+        constexpr float32 kGroundSurfaceProbeLift = 0.3f;
     } // namespace
 
     bool GroundSurfaceComponent::trySampleUnder( GameObject& object, float32 probeLength, const SurfaceTypeCatalog& table, SurfaceSample& outSample )
@@ -31,7 +28,7 @@ namespace sw
         if ( pManager == nullptr || pScene == nullptr )
             return false;
         const float3 feet = pScene->getWorldPosition();
-        return SurfaceSample::trySampleBelow( *pManager, table, feet + float3{ 0.0f, GroundSurfaceComponentInternal::kProbeLift, 0.0f }, feet - float3{ 0.0f, probeLength, 0.0f }, object.getObjectID(),
+        return SurfaceSample::trySampleBelow( *pManager, table, feet + float3{ 0.0f, kGroundSurfaceProbeLift, 0.0f }, feet - float3{ 0.0f, probeLength, 0.0f }, object.getObjectID(),
                                               false, outSample );
     }
 

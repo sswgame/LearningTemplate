@@ -16,10 +16,7 @@ namespace sw
 {
     namespace
     {
-        struct TamingRosterComponentInternal
-        {
-            static constexpr float32 kSummonOffset = 1.5f; ///< 주인 옆(m)
-        };
+        constexpr float32 kSummonOffset = 1.5f; ///< 주인 옆(m)
     } // namespace
 
     TamingRosterComponent::TamingRosterComponent( GameObject& owner )
@@ -109,7 +106,7 @@ namespace sw
         if ( pSpecies == nullptr || pOwner == nullptr )
             return false;
         float3 position = pOwner->getWorldPosition();
-        position._x += TamingRosterComponentInternal::kSummonOffset;
+        position._x += kSummonOffset;
         if ( TameableComponent::spawnFromRecord( *pManager, *pSpecies, record, getOwner().getHandle(), position, "Summoned" ) == nullptr )
             return false;
         _listRecord.erase( _listRecord.begin() + index );

@@ -93,7 +93,7 @@ namespace
             {
                 if ( held._type != kKnownType )
                 {
-                    (void)host.respondError( held._token, ServerDirectoryError::kUnknownType );
+                    (void)host.respondError( held._token, ServerDirectoryProtocol::kUnknownTypeError );
                     continue;
                 }
                 ServerListReply reply;
@@ -251,7 +251,7 @@ SW_TEST_CASE( ServerListTest, ServerErrorClearsTheLoadedList )
     SW_EXPECT_TRUE( fixture._model.refresh( "lobby" ) );
     fixture.poll();
     SW_EXPECT_TRUE( fixture._model.getState() == AsyncLoadState::Failed );
-    SW_EXPECT_EQUAL( ServerDirectoryError::kUnknownType, fixture._model.getErrorCode() );
+    SW_EXPECT_EQUAL( ServerDirectoryProtocol::kUnknownTypeError, fixture._model.getErrorCode() );
     SW_EXPECT_TRUE( fixture._model.getEntries().empty() );
     SW_EXPECT_EQUAL( uint64{ 4 }, fixture._model.getRevision() );
 }

@@ -20,10 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct BoatComponentInternal
-        {
-            static constexpr float32 kAnchorFrequency = 2.0f; ///< 닻줄 스프링의 고유 진동수(rad/s), 임계 감쇠
-        };
+        constexpr float32 kAnchorFrequency = 2.0f; ///< 닻줄 스프링의 고유 진동수(rad/s), 임계 감쇠
     } // namespace
 
     BoatComponent::BoatComponent( GameObject& owner )
@@ -104,7 +101,7 @@ namespace sw
         if ( excess <= 0.0f || distance <= MathUtil::kEpsilon )
             return;
         const float3  away      = offset * ( 1.0f / distance );
-        const float32 frequency = BoatComponentInternal::kAnchorFrequency;
+        const float32 frequency = kAnchorFrequency;
         const float32 mass      = scene.getBodyMass( body );
         const float32 stiffness = frequency * frequency * mass;
         const float32 maxExcess = stiffness > 0.0f ? _anchorHoldForce / stiffness : excess;

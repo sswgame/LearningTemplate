@@ -40,13 +40,13 @@ namespace sw
 
         /** @brief 가장 가까운 교차를 찾습니다. @p partFilter 가 `kNoPart` 가 아니면 그 표면만 봅니다. 없으면 비었습니다. */
         [[nodiscard]] optional<GeometryRayHit> findNearestHit( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
-                                                               uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
+                                                               uint16 partFilter = AppearanceGeometry::kNoPart ) const;
         /** @brief 모든 교차를 거리 순으로 채웁니다(비우고 채움). */
         void collectHits( const float3& origin, const float3& direction, float32 maxDistance, vector<SlotHandle>& inoutListScratch, vector<GeometryRayHit>& outListHit,
-                          uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
+                          uint16 partFilter = AppearanceGeometry::kNoPart ) const;
         /** @brief @p maxDistance 안에서 가장 가까운 표면 점을 찾습니다. 없으면 비었습니다. */
         [[nodiscard]] optional<GeometryClosestPoint> findClosestPoint( const float3& point, float32 maxDistance, vector<SlotHandle>& inoutListScratch,
-                                                                       uint16 partFilter = CharacterGeometryConstant::kNoPart ) const;
+                                                                       uint16 partFilter = AppearanceGeometry::kNoPart ) const;
 
     private:
         struct Surface

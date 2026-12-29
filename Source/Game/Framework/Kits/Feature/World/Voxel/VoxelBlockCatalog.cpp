@@ -13,11 +13,8 @@ namespace sw
 {
     namespace
     {
-        struct VoxelBlockCatalogInternal
-        {
-            /** @brief 블록 번호의 상한입니다(`VoxelBlockIndex` 가 uint8). */
-            static constexpr size_t kMaxBlockCount = 255;
-        };
+        /** @brief 블록 번호의 상한입니다(`VoxelBlockIndex` 가 uint8). */
+        constexpr size_t kVoxelBlockCatalogMaxBlockCount = 255;
     } // namespace
 
     VoxelCoord VoxelCoord::getFaceOffset( VoxelFace face )
@@ -50,7 +47,7 @@ namespace sw
     expected<VoxelBlockIndex> VoxelBlockCatalog::addBlock( const VoxelBlockDef& block )
     {
         // 블록 번호는 인덱스 + 1 이다. 저장된 월드가 이 번호를 쓰므로 겹친 id 는 카탈로그가 거절한다(앞 블록의 번호와 값을 지킨다).
-        if ( _catalog.getCount() >= VoxelBlockCatalogInternal::kMaxBlockCount )
+        if ( _catalog.getCount() >= kVoxelBlockCatalogMaxBlockCount )
             return unexpected( Error{ ErrorType::InvalidArgument, "the block catalog already holds 255 blocks", block._id.c_str() } );
         VoxelBlockDef stored        = block;
         stored._index               = static_cast<VoxelBlockIndex>( _catalog.getCount() + 1 );

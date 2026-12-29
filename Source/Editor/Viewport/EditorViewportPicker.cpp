@@ -20,13 +20,10 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorViewportPickerInternal
-        {
-            static constexpr float32 kMarqueeFillAlpha = 0.15f;
+        constexpr float32 kMarqueeFillAlpha = 0.15f;
 
-            static constexpr Duration kSlowHoverPick         = Duration::fromMilliseconds( 2 );   ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
-            static constexpr Duration kSlowHoverPickInterval = Duration::fromMilliseconds( 100 ); ///< 비싸면 이만큼 간격을 둔다
-        };
+        constexpr Duration kSlowHoverPick         = Duration::fromMilliseconds( 2 );   ///< 이보다 오래 걸린 호버 피킹은 비싸다고 판단한다
+        constexpr Duration kSlowHoverPickInterval = Duration::fromMilliseconds( 100 ); ///< 비싸면 이만큼 간격을 둔다
     } // namespace
 
     EditorViewportPicker::EditorViewportPicker()
@@ -73,7 +70,7 @@ namespace sw::editor
             if ( pointer.isDragging( MouseButton::Left ) )
             {
                 const Color accent = SW_THEME_COLOR( "Base", "Accent" ); // 선택을 나타내는 상자라 강조색이다(앱 화면 규칙 — 강조색은 선택에)
-                pDrawList->AddRectFilled( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( Color{ accent._r, accent._g, accent._b, EditorViewportPickerInternal::kMarqueeFillAlpha } ) );
+                pDrawList->AddRectFilled( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( Color{ accent._r, accent._g, accent._b, kMarqueeFillAlpha } ) );
                 pDrawList->AddRect( ImVec2{ minPosition._x, minPosition._y }, ImVec2{ maxPosition._x, maxPosition._y }, EditorColorUtil::toImU32( accent ) );
             }
             return;
@@ -104,7 +101,7 @@ namespace sw::editor
         // 피킹이 비싼 씬은 마우스가 움직이는 동안 0.1초에 한 번만 찾는다. 레이 피킹은 오브젝트 수에 비례하며, 8000개이면 Debug 에서 약 20 ms 가 걸린다.
         // 이때 마우스 위치를 기록하지 않고 반환하므로, 마우스가 멈춘 뒤 다음 기회에 마지막 위치로 다시 찾는다.
         const float64 now = ImGui::GetTime();
-        if ( _hoverPickDuration > EditorViewportPickerInternal::kSlowHoverPick && Duration::fromSeconds( now - _lastHoverPickTime ) < EditorViewportPickerInternal::kSlowHoverPickInterval )
+        if ( _hoverPickDuration > kSlowHoverPick && Duration::fromSeconds( now - _lastHoverPickTime ) < kSlowHoverPickInterval )
             return;
         _hoverMousePosition              = mouse;
         const MonotonicNanoseconds start = MonotonicClock::now();

@@ -12,10 +12,7 @@ namespace sw
 {
     namespace
     {
-        struct BossRaidProgressInternal
-        {
-            static constexpr int64 kSecondsPerWeek = int64{ 7 } * 24 * 60 * 60;
-        };
+        constexpr int64 kSecondsPerWeek = int64{ 7 } * 24 * 60 * 60;
     } // namespace
 
     void BossRaidProgress::reset( const BossRaidCatalog& catalog )
@@ -29,7 +26,7 @@ namespace sw
     void BossRaidProgress::advanceTo( const BossRaidCatalog& catalog, int64 unixSeconds )
     {
         const int64 offset = static_cast<int64>( catalog.getRules()._weekResetOffset.toSeconds() );
-        const int64 week   = ( unixSeconds - offset ) / BossRaidProgressInternal::kSecondsPerWeek;
+        const int64 week   = ( unixSeconds - offset ) / kSecondsPerWeek;
         if ( week == _week )
             return;
         _week        = week;

@@ -14,10 +14,7 @@ namespace sw
 {
     namespace
     {
-        struct HeightfieldAssetInternal
-        {
-            static constexpr size_t kHeaderBytes = 16;
-        };
+        constexpr size_t kHeightfieldAssetHeaderBytes = 16;
     } // namespace
 
     bool HeightfieldAsset::isValid() const
@@ -31,10 +28,9 @@ namespace sw
 
     bool HeightfieldAsset::loadFromMemory( const vector<uint8>& bytes, string_view sourceName )
     {
-        using Internal = HeightfieldAssetInternal;
         // 지역 값에 읽고 끝에서 칸 셋을 옮긴다. 진 다시 읽기는 쓰던 높이장을 남긴다.
         ByteReader reader{ bytes.data(), bytes.size() };
-        if ( kFormat.read( reader, sourceName, Internal::kHeaderBytes ) == false )
+        if ( kFormat.read( reader, sourceName, kHeightfieldAssetHeaderBytes ) == false )
             return false;
         const uint32 resolution = reader.readUint32();
         const uint32 flags      = reader.readUint32();
@@ -51,7 +47,7 @@ namespace sw
         if ( bBodyRead == false )
         {
             SW_LOG_ERROR_ID( "HeightfieldAsset.BytesResolutionNeeds", "'%#' has %# bytes - resolution %# needs %#", sourceName, static_cast<uint64>( bytes.size() ), resolution,
-                             static_cast<uint64>( Internal::kHeaderBytes + sampleCount * 2 + cellCount ) );
+                             static_cast<uint64>( kHeightfieldAssetHeaderBytes + sampleCount * 2 + cellCount ) );
             return false;
         }
         _resolution   = resolution;
@@ -74,10 +70,9 @@ namespace sw
 
     void HeightfieldAsset::saveToMemory( vector<uint8>& outBytes ) const
     {
-        using Internal = HeightfieldAssetInternal;
         outBytes.clear();
         const bool bHoles = _listHoleCell.empty() == false;
-        outBytes.reserve( Internal::kHeaderBytes + _listHeight.size() * 2 + _listHoleCell.size() );
+        outBytes.reserve( kHeightfieldAssetHeaderBytes + _listHeight.size() * 2 + _listHoleCell.size() );
         kFormat.write( outBytes );
         ByteOrderCodec::appendUint32( outBytes, _resolution );
         ByteOrderCodec::appendUint32( outBytes, bHoles ? kFlagHoleMask : 0u );

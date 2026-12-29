@@ -65,15 +65,12 @@ namespace sw::editor
 
     namespace
     {
-        struct ScheduleDebugPanelInternal
-        {
-            static constexpr float32          kSystemIndexColumns = 16.0f; ///< 글자 칸 · 줄 수
-            static constexpr float32          kNPCListColumns     = 27.0f;
-            static constexpr float32          kPlanTableLines     = 14.0f;
-            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            static constexpr float32          kPlanRowLines       = 1.5f;                                      ///< 계획 트랙 행 높이(글자 줄)
-            static constexpr float32          kPastSectionAlpha   = 0.4f;                                      ///< 계획을 세우기 전에 끝난 칸의 불투명도(표의 흐린 글과 같다)
-        };
+        constexpr float32          kSystemIndexColumns            = 16.0f; ///< 글자 칸 · 줄 수
+        constexpr float32          kNPCListColumns                = 27.0f;
+        constexpr float32          kPlanTableLines                = 14.0f;
+        constexpr EditorTextExtent kScheduleDebugPanelInitialSize = EditorTextExtent::ofText( 120.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        constexpr float32          kPlanRowLines                  = 1.5f;                                      ///< 계획 트랙 행 높이(글자 줄)
+        constexpr float32          kPastSectionAlpha              = 0.4f;                                      ///< 계획을 세우기 전에 끝난 칸의 불투명도(표의 흐린 글과 같다)
 
         /** @brief 고른 NPC 의 오늘 계획을 한 행의 구간으로 줍니다(언리얼 Sequencer 섹션 트랙 꼴). 누른 시각으로 가는 것은 위젯이 한다. */
         struct SchedulePlanTrack final : IEditorTimelineTrackSource
@@ -86,13 +83,13 @@ namespace sw::editor
             }
 
             int32   getRowCount() const override { return 1; }
-            float32 getRowHeightLines( int32 /*row*/ ) const override { return ScheduleDebugPanelInternal::kPlanRowLines; }
+            float32 getRowHeightLines( int32 /*row*/ ) const override { return kPlanRowLines; }
             void    drawRowLabel( int32 /*row*/, float32 /*width*/ ) override {}
 
             void collectRow( int32 /*row*/, vector<EditorTimelineKey>& /*outListKey*/, vector<EditorTimelineSection>& outListSection ) override
             {
                 const uint32 color     = ImGui::GetColorU32( ImGuiCol_Header );
-                const uint32 pastColor = ImGui::GetColorU32( ImGuiCol_Header, ScheduleDebugPanelInternal::kPastSectionAlpha );
+                const uint32 pastColor = ImGui::GetColorU32( ImGuiCol_Header, kPastSectionAlpha );
                 for ( const ScheduleTimelineRow& row : _listRow )
                 {
                     outListSection.emplace_back( static_cast<float64>( row._startMinute ), static_cast<float64>( row._endMinute ), row._bPast ? pastColor : color, row._activity.c_str(),
@@ -107,7 +104,7 @@ namespace sw::editor
     } // namespace
 
     ScheduleDebugPanel::ScheduleDebugPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, ScheduleDebugPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
+        : EditorPanel( EditorPanelOpenState::Closed, kScheduleDebugPanelInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _model{}
         , _state{}
         , _timelineState{}
@@ -128,12 +125,12 @@ namespace sw::editor
         {
             int32 systemIndex = _state._systemIndex;
             EditorWidgets::drawInlineLabel( SW_LOCKEY( "EdSchedule", "SystemIndex" ) ); // 이름표는 칸 앞에(칸에 주면 오른쪽에 붙는다)
-            EditorChrome::setNextItemWidthColumns( ScheduleDebugPanelInternal::kSystemIndexColumns );
+            EditorChrome::setNextItemWidthColumns( kSystemIndexColumns );
             if ( EditorWidgets::inputInt( SW_WIDGET_ID( "##SystemIndex" ), &systemIndex ) )
                 _model.selectSystem( systemIndex ); // 다음 프레임부터 그 시스템을 보인다
         }
 
-        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##NPCScheduleList", EditorSize{ EditorWidth::columns( ScheduleDebugPanelInternal::kNPCListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
+        if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##NPCScheduleList", EditorSize{ EditorWidth::columns( kNPCListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX ) )
             drawNPCList();
         ImGui::SameLine();
 
@@ -204,7 +201,7 @@ namespace sw::editor
                                                                                 { SW_LOCKEY( "EdSchedule", "ColumnPlace" ) },
                                                                                 { SW_LOCKEY( "EdSchedule", "ColumnActivity" ) },
                                                                                 { SW_LOCKEY( "EdSchedule", "ColumnSource" ) } },
-                                                                              flags, EditorSize{ EditorWidth::inherit(), EditorHeight::lines( ScheduleDebugPanelInternal::kPlanTableLines ) } ) )
+                                                                              flags, EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kPlanTableLines ) } ) )
         {
             for ( const ScheduleTimelineRow& row : listRow )
             {

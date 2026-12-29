@@ -20,11 +20,8 @@ namespace sw
     namespace
     {
         /** @brief 에스크로 보유자 키에서 접두 뒤 `<도메인>.<토큰>` 입니다. 도메인 규칙(`[0-9a-z_]`)에 '.' 이 없어 첫 '.' 이 도메인 끝이다. */
-        struct LedgerEscrowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s.%s";
-        };
-        using LedgerEscrowKey = ServiceKey<LedgerEscrowKeyLayout>;
+        constexpr utf8 kLedgerEscrowKeyLayout[] = "%s.%s";
+        using LedgerEscrowKey                   = ServiceKey<kLedgerEscrowKeyLayout>;
 
         /** @brief 보유자 종류 하나의 저장 키 접두 · 접두 뒤 글 읽기와 덧붙이기 · 칸 검사 · 같음 · 잔액 성격입니다. */
         struct LedgerHolderRow

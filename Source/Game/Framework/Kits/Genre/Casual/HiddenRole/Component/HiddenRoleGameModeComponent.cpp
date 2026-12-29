@@ -19,10 +19,7 @@ namespace sw
 {
     namespace
     {
-        struct HiddenRoleGameModeComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "HRGM" };
-        };
+        constexpr StateFormatDesc kHiddenRoleGameModeStateFormat{ "HRGM" };
     } // namespace
 
     HiddenRoleGameModeComponent::HiddenRoleGameModeComponent( GameObject& owner )
@@ -502,7 +499,7 @@ namespace sw
 
     void HiddenRoleGameModeComponent::serializeGameState( StateIO& io )
     {
-        io.header( HiddenRoleGameModeComponentInternal::kStateFormat );
+        io.header( kHiddenRoleGameModeStateFormat );
         io.value( _round );
         io.end();
     }

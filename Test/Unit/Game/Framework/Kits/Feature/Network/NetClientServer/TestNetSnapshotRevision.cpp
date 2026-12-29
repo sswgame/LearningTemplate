@@ -358,14 +358,14 @@ SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
     snapshot._listFull.push_back( NetSnapshotObjectBody{ 5, 2, vector<uint8>( 255, uint8{ 3 } ) } );
     NetSnapshotChunkBody chunk;
     chunk._netObjectID  = 9;
-    chunk._changedChunk = DynamicBitset{ static_cast<uint32>( NetSnapshotLimit::kMaxChunkCount ) };
+    chunk._changedChunk = DynamicBitset{ static_cast<uint32>( NetSnapshotChunkBody::kMaxChunkCount ) };
     chunk._changedChunk.set( 63 );
     chunk._bytes = vector<uint8>{ 1, 2, 3 };
     snapshot._listChunk.push_back( chunk );
     test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
     NetInputBody input;
     input._firstTick = 42;
-    input._listInput.assign( static_cast<size_t>( NetSnapshotLimit::kMaxInputCount ), NetInputItemBody{ vector<uint8>{ 1, 2 } } );
+    input._listInput.assign( static_cast<size_t>( NetInputBody::kMaxInputCount ), NetInputItemBody{ vector<uint8>{ 1, 2 } } );
     test::NetBodyTestUtil::expectStrict<Message::Table::MessageOf<NetClientServerInputMessage>>( input );
 
     SW_EXPECT_LOG( "Net.MessageBodyOutOfRange" );
@@ -376,7 +376,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, BodiesAreStrict )
     snapshot._listFull[0]._state.push_back( 0 );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
     snapshot._listFull.clear();
-    snapshot._listRemoved.assign( static_cast<size_t>( NetSnapshotLimit::kMaxListedObjects ) + 1, 1u );
+    snapshot._listRemoved.assign( static_cast<size_t>( NetSnapshotBody::kMaxListedObjects ) + 1, 1u );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetClientServerSnapshotMessage>>( snapshot );
 
     // 마지막 틱이 틱의 범위를 넘는 입력 — 값 하나하나는 범위 안이라 쓰이지만 읽는 쪽 검사가 막는다.

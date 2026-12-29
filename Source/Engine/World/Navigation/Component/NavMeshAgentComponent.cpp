@@ -17,13 +17,10 @@ namespace sw
 {
     namespace
     {
-        struct NavMeshAgentComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "NAVA" };
-            // DetourCrowd 샘플(`CrowdTool`)의 배율이다. 범위가 반지름을 따라가야 반지름을 바꾼 뒤에도 회피 · 지름길이 산다.
-            static constexpr float32 kCollisionQueryRangePerRadius   = 12.0f;
-            static constexpr float32 kPathOptimizationRangePerRadius = 30.0f;
-        };
+        constexpr StateFormatDesc kNavMeshAgentStateFormat{ "NAVA" };
+        // DetourCrowd 샘플(`CrowdTool`)의 배율이다. 범위가 반지름을 따라가야 반지름을 바꾼 뒤에도 회피 · 지름길이 산다.
+        constexpr float32 kCollisionQueryRangePerRadius   = 12.0f;
+        constexpr float32 kPathOptimizationRangePerRadius = 30.0f;
     } // namespace
 
     bool NavMeshAgentMover::moveTo( const float3& destination )
@@ -128,7 +125,7 @@ namespace sw
             return; // 멈춘 에이전트는 실을 것이 없다
         // 뜬 때와 되돌릴 때의 월드 원점이 다를 수 있다 — 절대로 싣는다.
         float3 destination = getWorldOrigin().toAbsolute( _destination );
-        io.header( NavMeshAgentComponentInternal::kStateFormat );
+        io.header( kNavMeshAgentStateFormat );
         io.value( destination );
         if ( io.isWriting() )
             return;
@@ -202,7 +199,6 @@ namespace sw
 
     NavCrowdAgentParams NavMeshAgentComponent::makeCrowdParams( const NavAgentTypeDef& type ) const
     {
-        using Internal             = NavMeshAgentComponentInternal;
         const float32       radius = _radius > 0.0f ? _radius : type._radius;
         NavCrowdAgentParams params;
         params._radius                = radius;
@@ -211,8 +207,8 @@ namespace sw
         params._maxAcceleration       = _maxAcceleration;
         params._separationWeight      = _separationWeight;
         params._avoidanceQuality      = _avoidanceQuality;
-        params._collisionQueryRange   = radius * Internal::kCollisionQueryRangePerRadius;
-        params._pathOptimizationRange = radius * Internal::kPathOptimizationRangePerRadius;
+        params._collisionQueryRange   = radius * kCollisionQueryRangePerRadius;
+        params._pathOptimizationRange = radius * kPathOptimizationRangePerRadius;
         return params;
     }
 

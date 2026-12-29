@@ -139,15 +139,9 @@ namespace sw
         Inventory* _pCommandBag{ nullptr }; ///< 입구를 지난 구매를 내는 동안만 캐릭터 가방을 가리킨다(`runRecordedPurchase`)
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<InventoryShopDemoComponent> _commandReceiverPort{ *this };
-    };
 
-    namespace
-    {
-        struct InventoryShopDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "IVSD" };
-        };
-    } // namespace
+        static constexpr StateFormatDesc kStateFormat{ "IVSD" };
+    };
 
     InventoryShopDemoComponent::InventoryShopDemoComponent( GameObject& owner )
         : GameModeComponent{ owner }
@@ -238,8 +232,8 @@ namespace sw
 
     void InventoryShopDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( InventoryShopDemoComponentInternal::kStateFormat ); // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
-        if ( io.validateFilled( _shop ) == false )                     // 열린 판만 카탈로그를 쥔다
+        io.header( kStateFormat );                 // 지갑은 상태 칸이라 `reflectedAs` 가 싣는다
+        if ( io.validateFilled( _shop ) == false ) // 열린 판만 카탈로그를 쥔다
             return;
         // 다시 읽힌 카탈로그면 새 판으로 읽는다
         if ( io.optionalValue( _shop, [this]()

@@ -48,7 +48,7 @@ SW_TEST_CASE( OnlineServiceTableTest, MethodRangeSplitsMethodAndPushHalves )
     SW_EXPECT_EQUAL( sw::OnlineMethodRange::kGame, sw::OnlineMethodRange::getRangeBase( 0x8001 ) );
     SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( 0x017F ) );
     SW_EXPECT_FALSE( sw::OnlineMethodRange::isMethod( 0x0180 ) );
-    SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( sw::OnlineHostMethod::kHello ) );
+    SW_EXPECT_TRUE( sw::OnlineMethodRange::isMethod( sw::OnlineMethodRange::kHello ) );
 }
 
 /**

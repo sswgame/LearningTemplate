@@ -756,7 +756,7 @@ namespace sw
         }
         const SchedulePlaceDef*      pPlace        = pBlock != nullptr ? _pCatalog->findPlace( pBlock->_place ) : nullptr;
         const ScheduleLocation       placeLocation = pPlace != nullptr ? pPlace->getLocation() : home;
-        const ScheduleActivityTarget info          = pDef != nullptr ? pDef->_target : ScheduleActivityTargets::kHome;
+        const ScheduleActivityTarget info          = pDef != nullptr ? pDef->_target : ScheduleActivityTarget::kHome;
         if ( info._bGoesToPlace )
             segment._target = placeLocation;
         if ( info._bReservesSlot )

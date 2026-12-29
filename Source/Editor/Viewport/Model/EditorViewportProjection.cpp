@@ -11,10 +11,7 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorViewportProjectionInternal
-        {
-            static constexpr float32 kMinAxisPixels = 0.01f; ///< 월드 1 m 축이 화면에서 이보다 짧으면 축이 화면을 바로 본다고 본다
-        };
+        constexpr float32 kMinAxisPixels = 0.01f; ///< 월드 1 m 축이 화면에서 이보다 짧으면 축이 화면을 바로 본다고 본다
     } // namespace
 
     // ImGuizmo 배열 float[16] 과 엔진 행렬은 메모리 모양이 같다(헤더의 storeGizmoMatrix 설명).
@@ -58,7 +55,7 @@ namespace sw::editor
             return true;
         const float2  screenAxis   = screenAxisEnd - screenCenter;
         const float32 screenLength = screenAxis.getLength();
-        if ( screenLength <= EditorViewportProjectionInternal::kMinAxisPixels )
+        if ( screenLength <= kMinAxisPixels )
             return true; // 축이 화면을 바로 본다 — 밀 방향이 없다
         outScreenPt = screenCenter + screenAxis * ( minPixels / screenLength );
         return true;

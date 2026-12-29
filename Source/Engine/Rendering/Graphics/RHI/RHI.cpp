@@ -27,11 +27,8 @@ namespace sw
 {
     namespace
     {
-        struct RHIInternal
-        {
-            /** @brief `RHITextureDesc::operator==` 가 견주는 칸들의 크기입니다. 칸을 더하면 이 값과 달라져 비교를 고치라고 컴파일이 멈춘다. */
-            static constexpr size_t kComparedTextureDescBytes = 64;
-        };
+        /** @brief `RHITextureDesc::operator==` 가 견주는 칸들의 크기입니다. 칸을 더하면 이 값과 달라져 비교를 고치라고 컴파일이 멈춘다. */
+        constexpr size_t kComparedTextureDescBytes = 64;
     } // namespace
 
     // EngineConfig 로드 실패 시에도 WindowSettings::_defaultRHI(cpp 기본값)와 같은 백엔드로 기동하도록 맞춥니다.
@@ -183,7 +180,7 @@ namespace sw
         return info;
     }
 
-    static_assert( sizeof( RHITextureDesc ) == RHIInternal::kComparedTextureDescBytes, "a field was added to RHITextureDesc; compare it in RHITextureDesc::operator==" );
+    static_assert( sizeof( RHITextureDesc ) == kComparedTextureDescBytes, "a field was added to RHITextureDesc; compare it in RHITextureDesc::operator==" );
     bool RHITextureDesc::operator==( const RHITextureDesc& other ) const noexcept
     {
         return _clearColor == other._clearColor && _width == other._width && _height == other._height && _arraySize == other._arraySize && _mipLevels == other._mipLevels && _format == other._format && _clearDepth == other._clearDepth && _clearStencil == other._clearStencil && _bIsRenderTarget == other._bIsRenderTarget && _bIsDepthStencil == other._bIsDepthStencil && _bIsShaderResource == other._bIsShaderResource && _bIsUnorderedAccess == other._bIsUnorderedAccess && _bIsTransient == other._bIsTransient && _bIsMemoryless == other._bIsMemoryless && _dimension == other._dimension && _sampleCount == other._sampleCount && _placement._heap == other._placement._heap && _placement._offsetBytes == other._placement._offsetBytes;

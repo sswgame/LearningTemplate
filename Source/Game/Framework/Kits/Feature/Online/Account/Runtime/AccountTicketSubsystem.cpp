@@ -21,11 +21,8 @@ namespace sw
 {
     namespace
     {
-        struct AccountTicketSubsystemInternal
-        {
-            /** @brief 소켓에 일이 없을 때 전송 안에서 기다리는 가장 긴 폭입니다(전송 스레드 없이 `update` 가 돌린다). 시한 · 클라이언트의 시간 일은 이 간격 안에 다시 본다. */
-            static constexpr Duration kPollInterval = Duration::fromMilliseconds( 5 );
-        };
+        /** @brief 소켓에 일이 없을 때 전송 안에서 기다리는 가장 긴 폭입니다(전송 스레드 없이 `update` 가 돌린다). 시한 · 클라이언트의 시간 일은 이 간격 안에 다시 본다. */
+        constexpr Duration kPollInterval = Duration::fromMilliseconds( 5 );
     } // namespace
 
     SW_MODULE_SUBSYSTEM( Engine, AccountTicketSubsystem, AccountTicketSubsystem );
@@ -105,7 +102,7 @@ namespace sw
             if ( *step == AccountTicketStep::Received )
                 return {}; // 연결은 열어 둔다 — 티켓은 이 계정 세션에 묶여 있다
             // 로그인 서버의 답은 소켓의 완료로 온다 — 전송 안에서 그 완료를 기다린다(오면 바로 돌아와 다음 `poll` 이 처리한다).
-            (void)_pTransport->pollIO( static_cast<int32>( AccountTicketSubsystemInternal::kPollInterval.toMilliseconds() ) );
+            (void)_pTransport->pollIO( static_cast<int32>( kPollInterval.toMilliseconds() ) );
         }
     }
 

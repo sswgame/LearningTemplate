@@ -32,10 +32,10 @@ namespace sw::editor
         EditorFontSetup();
 
         /**
-         * @brief `SystemFontCandidates` 의 후보로 ImGui 본문 · 한글 · 아이콘 폰트를 구성합니다. 아이콘 글리프 범위는 @p iconTable(읽은 표)이 주고, OS 글꼴 찾기 · 글꼴 치수 읽기는 @p fonts 가 하며, 글자 크기는 테마 @p themeName(환경설정 Appearance)의 토큰이다.
+         * @brief `SystemFontLocator` 의 후보 표로 ImGui 본문 · 한글 · 아이콘 폰트를 구성합니다. 아이콘 글리프 범위는 @p iconTable(읽은 표)이 주고, OS 글꼴 찾기 · 글꼴 치수 읽기는 @p fonts 가 하며, 글자 크기는 테마 @p themeName(환경설정 Appearance)의 토큰이다.
          * @details 에디터 범위가 서기 전(ImGui 컨텍스트 기동 단계)에 불리므로 표 · 글꼴 서비스 · 테마 이름을 범위에서 찾지 않고 인자로 받는다(셸이 넘긴다).
          * @return 테마 글자 크기를 읽고 본문 · 한글 · 아이콘 글꼴을 모두 찾았으면 true. 하나라도 없으면 무엇이 없는지 오류로 남기고 false 다 —
-         *         ImGui 기본 글꼴로 대신하지 않는다(고칠 곳은 `SystemFontCandidates` 표다).
+         *         ImGui 기본 글꼴로 대신하지 않는다(고칠 곳은 `SystemFontLocator` 의 후보 표다).
          */
         [[nodiscard]] bool apply( const EditorIconGlyphTable& iconTable, FontSubsystem& fonts, const string& themeName );
         /**

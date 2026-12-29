@@ -79,19 +79,15 @@ namespace sw
         RemoteCallError _error{ RemoteCallError::UnknownTarget };
     };
 
-    /** @brief 원격 호출의 선 형식 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
-    struct RemoteCallLimit
-    {
-        static constexpr int32 kMaxArgumentBytes = 256; ///< `NetRemoteCallMessage::kMaxArgumentBytes`
-        static constexpr int32 kMaxArgumentCount = 8;   ///< `NetRemoteCallMessage::kMaxArgumentCount`
-    };
-
     /** @brief 호출의 글 인자 하나입니다. */
     REFLECT()
     struct RemoteCallText
     {
         REFLECT_BODY();
-        PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentBytes )
+
+        static constexpr int32 kMaxArgumentBytes = 256; ///< `NetRemoteCallMessage::kMaxArgumentBytes`
+
+        PROPERTY( MaxCount = RemoteCallText::kMaxArgumentBytes )
         string _text{};
     };
 
@@ -103,6 +99,9 @@ namespace sw
     struct RemoteCallBody
     {
         REFLECT_BODY();
+
+        static constexpr int32 kMaxArgumentCount = 8; ///< `NetRemoteCallMessage::kMaxArgumentCount`
+
         PROPERTY()
         uint32 _sequence{ 0 }; ///< 클라이언트가 보낸 호출의 순번(거절 알림이 가리킨다). 서버가 보낸 호출은 0
         PROPERTY()
@@ -111,13 +110,13 @@ namespace sw
         uint32 _functionID{ 0 }; ///< 이름 해시(`RemoteCallTargets::getFunctionID`)
         PROPERTY( Min = 0, Max = 255 )
         uint8 _worldGeneration{ 0 }; ///< 보낸 쪽 월드의 세대. 세션 대상(0)은 연결의 것이라 보지 않는다
-        PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
+        PROPERTY( MaxCount = RemoteCallBody::kMaxArgumentCount )
         vector<int64> _listInteger{}; ///< bool(0 · 1) · 정수 · 열거형
-        PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
+        PROPERTY( MaxCount = RemoteCallBody::kMaxArgumentCount )
         vector<uint64> _listUnsigned{};
-        PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
+        PROPERTY( MaxCount = RemoteCallBody::kMaxArgumentCount )
         vector<float64> _listNumber{}; ///< float32 · float64
-        PROPERTY( MaxCount = RemoteCallLimit::kMaxArgumentCount )
+        PROPERTY( MaxCount = RemoteCallBody::kMaxArgumentCount )
         vector<RemoteCallText> _listText{};
 
         size_t getArgumentCount() const { return _listInteger.size() + _listUnsigned.size() + _listNumber.size() + _listText.size(); }
@@ -134,8 +133,8 @@ namespace sw
                                       // 서버 → 클라이언트. 받지 못한 호출(`RemoteCallRejectedBody`).
                                       NetMessageBodyDesc<struct NetRemoteCallRejectedMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, RemoteCallRejectedBody>>;
 
-        static constexpr int32 kMaxArgumentBytes = RemoteCallLimit::kMaxArgumentBytes; ///< 인자 글 하나의 상한
-        static constexpr int32 kMaxArgumentCount = RemoteCallLimit::kMaxArgumentCount; ///< 인자 수의 상한
+        static constexpr int32 kMaxArgumentBytes = RemoteCallText::kMaxArgumentBytes; ///< 인자 글 하나의 상한
+        static constexpr int32 kMaxArgumentCount = RemoteCallBody::kMaxArgumentCount; ///< 인자 수의 상한
         static_assert( 32 + kMaxArgumentCount * ( kMaxArgumentBytes + 4 ) <= NetConnection::kMaxReliableMessageSize, "a call must fit one reliable message" );
     };
 

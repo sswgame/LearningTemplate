@@ -22,11 +22,8 @@ using namespace sw;
 
 namespace
 {
-    struct AuthoredColorBoundaryTestUtil
-    {
-        static constexpr float32 kHalfDecoded = 0.21404f; ///< sRGB 0.5 의 선형 값
-        static constexpr float32 kTolerance   = MathUtil::kLooseEpsilon;
-    };
+        constexpr float32 kAuthoredColorHalfDecoded = 0.21404f; ///< sRGB 0.5 의 선형 값
+        constexpr float32 kAuthoredColorTolerance   = MathUtil::kLooseEpsilon;
 } // namespace
 
 /** @brief [AuthoredColorBoundaryTest] 스프라이트 틴트는 GPU 인스턴스 색(`InstanceSpriteFrame`)으로 갈 때 RGB 만 풀리고 알파는 그대로다 */
@@ -41,8 +38,8 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, SpriteTintIsDecodedIntoTheInstanceFrame
     pSprite->setTint( SRGBColor{ 0.5f, 0.5f, 1.0f, 0.5f } );
 
     const float4& tint = pSprite->getSpriteFrame()._tint;
-    SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, tint._x, AuthoredColorBoundaryTestUtil::kTolerance );
-    SW_EXPECT_NEAR( 1.0f, tint._z, AuthoredColorBoundaryTestUtil::kTolerance );
+    SW_EXPECT_NEAR( kAuthoredColorHalfDecoded, tint._x, kAuthoredColorTolerance );
+    SW_EXPECT_NEAR( 1.0f, tint._z, kAuthoredColorTolerance );
     SW_EXPECT_NEAR( 0.5f, tint._w, 1.0e-6f );
     SW_EXPECT_NEAR( 0.5f, pSprite->getTint()._r, 1.0e-6f ); // 적은 값은 그대로 남는다(편집기 · 페이드가 읽는 값)
 }
@@ -53,7 +50,7 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, SrgbColorPropertyReadsFromXML )
     TerrainLayer layer;
     SW_REQUIRE_TRUE( ReflectedXMLFile::loadDescFromDetachedText( "<TerrainLayer _name=\"Grass\" _color=\"0.5,0.25,1,0.75\" />", "srgbcolor", layer ) );
     SW_EXPECT_TRUE( layer._color == SRGBColor( 0.5f, 0.25f, 1.0f, 0.75f ) );
-    SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, layer._color.toLinear()._x, AuthoredColorBoundaryTestUtil::kTolerance );
+    SW_EXPECT_NEAR( kAuthoredColorHalfDecoded, layer._color.toLinear()._x, kAuthoredColorTolerance );
     SW_EXPECT_NEAR( 0.75f, layer._color.toLinear()._w, 1.0e-6f );
 }
 
@@ -68,7 +65,7 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, DecalAndLocalFogDrawDataAreDecoded )
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *pDecal, "_color", SRGBColor{ 0.5f, 0.5f, 0.5f, 0.75f } ) );
     DecalDrawData decal;
     pDecal->writeDrawData( decal );
-    SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, decal._color._y, AuthoredColorBoundaryTestUtil::kTolerance );
+    SW_EXPECT_NEAR( kAuthoredColorHalfDecoded, decal._color._y, kAuthoredColorTolerance );
     SW_EXPECT_NEAR( 0.75f, decal._color._w, 1.0e-6f );
 
     GameObject* pFogObject = manager.createGameObject( hashed_string( "Fog" ) );
@@ -78,7 +75,7 @@ SW_TEST_CASE( AuthoredColorBoundaryTest, DecalAndLocalFogDrawDataAreDecoded )
     SW_REQUIRE_TRUE( PropertyTestUtil::write( *pFog, "_color", SRGBColor{ 0.5f, 0.5f, 0.5f } ) );
     LocalFogVolumeDrawData fog;
     pFog->writeDrawData( fog );
-    SW_EXPECT_NEAR( AuthoredColorBoundaryTestUtil::kHalfDecoded, fog._color._x, AuthoredColorBoundaryTestUtil::kTolerance );
+    SW_EXPECT_NEAR( kAuthoredColorHalfDecoded, fog._color._x, kAuthoredColorTolerance );
 }
 
 SW_TEST_FILE_END()

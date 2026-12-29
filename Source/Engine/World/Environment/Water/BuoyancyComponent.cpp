@@ -21,14 +21,11 @@ namespace sw
 {
     namespace
     {
-        struct BuoyancyComponentInternal
-        {
-            static constexpr float32 kCapRadiusScale    = 3.0f; ///< 구 관의 부피 πh²(3r − h) / 3 을 구의 부피 4πr³ / 3 으로 나눈 비 h²(3r − h) / (4r³)
-            static constexpr float32 kSphereVolumeScale = 4.0f;
+        constexpr float32 kCapRadiusScale    = 3.0f; ///< 구 관의 부피 πh²(3r − h) / 3 을 구의 부피 4πr³ / 3 으로 나눈 비 h²(3r − h) / (4r³)
+        constexpr float32 kSphereVolumeScale = 4.0f;
 
-            /** @brief 폰툰 하나의 저항 충격량 상한(질량 / 폰툰 수에 대한 비)입니다. 병진은 1 이면 되지만 모서리 폰툰의 회전(관성 ≈ m·a²/3)이 먼저 뒤집혀 1/4 로 둔다. */
-            static constexpr float32 kDragMassFraction = 0.25f;
-        };
+        /** @brief 폰툰 하나의 저항 충격량 상한(질량 / 폰툰 수에 대한 비)입니다. 병진은 1 이면 되지만 모서리 폰툰의 회전(관성 ≈ m·a²/3)이 먼저 뒤집혀 1/4 로 둔다. */
+        constexpr float32 kDragMassFraction = 0.25f;
     } // namespace
 
     float32 BuoyancyPontoon::computeSubmergedFraction( float32 surfaceAboveCenter ) const
@@ -37,7 +34,7 @@ namespace sw
         if ( radius <= 0.0f )
             return 0.0f;
         const float32 height = MathUtil::clamp( surfaceAboveCenter + radius, 0.0f, 2.0f * radius );
-        return height * height * ( BuoyancyComponentInternal::kCapRadiusScale * radius - height ) / ( BuoyancyComponentInternal::kSphereVolumeScale * radius * radius * radius );
+        return height * height * ( kCapRadiusScale * radius - height ) / ( kSphereVolumeScale * radius * radius * radius );
     }
 
     float32 BuoyancyPontoon::computeBuoyantForce( float32 submergedFraction, float32 waterDensity, float32 gravityMagnitude ) const
@@ -71,8 +68,8 @@ namespace sw
             return false;
         _up               = gravity * ( -1.0f / length );
         _gravityMagnitude = length * gravityFactor;
-        // 저항 충격량 상한(kg)이다. 넘으면 속도가 뒤집혀 걸음마다 커진다(`BuoyancyComponentInternal::kDragMassFraction`).
-        _dragLimit = BuoyancyComponentInternal::kDragMassFraction * _pScene->getBodyMass( _body ) / static_cast<float32>( pontoonCount );
+        // 저항 충격량 상한(kg)이다. 넘으면 속도가 뒤집혀 걸음마다 커진다(`kDragMassFraction`).
+        _dragLimit = kDragMassFraction * _pScene->getBodyMass( _body ) / static_cast<float32>( pontoonCount );
         return true;
     }
 

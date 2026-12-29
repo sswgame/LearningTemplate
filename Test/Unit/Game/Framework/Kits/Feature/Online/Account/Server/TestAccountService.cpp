@@ -560,16 +560,16 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     notification._reason     = LoginRevokeReason::Administrative;
 
     notification._sessionID = sessionID + 1; // 이미 바뀐 세션의 알림
-    SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
+    SW_REQUIRE_TRUE( AccountService::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
     pollBoth();
     SW_EXPECT_EQUAL( sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 
     notification._sessionID = sessionID; // 이 서버가 낸 알림은 이미 처리했다
-    SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *world._server._host.getServerBus(), notification ) );
+    SW_REQUIRE_TRUE( AccountService::kRevokeTopic.publish( *world._server._host.getServerBus(), notification ) );
     pollBoth();
     SW_EXPECT_EQUAL( sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 
-    SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
+    SW_REQUIRE_TRUE( AccountService::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
     pollBoth();
     SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     vector<AccountRevokedPush> listEvent;

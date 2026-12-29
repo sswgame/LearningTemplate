@@ -17,11 +17,8 @@ namespace sw
     namespace
     {
         /** @brief 멱등 기록(`service_idempotency`) 키 `<주인 계정 16진>/<범위>/<키 위 16진><키 아래 16진>` 입니다. 범위는 다른 표의 키(`<보드>/<기간>/<계정>`)일 수 있어 '/' 를 담는 경로 칸이다. */
-        struct ServiceIdempotencyKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%p/%x%x";
-        };
-        using ServiceIdempotencyKey = ServiceKey<ServiceIdempotencyKeyLayout>;
+        constexpr utf8 kServiceIdempotencyKeyLayout[] = "%x/%p/%x%x";
+        using ServiceIdempotencyKey                   = ServiceKey<kServiceIdempotencyKeyLayout>;
 
         struct ServiceIdempotencyInternal
         {

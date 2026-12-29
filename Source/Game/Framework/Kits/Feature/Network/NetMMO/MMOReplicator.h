@@ -19,7 +19,7 @@
  *             예산 안에서 우선도가 큰 순서로 보내고, 보낸 복제 객체의 우선도는 0으로 되돌린 뒤 확인을 기다린다. 잃었으면 우선도를 되돌려 놓는다.
  *             멀거나 변하지 않는 복제 객체도 언젠가는 차례가 오므로 굶지 않는다. 상태가 바뀐 복제 객체는 우선도가 더 빨리 쌓인다.
  *
- *          복제 객체 상태의 크기는 `NetMMOLimit::kMaxStateBytes` 까지 허용한다. 서버와 클라이언트가 같은 상한을 쓰며, 이를 넘는 `setNetObject` 는 받지 않는다.
+ *          복제 객체 상태의 크기는 `MMONetObjectUpdateEntry::kMaxStateBytes` 까지 허용한다. 서버와 클라이언트가 같은 상한을 쓰며, 이를 넘는 `setNetObject` 는 받지 않는다.
  *
  *          스트리밍 월드(docs/agents/Gameplay.md "스트리밍 · 네트워크")
  *          - 서버: 관찰자마다 스트리밍 소스 하나(위치 · 반경 · 우선순위 — `setObserverStreaming`)이고 서버가 올리는 셀은 그 반경의 합집합이다(`feedStreamingSources`).
@@ -65,15 +65,6 @@ namespace sw
     class Scene;
     class SceneStreamingSubsystem;
 
-    /** @brief MMO 메시지의 상한입니다. 목록 상한은 메시지 크기 상한에 항목의 최소 비트가 들어가는 수 이상이라 보내는 쪽은 크기에 먼저 닿는다. */
-    struct NetMMOLimit
-    {
-        static constexpr uint32 kMaxStateBytes  = 512;  ///< 복제 객체 상태 상한. 서버는 넘는 복제 객체를 받지 않고, 클라이언트는 넘는 길이를 손상된 메시지로 본다
-        static constexpr uint32 kMaxEnterCount  = 4096; ///< 새로 보임 하나(64 KB)의 복제 객체 수
-        static constexpr uint32 kMaxUpdateCount = 128;  ///< 갱신 하나(1 KB)의 복제 객체 수
-        static constexpr uint32 kMaxLeaveCount  = 1024; ///< 사라짐 하나(1 KB)의 복제 객체 수
-    };
-
     /**
      * @brief 갱신 메시지(`NetMMOUpdateMessage`)의 복제 객체 하나입니다.
      * @details 자리 범위는 NaN · 무한대를 거절하는 경계다 — 서버는 `MMOReplicator::setNetObject` 에서 받지 않고, 클라이언트는 깨진 메시지로 본다.
@@ -83,13 +74,15 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr uint32 kMaxStateBytes = 512; ///< 복제 객체 상태 상한. 서버는 넘는 복제 객체를 받지 않고, 클라이언트는 넘는 길이를 손상된 메시지로 본다
+
         PROPERTY()
         uint32 _netObjectID{ 0 };
 
         PROPERTY( Min = -1000000, Max = 1000000 )
         float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 절대 자리(m, 비트 그대로 — `MMONetObject::_position`)
 
-        PROPERTY( MaxCount = NetMMOLimit::kMaxStateBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = MMONetObjectUpdateEntry::kMaxStateBytes, Min = 0, Max = 255 )
         vector<uint8> _listState{}; ///< `MMONetObject::_listState`
     };
 
@@ -114,10 +107,13 @@ namespace sw
     {
         REFLECT_BODY();
 
+        // MMO 메시지의 목록 상한은 메시지 크기 상한에 항목의 최소 비트가 들어가는 수 이상이라 보내는 쪽은 크기에 먼저 닿는다.
+        static constexpr uint32 kMaxEnterCount = 4096; ///< 새로 보임 하나(64 KB)의 복제 객체 수
+
         PROPERTY()
         uint32 _tick{ 0 }; ///< 서버 틱
 
-        PROPERTY( MaxCount = NetMMOLimit::kMaxEnterCount )
+        PROPERTY( MaxCount = MMOEnterBody::kMaxEnterCount )
         vector<MMONetObjectEnterEntry> _listNetObject{};
     };
 
@@ -126,7 +122,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        PROPERTY( MaxCount = NetMMOLimit::kMaxLeaveCount )
+        static constexpr uint32 kMaxLeaveCount = 1024; ///< 사라짐 하나(1 KB)의 복제 객체 수
+
+        PROPERTY( MaxCount = MMOLeaveBody::kMaxLeaveCount )
         vector<uint32> _listNetObjectID{};
     };
 
@@ -135,10 +133,12 @@ namespace sw
     {
         REFLECT_BODY();
 
+        static constexpr uint32 kMaxUpdateCount = 128; ///< 갱신 하나(1 KB)의 복제 객체 수
+
         PROPERTY()
         uint32 _tick{ 0 }; ///< 서버 틱
 
-        PROPERTY( MaxCount = NetMMOLimit::kMaxUpdateCount )
+        PROPERTY( MaxCount = MMOUpdateBody::kMaxUpdateCount )
         vector<MMONetObjectUpdateEntry> _listNetObject{};
     };
 
@@ -219,7 +219,7 @@ namespace sw
         float32 _changedBoost{ 4.0f }; ///< 상태가 바뀐 복제 객체의 우선도 배율
         PROPERTY( Min = 1, Max = NetConnection::kMaxSingleMessageSize )
         int32 _updateBudgetBytes{ 600 }; ///< 관찰자 한 명당 틱마다 보내는 갱신 메시지 바이트(1 ~ `NetConnection::kMaxSingleMessageSize`). 종류 바이트와 틱을 포함한다. 연결 상한이 더 작으면 그 값을 쓴다
-        PROPERTY( Min = 1, Max = NetMMOLimit::kMaxEnterCount )
+        PROPERTY( Min = 1, Max = MMOEnterBody::kMaxEnterCount )
         int32 _maxEnterPerTick{ 32 }; ///< 한 틱에 새로 보이게 하는 복제 객체 수의 상한. 텔레포트 직후에 몰리지 않게 하며, 신뢰 메시지 하나에 묶고 64 KB를 넘는 나머지는 다음 틱에 보낸다
         PROPERTY( Min = 0, Units = m )
         float32 _maxStreamingRadius{ 0.0f }; ///< `setObserverStreaming` 이 받는 반경의 상한. 0(기본값)이면 관찰자 반경을 바꾸지 못한다 — 쓰는 게임이 Config 데이터로 준다(관찰자 소스 반경은 서버가 올리는 셀 수를 정한다)
@@ -258,7 +258,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( INetPeers* pHost, const MMOReplicatorDesc& settings, const StreamingCellGrid& cellGrid, const IMMOInterestPolicy* pPolicy = nullptr );
         /**
-         * @brief 복제 객체를 추가하거나 갱신합니다. 상태가 `NetMMOLimit::kMaxStateBytes` 를 넘거나 자리가 선언 범위(`MMONetObjectUpdateEntry`) 밖이면 받지 않고 그 복제 객체는 지난 값을 유지합니다.
+         * @brief 복제 객체를 추가하거나 갱신합니다. 상태가 `MMONetObjectUpdateEntry::kMaxStateBytes` 를 넘거나 자리가 선언 범위(`MMONetObjectUpdateEntry`) 밖이면 받지 않고 그 복제 객체는 지난 값을 유지합니다.
          *        갈래마다 처음 한 번만 오류를 남기고 그 뒤로는 횟수만 셉니다.
          */
         void setNetObject( const MMONetObject& netObject );

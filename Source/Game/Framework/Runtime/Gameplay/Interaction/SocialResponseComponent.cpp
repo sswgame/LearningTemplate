@@ -15,12 +15,9 @@ namespace sw
 {
     namespace
     {
-        struct SocialResponseComponentInternal
-        {
-            static constexpr int32 kFriendlyMood = 20;  ///< 이상이면 반긴다
-            static constexpr int32 kAnnoyedMood  = -20; ///< 이하면 언짢다
-            static constexpr int32 kAngryMood    = -60; ///< 이하면 화났다
-        };
+        constexpr int32 kFriendlyMood = 20;  ///< 이상이면 반긴다
+        constexpr int32 kAnnoyedMood  = -20; ///< 이하면 언짢다
+        constexpr int32 kAngryMood    = -60; ///< 이하면 화났다
     } // namespace
 
     SocialResponseComponent::SocialResponseComponent( GameObject& owner )
@@ -109,11 +106,11 @@ namespace sw
 
     SocialMood SocialResponseComponent::computeState( int32 mood )
     {
-        if ( mood >= SocialResponseComponentInternal::kFriendlyMood )
+        if ( mood >= kFriendlyMood )
             return SocialMood::Friendly;
-        if ( mood <= SocialResponseComponentInternal::kAngryMood )
+        if ( mood <= kAngryMood )
             return SocialMood::Angry;
-        return mood <= SocialResponseComponentInternal::kAnnoyedMood ? SocialMood::Annoyed : SocialMood::Neutral;
+        return mood <= kAnnoyedMood ? SocialMood::Annoyed : SocialMood::Neutral;
     }
 
     void SocialResponseComponent::showReaction()

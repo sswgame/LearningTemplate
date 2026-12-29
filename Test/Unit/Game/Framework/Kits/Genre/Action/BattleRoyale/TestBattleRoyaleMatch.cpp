@@ -49,13 +49,8 @@ namespace
 
     using EventType = sw::BattleRoyaleEvent::Type;
 
-    /** @brief 판의 비공개 칸 이름입니다(깨진 상태를 만드는 테스트가 리플렉션 칸으로 닿는다). */
-    struct MatchTestAccess
-    {
-        static constexpr const utf8* kPlayers     = "_listPlayer";
-        static constexpr const utf8* kSupplyDrops = "_listSupplyDrop";
-    };
-
+    constexpr const utf8* kMatchPlayerListField     = "_listPlayer";
+    constexpr const utf8* kMatchSupplyDropListField = "_listSupplyDrop";
     /** @brief 카탈로그와 판을 묶어 둡니다. 팀 A(0번 사람부터 @p teamASize 명), 팀 B(그다음 한 명)로 시작합니다. */
     struct MatchFixture
     {
@@ -611,7 +606,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
     {
         MatchFixture broken;
         SW_REQUIRE_TRUE( broken.setUp( kMatchXML, 1 ) );
-        breakPlayer( sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyalePlayer>>( *broken._match, MatchTestAccess::kPlayers ).back() );
+        breakPlayer( sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyalePlayer>>( *broken._match, kMatchPlayerListField ).back() );
         expectRejected( broken );
     };
     const float32 nan = std::numeric_limits<float32>::quiet_NaN();
@@ -642,7 +637,7 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
         MatchFixture broken;
         SW_REQUIRE_TRUE( broken.setUp( kMatchXML, 1 ) );
         broken.stepFrames( 3 );
-        sw::vector<sw::BattleRoyaleSupplyDrop>& listDrop = sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyaleSupplyDrop>>( *broken._match, MatchTestAccess::kSupplyDrops );
+        sw::vector<sw::BattleRoyaleSupplyDrop>& listDrop = sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyaleSupplyDrop>>( *broken._match, kMatchSupplyDropListField );
         SW_REQUIRE_EQUAL( size_t( 1 ), listDrop.size() );
         SW_REQUIRE_FALSE( listDrop[0]._listItem.empty() );
         breakDrop( listDrop[0] );

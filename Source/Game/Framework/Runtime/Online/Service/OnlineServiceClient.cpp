@@ -20,12 +20,9 @@ namespace sw
 {
     namespace
     {
-        struct OnlineServiceClientInternal
-        {
-            static constexpr Duration kFirstBackoff    = Duration::fromMilliseconds( 250 );
-            static constexpr Duration kFirstRetryDelay = Duration::fromMilliseconds( 100 ); ///< 요청 재시도의 첫 대기 상한(첫 재시도는 [0, 100] ms)이다
-            static constexpr Duration kHelloTimeout    = Duration::fromSeconds( 10 );
-        };
+        constexpr Duration kFirstBackoff                       = Duration::fromMilliseconds( 250 );
+        constexpr Duration kOnlineServiceClientFirstRetryDelay = Duration::fromMilliseconds( 100 ); ///< 요청 재시도의 첫 대기 상한(첫 재시도는 [0, 100] ms)이다
+        constexpr Duration kHelloTimeout                       = Duration::fromSeconds( 10 );
     } // namespace
 
     OnlineServiceClient::OnlineServiceClient()
@@ -44,7 +41,7 @@ namespace sw
         , _connection{}
         , _now{ 0 }
         , _nextConnectMs{ 0 }
-        , _backoff{ ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstBackoff ) }
+        , _backoff{ ExponentialBackoff::createWithRandomSeed( kFirstBackoff ) }
         , _schemaHash{ 0 }
         , _requestIDAllocator{}
         , _state{ OnlineClientState::Disconnected }
@@ -350,8 +347,8 @@ namespace sw
         ByteOrderCodec::appendUint64( helloBytes, _schemaHash );
         helloBytes.insert( helloBytes.end(), rest.getBytes().begin(), rest.getBytes().begin() + rest.getByteCount() );
         NetRequestParams params;
-        params._timeout = OnlineServiceClientInternal::kHelloTimeout;
-        (void)_pRequestClient->sendRequest( _connection, OnlineHostMethod::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ), params,
+        params._timeout = kHelloTimeout;
+        (void)_pRequestClient->sendRequest( _connection, OnlineMethodRange::kHello, helloBytes.data(), static_cast<int32>( helloBytes.size() ), params,
                                             SW_DELEGATE_METHOD( Delegate<void( const NetResponse& )>, &OnlineServiceClient::onHelloResponse, this ) );
     }
 
@@ -481,7 +478,7 @@ namespace sw
         if ( bNotApplied == false && bKeyed == false )
             return false;
         if ( inoutCall._retryCount == 0 )
-            inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( OnlineServiceClientInternal::kFirstRetryDelay ); // 클라이언트마다 지터 수열이 다르다
+            inoutCall._retryBackoff = ExponentialBackoff::createWithRandomSeed( kOnlineServiceClientFirstRetryDelay ); // 클라이언트마다 지터 수열이 다르다
         Duration delay = inoutCall._retryBackoff.takeDelay( _settings._maxBackoff );
         if ( errorCode == OnlineError::kRateLimited )
             delay += OnlineError::readRetryAfter( response._pBody + 2, response._bodySize - 2 ); // 창이 닫히기 전에 보내면 또 거절된다. 지터는 그 뒤에 더해 한꺼번에 돌아오지 않게 한다

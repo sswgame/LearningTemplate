@@ -47,7 +47,7 @@ namespace sw
 
         CardPile _arrTableau[kColumnCount]{};
         int32    _arrFaceDownCount[kColumnCount]{};  ///< 열마다 아래에서부터 뒤집혀 있는 장수이다
-        CardPile _arrFoundation[kFoundationCount]{}; ///< index 가 무늬(StandardSuit)이다
+        CardPile _arrFoundation[kFoundationCount]{}; ///< index 가 무늬(`Card::k*`)이다
         CardPile _stock{};
         CardPile _waste{};
         int32    _recycleCount{ 0 };

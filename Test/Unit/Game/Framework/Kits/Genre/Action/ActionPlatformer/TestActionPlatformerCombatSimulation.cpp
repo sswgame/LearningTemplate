@@ -659,13 +659,13 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     sw::Archive written;
     source.writeState( written );
 
-    // 투사체는 리플렉션 머리 바로 뒤 첫 칸이다: 다음 id(4) 수(4), 탄 한 줄(빈 정의 이름이라 `kNameLength` 바이트). 칸 자리는 탄 끝에서 잰 `StateOffsetFromEnd` 를 쓴다.
-    using ProjectileAt         = sw::ProjectileSimulation::StateOffsetFromEnd;
+    // 투사체는 리플렉션 머리 바로 뒤 첫 칸이다: 다음 id(4) 수(4), 탄 한 줄(빈 정의 이름이라 `kStateOffsetNameLength` 바이트). 칸 자리는 탄 끝에서 잰 `kStateOffset*` 를 쓴다.
+    using ProjectileAt         = sw::ProjectileSimulation;
     const size_t size          = static_cast<size_t>( written.getSize() );
-    const size_t projectileEnd = sw::StateIO::kReflectedHeaderBytes + 4 + 4 + ProjectileAt::kNameLength;
+    const size_t projectileEnd = sw::StateIO::kReflectedHeaderBytes + 4 + 4 + ProjectileAt::kStateOffsetNameLength;
     SW_REQUIRE_TRUE( size > projectileEnd );
     uint32 writtenID = 0;
-    sw::Memory::copy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kID, sizeof( writtenID ) );
+    sw::Memory::copy( &writtenID, written.getData() + projectileEnd - ProjectileAt::kStateOffsetID, sizeof( writtenID ) );
     SW_REQUIRE_EQUAL( uint32( 1 ), writtenID ); // 자리 계산이 맞는지 본다 — 틀리면 아래 거절이 다른 까닭으로 거짓 통과한다
 
     sw::ActionPlatformerCombatSimulation target{ catalog, moves };
@@ -686,14 +686,14 @@ SW_TEST_CASE( ActionCombatSimulationTest, ReadRejectsBrokenProjectiles )
     const float32 infinity         = std::numeric_limits<float32>::infinity();
     const float32 depth            = 1.0f; // 화면 평면 밖
     const int64   negativeLifetime = -1;   // 나노초
-    expectRejected( ProjectileAt::kID, &idAtNext, sizeof( idAtNext ) );
-    expectRejected( ProjectileAt::kTeam, &badTeam, sizeof( badTeam ) );
-    expectRejected( ProjectileAt::kFlags, &badFlags, sizeof( badFlags ) );
-    expectRejected( ProjectileAt::kPosition, &nan, sizeof( nan ) );                           // 위치 X
-    expectRejected( ProjectileAt::kPosition - 8, &depth, sizeof( depth ) );                   // 위치 Z
-    expectRejected( ProjectileAt::kVelocity, &infinity, sizeof( infinity ) );                 // 속도 X
-    expectRejected( ProjectileAt::kDamage, &nan, sizeof( nan ) );                             // 피해
-    expectRejected( ProjectileAt::kLifetime, &negativeLifetime, sizeof( negativeLifetime ) ); // 수명
+    expectRejected( ProjectileAt::kStateOffsetID, &idAtNext, sizeof( idAtNext ) );
+    expectRejected( ProjectileAt::kStateOffsetTeam, &badTeam, sizeof( badTeam ) );
+    expectRejected( ProjectileAt::kStateOffsetFlags, &badFlags, sizeof( badFlags ) );
+    expectRejected( ProjectileAt::kStateOffsetPosition, &nan, sizeof( nan ) );                           // 위치 X
+    expectRejected( ProjectileAt::kStateOffsetPosition - 8, &depth, sizeof( depth ) );                   // 위치 Z
+    expectRejected( ProjectileAt::kStateOffsetVelocity, &infinity, sizeof( infinity ) );                 // 속도 X
+    expectRejected( ProjectileAt::kStateOffsetDamage, &nan, sizeof( nan ) );                             // 피해
+    expectRejected( ProjectileAt::kStateOffsetLifetime, &negativeLifetime, sizeof( negativeLifetime ) ); // 수명
 
     sw::Archive truncated( written.getData(), written.getSize() - 1 );
     SW_EXPECT_FALSE( target.readState( truncated ) );

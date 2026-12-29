@@ -15,11 +15,8 @@ namespace sw
 {
     namespace
     {
-        struct VFXEffectPoolSubsystemInternal
-        {
-            /** @brief 풀 오브젝트의 이름입니다(씬 목록에서 무엇인지 보이게). */
-            static constexpr const utf8* kObjectName = "VFXPooledEffect";
-        };
+        /** @brief 풀 오브젝트의 이름입니다(씬 목록에서 무엇인지 보이게). */
+        constexpr const utf8* kVFXEffectPoolSubsystemObjectName = "VFXPooledEffect";
     } // namespace
 
     SW_SCENE_SUBSYSTEM( VFXEffectPoolSubsystem, FlushEnd, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform } ) )
@@ -100,7 +97,7 @@ namespace sw
 
     VFXComponent* VFXEffectPoolSubsystem::createEffect( const hashed_string& effectPath )
     {
-        GameObject* pObject = _pManager->createGameObject( hashed_string( VFXEffectPoolSubsystemInternal::kObjectName ) );
+        GameObject* pObject = _pManager->createGameObject( hashed_string( kVFXEffectPoolSubsystemObjectName ) );
         if ( pObject == nullptr )
             return nullptr;
         pObject->setTransient( true ); // 효과를 튼 쪽이 다시 세우는 파생 — 세이브 · 상태 해시에 넣지 않는다(`GameObject::setTransient`)

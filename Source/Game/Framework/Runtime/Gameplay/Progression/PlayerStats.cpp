@@ -20,10 +20,7 @@ namespace sw
 {
     namespace
     {
-        struct PlayerStatsInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "STAT" };
-        };
+        constexpr StateFormatDesc kPlayerStatsStateFormat{ "STAT" };
     } // namespace
 
     // ------------------------------------------------------------------------------
@@ -193,7 +190,7 @@ namespace sw
 
     void PlayerStats::serializeState( StateIO& io )
     {
-        io.header( PlayerStatsInternal::kStateFormat );
+        io.header( kPlayerStatsStateFormat );
         // 카탈로그 순서대로 쓴다. 같은 값이면 같은 바이트가 나온다. 카탈로그에 없는 값은 애초에 보관하지 않는다.
         uint32 statCount = 0;
         if ( io.isWriting() )

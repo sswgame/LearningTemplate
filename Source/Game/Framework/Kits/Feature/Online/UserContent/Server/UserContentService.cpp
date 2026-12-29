@@ -17,17 +17,11 @@ namespace sw
     namespace
     {
         /** @brief 올린 계정의 서버 전체 올리기 창 `usercontent/upload/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct UserContentUploadWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "usercontent/upload/%x";
-        };
+        constexpr utf8 kUserContentUploadWindowKeyLayout[] = "usercontent/upload/%x";
         /** @brief 신고한 계정의 서버 전체 신고 창 `usercontent/report/<계정 16진>` 입니다(휘발 저장소). */
-        struct UserContentReportWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "usercontent/report/%x";
-        };
-        using UserContentUploadWindowKey = ServiceKey<UserContentUploadWindowKeyLayout>;
-        using UserContentReportWindowKey = ServiceKey<UserContentReportWindowKeyLayout>;
+        constexpr utf8 kUserContentReportWindowKeyLayout[] = "usercontent/report/%x";
+        using UserContentUploadWindowKey                   = ServiceKey<kUserContentUploadWindowKeyLayout>;
+        using UserContentReportWindowKey                   = ServiceKey<kUserContentReportWindowKeyLayout>;
 
         /** @brief 메서드마다의 저장 함수입니다. 오버로드라 표에 메서드를 더하고 줄을 빠뜨리면 컴파일되지 않습니다. */
         struct UserContentStoreJobs

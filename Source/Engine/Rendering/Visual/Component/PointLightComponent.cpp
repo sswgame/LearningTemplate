@@ -12,21 +12,13 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 이 TU 의 기본값 모음입니다. 익명 네임스페이스에 상수를 그냥 두면 안 됩니다.
-         *        유니티 빌드(CI-*)는 여러 .cpp 를 한 TU 로 합치고, 그러면 세 라이트 컴포넌트의
-         *        `kDefaultColor` 가 같은 익명 네임스페이스에서 재정의됩니다(docs/agents/CppStyle.md 의 Internal 규칙).
-         */
-        struct PointLightComponentInternal
-        {
-            /// @brief 기본 점광 값입니다. 주광(따뜻한 색)과 구분되도록 차가운 색에서 출발합니다.
-            static constexpr SRGBColor kDefaultColor{ 0.55f, 0.75f, 1.0f };
-            static constexpr float32   kDefaultIntensity{ 2.0f };
-        };
+        /// @brief 기본 점광 값입니다. 주광(따뜻한 색)과 구분되도록 차가운 색에서 출발합니다.
+        constexpr SRGBColor kPointLightDefaultColor{ 0.55f, 0.75f, 1.0f };
+        constexpr float32   kPointLightDefaultIntensity{ 2.0f };
     } // namespace
 
     PointLightComponent::PointLightComponent( GameObject& owner )
-        : LocalShadowLightComponent( owner, shaderslot::kLightTypePoint, PointLightComponentInternal::kDefaultColor, PointLightComponentInternal::kDefaultIntensity )
+        : LocalShadowLightComponent( owner, shaderslot::kLightTypePoint, kPointLightDefaultColor, kPointLightDefaultIntensity )
     {
     }
 

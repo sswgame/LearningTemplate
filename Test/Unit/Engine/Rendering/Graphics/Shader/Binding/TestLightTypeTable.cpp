@@ -24,17 +24,13 @@ namespace
         static constexpr uint32 makeFeatureBit( LightFeatureFlags ability ) { return test::ReflectedMethod<uint32( LightFeatureFlags )>::callStatic<LightTypeTable>( kMakeFeatureBit, ability ); }
     };
 
-    struct LightTypeTableTestUtil
-    {
-        static constexpr uint32 kDirectional = 1u << shaderslot::kLightTypeDirectional;
-        static constexpr uint32 kPoint       = 1u << shaderslot::kLightTypePoint;
-        static constexpr uint32 kSpot        = 1u << shaderslot::kLightTypeSpot;
-        static constexpr uint32 kRect        = 1u << shaderslot::kLightTypeRect;
-    };
-    using Util = LightTypeTableTestUtil;
+    constexpr uint32 kDirectionalLightTypeBit = 1u << shaderslot::kLightTypeDirectional;
+    constexpr uint32 kPointLightTypeBit       = 1u << shaderslot::kLightTypePoint;
+    constexpr uint32 kSpotLightTypeBit        = 1u << shaderslot::kLightTypeSpot;
+    constexpr uint32 kRectLightTypeBit        = 1u << shaderslot::kLightTypeRect;
 
     static_assert( LightTypeTable::kArrFeatureBits.size() == shaderslot::kLightTypeCount, "처리 표의 줄 수가 셰이더의 빛 종류 수와 같아야 한다" );
-    static_assert( LightTypeTable::computeTypeMask( LightFeatureFlags::Lit ) == ( LightTypeTableTestUtil::kDirectional | LightTypeTableTestUtil::kPoint | LightTypeTableTestUtil::kSpot | LightTypeTableTestUtil::kRect ),
+    static_assert( LightTypeTable::computeTypeMask( LightFeatureFlags::Lit ) == ( kDirectionalLightTypeBit | kPointLightTypeBit | kSpotLightTypeBit | kRectLightTypeBit ),
                    "표는 상수식으로 읽힌다 — 셰이더 마스크와 같은 값을 컴파일 때 맞춘다" );
 } // namespace
 
@@ -53,16 +49,16 @@ SW_TEST_CASE( LightTypeTableTest, RowsMatchTheTypesAnd2DLightsHaveNoAbility )
  */
 SW_TEST_CASE( LightTypeTableTest, ExistingTypesKeepTheirFormerFilters )
 {
-    const uint32 threeD = Util::kDirectional | Util::kPoint | Util::kSpot;
-    SW_EXPECT_EQUAL( threeD | Util::kRect, LightTypeTable::computeTypeMask( LightFeatureFlags::Lit ) );
+    const uint32 threeD = kDirectionalLightTypeBit | kPointLightTypeBit | kSpotLightTypeBit;
+    SW_EXPECT_EQUAL( threeD | kRectLightTypeBit, LightTypeTable::computeTypeMask( LightFeatureFlags::Lit ) );
     SW_EXPECT_EQUAL( threeD, LightTypeTable::computeTypeMask( LightFeatureFlags::Punctual ) );
     SW_EXPECT_EQUAL( threeD, LightTypeTable::computeTypeMask( LightFeatureFlags::ProbeBake ) );
     SW_EXPECT_EQUAL( threeD, LightTypeTable::computeTypeMask( LightFeatureFlags::RealtimeProbe ) );
-    SW_EXPECT_EQUAL( Util::kPoint | Util::kSpot, LightTypeTable::computeTypeMask( LightFeatureFlags::VolumetricFog ) );
-    SW_EXPECT_EQUAL( Util::kPoint | Util::kSpot, LightTypeTable::computeTypeMask( LightFeatureFlags::LocalShadow ) );
+    SW_EXPECT_EQUAL( kPointLightTypeBit | kSpotLightTypeBit, LightTypeTable::computeTypeMask( LightFeatureFlags::VolumetricFog ) );
+    SW_EXPECT_EQUAL( kPointLightTypeBit | kSpotLightTypeBit, LightTypeTable::computeTypeMask( LightFeatureFlags::LocalShadow ) );
     SW_EXPECT_EQUAL( threeD, LightTypeTable::computeTypeMask( LightFeatureFlags::ContactShadow ) );
     SW_EXPECT_EQUAL( threeD, LightTypeTable::computeTypeMask( LightFeatureFlags::LensFlare ) );
-    SW_EXPECT_EQUAL( Util::kRect, LightTypeTable::computeTypeMask( LightFeatureFlags::AreaLTC ) ); // 손 거르기는 `== RECT` 였다(collectSceneLights 의 LTC 표 자리)
+    SW_EXPECT_EQUAL( kRectLightTypeBit, LightTypeTable::computeTypeMask( LightFeatureFlags::AreaLTC ) ); // 손 거르기는 `== RECT` 였다(collectSceneLights 의 LTC 표 자리)
 }
 
 /**

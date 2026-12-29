@@ -16,26 +16,23 @@ namespace sw
 {
     namespace
     {
-        struct BossRaidEncounterInternal
-        {
-            static constexpr float32  kZoneCosine        = 0.7071f; ///< 앞 · 뒤 90 도
-            static constexpr float32  kArriveDistance    = 0.3f;
-            static constexpr float32  kBossReach         = 4.0f; ///< 대상이 이보다 멀면 보스가 다가간다
-            static constexpr float32  kBossRoam          = 4.0f; ///< 보스가 가운데에서 벗어나는 한계
-            static constexpr float32  kItemRange         = 6.0f;
-            static constexpr Duration kReviveDelay       = Duration::fromSeconds( 3 );
-            static constexpr float32  kEnragedHasteScale = 0.5f;
-            static constexpr float32  kMinCooldownScale  = 0.1f;
-            static constexpr float32  kLineTolerance     = 0.01f;
-            static constexpr float32  kPotionRatio       = 0.4f;
-            static constexpr float32  kAllySpacing       = 0.8f;
-            static constexpr float32  kCounterStand      = 2.5f;
-            static constexpr float32  kDodgeMargin       = 1.0f;
-            static constexpr float32  kStartDistance     = 6.0f;
-            static constexpr float32  kStartSpacing      = 2.0f;
-            static constexpr float32  kPartyCenter       = 1.5f; ///< 공격대 번호의 가운데(좌우로 벌려 세운다)
-            static constexpr float2   kStartFacing{ 0.0f, -1.0f };
-        };
+        constexpr float32  kZoneCosine                        = 0.7071f; ///< 앞 · 뒤 90 도
+        constexpr float32  kBossRaidEncounterArriveDistance   = 0.3f;
+        constexpr float32  kBossReach                         = 4.0f; ///< 대상이 이보다 멀면 보스가 다가간다
+        constexpr float32  kBossRoam                          = 4.0f; ///< 보스가 가운데에서 벗어나는 한계
+        constexpr float32  kItemRange                         = 6.0f;
+        constexpr Duration kReviveDelay                       = Duration::fromSeconds( 3 );
+        constexpr float32  kEnragedHasteScale                 = 0.5f;
+        constexpr float32  kBossRaidEncounterMinCooldownScale = 0.1f;
+        constexpr float32  kLineTolerance                     = 0.01f;
+        constexpr float32  kBossRaidEncounterPotionRatio      = 0.4f;
+        constexpr float32  kBossRaidEncounterAllySpacing      = 0.8f;
+        constexpr float32  kCounterStand                      = 2.5f;
+        constexpr float32  kDodgeMargin                       = 1.0f;
+        constexpr float32  kStartDistance                     = 6.0f;
+        constexpr float32  kStartSpacing                      = 2.0f;
+        constexpr float32  kPartyCenter                       = 1.5f; ///< 공격대 번호의 가운데(좌우로 벌려 세운다)
+        constexpr float2   kBossRaidEncounterStartFacing{ 0.0f, -1.0f };
     } // namespace
 
     struct BossRaidEncounter::GimmickOps
@@ -156,8 +153,6 @@ namespace sw
 
     bool BossRaidEncounter::start( const BossRaidCatalog& catalog, const SkillTreeCatalog& trees, const BossRaidBuild& build, int32 gateIndex, uint32 seed )
     {
-        using Internal = BossRaidEncounterInternal;
-
         const bool bGateValid = 0 <= gateIndex && gateIndex < static_cast<int32>( catalog.getGates().size() );
         if ( bGateValid == false || catalog.getClasses().empty() )
             return false;
@@ -189,8 +184,8 @@ namespace sw
                     engraving.merge( catalog.getEngravings()[static_cast<size_t>( slot )]._statsPerLevel, static_cast<float32>( build.getEngravingLevel( slot ) ) );
                 }
             }
-            member._backScale = engraving.getValue( hashed_string( BossRaidStat::kBack ) );
-            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( BossRaidStat::kHealth ) ) );
+            member._backScale = engraving.getValue( hashed_string( BossRaidCatalog::kBackStat ) );
+            member._maxHealth = classDef._maxHealth * ( 1.0f + engraving.getValue( hashed_string( BossRaidCatalog::kHealthStat ) ) );
 
             HealthRules rules = HealthRules::fromMaxHealth( member._maxHealth );
             if ( member._health.initialize( rules ) == false )
@@ -215,25 +210,25 @@ namespace sw
                 const BossRaidGemRow& gemRow      = BossRaidGemRow::get( gem );
                 const float32         gemDamage   = gemRow._pDamageBonus != nullptr ? 1.0f + catalog.getRules().*gemRow._pDamageBonus : 1.0f;
                 const float32         gemCooldown = gemRow._pCooldownCut != nullptr ? 1.0f - catalog.getRules().*gemRow._pCooldownCut : 1.0f;
-                const float32         cooldown    = MathUtil::max( Internal::kMinCooldownScale, 1.0f + stats.getValue( hashed_string( BossRaidStat::kCooldown ) ) );
+                const float32         cooldown    = MathUtil::max( kBossRaidEncounterMinCooldownScale, 1.0f + stats.getValue( hashed_string( BossRaidCatalog::kCooldownStat ) ) );
 
                 BossRaidSkillStats value;
-                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kDamage ) ) ) * gemDamage;
-                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( BossRaidStat::kStagger ) ) );
-                value._range       = skill._range + stats.getValue( hashed_string( BossRaidStat::kRange ) );
+                value._damage      = skill._damage * ( 1.0f + stats.getValue( hashed_string( BossRaidCatalog::kDamageStat ) ) ) * gemDamage;
+                value._stagger     = skill._stagger * ( 1.0f + stats.getValue( hashed_string( BossRaidCatalog::kStaggerStat ) ) );
+                value._range       = skill._range + stats.getValue( hashed_string( BossRaidCatalog::kRangeStat ) );
                 value._cooldown    = skill._cooldown.scaledBy( cooldown * gemCooldown );
-                value._destruction = skill._destruction + stats.getValue( hashed_string( BossRaidStat::kDestruction ) );
-                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( BossRaidStat::kCounter ) ) > 0.0f;
+                value._destruction = skill._destruction + stats.getValue( hashed_string( BossRaidCatalog::kDestructionStat ) );
+                value._bCounter    = skill._bCounter || stats.getValue( hashed_string( BossRaidCatalog::kCounterStat ) ) > 0.0f;
                 member._listSkill.push_back( value );
             }
             member._listCooldown.resize( member._listSkill.size() );
-            member._position = float2{ ( static_cast<float32>( index ) - Internal::kPartyCenter ) * Internal::kStartSpacing, -Internal::kStartDistance };
+            member._position = float2{ ( static_cast<float32>( index ) - kPartyCenter ) * kStartSpacing, -kStartDistance };
         }
 
         _pCatalog      = &catalog;
         _gateIndex     = gateIndex;
         _bossPosition  = float2{ 0.0f, 0.0f };
-        _bossFacing    = Internal::kStartFacing;
+        _bossFacing    = kBossRaidEncounterStartFacing;
         _patternOrigin = _bossPosition;
         _listOrder.clear();
         _random.setSeed( seed );
@@ -342,7 +337,7 @@ namespace sw
             const BossRaidGateDef& gate  = *findGate();
             const bool             bNext = _gimmickIndex < static_cast<int32>( gate._listGimmick.size() ) && _bossHealth.isPoiseBroken() == false;
             const float32          line  = bNext ? gate._listGimmick[static_cast<size_t>( _gimmickIndex )]._healthBelow * gate._health._maxHealth : 0.0f;
-            if ( bNext && _bossHealth.getHealth() <= line + BossRaidEncounterInternal::kLineTolerance )
+            if ( bNext && _bossHealth.getHealth() <= line + kLineTolerance )
                 startGimmick();
             else
                 updateBoss( deltaTime );
@@ -422,14 +417,12 @@ namespace sw
 
     BossRaidCommand BossRaidEncounter::makeBotCommand( int32 index ) const
     {
-        using Internal = BossRaidEncounterInternal;
-
         const BossRaidMember&      member   = _listMember[static_cast<size_t>( index )];
         const BossRaidClassDef&    classDef = _pCatalog->getClasses()[static_cast<size_t>( member._classIndex )];
         const BossRaidMechanicDef* pGimmick = findGimmick();
         const bool                 bLeader  = index == 0;
         const float2               right    = _bossFacing.perpendicularRight();
-        const float32              side     = ( static_cast<float32>( index ) - Internal::kPartyCenter ) * Internal::kAllySpacing;
+        const float32              side     = ( static_cast<float32>( index ) - kPartyCenter ) * kBossRaidEncounterAllySpacing;
         BossRaidCommand            command;
 
         float2 goal        = _bossPosition - _bossFacing * ( kBossRadius + 1.0f ) + right * side;
@@ -456,13 +449,13 @@ namespace sw
         if ( bCounterPlan && bCounterPattern )
         {
             // 카운터 창을 기다려 머리 앞에서 카운터 스킬을 낸다
-            goal               = _bossPosition + _bossFacing * Internal::kCounterStand;
+            goal               = _bossPosition + _bossFacing * kCounterStand;
             command._skillSlot = isCounterWindow() ? counterSlot : BossRaidCommand::kNoSlot;
         }
         else if ( pPattern != nullptr && bInDanger )
         {
             const float2  escapeRight    = _patternForward.perpendicularRight();
-            const float32 escape         = pPattern->_radius + Internal::kDodgeMargin;
+            const float32 escape         = pPattern->_radius + kDodgeMargin;
             const float2  arrCandidate[] = {
                 goal,
                 _patternOrigin + ( member._position - _patternOrigin ).normalized() * escape,
@@ -483,12 +476,12 @@ namespace sw
 
         if ( pGimmick != nullptr )
             goal = GimmickOps::find( pGimmick->_type )._chooseGoal( *this, member, bLeader, goal );
-        command._move      = ( goal - member._position ).normalizedOr( float2::Zero, Internal::kArriveDistance );
+        command._move      = ( goal - member._position ).normalizedOr( float2::Zero, kBossRaidEncounterArriveDistance );
         command._bIdentity = member._identity.isReady( classDef._identity );
         if ( bLeader )
         {
             const bool bStaggerCheck = pGimmick != nullptr && pGimmick->_type == BossRaidMechanicType::Stagger;
-            const bool bHurt         = member._health.getHealthRatio() < Internal::kPotionRatio;
+            const bool bHurt         = member._health.getHealthRatio() < kBossRaidEncounterPotionRatio;
             const bool bPartLeft     = getBrokenPartCount() < static_cast<int32>( _bossStrike.getParts().size() );
             const bool bCanBomb      = _bombCount > 0 && bPartLeft;
             if ( bHurt && _potionCount > 0 )
@@ -551,7 +544,7 @@ namespace sw
     {
         BossRaidMember&      member   = _listMember[static_cast<size_t>( index )];
         const BossRaidRules& rules    = _pCatalog->getRules();
-        const bool           bNear    = float2::getDistance( member._position, _bossPosition ) <= BossRaidEncounterInternal::kItemRange;
+        const bool           bNear    = float2::getDistance( member._position, _bossPosition ) <= kItemRange;
         const bool           bPotion  = slot == 0 && _potionCount > 0;
         const bool           bGrenade = slot == 1 && _grenadeCount > 0;
         const bool           bBomb    = slot == 2 && _bombCount > 0;
@@ -652,8 +645,6 @@ namespace sw
 
     void BossRaidEncounter::updateBoss( float32 deltaTime )
     {
-        using Internal = BossRaidEncounterInternal;
-
         if ( _bossHealth.isPoiseBroken() )
             return;
 
@@ -666,7 +657,7 @@ namespace sw
             {
                 hitPattern();
                 _patternIndex = kNoIndex;
-                _interval.start( gate._patternInterval.scaledBy( _bEnraged ? Internal::kEnragedHasteScale : 1.0f ) );
+                _interval.start( gate._patternInterval.scaledBy( _bEnraged ? kEnragedHasteScale : 1.0f ) );
             }
             return;
         }
@@ -682,8 +673,8 @@ namespace sw
         const float2 toTarget = _listMember[static_cast<size_t>( _targetIndex )]._position - _bossPosition;
         const float2 wanted   = toTarget.normalized();
         _bossFacing           = gate.turnFacing( _bossFacing, wanted, deltaTime );
-        if ( toTarget.getLength() > Internal::kBossReach )
-            _bossPosition = ( _bossPosition + wanted * ( kBossSpeed * deltaTime ) ).clampedToLength( Internal::kBossRoam );
+        if ( toTarget.getLength() > kBossReach )
+            _bossPosition = ( _bossPosition + wanted * ( kBossSpeed * deltaTime ) ).clampedToLength( kBossRoam );
 
         (void)_interval.update( frameTime );
         if ( _interval.isActive() == false )
@@ -748,7 +739,7 @@ namespace sw
         if ( _revivesLeft > 0 )
         {
             --_revivesLeft;
-            member._reviveTimer.start( BossRaidEncounterInternal::kReviveDelay );
+            member._reviveTimer.start( kReviveDelay );
         }
     }
 
@@ -946,9 +937,9 @@ namespace sw
     HitZone BossRaidEncounter::findZone( const float2& point ) const
     {
         const float32 cosine = ( point - _bossPosition ).normalized().dot( _bossFacing );
-        if ( cosine > BossRaidEncounterInternal::kZoneCosine )
+        if ( cosine > kZoneCosine )
             return HitZone::High;
-        return cosine < -BossRaidEncounterInternal::kZoneCosine ? HitZone::Back : HitZone::Front;
+        return cosine < -kZoneCosine ? HitZone::Back : HitZone::Front;
     }
 
     bool BossRaidEncounter::isPartBroken( const hashed_string& partName ) const

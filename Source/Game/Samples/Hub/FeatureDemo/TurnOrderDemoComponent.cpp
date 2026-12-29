@@ -13,10 +13,7 @@ namespace sw
 {
     namespace
     {
-        struct TurnOrderDemoComponentInternal
-        {
-            static constexpr StateFormatDesc kStateFormat{ "FDTO" };
-        };
+        constexpr StateFormatDesc kTurnOrderDemoStateFormat{ "FDTO" };
     } // namespace
 
     TurnOrderDemoComponent::TurnOrderDemoComponent( GameObject& owner )
@@ -84,6 +81,6 @@ namespace sw
 
     void TurnOrderDemoComponent::serializeGameState( StateIO& io )
     {
-        io.header( TurnOrderDemoComponentInternal::kStateFormat ); // 순서는 상태 칸이라 `reflectedAs` 가 싣는다
+        io.header( kTurnOrderDemoStateFormat ); // 순서는 상태 칸이라 `reflectedAs` 가 싣는다
     }
 } // namespace sw

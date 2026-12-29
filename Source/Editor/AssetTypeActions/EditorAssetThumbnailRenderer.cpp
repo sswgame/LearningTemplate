@@ -14,16 +14,13 @@ namespace sw::editor
 {
     namespace
     {
-        struct EditorAssetThumbnailRendererInternal final
-        {
-            static constexpr float32 kCheckerMargin = 4.0f;
+        constexpr float32 kCheckerMargin = 4.0f;
 
-            /** @brief 밝은 면(머티리얼 하이라이트 · 셰이더 윤곽)을 글자색 쪽으로 섞는 비율입니다. */
-            static constexpr float32 kHighlightTextMix = 0.5f;
-            /** @brief 프리팹 큐브 왼쪽 · 오른쪽 면의 밝기 배율입니다(윗면이 1). */
-            static constexpr float32 kPrefabLeftFaceBrightness  = 0.8f;
-            static constexpr float32 kPrefabRightFaceBrightness = 0.65f;
-        };
+        /** @brief 밝은 면(머티리얼 하이라이트 · 셰이더 윤곽)을 글자색 쪽으로 섞는 비율입니다. */
+        constexpr float32 kHighlightTextMix = 0.5f;
+        /** @brief 프리팹 큐브 왼쪽 · 오른쪽 면의 밝기 배율입니다(윗면이 1). */
+        constexpr float32 kPrefabLeftFaceBrightness  = 0.8f;
+        constexpr float32 kPrefabRightFaceBrightness = 0.65f;
     } // namespace
 
     /** @brief 오디오 — 이퀄라이저 막대. */
@@ -66,7 +63,7 @@ namespace sw::editor
         const float32 centerY = minPosition._y + ( maxPosition._y - minPosition._y ) * 0.5f;
         const float32 radius  = width * kBallRadiusRatio;
         pDrawList->AddCircleFilled( ImVec2( centerX, centerY ), radius, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Material" ) ), kBallSegmentCount );
-        pDrawList->AddCircleFilled( ImVec2( centerX - radius * kHighlightOffsetRatio, centerY - radius * kHighlightOffsetRatio ), radius * kHighlightRadiusRatio, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Material" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), kHighlightSegmentCount );
+        pDrawList->AddCircleFilled( ImVec2( centerX - radius * kHighlightOffsetRatio, centerY - radius * kHighlightOffsetRatio ), radius * kHighlightRadiusRatio, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Material" ), SW_THEME_COLOR( "Base", "Text" ), kHighlightTextMix ) ), kHighlightSegmentCount );
         pDrawList->AddCircleFilled( ImVec2( centerX - radius * kSpecularOffsetRatio, centerY - radius * kSpecularOffsetRatio ), radius * kSpecularRadiusRatio, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Text" ) ), kSpecularSegmentCount );
         return true;
     }
@@ -91,11 +88,11 @@ namespace sw::editor
 
         ImVec2 arrLeft[4] = { ImVec2( centerX - size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX, centerY ), ImVec2( centerX, centerY + size * kBottomApexDrop ),
                               ImVec2( centerX - size * kSideReach, centerY + size * kSideDrop ) };
-        pDrawList->AddConvexPolyFilled( arrLeft, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabLeftFaceBrightness ) ) );
+        pDrawList->AddConvexPolyFilled( arrLeft, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( kPrefabLeftFaceBrightness ) ) );
 
         ImVec2 arrRight[4] = { ImVec2( centerX, centerY ), ImVec2( centerX + size * kSideReach, centerY - size * kShoulderRise ), ImVec2( centerX + size * kSideReach, centerY + size * kSideDrop ),
                                ImVec2( centerX, centerY + size * kBottomApexDrop ) };
-        pDrawList->AddConvexPolyFilled( arrRight, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( EditorAssetThumbnailRendererInternal::kPrefabRightFaceBrightness ) ) );
+        pDrawList->AddConvexPolyFilled( arrRight, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Prefab" ).scaleBrightness( kPrefabRightFaceBrightness ) ) );
         return true;
     }
 
@@ -129,7 +126,7 @@ namespace sw::editor
         const float32 radius       = width * kDiamondRadiusRatio;
         ImVec2        arrCorner[4] = { ImVec2( centerX, centerY - radius ), ImVec2( centerX + radius * kDiamondWidthRatio, centerY ), ImVec2( centerX, centerY + radius ), ImVec2( centerX - radius * kDiamondWidthRatio, centerY ) };
         pDrawList->AddConvexPolyFilled( arrCorner, 4, EditorColorUtil::toImU32( SW_THEME_COLOR( "Asset", "Shader" ) ) );
-        pDrawList->AddPolyline( arrCorner, 4, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Shader" ), SW_THEME_COLOR( "Base", "Text" ), EditorAssetThumbnailRendererInternal::kHighlightTextMix ) ), ImDrawFlags_Closed, kOutlineWidth );
+        pDrawList->AddPolyline( arrCorner, 4, EditorColorUtil::toImU32( Color::lerp( SW_THEME_COLOR( "Asset", "Shader" ), SW_THEME_COLOR( "Base", "Text" ), kHighlightTextMix ) ), ImDrawFlags_Closed, kOutlineWidth );
         return true;
     }
 
@@ -151,20 +148,20 @@ namespace sw::editor
 
         // 체크무늬 배경. 격자는 정수 인덱스로 돈다 — 위치는 곱셈 한 번, 셀 색은 인덱스 합의 홀짝이다.
         constexpr float32 kCheckerSize = 6.0f;
-        const float32     startX       = minPosition._x + EditorAssetThumbnailRendererInternal::kCheckerMargin;
-        const float32     startY       = minPosition._y + EditorAssetThumbnailRendererInternal::kCheckerMargin;
-        const int32       countX       = static_cast<int32>( MathUtil::max( ( maxPosition._x - EditorAssetThumbnailRendererInternal::kCheckerMargin - startX ) / kCheckerSize, 0.0f ) ) + 1;
-        const int32       countY       = static_cast<int32>( MathUtil::max( ( maxPosition._y - EditorAssetThumbnailRendererInternal::kCheckerMargin - startY ) / kCheckerSize, 0.0f ) ) + 1;
+        const float32     startX       = minPosition._x + kCheckerMargin;
+        const float32     startY       = minPosition._y + kCheckerMargin;
+        const int32       countX       = static_cast<int32>( MathUtil::max( ( maxPosition._x - kCheckerMargin - startX ) / kCheckerSize, 0.0f ) ) + 1;
+        const int32       countY       = static_cast<int32>( MathUtil::max( ( maxPosition._y - kCheckerMargin - startY ) / kCheckerSize, 0.0f ) ) + 1;
         for ( int32 indexY = 0; indexY < countY; ++indexY )
         {
             const float32 y = startY + static_cast<float32>( indexY ) * kCheckerSize;
-            if ( y >= maxPosition._y - EditorAssetThumbnailRendererInternal::kCheckerMargin )
+            if ( y >= maxPosition._y - kCheckerMargin )
                 break;
 
             for ( int32 indexX = 0; indexX < countX; ++indexX )
             {
                 const float32 x = startX + static_cast<float32>( indexX ) * kCheckerSize;
-                if ( x >= maxPosition._x - EditorAssetThumbnailRendererInternal::kCheckerMargin )
+                if ( x >= maxPosition._x - kCheckerMargin )
                     break;
 
                 const bool bDark = ( ( indexX + indexY ) % 2 ) == 0;

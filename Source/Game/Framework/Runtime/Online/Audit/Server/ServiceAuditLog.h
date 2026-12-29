@@ -32,7 +32,7 @@ namespace sw
 
     template <typename TRecord>
     class ServiceRecordTable;
-    template <typename TShape>
+    template <const utf8* kLayout>
     class ServiceKey;
 
     /** @brief 감사 줄을 쓰고 읽습니다. 쓰기는 트랜잭션에 넣기만 하고, 읽기는 저장소 스레드(`ServiceStoreJob::run` 안)에서 합니다. */
@@ -50,11 +50,8 @@ namespace sw
         /** @brief 운영자 행위자 이름 `gm.<16 진>` 입니다. @p operatorID 가 0(없는 계정)이면 시스템이 한 일이라 `kSystemInstigator` 입니다. */
         static string makeOperatorInstigator( uint64 operatorID );
         /** @brief 감사 줄 키 `<대상>/<시각 16 진 16>/<고유 위 16 진><고유 아래 16 진>` 입니다. 대상은 `liveops/<id>` 처럼 '/' 를 담는 경로 칸이다. 시각이 음수인 줄은 `isValidEntry` 가 막는다. */
-        struct EntryKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%p/%t/%x%x";
-        };
-        using EntryKey = ServiceKey<EntryKeyLayout>;
+        static constexpr utf8 kEntryKeyLayout[] = "%p/%t/%x%x";
+        using EntryKey                          = ServiceKey<kEntryKeyLayout>;
         /** @brief 감사 표의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 줄의 백필). 기간은 운영 설정 `_auditRetention` 이 정한다. */
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
         /** @brief 상한, 키 규칙, 동작 코드 문자를 지키는지입니다. */

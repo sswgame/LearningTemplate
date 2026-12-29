@@ -26,12 +26,9 @@ namespace sw
 {
     namespace
     {
-        struct AutomationGoldenUtilInternal
-        {
-            static constexpr string_view kImageExtension = ".ppm";
-            static constexpr string_view kMetaExtension  = ".golden.json";
-            static constexpr int32       kMetaIndent     = 4;
-        };
+        constexpr string_view kImageExtension = ".ppm";
+        constexpr string_view kMetaExtension  = ".golden.json";
+        constexpr int32       kMetaIndent     = 4;
     } // namespace
 
     GoldenResult AutomationGoldenUtil::evaluate( const AutomationImageDifference& difference, const AutomationGoldenLimits& limits, float64 nearLimitRatio )
@@ -143,23 +140,22 @@ namespace sw
     string AutomationGoldenUtil::makeGoldenID( string_view folderID, string_view scenarioName, string_view goldenName, string_view backendTag, string_view platformTag )
     {
         StringBuilder<constant::buffer::kMax1024> id;
-        id.appendFormat( "%#/%#.%#.%#%#%#", folderID, scenarioName, goldenName, backendTag, platformTag, AutomationGoldenUtilInternal::kImageExtension );
+        id.appendFormat( "%#/%#.%#.%#%#%#", folderID, scenarioName, goldenName, backendTag, platformTag, kImageExtension );
         return id.toString();
     }
 
     string AutomationGoldenUtil::makeMetaID( string_view goldenID )
     {
-        using Internal = AutomationGoldenUtilInternal;
-        SW_ASSERT( StringUtil::endsWith( goldenID, Internal::kImageExtension ) );
-        string id( goldenID.substr( 0, goldenID.size() - Internal::kImageExtension.size() ) );
-        id += Internal::kMetaExtension;
+        SW_ASSERT( StringUtil::endsWith( goldenID, kImageExtension ) );
+        string id( goldenID.substr( 0, goldenID.size() - kImageExtension.size() ) );
+        id += kMetaExtension;
         return id;
     }
 
     string AutomationGoldenUtil::makeMetaText( const AutomationGoldenMeta& meta )
     {
         string     text;
-        JSONWriter writer( text, AutomationGoldenUtilInternal::kMetaIndent );
+        JSONWriter writer( text, kMetaIndent );
         writer.beginObject();
         writer.key( GoldenMetaKey::kScenario );
         writer.valueString( meta._scenarioID );

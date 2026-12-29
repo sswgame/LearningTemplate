@@ -3,7 +3,7 @@
  * @brief 서버 디렉터리의 메서드, 알림, 키트 오류 번호와 본문 형식, 저장소 레코드 코덱을 정의합니다.
  * @details 요청과 응답은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          배정 응답은 결과(`ServerDirectoryResult`)를 본문에 싣는다. 점검과 빈 서버는 오류가 아니라 정상 응답이며 클라이언트가 화면에 그린다.
- *          모르는 서버 종류만 키트 오류(`ServerDirectoryError::kUnknownType`)이다.
+ *          모르는 서버 종류만 키트 오류(`ServerDirectoryProtocol::kUnknownTypeError`)이다.
  *          점검 창과 공지의 저장소 레코드는 다른 빌드가 읽으므로 자기 기술형이다.
  */
 #pragma once
@@ -47,6 +47,8 @@ namespace sw
     struct SW_KIT_API ServerDirectoryProtocol
     {
         static constexpr uint16 kMethodRange = 0x0200; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+        /** @brief 모르는 서버 종류의 키트 오류 코드입니다(이 서버가 배정과 목록을 받지 않는 종류). `respondError` 로 보내며 영역에 번호를 더한 값입니다. */
+        static constexpr uint16 kUnknownTypeError = kMethodRange + 0x01;
 
         using Table        = OnlineProtocolTable<ServerDirectoryProtocol, kMethodRange,
                                                  OnlineMethodList<
@@ -73,11 +75,5 @@ namespace sw
         using ResultName   = ServerDirectoryResult;
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
-    };
-
-    /** @brief 키트 오류 코드입니다. `respondError` 로 보내며 영역에 번호를 더한 값입니다. */
-    struct ServerDirectoryError
-    {
-        static constexpr uint16 kUnknownType = ServerDirectoryProtocol::kMethodRange + 0x01; ///< 이 서버가 배정과 목록을 받지 않는 종류이다
     };
 } // namespace sw

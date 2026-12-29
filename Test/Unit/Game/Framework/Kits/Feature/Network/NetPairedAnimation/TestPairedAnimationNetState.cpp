@@ -46,10 +46,10 @@ SW_TEST_CASE( PairedAnimationNetStateTest, StateRoundTripsAndRejectsOverLimits )
     SW_EXPECT_FALSE( noPath.tryMakeBody( noPathBody ) );
 
     PairedAnimationSessionStateBody crowded = body;
-    crowded._listRoleNetID.assign( static_cast<size_t>( PairedAnimationNetLimit::kMaxRoleCount ) + 1, NetObjectID{ 1 } );
+    crowded._listRoleNetID.assign( static_cast<size_t>( PairedAnimationSessionStateBody::kMaxRoleCount ) + 1, NetObjectID{ 1 } );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( crowded );
     PairedAnimationSessionStateBody longPath = body;
-    longPath._assetPath.assign( static_cast<size_t>( PairedAnimationNetLimit::kMaxAssetPathBytes ) + 1, 'a' );
+    longPath._assetPath.assign( static_cast<size_t>( PairedAnimationSessionStateBody::kMaxAssetPathBytes ) + 1, 'a' );
     test::NetBodyTestUtil::expectWriteRefused<Message::Table::MessageOf<NetPairedAnimationSessionStateMessage>>( longPath );
 
     // 스냅숏도 칸 선언이다 — 역할 상한을 넘거나 시각이 유한하지 않으면 바이트를 내지 않는다.

@@ -9,17 +9,14 @@ namespace sw
 {
     namespace
     {
-        struct RayInternal
-        {
-            static constexpr float32 kAxisParallelEpsilon = 1.0e-8f; ///< 광선이 축과 나란하면 옆면과 만나지 않는다
+        constexpr float32 kAxisParallelEpsilon = 1.0e-8f; ///< 광선이 축과 나란하면 옆면과 만나지 않는다
 
-            /** @brief 삼각형 무게중심 경계의 여유입니다 — 공유 모서리를 정확히 지나는 광선이 양쪽 다 빗나가지 않게 합니다. */
-            static constexpr float32 kBarycentricSlack = 1.0e-5f;
-            /** @brief 이보다 작은 행렬식은 광선이 삼각형 면과 나란한 것으로 봅니다. */
-            static constexpr float32 kParallelDeterminant = 1.0e-12f;
-            /** @brief 이보다 작은 1 - cos² 는 광선이 축과 나란한 것으로 봅니다. */
-            static constexpr float32 kParallelAxis = MathUtil::kEpsilon;
-        };
+        /** @brief 삼각형 무게중심 경계의 여유입니다 — 공유 모서리를 정확히 지나는 광선이 양쪽 다 빗나가지 않게 합니다. */
+        constexpr float32 kBarycentricSlack = 1.0e-5f;
+        /** @brief 이보다 작은 행렬식은 광선이 삼각형 면과 나란한 것으로 봅니다. */
+        constexpr float32 kParallelDeterminant = 1.0e-12f;
+        /** @brief 이보다 작은 1 - cos² 는 광선이 축과 나란한 것으로 봅니다. */
+        constexpr float32 kParallelAxis = MathUtil::kEpsilon;
     } // namespace
 
     bool Ray::intersectSphere( const Ray& ray, const float3& center, float32 radius, float32 maxDistance, float32& outDistance )
@@ -66,7 +63,7 @@ namespace sw
         const float3  directionPerp = ray._direction - unitAxis * ray._direction.dot( unitAxis );
         const float3  originPerp    = fromStart - unitAxis * fromStart.dot( unitAxis );
         const float32 quadA         = directionPerp.dot( directionPerp );
-        if ( quadA > RayInternal::kAxisParallelEpsilon )
+        if ( quadA > kAxisParallelEpsilon )
         {
             const float32 quadB        = 2.0f * originPerp.dot( directionPerp );
             const float32 quadC        = originPerp.dot( originPerp ) - radiusSquare;
@@ -138,16 +135,16 @@ namespace sw
         const float3  edge2       = c - a;
         const float3  pVector     = ray._direction.cross( edge2 );
         const float32 determinant = edge1.dot( pVector );
-        if ( MathUtil::abs( determinant ) < RayInternal::kParallelDeterminant )
+        if ( MathUtil::abs( determinant ) < kParallelDeterminant )
             return false; // 광선이 삼각형 면과 나란하다
         const float32 inverseDeterminant = 1.0f / determinant;
         const float3  tVector            = ray._origin - a;
         float32       u                  = tVector.dot( pVector ) * inverseDeterminant;
-        if ( u < -RayInternal::kBarycentricSlack || u > 1.0f + RayInternal::kBarycentricSlack )
+        if ( u < -kBarycentricSlack || u > 1.0f + kBarycentricSlack )
             return false;
         const float3 qVector = tVector.cross( edge1 );
         float32      v       = ray._direction.dot( qVector ) * inverseDeterminant;
-        if ( v < -RayInternal::kBarycentricSlack || u + v > 1.0f + RayInternal::kBarycentricSlack )
+        if ( v < -kBarycentricSlack || u + v > 1.0f + kBarycentricSlack )
             return false;
         const float32 distance = edge2.dot( qVector ) * inverseDeterminant;
         if ( distance < 0.0f || distance > maxDistance )
@@ -184,7 +181,7 @@ namespace sw
         const float3  offset      = ray._origin - axisOrigin;
         const float32 alignment   = ray._direction.dot( axisDirection );
         const float32 denominator = 1.0f - alignment * alignment;
-        if ( denominator < RayInternal::kParallelAxis )
+        if ( denominator < kParallelAxis )
             return 0.0f;
         const float32 alongRay  = ray._direction.dot( offset );
         const float32 alongAxis = axisDirection.dot( offset );

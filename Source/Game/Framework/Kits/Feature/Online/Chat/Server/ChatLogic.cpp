@@ -31,35 +31,20 @@ namespace sw
     namespace
     {
         /** @brief 기록(`chat_history`) 키 `<채널>/<보낸 시각 16진>.<서버>.<순번>` 입니다. 키 순서가 채널 안 시각 순서다. */
-        struct ChatHistoryKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%s/%t.%x.%x";
-        };
+        constexpr utf8 kChatHistoryKeyLayout[] = "%s/%t.%x.%x";
         /** @brief 보낸 사람 색인(`chat_history_sender`) 키 `<보낸 사람 16진>/<보낸 시각 16진>/<기록 키>` 입니다. 탈퇴 정리가 `<보낸 사람>/` 로 열거한다. */
-        struct ChatSenderKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%t/%s";
-        };
+        constexpr utf8 kChatSenderKeyLayout[] = "%x/%t/%s";
         /** @brief 귓속말 참여자 색인(`chat_whisper_participant`) 키 `<참여자 16진>/<날짜 끝 16진>/<상대 16진>` 입니다. 탈퇴 정리가 `<참여자>/` 로 열거한다. */
-        struct ChatWhisperParticipantKeyLayout
-        {
-            static constexpr const utf8* kLayout = "%x/%t/%x";
-        };
+        constexpr utf8 kChatWhisperParticipantKeyLayout[] = "%x/%t/%x";
         /** @brief 보낸 계정의 서버 전체 말하기 창 `chat/send/<계정 16진>` 입니다(휘발 저장소). 값은 창 안에서 센 수다. */
-        struct ChatSendWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "chat/send/%x";
-        };
+        constexpr utf8 kChatSendWindowKeyLayout[] = "chat/send/%x";
         /** @brief 신고한 계정의 서버 전체 신고 창 `chat/report/<계정 16진>` 입니다(휘발 저장소). */
-        struct ChatReportWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "chat/report/%x";
-        };
-        using ChatHistoryKey            = ServiceKey<ChatHistoryKeyLayout>;
-        using ChatSenderKey             = ServiceKey<ChatSenderKeyLayout>;
-        using ChatWhisperParticipantKey = ServiceKey<ChatWhisperParticipantKeyLayout>;
-        using ChatSendWindowKey         = ServiceKey<ChatSendWindowKeyLayout>;
-        using ChatReportWindowKey       = ServiceKey<ChatReportWindowKeyLayout>;
+        constexpr utf8 kChatReportWindowKeyLayout[] = "chat/report/%x";
+        using ChatHistoryKey                        = ServiceKey<kChatHistoryKeyLayout>;
+        using ChatSenderKey                         = ServiceKey<kChatSenderKeyLayout>;
+        using ChatWhisperParticipantKey             = ServiceKey<kChatWhisperParticipantKeyLayout>;
+        using ChatSendWindowKey                     = ServiceKey<kChatSendWindowKeyLayout>;
+        using ChatReportWindowKey                   = ServiceKey<kChatReportWindowKeyLayout>;
 
         /** @brief 귓속말 채널 · 날짜가 참여자 색인에 남기는 쓰기입니다. 기록 쓰기와 백필이 같은 꼴로 모은다. */
         struct ChatWhisperIndexWrites
@@ -505,7 +490,7 @@ namespace sw
         _store.linkStore( dependencies._pStore );
         _presenceFinds.link( dependencies._pBus != nullptr ? dependencies._pPresence : nullptr ); // 버스가 없으면 다른 서버로 보낼 길이 없다
         _settings    = settings;
-        _serverTopic = ChatBus::kServerTopic.makeTopic( ServiceKeyUtil::makeHex64( dependencies._serverID ) );
+        _serverTopic = ChatProtocol::kServerTopic.makeTopic( ServiceKeyUtil::makeHex64( dependencies._serverID ) );
         // 정규화(건너뛸 글자)는 금칙어 거르개와 도배 방지기가 함께 쓴다 — 데이터라 없으면 서비스가 서지 않는다.
         ChatTextNormalizer normalizer;
         if ( normalizer.loadFromFile( settings._ignoredCharactersPath ) == false )
@@ -523,9 +508,9 @@ namespace sw
             return false;
         if ( dependencies._pBus != nullptr )
         {
-            _busTopicBuffer.push( ServerBusTopicChange{ _serverTopic, SW_TRUE } );                                          // 다른 서버가 보낸 귓속말을 받는다
-            _busTopicBuffer.push( ServerBusTopicChange{ string( ServiceSanctionBus::kChangedTopic.getName() ), SW_TRUE } ); // GM 이 제재를 바꿨을 때 받는다. 자기 서버가 낸 것도 포함한다
-            _busTopicBuffer.push( ServerBusTopicChange{ string( ChatBus::kMemberRemovalTopic.getName() ), SW_TRUE } );      // 다른 서버가 그룹 채널에서 뺀 계정을 이 서버의 멤버에서도 뺀다
+            _busTopicBuffer.push( ServerBusTopicChange{ _serverTopic, SW_TRUE } );                                            // 다른 서버가 보낸 귓속말을 받는다
+            _busTopicBuffer.push( ServerBusTopicChange{ string( ServiceSanctionStore::kChangedTopic.getName() ), SW_TRUE } ); // GM 이 제재를 바꿨을 때 받는다. 자기 서버가 낸 것도 포함한다
+            _busTopicBuffer.push( ServerBusTopicChange{ string( ChatProtocol::kMemberRemovalTopic.getName() ), SW_TRUE } );   // 다른 서버가 그룹 채널에서 뺀 계정을 이 서버의 멤버에서도 뺀다
         }
         return true;
     }
@@ -690,7 +675,7 @@ namespace sw
         ChatMemberRemoval removal;
         removal._channelID = string( channelID );
         removal._accountID = accountID;
-        (void)ChatBus::kMemberRemovalTopic.publish( *_dependencies._pBus, removal ); // 실패는 발행이 로그에 남겼다 — 그 서버의 멤버는 계정이 떠날 때 빠진다
+        (void)ChatProtocol::kMemberRemovalTopic.publish( *_dependencies._pBus, removal ); // 실패는 발행이 로그에 남겼다 — 그 서버의 멤버는 계정이 떠날 때 빠진다
     }
 
     void ChatLogic::removeAccount( AccountID accountID )
@@ -776,8 +761,8 @@ namespace sw
         if ( text.empty() || text.size() > static_cast<size_t>( ChatLimit::kMaxTextSize ) )
             return ChatServiceResult::fail( OnlineError::kInvalidRequest );
         // 전체 금지, 이 서버 범위 금지, 이 대화방(채널 포함) 금지 가운데 가장 늦게 끝나는 것이다. 귓속말은 서버 · 전체 금지만 걸린다
-        const ServiceKey<ServiceServerScopeFormat> serverScope{ _dependencies._serverID };
-        UnixMilliseconds                           muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionType::ChatMute, channelID, serverScope.view(), now );
+        const ServiceKey<kServiceServerScopeFormat> serverScope{ _dependencies._serverID };
+        UnixMilliseconds                            muteUntil = ServiceSanctionStore::getScopedUntil( member._sanction, ServiceScopedSanctionType::ChatMute, channelID, serverScope.view(), now );
         if ( ServiceSanctionStore::isActive( member._sanction, ServiceSanctionType::ChatMute, now ) && muteUntil < member._sanction._arrUntilByType[ServiceSanctionType::ChatMute] )
             muteUntil = member._sanction._arrUntilByType[ServiceSanctionType::ChatMute];
         if ( muteUntil.count() != 0 )
@@ -877,7 +862,7 @@ namespace sw
         if ( bWhisper == false )
         {
             deliverToChannel( message ); // 보낸 사람도 알림으로 받는다. 되울림과는 별개이며 다른 창이 같은 채널을 보고 있을 수 있기 때문이다
-            publishMessage( ChatBus::kChannelTopic, message._channelID, message );
+            publishMessage( ChatProtocol::kChannelTopic, message._channelID, message );
             queueHistory( message );
             completeMessage( method, send._requestTag, std::move( message ) );
             return;
@@ -909,7 +894,7 @@ namespace sw
             completeSimple( ChatProtocol::Table::getIDOf<ChatWhisperMethod>(), requestTag, ChatResult::TargetOffline ); // 이 서버였다면 그사이 떠난 것이다
             return;
         }
-        publishMessage( ChatBus::kServerTopic, ServiceKeyUtil::makeHex64( result._serverID ), message );
+        publishMessage( ChatProtocol::kServerTopic, ServiceKeyUtil::makeHex64( result._serverID ), message );
         queueHistory( message );
         completeMessage( ChatProtocol::Table::getIDOf<ChatWhisperMethod>(), requestTag, std::move( message ) ); // 받는 서버가 차단으로 버려도 보낸 사람에게는 보낸 것으로 보인다
     }
@@ -953,23 +938,23 @@ namespace sw
 
     void ChatLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& busMessage )
     {
-        if ( ServiceSanctionBus::kChangedTopic.matches( busMessage ) )
+        if ( ServiceSanctionStore::kChangedTopic.matches( busMessage ) )
         {
             ServiceSanctionChanged changed;
-            if ( ServiceSanctionBus::kChangedTopic.read( bus, busMessage, changed ) == ServerBusReadResult::Read )
+            if ( ServiceSanctionStore::kChangedTopic.read( bus, busMessage, changed ) == ServerBusReadResult::Read )
                 invalidateSanctionCache( changed._accountID ); // 못 읽으면 묵힘 시한 안에 다시 읽는다
             return;
         }
-        if ( ChatBus::kMemberRemovalTopic.matches( busMessage ) )
+        if ( ChatProtocol::kMemberRemovalTopic.matches( busMessage ) )
         {
             ChatMemberRemoval removal;
-            if ( ChatBus::kMemberRemovalTopic.read( bus, busMessage, removal ) == ServerBusReadResult::Read )
+            if ( ChatProtocol::kMemberRemovalTopic.read( bus, busMessage, removal ) == ServerBusReadResult::Read )
                 removeMember( removal._accountID, removal._channelID ); // 자기 서버가 낸 것도 받는다 — 이미 뺐으면 아무것도 하지 않는다
             return;
         }
         ChatMessage               message;
-        const bool                bChannelTopic = ChatBus::kChannelTopic.matches( busMessage );
-        const ServerBusReadResult result        = bChannelTopic ? ChatBus::kChannelTopic.read( bus, busMessage, message ) : ChatBus::kServerTopic.read( bus, busMessage, message );
+        const bool                bChannelTopic = ChatProtocol::kChannelTopic.matches( busMessage );
+        const ServerBusReadResult result        = bChannelTopic ? ChatProtocol::kChannelTopic.read( bus, busMessage, message ) : ChatProtocol::kServerTopic.read( bus, busMessage, message );
         if ( result != ServerBusReadResult::Read || message._serverID == _dependencies._serverID )
             return;
         if ( message._type == ChatChannelType::Whisper )

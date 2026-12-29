@@ -414,7 +414,7 @@ namespace sw
     {
         const uint32     roomID          = body._roomID;
         const uint32     submitID        = body._submitID;
-        vector<uint8>    actionBuffer    = body._action; // 길이 상한은 본문 읽기가 봤다(`TurnRelayLimit::kMaxActionBytes`)
+        vector<uint8>    actionBuffer    = body._action; // 길이 상한은 본문 읽기가 봤다(`TurnActionBody::kMaxActionBytes`)
         const int64      actionByteCount = static_cast<int64>( actionBuffer.size() );
         TurnRoom*        pRoom           = findRoomMutable( roomID );
         int32            seat            = constant::InvalidIndex::kInt32;

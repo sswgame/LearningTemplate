@@ -19,23 +19,20 @@ namespace sw::editor
 {
     namespace
     {
-        struct PrefabEditorPanelInternal
-        {
-            static constexpr float32          kPreviewHeightRatio = 0.55f;                                    ///< 미리보기가 남은 높이에서 차지하는 비
-            static constexpr EditorTextExtent kInitialSize        = EditorTextExtent::ofText( 75.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-            /** @brief 문서를 열 때 카메라가 겨누는 반지름(미터)입니다 — 프리팹 크기를 모르므로 원점 주변 고정값이다. */
-            static constexpr float32 kFrameRadius = 2.0f;
-            /// @brief 뷰포트의 최소 한 변(96 DPI 기준 픽셀)입니다.
-            static constexpr float32 kMinViewportSide = 160.0f;
-            /// @brief 자식 목록의 들여쓰기 한 단계(96 DPI 논리 px)입니다.
-            static constexpr float32 kChildIndent = 12.0f;
-        };
+        constexpr float32          kPreviewHeightRatio           = 0.55f;                                    ///< 미리보기가 남은 높이에서 차지하는 비
+        constexpr EditorTextExtent kPrefabEditorPanelInitialSize = EditorTextExtent::ofText( 75.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        /** @brief 문서를 열 때 카메라가 겨누는 반지름(미터)입니다 — 프리팹 크기를 모르므로 원점 주변 고정값이다. */
+        constexpr float32 kPrefabEditorPanelFrameRadius = 2.0f;
+        /// @brief 뷰포트의 최소 한 변(96 DPI 기준 픽셀)입니다.
+        constexpr float32 kMinViewportSide = 160.0f;
+        /// @brief 자식 목록의 들여쓰기 한 단계(96 DPI 논리 px)입니다.
+        constexpr float32 kChildIndent = 12.0f;
     } // namespace
 
     SW_EDITOR_PANEL( PrefabEditorPanel, PrefabEditorPanel::kPanelID, EditorPanelCategory::Tool, PrefabEditor );
 
     PrefabEditorPanel::PrefabEditorPanel()
-        : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus, PrefabEditorPanelInternal::kInitialSize }
+        : EditorPreviewPanel{ PrefabEditorViewModel::getDocumentType(), EditorDocumentLoadPolicy::OnFocus, kPrefabEditorPanelInitialSize }
         , _viewModel{}
         , _viewState{}
         , _gizmo{}
@@ -50,7 +47,7 @@ namespace sw::editor
 
     void PrefabEditorPanel::populatePreviewScene( Scene& /*scene*/ )
     {
-        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, PrefabEditorPanelInternal::kFrameRadius );
+        getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, kPrefabEditorPanelFrameRadius );
         _viewModel.resetForNewScene();
     }
 
@@ -67,7 +64,7 @@ namespace sw::editor
         const bool bSpawned = _viewModel.rebuildRoot( getPreviewScene(), getPreviewSelection(), getLoadedAssetPath() );
         resetDocumentHistory(); // 옛 문서의 편집 기록은 새 루트와 맞지 않는다
         if ( bSpawned )
-            getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, PrefabEditorPanelInternal::kFrameRadius );
+            getPreviewViewport().frameSphere( float3{ 0.0f, 0.0f, 0.0f }, kPrefabEditorPanelFrameRadius );
         return bSpawned;
     }
 
@@ -116,7 +113,7 @@ namespace sw::editor
             for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
                 const PrefabEditorChildRow& row = _viewState._listChildRow[static_cast<size_t>( rowIndex )];
-                const EditorPx              indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
+                const EditorPx              indent{ kChildIndent * static_cast<float32>( row._depth ) };
                 const ScopedEditorID        idScope( static_cast<int32>( row._objectID ) );
                 const ScopedEditorChrome    indentScope = EditorChrome::beginIndent( indent );
                 if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
@@ -160,10 +157,10 @@ namespace sw::editor
         drawIsolationBar();
         ImGui::TextDisabled( "%s%s", _viewState._prefabPath.c_str(), isDocumentDirty() ? " *" : "" );
 
-        const float32 side   = PrefabEditorPanelInternal::kMinViewportSide;
+        const float32 side   = kMinViewportSide;
         const ImVec2  avail  = ImGui::GetContentRegionAvail();
         const float32 width  = MathUtil::max( avail.x, side );
-        const float32 height = MathUtil::max( avail.y * PrefabEditorPanelInternal::kPreviewHeightRatio, side );
+        const float32 height = MathUtil::max( avail.y * kPreviewHeightRatio, side );
         drawPreviewViewport( float2{ width, height }, _gizmo.hasMouse() );
         _gizmo.draw( *this );
 

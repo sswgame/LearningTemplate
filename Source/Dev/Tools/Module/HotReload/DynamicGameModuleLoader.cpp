@@ -23,12 +23,8 @@ namespace sw
 {
     namespace
     {
-        /** @brief 이 TU 전용 도우미 모음입니다(유니티 빌드에서 이름이 충돌하지 않도록 TU 이름을 붙입니다). */
-        struct DynamicGameModuleLoaderInternal
-        {
-            /** @brief 게임 모듈 라이브러리의 ABI · API 표 심볼 이름입니다. 바인딩과 리로드 전 검사가 같이 쓴다. */
-            static constexpr ModuleAPISymbols kGameModuleSymbols{ config::kTargetGameModule, "exportGameAPI", "Game" };
-        };
+        /** @brief 게임 모듈 라이브러리의 ABI · API 표 심볼 이름입니다. 바인딩과 리로드 전 검사가 같이 쓴다. */
+        constexpr ModuleAPISymbols kGameModuleSymbols{ config::kTargetGameModule, "exportGameAPI", "Game" };
     } // namespace
 
     DynamicGameModuleLoader::DynamicGameModuleLoader( IHostLoop& loop, ModuleHotReloadManager& reloadManager )
@@ -145,7 +141,7 @@ namespace sw
 
     bool DynamicGameModuleLoader::exportGameAPITable( DynamicLibraryView library, GameAPI& outAPI )
     {
-        return ModuleInstanceUtil::exportAPIFromLibrary<GameAPI, PFN_ExportGameAPI>( library, DynamicGameModuleLoaderInternal::kGameModuleSymbols, outAPI );
+        return ModuleInstanceUtil::exportAPIFromLibrary<GameAPI, PFN_ExportGameAPI>( library, kGameModuleSymbols, outAPI );
     }
 
     bool DynamicGameModuleLoader::registerModuleTypes( string_view moduleName )
@@ -181,7 +177,7 @@ namespace sw
 
     bool DynamicGameModuleLoader::isGameLibraryUsable( DynamicLibraryView library ) const
     {
-        return ModuleInstanceUtil::isLibraryUsable<GameAPI, PFN_ExportGameAPI>( library, DynamicGameModuleLoaderInternal::kGameModuleSymbols );
+        return ModuleInstanceUtil::isLibraryUsable<GameAPI, PFN_ExportGameAPI>( library, kGameModuleSymbols );
     }
 
     void DynamicGameModuleLoader::onAfterKitReload()

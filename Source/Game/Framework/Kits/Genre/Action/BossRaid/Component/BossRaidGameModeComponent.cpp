@@ -188,7 +188,7 @@ namespace sw
                 return false;
             }
         }
-        if ( _pTrees->validateStatNames( BossRaidStat::kArrSkillName ) == false )
+        if ( _pTrees->validateStatNames( BossRaidCatalog::kArrSkillStatName ) == false )
             return false;
         if ( openProgress() == false )
             return false;

@@ -8,18 +8,14 @@ namespace sw
 {
     namespace
     {
-        struct AircraftFlightDefInternal
-        {
-            /** @brief 땅에서 방향타(앞바퀴)가 다 듣는 속력(m/s)입니다. */
-            static constexpr float32 kRudderFullSpeed = 3.0f;
-            /** @brief 회전익이 기울어도 콜렉티브를 이만큼까지만 키웁니다(뒤집히면 무한대가 되지 않게). */
-            static constexpr float32 kMinUpright = 0.5f;
-        };
+        /** @brief 땅에서 방향타(앞바퀴)가 다 듣는 속력(m/s)입니다. */
+        constexpr float32 kRudderFullSpeed = 3.0f;
+        /** @brief 회전익이 기울어도 콜렉티브를 이만큼까지만 키웁니다(뒤집히면 무한대가 되지 않게). */
+        constexpr float32 kMinUpright = 0.5f;
     } // namespace
 
     AircraftPhysicsOutput AircraftFlightDef::step( const AircraftInput& input, const AircraftAxes& axes, const float3& velocity, float32 gravity, float32 deltaTime, float32& inoutThrottle ) const
     {
-        using Internal = AircraftFlightDefInternal;
         AircraftPhysicsOutput output;
         const float3          worldUp{ 0.0f, 1.0f, 0.0f };
         if ( _type == AircraftType::Spacecraft )
@@ -44,7 +40,7 @@ namespace sw
         float32       authority = 1.0f; // 조종면이 공기를 받는 비율
         if ( _type == AircraftType::Rotorcraft )
         {
-            const float32 upright   = MathUtil::max( axes._up._y, Internal::kMinUpright );
+            const float32 upright   = MathUtil::max( axes._up._y, kMinUpright );
             const float32 rotorLift = ( gravity + input._lift * _climbAcceleration - _hoverDamping * velocity._y ) / upright;
             output._acceleration    = axes._up * MathUtil::max( 0.0f, rotorLift ) + drag;
         }
@@ -56,7 +52,7 @@ namespace sw
             const float3 slip          = axes._right * velocity.dot( axes._right ) + axes._up * velocity.dot( axes._up );
             output._acceleration       = axes._forward * ( _thrust * inoutThrottle ) + axes._up * _aero.computeLiftAcceleration( forwardSpeed, 1.0f, gravity ) + drag -
                                          slip * ( _gripRate * authority );
-            yaw                        = yaw * MathUtil::saturate( forwardSpeed / Internal::kRudderFullSpeed ) - axes._right._y * _bankTurnRate * authority;
+            yaw                        = yaw * MathUtil::saturate( forwardSpeed / kRudderFullSpeed ) - axes._right._y * _bankTurnRate * authority;
         }
         output._angularVelocity = axes._right * ( pitch * authority ) + axes._forward * ( roll * authority ) + worldUp * yaw;
         return output;

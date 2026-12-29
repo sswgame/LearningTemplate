@@ -82,11 +82,8 @@ namespace sw
         };
 
         /** @brief 계정의 서버 전체 영수증 지급 요청 창 `econ/rcpt/<계정 16진>` 입니다. */
-        struct ReceiptRedeemWindowKeyLayout
-        {
-            static constexpr const utf8* kLayout = "econ/rcpt/%x";
-        };
-        using ReceiptRedeemWindowKey = ServiceKey<ReceiptRedeemWindowKeyLayout>;
+        constexpr utf8 kReceiptRedeemWindowKeyLayout[] = "econ/rcpt/%x";
+        using ReceiptRedeemWindowKey                   = ServiceKey<kReceiptRedeemWindowKeyLayout>;
 
         /** @brief 환불 회수 한 번이 완료로 넘기는 값입니다. */
         struct EconomyRefundResult

@@ -24,7 +24,7 @@ namespace sw
 {
     /**
      * @brief 서버 디렉터리 업무 결과입니다. 배정 응답 본문과 변경 완료에 씁니다.
-     * @details 공통 범주(규칙 밖 값 · 일시 장애)와 키트 오류(모르는 종류 `ServerDirectoryError::kUnknownType`)는 여기 두지 않는다 — 로직은 `ServerDirectoryServiceResult::fail` 로 낸다.
+     * @details 공통 범주(규칙 밖 값 · 일시 장애)와 키트 오류(모르는 종류 `ServerDirectoryProtocol::kUnknownTypeError`)는 여기 두지 않는다 — 로직은 `ServerDirectoryServiceResult::fail` 로 낸다.
      */
     ENUM()
     enum class ServerDirectoryResult : uint8
@@ -35,7 +35,7 @@ namespace sw
         Count,
     };
 
-    /** @brief 서버 로직의 결과입니다. 업무 결과(`ServerDirectoryResult`) 또는 공통 범주 · 키트 오류(`OnlineError` · `ServerDirectoryError`)입니다. 변경할 때 없는 공지나 점검은 `kNotFound` 이다. */
+    /** @brief 서버 로직의 결과입니다. 업무 결과(`ServerDirectoryResult`) 또는 공통 범주 · 키트 오류(`OnlineError` · `ServerDirectoryProtocol::kUnknownTypeError`)입니다. 변경할 때 없는 공지나 점검은 `kNotFound` 이다. */
     using ServerDirectoryServiceResult = OnlineServiceResult<ServerDirectoryResult>;
     /** @brief 변경 요청의 완료입니다. */
     using ServerDirectoryCompletion = OnlineServiceCompletion<ServerDirectoryResult>;

@@ -25,11 +25,8 @@ namespace sw
 {
     namespace
     {
-        struct CharacterWetnessComponentInternal
-        {
-            static constexpr Duration kShelterRecastInterval    = Duration::fromMilliseconds( 250 ); ///< 지붕 판정을 다시 쏘는 가장 긴 간격
-            static constexpr float32  kShelterRecastMoveSquared = 0.0625f;                           ///< 발이 이 거리(0.25 m)의 제곱만큼 움직이면 다시 쏜다
-        };
+        constexpr Duration kShelterRecastInterval    = Duration::fromMilliseconds( 250 ); ///< 지붕 판정을 다시 쏘는 가장 긴 간격
+        constexpr float32  kShelterRecastMoveSquared = 0.0625f;                           ///< 발이 이 거리(0.25 m)의 제곱만큼 움직이면 다시 쏜다
     } // namespace
 
     CharacterWetnessComponent::CharacterWetnessComponent( GameObject& owner )
@@ -97,7 +94,7 @@ namespace sw
         {
             // 광선은 프레임마다 쏘지 않는다: 발이 조금 움직이거나 잠깐이면 직전 판정을 쓴다(움직이는 지붕도 이 간격 안에 따라온다).
             _shelterAge += Duration::fromSeconds( seconds );
-            const bool bStale = _bShelterKnown == SW_FALSE || _shelterAge >= CharacterWetnessComponentInternal::kShelterRecastInterval || float3::getDistanceSquared( _shelterProbedFeet, feet ) >= CharacterWetnessComponentInternal::kShelterRecastMoveSquared;
+            const bool bStale = _bShelterKnown == SW_FALSE || _shelterAge >= kShelterRecastInterval || float3::getDistanceSquared( _shelterProbedFeet, feet ) >= kShelterRecastMoveSquared;
             if ( bStale )
             {
                 _bSheltered        = WeatherShelter::isSheltered( manager, feet + float3{ 0.0f, _bodyHeight, 0.0f }, _shelterDistance, owner.getObjectID() ) ? SW_TRUE : SW_FALSE;

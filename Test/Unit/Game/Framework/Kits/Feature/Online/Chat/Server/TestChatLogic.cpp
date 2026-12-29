@@ -791,7 +791,7 @@ SW_TEST_CASE( ChatLogicTest, SanctionChangeOverBusRefreshes )
     ServerBus              gmBus( gmTransport, fixture._busReadLog );
     ServiceSanctionChanged changed;
     changed._accountID = kAlice;
-    SW_REQUIRE_TRUE( ServiceSanctionBus::kChangedTopic.publish( gmBus, changed ) );
+    SW_REQUIRE_TRUE( ServiceSanctionStore::kChangedTopic.publish( gmBus, changed ) );
     fixture.poll();
     SW_EXPECT_TRUE( fixture.send( kAlice, "after" )._result == ChatResult::Muted );
 }

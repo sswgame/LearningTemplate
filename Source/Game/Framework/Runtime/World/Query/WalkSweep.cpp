@@ -12,22 +12,18 @@ namespace sw
 {
     namespace
     {
-        struct WalkSweepInternal
-        {
-            static constexpr int32   kMaxSlide = 2; ///< 한 걸음에 미끄러지는 벽의 수(구석은 둘)
-            static constexpr float32 kMinStep  = MathUtil::kLooseEpsilon;
-        };
+        constexpr int32   kMaxSlide         = 2; ///< 한 걸음에 미끄러지는 벽의 수(구석은 둘)
+        constexpr float32 kWalkSweepMinStep = MathUtil::kLooseEpsilon;
     } // namespace
 
     float3 WalkSweep::slide( const GameObjectManager& manager, const float3& center, const float2& delta, float32 radius )
     {
-        using Internal   = WalkSweepInternal;
         float3 position  = center;
         float2 remaining = delta;
-        for ( int32 slideIndex = 0; slideIndex <= Internal::kMaxSlide; ++slideIndex )
+        for ( int32 slideIndex = 0; slideIndex <= kMaxSlide; ++slideIndex )
         {
             const float32 length = remaining.getLength();
-            if ( length < Internal::kMinStep )
+            if ( length < kWalkSweepMinStep )
                 return position;
             const float2       direction = remaining * ( 1.0f / length );
             const float3       planar{ direction._x, 0.0f, direction._y };
@@ -35,7 +31,7 @@ namespace sw
             if ( CharacterHitResult::sphereCast3D( manager, position, planar, length + kSkin, radius, PhysicsLayerMask::makeAll(), 0, hit ) == false )
                 return position + planar * length;
             // 벽에서 멀어지는 걸음은 그대로 걷는다. 아니면 닿는 데까지 걷고 벽 쪽 성분만 지운다.
-            const float2  normal = float2{ hit._normal._x, hit._normal._z }.normalizedOr( float2{ 0.0f, 0.0f }, Internal::kMinStep );
+            const float2  normal = float2{ hit._normal._x, hit._normal._z }.normalizedOr( float2{ 0.0f, 0.0f }, kWalkSweepMinStep );
             const float32 into   = direction._x * normal._x + direction._y * normal._y;
             if ( into >= 0.0f )
                 return position + planar * length;

@@ -12,15 +12,12 @@ namespace sw
 {
     namespace
     {
-        struct AssetScanCacheInternal
-        {
-            /** @brief 파일 틀입니다(줄의 배치). 뽑은 바이트의 판은 따로 든다. */
-            static constexpr FormatDesc kFormat{ "SWAS" };
-            /** @brief 머리(표지 · 틀의 판 · 뽑은 바이트의 판 · 몸통 해시)의 바이트 수입니다. */
-            static constexpr size_t kHeaderBytes = 20;
-            /** @brief 줄 하나가 차지하는 최소 바이트입니다(빈 열쇠 길이 4 + 도장 16 + 빈 바이트 길이 4). */
-            static constexpr size_t kMinEntryBytes = 24;
-        };
+        /** @brief 파일 틀입니다(줄의 배치). 뽑은 바이트의 판은 따로 든다. */
+        constexpr FormatDesc kAssetScanCacheFormat{ "SWAS" };
+        /** @brief 머리(표지 · 틀의 판 · 뽑은 바이트의 판 · 몸통 해시)의 바이트 수입니다. */
+        constexpr size_t kAssetScanCacheHeaderBytes = 20;
+        /** @brief 줄 하나가 차지하는 최소 바이트입니다(빈 열쇠 길이 4 + 도장 16 + 빈 바이트 길이 4). */
+        constexpr size_t kAssetScanCacheMinEntryBytes = 24;
     } // namespace
 
     AssetScanCache::AssetScanCache( uint32 payloadVersion )
@@ -38,7 +35,6 @@ namespace sw
 
     expected<void> AssetScanCache::load( const AbsolutePath& cachePath )
     {
-        using Internal = AssetScanCacheInternal;
         _mapEntry.clear();
         _usedCount = 0;
         _bChanged  = SW_FALSE;
@@ -48,7 +44,7 @@ namespace sw
         if ( FileUtil::readFile( cachePath, bytes ).has_value() == false )
             return unexpected( Error{ ErrorType::ExternalFailure, "asset scan cache cannot be read", cachePath.str() } );
         ByteReader           reader{ bytes.data(), bytes.size() };
-        const expected<void> head           = Internal::kFormat.check( reader, Internal::kHeaderBytes );
+        const expected<void> head           = kAssetScanCacheFormat.check( reader, kAssetScanCacheHeaderBytes );
         const uint32         payloadVersion = reader.readUint32();
         const uint64         bodyHash       = reader.readUint64();
         // 판만 다르면(Unsupported) 빈 캐시로 시작하고 다음 save 가 이 판으로 덮는다. 다른 표 · 잘린 머리는 캐시 파일이 아니다.
@@ -57,7 +53,7 @@ namespace sw
         if ( head.has_value() == false || payloadVersion != _payloadVersion )
             return {};
         // 정체성이 틀린 줄로 풀리면 참조가 조용히 다른 에셋을 가리킨다 — 깨진 바이트는 통째로 버린다.
-        if ( ContentHash::computeBytesHash( { bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes } ) != bodyHash )
+        if ( ContentHash::computeBytesHash( { bytes.data() + kAssetScanCacheHeaderBytes, bytes.size() - kAssetScanCacheHeaderBytes } ) != bodyHash )
             return unexpected( Error{ ErrorType::InvalidArgument, "asset scan cache is corrupt", cachePath.str() } );
         struct LoadedEntry
         {
@@ -65,7 +61,7 @@ namespace sw
             Entry  _entry;
         };
         vector<LoadedEntry> listLoaded;
-        const bool          bRead = reader.readCountedList( listLoaded, Internal::kMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
+        const bool          bRead = reader.readCountedList( listLoaded, kAssetScanCacheMinEntryBytes, [&reader]( LoadedEntry& outLoaded )
         {
             outLoaded._key                        = reader.readString();
             outLoaded._entry._fileStat._sizeBytes = reader.readUint64();
@@ -84,12 +80,11 @@ namespace sw
 
     expected<void> AssetScanCache::save( const AbsolutePath& cachePath ) const
     {
-        using Internal = AssetScanCacheInternal;
         if ( _bChanged == SW_FALSE && _usedCount == _mapEntry.size() )
             return {}; // 실은 그대로다
         vector<uint8> bytes;
         ByteWriter    writer{ bytes };
-        Internal::kFormat.write( bytes );
+        kAssetScanCacheFormat.write( bytes );
         writer.writeUint32( _payloadVersion );
         const size_t hashOffset = writer.getByteCount();
         writer.writeUint64( 0 );
@@ -103,7 +98,7 @@ namespace sw
             writer.writeUint64( entry._fileStat._writeTime );
             writer.writeByteVector( entry._payload );
         }
-        writer.writePodAt( hashOffset, ContentHash::computeBytesHash( { bytes.data() + Internal::kHeaderBytes, bytes.size() - Internal::kHeaderBytes } ) );
+        writer.writePodAt( hashOffset, ContentHash::computeBytesHash( { bytes.data() + kAssetScanCacheHeaderBytes, bytes.size() - kAssetScanCacheHeaderBytes } ) );
         // 함께 뜬 프로세스(백엔드별 자식)가 같은 자리를 다투는 것이 정상이라 로그 없는 쓰기다 — 진 것은 부르는 쪽이 안다.
         return FileUtil::writeFile( cachePath, bytes, FileWriteParams{ FailureLog::Quiet } );
     }

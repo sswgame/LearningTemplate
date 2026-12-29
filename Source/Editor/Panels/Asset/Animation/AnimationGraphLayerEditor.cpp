@@ -32,18 +32,15 @@ namespace sw::editor
 {
     namespace
     {
-        struct AnimationGraphLayerEditorInternal
-        {
-            static constexpr int32   kMoveUp               = -1; ///< 레이어 목록에서 한 칸 위로
-            static constexpr float32 kBoneColumnWeight     = 3.0f;
-            static constexpr float32 kWeightBarTopRatio    = 0.2f;
-            static constexpr float32 kWeightBarBottomRatio = 0.8f;
+        constexpr int32   kAnimationGraphLayerEditorMoveUp = -1; ///< 레이어 목록에서 한 칸 위로
+        constexpr float32 kBoneColumnWeight                = 3.0f;
+        constexpr float32 kWeightBarTopRatio               = 0.2f;
+        constexpr float32 kWeightBarBottomRatio            = 0.8f;
 
-            /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
-            static constexpr float32 kBoneTreeLines = 12.0f;
-            /** @brief 가중치 막대의 폭(글자 칸)입니다. */
-            static constexpr float32 kWeightBarColumns = 4.0f;
-        };
+        /** @brief 계층 보기가 보이는 본 줄 수입니다(그 아래는 스크롤). */
+        constexpr float32 kAnimationGraphLayerEditorBoneTreeLines = 12.0f;
+        /** @brief 가중치 막대의 폭(글자 칸)입니다. */
+        constexpr float32 kWeightBarColumns = 4.0f;
     } // namespace
 
     AnimationGraphLayerEditor::AnimationGraphLayerEditor()
@@ -138,7 +135,7 @@ namespace sw::editor
                 const ScopedEditorChrome disabledInnerScope = EditorChrome::beginDisabled( bSelected == false || _selectedLayer.isSelected( 0 ) );
                 if ( EditorWidgets::drawInlineButton( EditorButtonDesc::arrow( "##layerUp", ImGuiDir_Up ) ) )
                 {
-                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), AnimationGraphLayerEditorInternal::kMoveUp ) );
+                    _selectedLayer.select( AnimationGraphLayerEditModel::moveLayer( inoutGraph, _selectedLayer.get(), kAnimationGraphLayerEditorMoveUp ) );
                     pEdit = "Reorder Animation Layers";
                 }
             }
@@ -338,7 +335,7 @@ namespace sw::editor
             size_t                   removeIndex = inoutMask._listEntry.size();
             if ( const ScopedEditorTable table = EditorWidgets::beginHeaderTable( "##maskEntries",
                                                                                   {
-                                                                                      EditorTableColumn::stretch( "Bone", AnimationGraphLayerEditorInternal::kBoneColumnWeight ),
+                                                                                      EditorTableColumn::stretch( "Bone", kBoneColumnWeight ),
                                                                                       EditorTableColumn::stretch( "Weight", 2.0f ),
                                                                                       {"Children", ImGuiTableColumnFlags_WidthFixed},
                                                                                       {"##remove", ImGuiTableColumnFlags_WidthFixed}
@@ -415,14 +412,13 @@ namespace sw::editor
 
     void AnimationGraphLayerEditor::drawBoneRow( const BoneMaskBoneRow& row, uint32 rowIndex )
     {
-        using Internal = AnimationGraphLayerEditorInternal;
         const ScopedEditorID idScope( static_cast<int32>( rowIndex ) );
         const float32        indent    = ImGui::GetStyle().IndentSpacing * static_cast<float32>( row._depth );
-        const float32        barWidth  = EditorChrome::measureColumns( Internal::kWeightBarColumns );
+        const float32        barWidth  = EditorChrome::measureColumns( kWeightBarColumns );
         const ImVec2         start     = ImGui::GetCursorScreenPos();
         const float32        height    = ImGui::GetTextLineHeight();
-        const float32        barTop    = start.y + height * AnimationGraphLayerEditorInternal::kWeightBarTopRatio;
-        const float32        barBottom = start.y + height * AnimationGraphLayerEditorInternal::kWeightBarBottomRatio;
+        const float32        barTop    = start.y + height * kWeightBarTopRatio;
+        const float32        barBottom = start.y + height * kWeightBarBottomRatio;
         // 가중치 막대는 데이터라 강조색이다(바탕 칸 위에 값만큼). 이름은 이 본의 항목이면 본문 색, 물려받았거나 닿지 않으면 흐린 색이다.
         ImDrawList* pDrawList = ImGui::GetWindowDrawList();
         pDrawList->AddRectFilled( ImVec2( start.x, barTop ), ImVec2( start.x + barWidth, barBottom ), EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "FrameBg" ) ) );
@@ -446,7 +442,6 @@ namespace sw::editor
 
     void AnimationGraphLayerEditor::drawMaskHierarchy( AnimationBoneMaskDef& inoutMask, const utf8*& pInoutEdit )
     {
-        using Internal = AnimationGraphLayerEditorInternal;
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "SkeletonView" ) );
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdWidget", "Skeleton" ), SW_LOCKEY( "EditorAnimationGraph", "MaskSkeletonTip" ) );
         if ( EditorWidgets::drawAssetPathField( "##maskSkeleton", _skeletonPath, "*.skeleton.xml", ".skeleton.xml", "animationGraph.mask.skeleton" )._bDeactivatedAfterEdit )
@@ -482,7 +477,7 @@ namespace sw::editor
             };
             ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "MaskMissingBones", TextArgumentList().addText( "bones", names.c_str() ) ).c_str() );
         }
-        const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * Internal::kBoneTreeLines;
+        const float32 treeHeight = ImGui::GetTextLineHeightWithSpacing() * kAnimationGraphLayerEditorBoneTreeLines;
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##maskBones", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( treeHeight ) }, ImGuiChildFlags_Borders ) )
         {
             EditorVirtualList virtualList( static_cast<int32>( _listBoneRow.size() ) ); // 보이는 줄만 그린다(본 수백 개 스켈레톤)

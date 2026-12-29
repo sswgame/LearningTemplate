@@ -20,34 +20,31 @@ namespace sw
 {
     namespace
     {
-        /** @brief 파티가 낀 장비(아이템의 `<Stats>`)에서 읽는 능력치의 이름입니다. */
-        struct JRPGGearStat
-        {
-            static constexpr utf8 kAttack[]      = "attack";
-            static constexpr utf8 kDefense[]     = "defense";
-            static constexpr utf8 kGuardWindow[] = "guardWindow"; ///< 막기 타이밍 창 배율(1 에 더한다)
-        };
-
         /** @brief 틱마다 쓰는 이름입니다. 리터럴을 매번 intern 하지 않도록 한 번만 만듭니다. */
         struct JRPGPartyInternal
         {
+            // 파티가 낀 장비(아이템의 `<Stats>`)에서 읽는 능력치의 이름입니다.
+            static constexpr utf8 kAttackStat[]      = "attack";
+            static constexpr utf8 kDefenseStat[]     = "defense";
+            static constexpr utf8 kGuardWindowStat[] = "guardWindow"; ///< 막기 타이밍 창 배율(1 에 더한다)
+
             static constexpr int32 kNoProficiency = -1; ///< 비급을 막 얻었을 때의 '이전 숙련도' — 숙련도 0 에 풀리는 기술도 새로 푼 것으로 알린다
 
             static const hashed_string& getAttackName()
             {
-                static const hashed_string s_name{ JRPGGearStat::kAttack };
+                static const hashed_string s_name{ JRPGPartyInternal::kAttackStat };
                 return s_name;
             }
 
             static const hashed_string& getGuardWindowName()
             {
-                static const hashed_string s_name{ JRPGGearStat::kGuardWindow };
+                static const hashed_string s_name{ JRPGPartyInternal::kGuardWindowStat };
                 return s_name;
             }
 
             static const hashed_string& getDefenseName()
             {
-                static const hashed_string s_name{ JRPGGearStat::kDefense };
+                static const hashed_string s_name{ JRPGPartyInternal::kDefenseStat };
                 return s_name;
             }
         };
