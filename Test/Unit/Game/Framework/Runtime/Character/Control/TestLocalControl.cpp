@@ -1,17 +1,27 @@
 #include "pch.h"
 
+#include "Core/Subsystem/SubsystemCollection.h"
+
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerStateComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestLocalControl )
 
@@ -19,6 +29,67 @@ SW_TEST_FILE_BEGIN( TestLocalControl )
 // 플레이어 상태(PlayerStateComponent — 조종자 오브젝트의 진행 플래그, 폰에서 찾기 · 상태 저장 왕복)를 본다(nogpu, 헤드리스).
 
 using namespace sw;
+
+namespace
+{
+    /** @brief 답을 정해 둔 입력 포획 질의입니다(실행 중에는 UI 가 낸다). */
+    struct LocalControlCaptureStub final : public IInputCaptureQuery
+    {
+        bool _bGameInputCaptured{ false }; ///< 모달 화면이 게임 입력을 막음
+        bool _bActionCaptured{ false };    ///< UI 가 그 액션의 입력을 먹음
+
+        bool isGameInputCaptured() const override { return _bGameInputCaptured; }
+        bool isActionCaptured( const InputMap& /*inputMap*/, const hashed_string& /*action*/ ) const override { return _bActionCaptured; }
+        bool shouldShowCursor() const override { return false; }
+    };
+} // namespace
+
+/**
+ * @brief [LocalControlTest] 폰 없이 액션을 읽는 쪽(`wasLiveActionTriggered`)은 UI 가 먹은 입력 · 모달 화면 · 리플레이 틱 동안 받지 못한다
+ * @details 조종 시스템이 없는 씬(화면 단축키)과 있는 씬 둘 다 본다. 리플레이 세션이 트는 동안의 틱 밖 프레임은 `IntentRewindTest` 가 본다.
+ */
+SW_TEST_CASE( LocalControlTest, LiveActionIsHeldBackByCaptureAndPlaybackTick )
+{
+    InputSubsystem input;
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+    const hashed_string action{ "OpenOrders" };
+    input.getInputMap().bind( action, Key::E, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
+    LocalControlCaptureStub capture;
+    SubsystemCollection     scope;
+    SW_REQUIRE_TRUE( scope.registerBorrowed( &input ) );
+    SW_REQUIRE_TRUE( scope.registerBorrowed( static_cast<IInputCaptureQuery*>( &capture ) ) );
+    const game::ScopedGameScope scoped{ scope };
+    GameObjectManager           manager;
+
+    SW_REQUIRE_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::E ) ) );
+    input.beginFrame( RealSeconds{ 1.0f / 60.0f } );
+    const auto expectReads = [&]( bool bExpected )
+    { SW_EXPECT_TRUE( ControlSystem::wasLiveActionTriggered( manager, action ) == bExpected ); };
+    const auto expectCaptureHoldsBack = [&]()
+    {
+        expectReads( true );
+        capture._bActionCaptured = true;
+        expectReads( false );
+        capture._bActionCaptured    = false;
+        capture._bGameInputCaptured = true;
+        expectReads( false );
+        capture._bGameInputCaptured = false;
+    };
+
+    expectCaptureHoldsBack(); // 조종 시스템이 없는 씬
+    SW_EXPECT_FALSE( ControlSystem::wasLiveActionTriggered( manager, hashed_string{} ) );
+
+    ControlSystem& control = ControlSystem::getOrCreate( manager );
+    expectCaptureHoldsBack();
+    const ControlIntentHistory history;
+    control.setPlaybackHistory( &history );
+    expectReads( false );
+    control.setPlaybackHistory( nullptr );
+    expectReads( true );
+
+    input.endFrame();
+    InputSubsystemTestAccess::shutdown( input );
+}
 
 /** @brief [LocalControlTest] 플레이어 조종자가 쥔 폰만 로컬이고, 원격 조종자가 쥔 폰은 그 연결을 내며, 쥔 조종자가 없는 폰은 둘 다 아니다 */
 SW_TEST_CASE( LocalControlTest, PlayerControllerPawnIsLocalAndRemotePawnNamesItsConnection )
