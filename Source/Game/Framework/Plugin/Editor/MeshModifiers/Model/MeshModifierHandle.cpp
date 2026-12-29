@@ -7,8 +7,8 @@
 #include "Core/Math/MatrixMath.h"
 
 #include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
 #include "Editor/Viewport/Model/Visualizer/EditorVisualizerDrawList.h"
 
@@ -419,7 +419,6 @@ namespace sw::editor
         {
         public:
             SW_SUBSYSTEM_NAME( "MeshModifiersVisualizerSubsystem", MemoryTag::Editor );
-            static constexpr int32 kSubsystemOrder = 9500; ///< 에디터 서브시스템 등록 순서
 
             MeshModifiersVisualizerSubsystem()
                 : _drag{}
@@ -553,7 +552,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( MeshModifiersVisualizerSubsystem, MeshModifiersVisualizerSubsystem::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( MeshModifiersVisualizerSubsystem );
 
     float32 MeshModifierHandle::computeDistance( const Ray& ray ) const
     {

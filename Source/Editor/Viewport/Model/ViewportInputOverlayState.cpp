@@ -5,7 +5,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
 #include "Engine/Platform/Input/Device/GamepadDevice.h"
@@ -15,7 +15,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_SUBSYSTEM( ViewportInputOverlaySubsystem, 20 );
+    SW_EDITOR_SUBSYSTEM( ViewportInputOverlaySubsystem );
 
     void ViewportInputOverlayState::gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState )
     {

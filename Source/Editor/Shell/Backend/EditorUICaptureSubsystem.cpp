@@ -14,6 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationDeferredValue.h"
 #include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/Backend/ImGuiRenderer.h"
@@ -351,4 +352,6 @@ namespace sw::editor
             _listResult.erase( _listResult.begin() );
         _listResult.push_back( result );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorUICaptureSubsystem );
 } // namespace sw::editor

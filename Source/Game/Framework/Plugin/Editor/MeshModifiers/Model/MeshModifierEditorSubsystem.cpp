@@ -15,8 +15,8 @@
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Base/Workspace/Undo/EditorDocument.h"
@@ -965,7 +965,7 @@ namespace sw::editor
         }
     }
 
-    SW_EDITOR_SUBSYSTEM( MeshModifierEditorSubsystem, 9400 );
+    SW_EDITOR_SUBSYSTEM( MeshModifierEditorSubsystem );
 
     SW_AUTOMATION_WATCH( meshModifierCount, "MeshModifiers.ModifierCount", "Modifiers in the mesh modifier stack (0 without a target)",
                          &MeshModifierEditorSubsystemWatches::readModifierCount, Simulation );

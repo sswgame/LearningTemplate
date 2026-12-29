@@ -27,11 +27,11 @@
 #include "Editor/Base/Config/EditorPreferencesStore.h"
 #include "Editor/Base/Config/EditorThemeConfig.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -42,9 +42,9 @@
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
 #include "Editor/Base/Workspace/View/EditorCamera.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
-#include "Editor/EditorBuiltinSubsystems.h"
 #include "Editor/EditorExtensionRegistryDump.h"
 #include "Editor/EditorModuleExports.h"
+#include "Editor/EditorModuleUnloadSubsystem.h"
 #include "Editor/Shell/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Shell/Backend/EditorUICaptureSubsystem.h"
 #include "Editor/Shell/Backend/IImGuiPlatformBackend.h"
@@ -456,7 +456,7 @@ namespace sw::editor
             return true;
         if ( startStages() == false ) // 창 · 디바이스가 없는 채로 선다(`_pWindow == nullptr` 이 헤드리스다)
             return false;
-        EditorBuiltinSubsystems::syncExtensionRegistrations(); // 프레임 앞(`prepareFrameState`)이 하던 일 — 헤드리스는 프레임을 돌지 않는다
+        EditorModuleUnloadSubsystem::syncExtensionRegistrations(); // 프레임 앞(`prepareFrameState`)이 하던 일 — 헤드리스는 프레임을 돌지 않는다
         return true;
     }
 
@@ -644,8 +644,8 @@ namespace sw::editor
                                                   _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) ) &&
                                                   _editorScope->registerBorrowed( static_cast<const EditorFontSetup*>( &_fontSetup ) );
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다
-        // 어느 서브시스템이 있는지는 조립점이 정한다. 셸은 범위와 생명 주기만 안다.
-        EditorBuiltinSubsystems::install( *_editorScope );
+        // 어느 서브시스템이 있는지는 이 모듈의 등록 줄(`SW_EDITOR_SUBSYSTEM`)이 말한다. 셸은 범위와 생명 주기만 안다. 넣는 순서는 뜻이 없고 초기화 순서는 각자 선언한 의존이 정한다.
+        EditorSubsystemRegistration::addModuleSubsystems( *_editorScope, SW_GAME_AUTO_REGISTER_MODULE );
         EditorSubsystem::setEditorScope( _editorScope.get() );
         // 에디터 UI 문구는 엔진 테이블과 따로 탑재해 에디터가 있는 동안만 쓴다. 탑재하지 못하면 SW_LOCKEY 자리에 키 이름이 보인다.
         // 확장 키트(`Game_EditorPlugin_*`)가 등록한 현지화 프로젝트도 붙인다. 엔진 기동 단계 뒤에 올라온 모듈의 몫이다.
@@ -750,9 +750,7 @@ namespace sw::editor
             EditorSubsystem::setEditorScope( nullptr );
 
         // 초기화한 것을 역순으로 종료하고, 모두를 역순으로 소멸시킨다(넷 플레이 세션의 자식 프로세스 종료도 여기 — 엔진 로거는 아직 있다).
-        // 확장이 기여한 서브시스템은 내장 서브시스템을 쓸 수 있어 그들보다 먼저 종료한다.
-        if ( EditorExtensionHostSubsystem* pExtensions = _editorScope->find<EditorExtensionHostSubsystem>() )
-            pExtensions->releaseAll();
+        // 확장이 기여한 서브시스템은 매단 자식 범위라 에디터 모듈의 서브시스템보다 먼저 종료한다.
         _editorScope->shutdownAll();
         _editorScope.reset(); // 빌려 건 셸 데이터 · 도킹 레이아웃 칸은 범위와 함께 사라진다(뷰 렌더 타깃은 EditorRenderViewSubsystem 의 종료가 놓았다)
     }
@@ -818,7 +816,7 @@ namespace sw::editor
         // 확장 모듈은 에디터가 뜬 뒤에도 로드되고 언로드된다. 등록 세대가 바뀌었으면 인스턴스를 맞추고, 같으면 비교 한 번으로 끝난다.
         {
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.syncExtensions" );
-            EditorBuiltinSubsystems::syncExtensionRegistrations();
+            EditorModuleUnloadSubsystem::syncExtensionRegistrations();
         }
         // 토큰 파일이 바뀌었으면(핫 리로드) 프레임을 열기 전에 다시 읽어 이번 프레임부터 새 스타일로 그린다.
         if ( _editorScope->get<EditorThemeSubsystem>().takeTokensChanged() )

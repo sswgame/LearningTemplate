@@ -9,6 +9,7 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorSessionPolicy.h"
@@ -774,4 +775,6 @@ namespace sw::editor
     {
         EditorPlaySessionSubsystemInternal::restorePlaySnapshot( data );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorPlaySessionSubsystem );
 } // namespace sw::editor

@@ -217,19 +217,17 @@ namespace sw
         return true;
     }
 
-    SubsystemInitResult SubsystemCollection::initializeUnderMemoryTag( Subsystem& subsystem )
-    {
-        const ScopedMemoryTag subsystemMemoryTag{ subsystem.getSubsystemMemoryTag() };
-        return subsystem.initializeSubsystem();
-    }
-
     SubsystemInitResult SubsystemCollection::initializeAt( uint32 index )
     {
         Subsystem&               subsystem = *_listOwned[index]._pSubsystem;
         SubsystemInitializeFrame frame{ this, index, nullptr, t_pInitializeFrame };
-        t_pInitializeFrame               = &frame;
-        const SubsystemInitResult result = initializeUnderMemoryTag( subsystem );
-        t_pInitializeFrame               = frame._pOuter;
+        t_pInitializeFrame         = &frame;
+        SubsystemInitResult result = SubsystemInitResult::Failed;
+        {
+            const ScopedMemoryTag subsystemMemoryTag{ subsystem.getSubsystemMemoryTag() };
+            result = subsystem.initializeSubsystem();
+        }
+        t_pInitializeFrame = frame._pOuter;
         if ( frame._pUndeclared == nullptr )
             return result;
         // 의존 선언 없이 같은 목록의 서브시스템을 얻었다 — 선 것은 내리고 기동을 멈춘다(부른 쪽이 앞에 "failed to initialize" 를 붙인다).

@@ -4,8 +4,8 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Shell/GUI/Theme/EditorThemeUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
@@ -135,5 +135,5 @@ namespace sw::editor
         _model.appendSegments( colors, outDrawList );
     }
 
-    SW_EDITOR_SUBSYSTEM( ParkLayoutPreviewSubsystem, 9300 );
+    SW_EDITOR_SUBSYSTEM( ParkLayoutPreviewSubsystem );
 } // namespace sw::editor

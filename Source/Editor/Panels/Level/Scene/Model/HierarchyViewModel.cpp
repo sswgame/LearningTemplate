@@ -17,6 +17,7 @@
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
@@ -700,4 +701,6 @@ namespace sw::editor
     SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );
     SW_EDITOR_COMMAND( SceneViewIsolateSelection, "scene.view.isolateSelection", &HierarchyViewModelInternal::runToggleIsolateSelection, nullptr, NoScene, nullptr );
     SW_EDITOR_COMMAND( ObjectRename, "scene.object.rename", &HierarchyViewModelInternal::runRename, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, nullptr ); // 이름 칸을 열고 확정할 때 기록한다
+
+    SW_EDITOR_SUBSYSTEM( HierarchyRequestSubsystem );
 } // namespace sw::editor

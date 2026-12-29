@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -272,4 +273,6 @@ namespace sw::editor
     {
         EditorTransactionInternal::pushStep( std::move( undo ), std::move( redo ), label, &CommandStack::pushAssetEdit );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorObjectEditBindingSubsystem );
 } // namespace sw::editor

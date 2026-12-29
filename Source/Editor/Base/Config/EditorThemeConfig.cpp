@@ -7,6 +7,7 @@
 
 #include "Editor/Base/Config/EditorAppearanceConfig.h"
 #include "Editor/Base/Config/EditorThemeColorKey.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
@@ -140,4 +141,6 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "EditorThemeSubsystem.MissingKey", "Theme metric '%#' is not in the '%#' token file (_metric)", key.c_str(), _config._name.c_str() );
         return 0.0f;
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorThemeSubsystem );
 } // namespace sw::editor

@@ -21,6 +21,7 @@
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetType.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -679,6 +680,12 @@ namespace sw::editor
             return;
         _writeJob.start<&EditorDocumentAutosaveBatch::writeAll>( "EditorDocumentAutosaveWrite", std::move( batch ) );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorPanelCollectionSubsystem, []( SubsystemCollection& scope )
+    {
+        EditorPanelCollectionSubsystem& panels = scope.emplaceSubsystem<EditorPanelCollectionSubsystem>();
+        (void)scope.expose<IEditorPanelSubsystem>( panels ); // 패널 매니저(GUI)를 모르는 레이어가 인터페이스로 찾는다 — 새 범위라 겹치지 않는다
+    } );
 } // namespace sw::editor
 
 #include "EditorPanelCollectionSubsystem.cpp.gen.inl"

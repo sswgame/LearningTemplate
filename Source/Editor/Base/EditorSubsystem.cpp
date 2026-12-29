@@ -48,9 +48,11 @@ namespace sw::editor
 
     void EditorSubsystem::resetAllToFreshEditor( const SubsystemCollection& scope )
     {
-        for ( uint32 index = scope.getSubsystemCount(); index-- > 0; )
+        vector<Subsystem*> listSubsystem;
+        scope.collectInitializedSubsystems( listSubsystem );
+        for ( size_t index = listSubsystem.size(); index-- > 0; )
         {
-            Subsystem& subsystem = scope.getSubsystem( index );
+            Subsystem& subsystem = *listSubsystem[index];
             SW_ASSERT( subsystem.getSubsystemMemoryTag() == MemoryTag::Editor ); // 에디터 범위의 소유물은 모두 EditorSubsystem 이다
             static_cast<EditorSubsystem&>( subsystem ).resetToFreshEditor();
         }

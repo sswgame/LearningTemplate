@@ -26,6 +26,7 @@
 #include "Dev/Tools/DevToolsVariables.h"
 #include "Dev/Tools/Profiling/ProfilerTraceFile.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/EditorThreadAccess.h"
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -839,4 +840,6 @@ namespace sw::editor
         _stopPhase            = StopPhase::Idle;
         SW_LOG_INFO_ID( "NetPlay.SessionStopped", "Multiplayer session stopped%#%#", _mergedTracePath.empty() ? "" : " - merged trace ", _mergedTracePath.str() );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorNetPlaySessionSubsystem );
 } // namespace sw::editor

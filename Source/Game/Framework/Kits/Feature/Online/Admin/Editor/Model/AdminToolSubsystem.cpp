@@ -5,8 +5,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
 #include "Engine/Base/Subsystem/DeterministicRunSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
@@ -500,11 +500,5 @@ namespace sw::editor
         return name.empty() ? string_view( "Unknown" ) : name; // 표 밖 번호는 제공자가 kInvalidRequest 로 돌려준 것이다
     }
 
-    namespace
-    {
-        /** @brief 확장 서브시스템 등록 순서입니다(패널 `AdminToolPanel` 과 같은 자리). */
-        constexpr int32 kAdminToolSubsystemSubsystemOrder = 9200;
-    } // namespace
-
-    SW_EDITOR_SUBSYSTEM( AdminToolSubsystem, kAdminToolSubsystemSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( AdminToolSubsystem );
 } // namespace sw::editor

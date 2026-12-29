@@ -173,22 +173,6 @@ namespace sw
         }
 
         /**
-         * @brief 목록에 넣지 않고 부른 쪽이 따로 드는 서브시스템을 만듭니다(모듈이 기여해 핫 리로드로 낱개로 내리는 에디터 서브시스템).
-         * @details `emplaceSubsystem` · `add` 와 같이 만드는 동안 용도 태그를 걸고 인스턴스에 붙인다. 초기화는 `initializeUnderMemoryTag` 로 한다.
-         */
-        template <class TSubsystem, class... TArgs>
-        static unique_ptr<TSubsystem> makeDetached( TArgs&&... args )
-        {
-            const ScopedMemoryTag  memoryScope{ TSubsystem::kSubsystemMemoryTag };
-            unique_ptr<TSubsystem> subsystem = sw::make_unique<TSubsystem>( std::forward<TArgs>( args )... );
-            linkTypeDeclarations( *subsystem );
-            return subsystem;
-        }
-
-        /** @brief 서브시스템의 용도 태그 아래에서 `initializeSubsystem` 을 부릅니다. 목록의 초기화와 따로 든 서브시스템의 초기화가 함께 지나는 한 곳입니다. */
-        static SubsystemInitResult initializeUnderMemoryTag( Subsystem& subsystem );
-
-        /**
          * @brief 서브시스템을 넘겨받아 더하고 타입 @p TSubsystem 으로 찾게 합니다. 넘긴 객체를 돌려줍니다(소유는 컬렉션).
          * @details 같은 타입이 이미 걸려 있으면 부른 쪽의 잘못이라 모든 구성에서 멈춘다(`internal::LowLevelReportUtil::reportContractViolation`). 단언만 두면 배포 구성에서
          *          둘째가 목록에서는 초기화 · 종료되면서 조회에는 없어 조용히 갈라진다.

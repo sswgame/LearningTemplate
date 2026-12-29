@@ -26,6 +26,7 @@
 #include "Editor/Base/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
@@ -899,6 +900,8 @@ namespace sw::editor
             return uint64{ 0 };
         return ContentHash::computeFile( *filePath );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorAutosaveSubsystem );
 } // namespace sw::editor
 
 #include "EditorAutosaveCommands.cpp.gen.inl"

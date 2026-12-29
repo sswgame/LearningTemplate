@@ -11,8 +11,8 @@
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Commands/Scene/EditorBakeSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 
 #include "Engine/World/Navigation/INavMesh.h"
@@ -27,8 +27,6 @@ namespace sw::editor
     class EditorNavigationBakeSubsystem final : public EditorSubsystem
     {
     public:
-        static constexpr int32 kSubsystemOrder = 9130; ///< 시나리오 기록(9120) 다음 — 서로 의존하지 않는다
-
         SW_SUBSYSTEM_NAME( "EditorNavigationBakeSubsystem", MemoryTag::Editor );
         void resetToFreshEditor() override { _runCount = 0; }
 
@@ -39,7 +37,7 @@ namespace sw::editor
         uint32 _runCount{ 0 };
     };
 
-    SW_EDITOR_SUBSYSTEM( EditorNavigationBakeSubsystem, EditorNavigationBakeSubsystem::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( EditorNavigationBakeSubsystem );
 
     namespace
     {

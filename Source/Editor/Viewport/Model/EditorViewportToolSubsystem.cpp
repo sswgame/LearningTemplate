@@ -4,6 +4,7 @@
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
@@ -29,4 +30,6 @@ namespace sw::editor
         _pTerrainBrush   = make_unique<TerrainBrushViewModel>();
         _selectionBounds = SelectionBoundsDrawState{};
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorViewportToolSubsystem );
 } // namespace sw::editor

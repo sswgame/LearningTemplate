@@ -2,6 +2,8 @@
 
 #include "Editor/Shell/Widget/Model/EditorWidgetStateSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
+
 namespace sw::editor
 {
     void EditorWidgetStateSubsystem::resetToFreshEditor()
@@ -18,4 +20,6 @@ namespace sw::editor
         _componentTypeMenu.refresh();
         return _componentTypeMenu;
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorWidgetStateSubsystem );
 } // namespace sw::editor

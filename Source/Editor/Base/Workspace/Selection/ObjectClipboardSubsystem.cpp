@@ -2,6 +2,7 @@
 
 #include "Editor/Base/Workspace/Selection/ObjectClipboardSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -61,4 +62,6 @@ namespace sw::editor
         }
         pStore->store( kObjectClipboardSubsystemStoreKey, archive.releaseBytes() );
     }
+
+    SW_EDITOR_SUBSYSTEM( ObjectClipboardSubsystem );
 } // namespace sw::editor

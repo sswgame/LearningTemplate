@@ -25,6 +25,7 @@
 #include "Editor/Base/Asset/EditorAssetIndex.h"
 #include "Editor/Base/Asset/EditorFileTransaction.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetImportJob.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
@@ -1063,4 +1064,6 @@ namespace sw::editor
     // 활동 수 없음: OS 파일 감시 알림 하나를 기다린다 — 알림 앞에 셀 진척이 없다.
     SW_AUTOMATION_WALL_WATCH( editorAssetCascadeReloadCount, "Editor.AssetCascadeReloadCount", "Assets reloaded because an asset they inline at load (a _base parent) changed",
                               &AssetHotReloadSubsystemInternal::tryGetCascadeReloadCount, nullptr, Simulation );
+
+    SW_EDITOR_SUBSYSTEM( AssetHotReloadSubsystem );
 } // namespace sw::editor

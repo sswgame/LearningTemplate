@@ -10,9 +10,9 @@
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Job/EditorBackgroundJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
 
@@ -177,7 +177,7 @@ namespace sw::editor
         }
     };
 
-    SW_EDITOR_SUBSYSTEM( EditorReflectionProbeBakeSubsystem, 9110 );
+    SW_EDITOR_SUBSYSTEM( EditorReflectionProbeBakeSubsystem );
     SW_EDITOR_GAME_STEP( ReflectionProbeBake, "reflectionProbeBake", EditorGameStepOrder::kBake + 1, &EditorBakeSubsystem::runFrame<EditorReflectionProbeBakeSubsystem> );
 
     SW_AUTOMATION_WATCH( editorReflectionProbeBakeCount, "Editor.ReflectionProbeBakeCount", "Times a lighting.bakeReflectionProbes run finished (or was canceled) in the active scene",
