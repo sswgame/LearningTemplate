@@ -20,7 +20,8 @@ from typing import Iterator, Mapping
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_LITERAL_PATTERN
 from common.module_manifest import MANIFEST_SUFFIX
 from common.project_constants import ENGINE_CPP_TABLE_SUFFIXES
-from source_edit.serialized_rename import COMMON_NAMES, Element, Schema, format_place, parse_data
+from common.reflection_schema import Schema
+from source_edit.serialized_rename import COMMON_NAMES, Element, format_place, parse_data
 
 #: 주석 · 문자열 · 문장 끝. 차례대로 맞춰 글자열 안의 `;` 는 문장 끝이 아니다.
 CPP_TOKEN = re.compile(rf"(?P<comment>{CPP_COMMENT_PATTERN})|(?P<literal>{CPP_LITERAL_PATTERN})|(?P<end>[;{{}}])", re.S)

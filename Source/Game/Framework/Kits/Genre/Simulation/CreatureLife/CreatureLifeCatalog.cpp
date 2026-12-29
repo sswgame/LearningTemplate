@@ -21,8 +21,8 @@ namespace sw
 
         PROPERTY( Required )
         string _symbol{}; ///< 한 글자(`.` 제외)
-        PROPERTY()
-        string _object{}; ///< `empty` 나 빈 값은 빈 셀이다
+        PROPERTY( Name = "object" )
+        string _id{}; ///< 마을 오브젝트의 이름 — `CatalogKey<HabitatKeyParams>` 가 가리킨다. `empty` 나 빈 값은 빈 셀이다
     };
 
     /** @brief 서식지의 `<Row>` 한 줄입니다. */
@@ -67,7 +67,7 @@ namespace sw
                         context.addError( "CreatureLifeCatalog.HabitatKeyWhoseSymbol", "habitat '%#' has a key whose symbol is not one character (or is '.')", pHabitatID );
                         return false;
                     }
-                    listKey.push_back( SymbolKey{ parseObject( key._object ), key._symbol[0] } );
+                    listKey.push_back( SymbolKey{ parseObject( key._id ), key._symbol[0] } );
                 }
                 outHabitat._listCell.clear();
                 int32 width  = 0;

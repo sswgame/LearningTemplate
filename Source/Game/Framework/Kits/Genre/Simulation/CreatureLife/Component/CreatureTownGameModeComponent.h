@@ -35,6 +35,7 @@ namespace sw
     class QuestLogComponent;
     class ReputationComponent;
     class WalletComponent;
+    struct HabitatKeyParams;
 
     /** @struct CreatureTownPlacement @brief 마을 셀 하나에 놓을 오브젝트입니다(디렉터의 씬 데이터 — 시작 배치 · 마을 업그레이드). */
     REFLECT()
@@ -42,7 +43,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Town object (the object of a habitat key in the creature catalog)" )
-        CatalogKey<HabitatCell> _object{};
+        CatalogKey<HabitatKeyParams> _object{};
         PROPERTY( Min = 0 )
         int32 _x{ 0 };
         PROPERTY( Min = 0 )

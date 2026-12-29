@@ -27,7 +27,8 @@ from lint.rules.naming_rules import find_banned_names_cycle_problem, find_banned
 from source_edit import rename_symbol  # noqa: E402
 from source_edit.move_source import BANNED_NAMES_PATH, dump_naming_table, rewrite_rename_target, rewrite_unmarked_lines  # noqa: E402
 from source_edit.rename_symbol import RenameSymbolCommand  # noqa: E402
-from source_edit.serialized_rename import make_field_rename, make_serialized_name, read_schema, replace_serialized_name  # noqa: E402
+from common.reflection_schema import make_serialized_name, read_schema  # noqa: E402
+from source_edit.serialized_rename import make_field_rename, replace_serialized_name  # noqa: E402
 from source_edit.text_readers import find_text_reader_problems  # noqa: E402
 
 

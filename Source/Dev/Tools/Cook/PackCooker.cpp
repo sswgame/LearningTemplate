@@ -68,6 +68,7 @@
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/CookContract.gen.h"
+#include "sw/config/XMLCatalogRoots.gen.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -407,9 +408,9 @@ namespace sw
             }
 
             /**
-             * @brief 씬 · 프리팹 · 설정의 카탈로그 키 칸(`CatalogKey<Tag>`, 표의 `<Field>`)이 굽는 모든 도메인의 카탈로그 항목을 가리키는지 봅니다. 없는 항목이 하나라도 있으면 false 입니다.
+             * @brief 씬 · 프리팹 · 설정의 카탈로그 키 칸(`CatalogKey<Tag>`)이 굽는 모든 도메인의 카탈로그 항목을 가리키는지 봅니다. 없는 항목이 하나라도 있으면 false 입니다.
              * @details 팩 작업은 도메인 · 몫마다 따로 돌아 한 팩만 보면 다른 팩(`common`)의 카탈로그를 볼 수 없다 — 모든 도메인을 한 번에 보는 고르기 작업 안에서 한다.
-             *          카탈로그는 펼친 글로 본다(물려받은 항목 · 다른 팩 부모의 항목도 항목이다). 표에 칸 줄이 없으면 읽지 않는다.
+             *          카탈로그는 펼친 글로 본다(물려받은 항목 · 다른 팩 부모의 항목도 항목이다).
              */
             [[nodiscard]] static bool validateCatalogKeys( const PackCookParams& params, const PackSelection& selection, const vector<PackDomainCandidates>& listCandidate )
             {
@@ -417,11 +418,9 @@ namespace sw
                 if ( pReferences == nullptr )
                     return false;
                 const DataCatalogReferenceRules& references = *pReferences;
-                if ( references.getFieldRows().empty() )
-                    return true;
-                DataCatalogKeyCheck       check( references );
-                DataInheritanceDiskSource source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
-                bool                      bRead = true;
+                DataCatalogKeyCheck              check( references );
+                DataInheritanceDiskSource        source{ params._contentRoot, engine::EngineScopeUtil::getSubsystem<AssetComposition>().findInheritanceMaxDepth() };
+                bool                             bRead = true;
                 for ( const PackDomainCandidates& candidates : listCandidate )
                 {
                     for ( const PackCandidateFile& file : candidates._listFile )
@@ -449,10 +448,7 @@ namespace sw
                 }
                 const bool bValid = check.validate();
                 if ( bValid == false )
-                {
-                    SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenCatalogKey", "Pack cook: catalog key fields name entries that no cooked catalog has (rules in %#) - no pack is written",
-                                     DataCatalogReferenceRules::kTableAssetID );
-                }
+                    SW_LOG_ERROR_ID( "PackCooker.PackCookBrokenCatalogKey", "Pack cook: catalog key fields name entries that no cooked catalog has - no pack is written" );
                 return bRead && bValid;
             }
 
@@ -1072,6 +1068,10 @@ namespace sw
                     canonical.append( "\nsearch=" ).append( domain );
                 }
                 canonical.append( "\nshader=" ).append( params._shaderFolder ).append( "\ntarget=" ).append( BuildTargetInfo::getName( params._buildTarget ) );
+                for ( const utf8* const* ppRoot = config::kArrXMLCatalogRoot; *ppRoot != nullptr; ++ppRoot ) // 이진으로 담을 루트는 코드 선언이 정한다 - 선언만 더한 카탈로그가 글로 담긴 채 재사용되지 않게
+                {
+                    canonical.append( "\nroot=" ).append( *ppRoot );
+                }
                 // 팩 형식 버전도 설정이다 - 형식을 올리면 옛 형식의 산출물을 재사용하지 않는다(리더가 거절할 팩을 남기지 않게).
                 fixed_string<constant::buffer::kMax32> formatLine;
                 formatstring( formatLine, "\nformat=%#", kPackFormat._version );

@@ -5,6 +5,7 @@
  *          읽은 수 세기와 결과 형식은 엔진 표(`XMLElementValueRead.h` · `XMLElementReadResult`)가 하고, 여기는 카탈로그 칸 읽기(`GameCatalog` · `vector`)와 루트의 빈 파일 경고(`XMLCatalog.NoEntries`)만 더한다.
  *          id 참조("이 칸은 저 원소의 id")는 여기 없다. 쿠커도 읽는 데이터 표(`engine/settings/data_catalog_references.xml`, `DataCatalogReferenceRules`)에 적고,
  *          카탈로그 읽기(`XMLCatalogLoader`)가 루트 읽기 뒤에 본다. 게임 모듈을 올리기 전에 도는 쿠킹은 코드의 표를 볼 수 없다.
+ *          카탈로그 키 표(`Scripts/generators/catalog_key_table.py`)가 이 표들을 글로 따라가 정의 형식이 어느 원소에 적히는지 안다. 모르는 꼴로 읽으면 빌드가 그 자리를 대고 멈춘다.
  *          칸(설정 하나 · `GameCatalog` · `vector`)이 받는 원소는 표가 아니라 칸의 선언 줄에 적는다(`XMLCatalogFieldList`) — 칸을 더할 때 고치는 곳이 그 한 줄이다.
  *          표에는 함수가 읽는 원소만 두고, `loadRoot` 안의 `static constexpr` 배열로 적는다(멤버 함수 안이라 비공개 함수의 포인터를 적을 수 있다).
  *          코드 옆 표를 `_base` 합치기 규칙(`Content/engine/resource/settings/data_catalog_inheritance.xml`)으로 대신하지 않는다. 쿠킹이 게임 모듈을 올리기 전에 돌아 이 표를 볼 수 없다.

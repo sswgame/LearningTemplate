@@ -142,7 +142,7 @@ namespace sw
         const PropertyEditorMetadata* _pEditor;
         /** @brief 에셋 칸의 대상 종류입니다(파서가 `AssetRef<T>` 칸에 적는다). */
         string _assetType;
-        /** @brief `CatalogKey<T>` 칸의 항목 종류 이름 `T` 입니다(파서가 적는다). 참조 표(`DataCatalogReferenceRules`)의 `<CatalogKey tag>` 로 카탈로그를 찾는다. 아니면 빈 글이다. */
+        /** @brief `CatalogKey<T>` 칸의 항목 종류 이름 `T` 입니다(파서가 적는다). 빌드가 구운 항목 종류 줄(`DataCatalogReferenceRules::findKeyTarget`)로 카탈로그를 찾는다. 아니면 빈 글이다. */
         string _catalogKeyTag;
         /** @brief `RepNotify = fn` 에 적은 메서드 이름입니다. 받은 값으로 바꾼 뒤 이 메서드를 부르며, 호출은 `PropertyInfo::_pRepNotify` 가 맡습니다. */
         hashed_string _repNotify;

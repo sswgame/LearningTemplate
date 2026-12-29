@@ -128,7 +128,7 @@ namespace
                 _catalogKeys.collectKeyUses( root, listUse );
                 for ( const DataCatalogKeyUse& use : listUse )
                 {
-                    const string name = use._bCatalogElement ? DataCatalogReferenceRulesTestAccess::findElementAttribute( *use._pField ) : use._pField->_field;
+                    const string name = use._bCatalogElement ? DataCatalogReferenceRulesTestAccess::findElementAttribute( *use._pField ) : string( use._pField->_field );
                     _uniqueKeyField.insert( makeOwnerKey( use._ownerOffset, name ) );
                 }
             }
@@ -182,7 +182,7 @@ namespace
 
 /**
  * @brief [PackEntryIDPropertiesTest] 항목 id 를 값으로 드는 칸은 모두 표에 있다 — 표에 없는 칸으로만 불리는 항목의 에셋은 쿠킹이 통과한 채 배포 팩에서 빠진다
- * @details 게이트를 두는 까닭: `CatalogKey<Tag>` 칸은 형식이 카탈로그를 알지만(쿠커가 참조 표의 `<Field>` 줄로 찾는다) 손 형식 칸(`hashed_string` · 글)은 이름뿐이다. 값에서 거꾸로 찾는다.
+ * @details 게이트를 두는 까닭: `CatalogKey<Tag>` 칸은 형식이 카탈로그를 알지만(쿠커가 구운 칸 줄로 찾는다) 손 형식 칸(`hashed_string` · 글)은 이름뿐이다. 값에서 거꾸로 찾는다.
  *          `CatalogKey` 칸도, 손 칸 표 · 예외 표에도 없는 칸이 id 와 같은 값을 들면 진다. `CatalogKey` 칸은 주인 원소와 칸으로 맞추므로 같은 이름의 손 칸을 덮지 않는다. 카탈로그 줄이 항목을 하나도 못 찾으면 고르기가 조용히 비므로 그것도 진다. 언리얼은 Primary Asset 규칙이 같은 자리다(기억에 의존).
  */
 SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
@@ -242,7 +242,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     }
     SW_REQUIRE_FALSE( uniqueID.empty() );
 
-    // `CatalogKey<Tag>` 칸은 참조 표(리플렉션과 대조된다 — `DataCatalogReferencesTest.FieldTableMatchesReflection`)가 알고, 카탈로그 줄의 종류 이름이 그 표의 항목 종류를 가리킨다.
+    // `CatalogKey<Tag>` 칸은 구운 줄(리플렉션과 대조된다 — `DataCatalogReferencesTest.FieldTableMatchesReflection`)가 알고, 카탈로그 줄의 종류 이름이 그 표의 항목 종류를 가리킨다.
     const shared_ptr<const DataCatalogReferenceRules> pCatalogKeys = DataCatalogReferenceRules::load();
     SW_REQUIRE_TRUE( pCatalogKeys != nullptr );
     const DataCatalogReferenceRules& catalogKeys = *pCatalogKeys;
@@ -252,8 +252,8 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             continue;
         const DataCatalogKeyTarget*             pTarget = catalogKeys.findKeyTarget( rule._catalogKeyTag );
         fixed_string<constant::buffer::kMax512> text;
-        formatstring( text, "the entry catalog row '%#' names CatalogKey tag '%#' whose <CatalogKey> row in %# is missing or points at another element than <%#>", rule._type,
-                                    rule._catalogKeyTag, DataCatalogReferenceRules::kTableAssetID, rule._entryElement );
+        formatstring( text, "the entry catalog row '%#' names CatalogKey tag '%#' which no CatalogKey<Tag> field uses or whose catalog reads another element than <%#>", rule._type,
+                                    rule._catalogKeyTag, rule._entryElement );
         SW_EXPECT_TRUE_MSG( pTarget != nullptr && pTarget->_entry == rule._entryElement, text );
     }
 

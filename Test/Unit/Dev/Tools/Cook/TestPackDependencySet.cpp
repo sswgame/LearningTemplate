@@ -271,21 +271,17 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
 }
 
 /**
- * @brief [PackReachabilityTest] `CatalogKey<Tag>` 칸(참조 표의 `<Field>` 줄)은 손 칸 표에 없어도 그 종류의 카탈로그 항목을 부른다.
+ * @brief [PackReachabilityTest] `CatalogKey<Tag>` 칸(구운 칸 줄)은 손 칸 표에 없어도 그 종류의 카탈로그 항목을 부른다.
  *        다른 형식의 같은 이름 칸, 항목 단위 카탈로그가 아닌 종류(무기 표)의 키는 값이 아이템 id 와 같아도 부르지 않는다.
  */
 SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
 {
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
-    DataCatalogReferenceRules catalogKeys;
-    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( catalogKeys, R"(<DataCatalogReferenceTable>
-  <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
-  <CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
-  <Field owner="DeedComponent" field="_food" tag="ItemDef"/>
-  <Field owner="ShooterComponent" field="_listWeaponID" tag="WeaponDef"/>
-</DataCatalogReferenceTable>)",
-                                                                                "table" ) );
+    static constexpr DataCatalogKeyTarget kArrTarget[] = { { "ItemDef", "ItemCatalog", "Item", "id" }, { "WeaponDef", "WeaponCatalog", "Weapon", "id" } };
+    static constexpr DataCatalogKeyField  kArrField[]  = { { "DeedComponent", "_food", "ItemDef" }, { "ShooterComponent", "_listWeaponID", "WeaponDef" } };
+    DataCatalogReferenceRules             catalogKeys;
+    DataCatalogReferenceRulesTestAccess::setKeyRows( catalogKeys, DataCatalogKeyRows{ kArrTarget, kArrField, {}, {}, {} } );
     PackCookRules     rules = Util::makeRules();
     PackEntryCatalog& items = rules._listEntryCatalog.emplace_back();
     items._type             = "item";

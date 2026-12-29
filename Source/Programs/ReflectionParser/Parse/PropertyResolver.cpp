@@ -484,7 +484,7 @@ namespace sw
             return false;
         }
         PropertyResolverInternal::normalizeTypedValue( prop, bSingleValue, "CatalogKey" );
-        // 표의 `<CatalogKey tag>` 는 이름공간 없는 형식 이름이다 — 항목 종류 선언의 이름(중첩이면 바깥 형식부터)을 선언에서 읽는다.
+        // 카탈로그 키 표의 항목 종류(`DataCatalogKeyTarget::_tag`)는 이름공간 없는 형식 이름이다 — 항목 종류 선언의 이름(중첩이면 바깥 형식부터)을 선언에서 읽는다.
         prop._catalogKeyTag = CursorReader::makeNestedTypeName( clang_getTypeDeclaration( clang_getCanonicalType( clang_Type_getTemplateArgumentAsType( keyType, 0 ) ) ) );
         return true;
     }

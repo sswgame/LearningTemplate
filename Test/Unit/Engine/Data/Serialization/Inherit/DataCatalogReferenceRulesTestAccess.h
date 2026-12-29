@@ -22,9 +22,7 @@ namespace sw
     {
         static constexpr const utf8* kHasRulesFor = "hasRulesFor";
         static constexpr const utf8* kListRuleField = "_listRule";
-        static constexpr const utf8* kListKeyRowField = "_listKeyRow";
-        static constexpr const utf8* kListKeyStructField = "_listKeyStruct";
-        static constexpr const utf8* kListKeyElementField = "_listKeyElement";
+        static constexpr const utf8* kKeyRowsField = "_keyRows";
         static constexpr const utf8* kLoadFromDetachedText = "loadFromDetachedText";
         static constexpr const utf8* kFindKeyDerived = "findKeyDerived";
         static constexpr const utf8* kFindElementAttribute = "findElementAttribute";
@@ -34,21 +32,24 @@ namespace sw
 
         static const DataCatalogKeyField* findKeyField( const DataCatalogReferenceRules& self, string_view owner, string_view field )
         {
-            return VectorUtil::findIf( test::ReflectedFieldRead::readReference<vector<DataCatalogKeyField>>( self, kListKeyRowField ), [owner, field]( const DataCatalogKeyField& row )
+            return VectorUtil::findIf( test::ReflectedFieldRead::readReference<DataCatalogKeyRows>( self, kKeyRowsField )._listField, [owner, field]( const DataCatalogKeyField& row )
             { return row._owner == owner && row._field == field; } );
         }
 
         static const DataCatalogKeyStruct* findKeyStruct( const DataCatalogReferenceRules& self, string_view owner, string_view field )
         {
-            return VectorUtil::findIf( test::ReflectedFieldRead::readReference<vector<DataCatalogKeyStruct>>( self, kListKeyStructField ), [owner, field]( const DataCatalogKeyStruct& row )
+            return VectorUtil::findIf( test::ReflectedFieldRead::readReference<DataCatalogKeyRows>( self, kKeyRowsField )._listStruct, [owner, field]( const DataCatalogKeyStruct& row )
             { return row._owner == owner && row._field == field; } );
         }
 
         static const DataCatalogKeyElement* findKeyElement( const DataCatalogReferenceRules& self, string_view type )
         {
-            return VectorUtil::findIf( test::ReflectedFieldRead::readReference<vector<DataCatalogKeyElement>>( self, kListKeyElementField ), [type]( const DataCatalogKeyElement& row )
+            return VectorUtil::findIf( test::ReflectedFieldRead::readReference<DataCatalogKeyRows>( self, kKeyRowsField )._listElement, [type]( const DataCatalogKeyElement& row )
             { return row._type == type; } );
         }
+
+        /** @brief 구운 표 대신 테스트의 카탈로그 키 줄을 답니다. @p rows 는 상수 배열을 가리킨다. */
+        static void                         setKeyRows( DataCatalogReferenceRules& self, const DataCatalogKeyRows& rows ) { test::ReflectedFieldRead::edit<DataCatalogKeyRows>( self, kKeyRowsField ) = rows; }
         static bool                         loadFromDetachedText( DataCatalogReferenceRules& self, string_view tableText, string_view sourceName ) { return test::ReflectedMethod<bool( string_view, string_view )>::call( self, kLoadFromDetachedText, tableText, sourceName ); }
         static const DataCatalogKeyDerived* findKeyDerived( const DataCatalogReferenceRules& self, string_view type ) { return test::ReflectedMethod<const DataCatalogKeyDerived*( string_view )>::call( self, kFindKeyDerived, type ); }
         static string                       findElementAttribute( const DataCatalogKeyField& field ) { return test::ReflectedMethod<string( const DataCatalogKeyField& )>::callStatic<DataCatalogReferenceRules>( kFindElementAttribute, field ); }

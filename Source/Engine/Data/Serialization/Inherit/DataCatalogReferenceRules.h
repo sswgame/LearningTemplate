@@ -17,27 +17,23 @@
  *         <Unique owner="Ghost" attribute="id"/>                                    <!-- 한 파일 안에서 겹치면 오류 -->
  *         <Reference owner="Part" attribute="replaces" target="Part" absent="true"/> <!-- 지운 항목의 id — 아직 있으면 오류 -->
  *       </Catalog>
- *       <Catalog root="PickList">
- *         <Reference owner="Pick" attribute="row" defaultAttribute="id" target="Row" file="table"/> <!-- 루트의 table 이 가리키는 다른 파일 -->
- *       </Catalog>
  *       <Catalog root="*">                                                          <!-- 루트를 가리지 않는다: 여러 카탈로그가 함께 쓰는 정의 -->
  *         <Reference owner="Pattern" attribute="start" target="State" inEntry="true"/>
  *       </Catalog>
- *       <CatalogKey tag="AbilitySetDef" catalog="AbilityCatalog" entry="AbilitySet"/> <!-- 항목 종류 → 카탈로그 루트 · 원소 -->
- *       <Field owner="AbilitySystemComponent" field="_abilitySetID" tag="AbilitySetDef"/>  <!-- `CatalogKey<AbilitySetDef>` 칸 -->
- *       <Derived type="BossAbilityComponent" base="AbilitySystemComponent"/>               <!-- 칸을 물려받은 형식 -->
  *       <Cooked root="Chart"/>                                                              <!-- 팩에 이진 쿠킹본(`XMLBinary`)으로 담는 루트 — `XMLCatalog` 프레임 밖의 것만 -->
  *     </DataCatalogReferenceTable>
  * @endcode
  *          `XMLCatalog` 프레임의 루트는 표에 적지 않는다. 선언(`kXMLRootName`)을 configure 가 엔진에 굽고(`sw/config/XMLCatalogRoots.gen.h`) 생성자가 쿠킹 루트로 올린다 —
  *          카탈로그를 더할 때 고치는 곳은 그 선언 하나다. 프레임 루트를 `<Cooked>` 로 다시 적으면 겹친 줄이라 표 전체가 오류다.
- *          `<CatalogKey>` · `<Field>` 는 카탈로그 밖(씬 · 프리팹의 컴포넌트 · 구조체 칸 `CatalogKey<Tag>`)에서 항목을 가리키는 칸이다. 쿠커는 쿠킹하는 팩들의
- *          카탈로그 항목을 모으고(`DataCatalogKeyCheck`) 칸 값이 그 안에 있는지 대조해 없으면 쿠킹 실패다. 줄이 코드와 다르면
- *          `DataCatalogReferencesTest.FieldTableMatchesReflection` 이 진다(쿠커는 게임 모듈의 리플렉션을 보지 못한다).
+ *          카탈로그 밖(씬 · 프리팹의 컴포넌트 · 구조체 칸 `CatalogKey<Tag>`)에서 항목을 가리키는 칸은 이 표에 적지 않는다. 쿠커는 게임 모듈의 리플렉션을 보지 못하므로 빌드가 C++ 선언과
+ *          카탈로그 읽기 코드에서 줄(`DataCatalogKeyRows`)을 만들어 엔진에 굽는다(`CatalogKeyTable.gen.h`, `Scripts/generators/catalog_key_table.py`). 칸을 더할 때 고치는 곳은 그 선언 하나다.
+ *          쿠커는 쿠킹하는 팩들의 카탈로그 항목을 모으고(`DataCatalogKeyCheck`) 칸 값이 그 안에 있는지 대조해 없으면 쿠킹 실패다. 만든 줄이 리플렉션과 같은지는
+ *          `DataCatalogReferencesTest.FieldTableMatchesReflection` 이 본다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
@@ -71,10 +67,6 @@ namespace sw
         PROPERTY( DefaultName )
         string _targetKey{ "id" }; ///< 가리키는 원소의 id 속성
         PROPERTY()
-        string _defaultAttribute; ///< `_attribute` 를 적지 않았으면 이 속성의 값을 id 로 본다. 비면 없음
-        PROPERTY( Name = "file" )
-        string _fileAttribute; ///< 가리키는 원소를 이 파일이 아니라 루트의 이 속성이 적은 에셋(루트의 자식)에서 찾는다. 루트가 적지 않았으면 보지 않는다(필수는 읽는 코드가 본다)
-        PROPERTY()
         bool _bOptional{ false }; ///< 깨져도 경고만 한다
         PROPERTY()
         bool _bInEntry{ false }; ///< 가리키는 원소를 루트가 아니라 같은 항목(owner 경로의 첫 원소)의 자식에서 찾는다(퀘스트 안의 단계 · 트리 안의 스킬)
@@ -107,40 +99,25 @@ namespace sw
 
     /**
      * @struct DataCatalogKeyTarget
-     * @brief 항목 종류 한 줄입니다(표의 `<CatalogKey tag catalog entry>`) — `CatalogKey<Tag>` 의 `Tag` 이름이 가리키는 카탈로그 루트와 항목 원소.
+     * @brief 항목 종류 한 줄입니다 — `CatalogKey<Tag>` 의 `Tag` 이름이 가리키는 카탈로그 루트와 항목 원소. 줄의 글은 모두 널로 끝나는 상수를 가리킨다(아래 줄 구조체도 같다).
      */
-    REFLECT()
-    struct SW_API DataCatalogKeyTarget
+    struct DataCatalogKeyTarget
     {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _tag; ///< 항목 종류 이름(이름공간 없는 C++ 형식 이름 — 프로퍼티 메타 `_catalogKeyTag`)
-        PROPERTY( Required )
-        string _catalog; ///< 카탈로그 루트 원소 이름
-        PROPERTY( Required )
-        string _entry; ///< 항목 원소 경로 — 루트의 자식부터 '/' 로 잇는다(`Honor/Action` · 서식지 키 `Habitat/Key`)
-        PROPERTY( DefaultName )
-        string _targetKey{ "id" }; ///< 항목의 id 속성
+        string_view _tag;       ///< 항목 종류 이름(이름공간 없는 C++ 형식 이름 — 프로퍼티 메타 `_catalogKeyTag`)
+        string_view _catalog;   ///< 카탈로그 루트 원소 이름
+        string_view _entry;     ///< 항목 원소 경로 — 루트의 자식부터 '/' 로 잇는다(`Honor/Action` · 서식지 키 `Habitat/Key`)
+        string_view _targetKey; ///< 항목의 id 속성
     };
 
     /**
      * @struct DataCatalogKeyField
-     * @brief 카탈로그 키 칸 한 줄입니다(표의 `<Field owner field tag>`) — 씬 · 프리팹에서 원소 `owner` 의 속성 · 목록 원소 `field` 가 항목 종류 `tag` 의 id 다.
+     * @brief 카탈로그 키 칸 한 줄입니다 — 씬 · 프리팹에서 원소 `_owner` 의 속성 · 목록 원소 `_field` 가 항목 종류 `_tag` 의 id 다.
      */
-    REFLECT()
-    struct SW_API DataCatalogKeyField
+    struct DataCatalogKeyField
     {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _owner; ///< 칸을 가진 리플렉션 형식 이름(씬 · 프리팹의 원소 이름 — 컴포넌트 · 구조체, 또는 `<Element>` 줄이 카탈로그 원소로 이은 정의 형식)
-        PROPERTY( Required )
-        string _field; ///< 리플렉션 칸 이름(`PropertyInfo::_name` — `PROPERTY( Name )` 으로 바꿨으면 그 이름이지 멤버 이름이 아니다). 씬의 속성, 또는 `<item>` · `<entry>` 를 품은 자식 원소
-        PROPERTY( Required )
-        string _tag; ///< 항목 종류 이름(`<CatalogKey tag>`)
-        PROPERTY()
-        string _attribute; ///< 카탈로그 원소에서 이 칸을 적은 속성(`PROPERTY( Name )` 철자). 비면 칸 이름에서 `_` 를 뗀 것(`XMLFields::getAttributeName` 과 같다)
+        string_view _owner; ///< 칸을 가진 리플렉션 형식 이름(씬 · 프리팹의 원소 이름 — 컴포넌트 · 구조체, 또는 `DataCatalogKeyElement` 가 카탈로그 원소로 이은 정의 형식)
+        string_view _field; ///< 리플렉션 칸 이름(`PropertyInfo::_name` — `PROPERTY( Name )` 으로 바꿨으면 그 이름이지 멤버 이름이 아니다). 씬의 속성, 또는 `<item>` · `<entry>` 를 품은 자식 원소
+        string_view _tag;   ///< 항목 종류 이름(`DataCatalogKeyTarget::_tag`)
     };
 
     /**
@@ -152,58 +129,54 @@ namespace sw
         const DataCatalogKeyField* _pField{ nullptr };        ///< 값을 든 칸 줄
         size_t                     _ownerOffset{ 0 };         ///< 칸 주인 원소의 원문 위치(`XMLNode::getSourceOffset`, 모르면 `string_view::npos`)
         string_view                _id;                       ///< 적힌 값(카탈로그 정의 원소의 쉼표 목록은 id 하나씩, 씬 칸은 값 하나)
-        bool                       _bCatalogElement{ false }; ///< 카탈로그 정의 원소(`<Element>`)의 속성이면 true. 적힌 이름은 `findElementAttribute`, 아니면 칸 이름이다
+        bool                       _bCatalogElement{ false }; ///< 카탈로그 정의 원소(`DataCatalogKeyElement`)의 속성이면 true. 적힌 이름은 `findElementAttribute`, 아니면 칸 이름이다
     };
 
     /**
      * @struct DataCatalogKeyStruct
-     * @brief 구조체 칸 한 줄입니다(표의 `<Struct owner field type>`) — 씬 · 프리팹에서 구조체 칸 하나는 형식 이름이 아니라 칸 이름의 원소로 적혀(`<_eliteEnemyType>`)
-     *        쿠커가 원소 이름으로 주인을 찾을 수 없다. 이 줄이 "`owner` 원소 아래 `field` 원소는 `type` 이다" 를 알린다.
+     * @brief 구조체 칸 한 줄입니다 — 씬 · 프리팹에서 구조체 칸 하나는 형식 이름이 아니라 칸 이름의 원소로 적혀(`<_eliteEnemyType>`) 쿠커가 원소 이름으로 주인을 찾을 수 없다.
+     *        이 줄이 "`_owner` 원소 아래 `_field` 원소는 `_type` 이다" 를 알린다.
      */
-    REFLECT()
-    struct SW_API DataCatalogKeyStruct
+    struct DataCatalogKeyStruct
     {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _owner; ///< 칸을 가진 리플렉션 형식 이름
-        PROPERTY( Required )
-        string _field; ///< 구조체 칸 이름(자식 원소 이름)
-        PROPERTY( Required )
-        string _type; ///< 칸의 구조체 형식 이름(그 형식의 `<Field>` · `<Struct>` 줄이 다시 걸린다)
+        string_view _owner; ///< 칸을 가진 리플렉션 형식 이름
+        string_view _field; ///< 구조체 칸 이름(자식 원소 이름)
+        string_view _type;  ///< 칸의 구조체 형식 이름(그 형식의 칸 · 구조체 칸 줄이 다시 걸린다)
     };
 
     /**
      * @struct DataCatalogKeyElement
-     * @brief 정의 형식 ↔ 카탈로그 원소 연결 한 줄입니다(표의 `<Element type catalog path>`) — 카탈로그 정의(`MechPartDef`)는 카탈로그 글에 형식 이름이 아니라 원소 이름(`<Part>`)으로
-     *        적혀, 정의의 카탈로그 키 칸(무기 → 탄)을 쿠커가 찾으려면 이 연결이 필요하다. 정의의 칸은 속성으로 적히고 목록은 쉼표 목록이다(`XMLFields`).
+     * @brief 정의 형식 ↔ 카탈로그 원소 연결 한 줄입니다 — 카탈로그 정의(`MechPartDef`)는 카탈로그 글에 형식 이름이 아니라 원소 이름(`<Part>`)으로 적혀, 정의의 카탈로그 키 칸(무기 → 탄)을
+     *        쿠커가 찾으려면 이 연결이 필요하다. 정의의 칸은 속성으로 적히고 목록은 쉼표 목록이다(`XMLFields`).
      */
-    REFLECT()
-    struct SW_API DataCatalogKeyElement
+    struct DataCatalogKeyElement
     {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _type; ///< 정의 형식 이름(`<Field owner>`)
-        PROPERTY( Required )
-        string _catalog; ///< 카탈로그 루트 원소 이름
-        PROPERTY( Required )
-        string _path; ///< 원소 경로 — 루트의 자식부터 '/' 로 잇는다
+        string_view _type;    ///< 정의 형식 이름(`DataCatalogKeyField::_owner`)
+        string_view _catalog; ///< 카탈로그 루트 원소 이름
+        string_view _path;    ///< 원소 경로 — 루트의 자식부터 '/' 로 잇는다
     };
 
     /**
      * @struct DataCatalogKeyDerived
-     * @brief 물려받은 형식 한 줄입니다(표의 `<Derived type base>`) — 씬 · 프리팹의 원소 이름은 가장 아래 형식이라, 바탕의 키 칸 줄(`<Field owner>` · `<Struct owner>`)을 찾으려면 이 연결이 필요하다.
+     * @brief 물려받은 형식 한 줄입니다 — 씬 · 프리팹의 원소 이름은 가장 아래 형식이라, 바탕의 칸 · 구조체 칸 줄을 찾으려면 이 연결이 필요하다.
      */
-    REFLECT()
-    struct SW_API DataCatalogKeyDerived
+    struct DataCatalogKeyDerived
     {
-        REFLECT_BODY();
+        string_view _type; ///< 물려받은 리플렉션 형식 이름
+        string_view _base; ///< 바탕 형식 이름(다시 물려받은 형식일 수 있다)
+    };
 
-        PROPERTY( Required )
-        string _type; ///< 물려받은 리플렉션 형식 이름
-        PROPERTY( Required )
-        string _base; ///< 바탕 형식 이름(다시 물려받은 형식일 수 있다)
+    /**
+     * @struct DataCatalogKeyRows
+     * @brief 카탈로그 키 줄 한 벌입니다. 빌드가 만든 상수 배열(`CatalogKeyTable.gen.h`)을 가리키므로 멤버로 들고 있어도 된다.
+     */
+    struct DataCatalogKeyRows
+    {
+        span<const DataCatalogKeyTarget>  _listTarget;
+        span<const DataCatalogKeyField>   _listField;
+        span<const DataCatalogKeyStruct>  _listStruct;
+        span<const DataCatalogKeyElement> _listElement;
+        span<const DataCatalogKeyDerived> _listDerived;
     };
 
     /**
@@ -220,7 +193,7 @@ namespace sw
         DataCatalogReferenceRules();
 
         /**
-         * @brief `kTableAssetID` 를 읽은 표입니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 된다. 읽지 못하거나 깨졌으면 오류를 남기고 nullptr 입니다(규칙 없이 통과시키지 않는다).
+         * @brief `kTableAssetID` 를 읽은 표와 빌드가 구운 카탈로그 키 줄입니다. 쿠킹 작업 안이면 표도 그 작업의 입력이 된다. 읽지 못하거나 깨졌으면 오류를 남기고 nullptr 입니다(규칙 없이 통과시키지 않는다).
          * @details 글이 지난번과 같으면 푼 표 한 벌을 나눠 준다(카탈로그를 읽을 때마다 표를 복사하지 않는다). 표는 읽은 뒤 바꾸지 않으므로 나눠 쥐어도 된다.
          */
         [[nodiscard]] static shared_ptr<const DataCatalogReferenceRules> load();
@@ -244,23 +217,15 @@ namespace sw
         /** @brief `validateDocument` 를 출처 이름 @p sourceName 의 문맥 하나로 돌리고 바로 로그로 냅니다. 문서를 따로 보는 쿠커가 쓴다. */
         [[nodiscard]] bool validateDocumentAndReport( const XMLNode& root, string_view sourceName ) const;
 
-        /** @brief 항목 종류 줄입니다(표 순서). */
-        const vector<DataCatalogKeyTarget>& getKeyTargets() const { return _listKeyTarget; }
-        /** @brief 카탈로그 키 칸 줄입니다(표 순서). */
-        const vector<DataCatalogKeyField>& getFieldRows() const { return _listKeyRow; }
+        /** @brief 카탈로그 키 줄입니다. */
+        const DataCatalogKeyRows& getKeyRows() const { return _keyRows; }
         /** @brief 항목 종류 @p tag 의 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyTarget* findKeyTarget( string_view tag ) const;
-        /** @brief 구조체 칸 줄입니다(표 순서). */
-        const vector<DataCatalogKeyStruct>& getStructRows() const { return _listKeyStruct; }
-        /** @brief 정의 형식 ↔ 카탈로그 원소 줄입니다(표 순서). */
-        const vector<DataCatalogKeyElement>& getElementRows() const { return _listKeyElement; }
-        /** @brief 물려받은 형식 줄입니다(표 순서). */
-        const vector<DataCatalogKeyDerived>& getDerivedRows() const { return _listKeyDerived; }
         /** @brief 카탈로그 루트 @p root 에서 항목 종류 @p target 의 항목 id 를 @p inoutListID 뒤에 더합니다(경로 `_entry` 를 따라간다, 빈 id 는 뺀다). 루트가 항목 원소 하나(한 단계 경로)면 그 id 하나다. 둘 다 아니면 아무것도 하지 않는다. */
         static void collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutListID );
         /**
-         * @brief 문서 루트 @p root 아래에서 칸 줄(`<Field>`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
-         * @details 씬 · 프리팹의 칸 주인 원소, `<Element>` 줄이 이은 카탈로그 정의 원소를 보고 `<Derived>` · `<Struct>` 줄을 따라간다. 빈 키는 적지 않은 것이라 뺀다.
+         * @brief 문서 루트 @p root 아래에서 칸 줄(`DataCatalogKeyField`)이 가리키는 키 값을 모두 @p inoutListUse 뒤에 더합니다.
+         * @details 씬 · 프리팹의 칸 주인 원소, 원소 줄이 이은 카탈로그 정의 원소를 보고 물려받음 · 구조체 줄을 따라간다. 빈 키는 적지 않은 것이라 뺀다.
          *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencyGraph`)가 같은 함수로 칸을 찾는다.
          */
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutListUse ) const;
@@ -275,7 +240,7 @@ namespace sw
         /** @brief 형식 @p type 의 물려받음 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] FUNCTION( TestCallable )
         const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
-        /** @brief 칸 줄 @p field 가 카탈로그 원소에서 쓰는 속성 이름입니다(`_attribute`, 비면 칸 이름에서 `_` 를 뗀 것). */
+        /** @brief 칸 줄 @p field 가 카탈로그 원소에서 쓰는 속성 이름입니다(칸 이름에서 `_` 를 뗀 것). */
         [[nodiscard]] FUNCTION( TestCallable )
         static string findElementAttribute( const DataCatalogKeyField& field );
 
@@ -288,8 +253,8 @@ namespace sw
         /** @brief @p node 와 그 아래 원소를 모두 훑어 칸 주인 원소의 값을 모읍니다. */
         void collectUses( const XMLNode& node, vector<DataCatalogKeyUse>& inoutListUse ) const;
         /**
-         * @brief 형식 @p typeName 과 그 바탕 형식들(`<Derived>`)의 원소 @p node 에서 칸 줄의 값을 모읍니다. 구조체 칸 줄(`<Struct>`)이면 그 자식 원소를 그 형식으로 다시 본다.
-         * @param bCatalogElement 카탈로그 정의 원소(`<Element>`)다. 칸은 속성 이름(`findElementAttribute`)으로 찾고 목록은 쉼표 목록이다.
+         * @brief 형식 @p typeName 과 그 바탕 형식들(`DataCatalogKeyDerived`)의 원소 @p node 에서 칸 줄의 값을 모읍니다. 구조체 칸 줄이면 그 자식 원소를 그 형식으로 다시 본다.
+         * @param bCatalogElement 카탈로그 정의 원소(`DataCatalogKeyElement`)다. 칸은 속성 이름(`findElementAttribute`)으로 찾고 목록은 쉼표 목록이다.
          */
         void collectTypedUses( const XMLNode& node, string_view typeName, bool bCatalogElement, vector<DataCatalogKeyUse>& inoutListUse ) const;
         /** @brief 겹침 규칙 하나를 봅니다. 겹친 값마다 알리고, 겹침이 있으면 false 입니다. */
@@ -297,21 +262,15 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        vector<DataCatalogReferenceRule> _listRule;      ///< 표의 줄(루트 · 줄 순서)
-        vector<DataCatalogKeyTarget>     _listKeyTarget; ///< 항목 종류 줄
+        vector<DataCatalogReferenceRule> _listRule; ///< 표의 줄(루트 · 줄 순서)
         PROPERTY( NoSave )
-        vector<DataCatalogKeyField> _listKeyRow; ///< 카탈로그 키 칸 줄
-        PROPERTY( NoSave )
-        vector<DataCatalogKeyStruct> _listKeyStruct; ///< 구조체 칸 줄
-        PROPERTY( NoSave )
-        vector<DataCatalogKeyElement> _listKeyElement; ///< 정의 형식 ↔ 카탈로그 원소 줄
-        vector<DataCatalogKeyDerived> _listKeyDerived; ///< 물려받은 형식 줄
-        vector<string>                _listCookedRoot; ///< 팩에 이진 쿠킹본으로 담는 루트(생성 표의 프레임 루트 + 표의 `<Cooked>` 줄)
+        DataCatalogKeyRows _keyRows;        ///< 카탈로그 키 줄(`load` 가 구운 표를 잇는다)
+        vector<string>     _listCookedRoot; ///< 팩에 이진 쿠킹본으로 담는 루트(생성 표의 프레임 루트 + 표의 `<Cooked>` 줄)
     };
 
     /**
      * @class DataCatalogKeyCheck
-     * @brief 씬 · 프리팹의 카탈로그 키 칸(`<Field>`)이 쿠킹하는 팩들의 카탈로그 항목(`<CatalogKey>`)을 가리키는지 봅니다 — 쿠커가 모든 도메인의 데이터 글을 한 번씩 넘긴다.
+     * @brief 씬 · 프리팹의 카탈로그 키 칸이 쿠킹하는 팩들의 카탈로그 항목을 가리키는지 봅니다 — 쿠커가 모든 도메인의 데이터 글을 한 번씩 넘긴다.
      * @details 문서마다 `addDocument` 로 넘기면 카탈로그 루트면 항목 id 를 모으고, 칸 주인 원소(어느 깊이든)면 칸 값을 모은다. 다 넘긴 뒤 `validate` 가 대조한다 —
      *          글의 차례(씬이 카탈로그보다 먼저)와 팩 경계(게임 씬이 `common` 카탈로그를 가리킴)에 기대지 않는다. 카탈로그는 펼친(`_base`) 글을 넘긴다 — 물려받은 항목도 항목이다.
      *          대조는 "그 종류의 어느 카탈로그 파일에든 있다" 이다(칸은 id 만 들고 어느 파일인지 모른다). 쓰는 쪽이 고른 한 벌에 없는 것은 시작할 때 형식 있는 조회
@@ -333,16 +292,14 @@ namespace sw
         /** @brief 칸 값 하나입니다. */
         struct KeyUse
         {
-            string _tag;
-            string _id;
-            string _sourceName;
-            string _owner;
-            string _field;
+            const DataCatalogKeyField* _pField;
+            string                     _id;
+            string                     _sourceName;
         };
 
     private:
-        const DataCatalogReferenceRules&             _rules;
-        unordered_map<string, unordered_set<string>> _mapTagID; ///< 항목 종류 → 모은 항목 id
-        vector<KeyUse>                               _listUse;  ///< 모은 칸 값(넘긴 차례)
+        const DataCatalogReferenceRules&                  _rules;
+        unordered_map<string_view, unordered_set<string>> _mapTagID; ///< 항목 종류(`_rules` 의 줄 글) → 모은 항목 id
+        vector<KeyUse>                                    _listUse;  ///< 모은 칸 값(넘긴 차례)
     };
 } // namespace sw
