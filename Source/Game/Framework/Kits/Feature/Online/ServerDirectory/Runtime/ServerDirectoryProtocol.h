@@ -21,12 +21,6 @@
 
 namespace sw
 {
-    /** @brief 키트 오류 코드입니다. `respondError` 로 보내며 영역에 번호를 더한 값입니다. */
-    struct ServerDirectoryError
-    {
-        static constexpr uint16 kUnknownType = OnlineMethodRange::kServerDirectory + 0x01; ///< 이 서버가 배정과 목록을 받지 않는 종류이다
-    };
-
     /** @brief 서버 목록(`ListServers`)의 요청입니다. */
     REFLECT()
     struct ServerListRequest
@@ -52,7 +46,9 @@ namespace sw
      */
     struct SW_KIT_API ServerDirectoryProtocol
     {
-        using Table        = OnlineProtocolTable<ServerDirectoryProtocol, OnlineMethodRange::kServerDirectory,
+        static constexpr uint16 kMethodRange = 0x0200; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<ServerDirectoryProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      // 상태를 돌려준다. 서버 고르기 · 점검 안내 화면이 로그인 전에 쓴다
                                                      OnlineMethodDesc<struct ServerDirectoryGetStatusMethod, OnlineNoBody, ServerDirectoryStatus, OnlineMethodFlag::ReadOnly | OnlineMethodFlag::Anonymous>,
@@ -77,5 +73,11 @@ namespace sw
         using ResultName   = ServerDirectoryResult;
 
         static const OnlineProtocolEntry kOnlineEntry; ///< 온라인 스키마 해시에 섞이는 이 키트의 등록 항목. 정의가 `.cpp` 에 있어 모듈이 오를 때 등록된다
+    };
+
+    /** @brief 키트 오류 코드입니다. `respondError` 로 보내며 영역에 번호를 더한 값입니다. */
+    struct ServerDirectoryError
+    {
+        static constexpr uint16 kUnknownType = ServerDirectoryProtocol::kMethodRange + 0x01; ///< 이 서버가 배정과 목록을 받지 않는 종류이다
     };
 } // namespace sw

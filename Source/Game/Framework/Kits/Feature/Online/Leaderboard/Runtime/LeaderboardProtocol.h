@@ -1,6 +1,6 @@
 /**
  * @file LeaderboardProtocol.h
- * @brief 순위표 키트의 와이어 형식입니다. 메서드 번호(영역 `OnlineMethodRange::kLeaderboard`), 요청과 응답, 업적 알림의 형식을 정의합니다.
+ * @brief 순위표 키트의 와이어 형식입니다. 메서드 번호(영역 `LeaderboardProtocol::kMethodRange`), 요청과 응답, 업적 알림의 형식을 정의합니다.
  * @details - 요청, 응답, 알림은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *            메서드마다 응답 타입이 따로이다. 업무 결과는 응답의 `_result`(도메인 값만)이고, 범위 밖 요청 · 일시 장애 · 경합 · 로그인 없음은 공통 범주(`OnlineError`)로 온다.
  *          - 점수 제출(`SubmitScore`)은 보드 정의의 `_bClientSubmit` 이 켜진 보드만 받는다. 아니면 본문의 결과가 NotAllowed 이다.
@@ -166,7 +166,9 @@ namespace sw
      */
     struct SW_KIT_API LeaderboardProtocol
     {
-        using Table        = OnlineProtocolTable<LeaderboardProtocol, OnlineMethodRange::kLeaderboard,
+        static constexpr uint16 kMethodRange = 0x0900; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<LeaderboardProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      // 기간 id 와 항목 목록을 돌려준다
                                                      OnlineMethodDesc<struct LeaderboardGetTopMethod, LeaderboardTopRequest, LeaderboardEntriesReply, OnlineMethodFlag::ReadOnly>,

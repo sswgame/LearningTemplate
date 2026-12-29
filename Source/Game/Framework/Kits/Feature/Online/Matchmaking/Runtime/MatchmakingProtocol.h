@@ -1,6 +1,6 @@
 /**
  * @file MatchmakingProtocol.h
- * @brief 매칭 서비스의 와이어 형식입니다. 메서드와 알림 번호(영역 `OnlineMethodRange::kMatchmaking`), 본문, 캐시 기록, 버스 메시지의 형식을 정의하며 클라이언트와 서버가 함께 씁니다.
+ * @brief 매칭 서비스의 와이어 형식입니다. 메서드와 알림 번호(영역 `MatchmakingProtocol::kMethodRange`), 본문, 캐시 기록, 버스 메시지의 형식을 정의하며 클라이언트와 서버가 함께 씁니다.
  * @details 요청, 응답, 알림, 서버 버스 본문은 `REFLECT` 구조체 하나씩이고 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          응답은 메서드마다 따로이다. 업무 결과(`_result`)는 도메인 값만이고, 규칙 밖 값 · 일시 장애 · 경합은 공통 범주(`OnlineError`)로 온다.
  *          공통 범주(`OnlineError`)는 오류 코드로만 오며, 로그인 없음, 손상된 본문, 경합, 일시 장애, 시한 초과가 해당한다.
@@ -138,7 +138,9 @@ namespace sw
      */
     struct SW_KIT_API MatchmakingProtocol
     {
-        using Table        = OnlineProtocolTable<MatchmakingProtocol, OnlineMethodRange::kMatchmaking,
+        static constexpr uint16 kMethodRange = 0x0A00; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<MatchmakingProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      // 파티를 돌려준다
                                                      OnlineMethodDesc<struct MatchmakingPartyCreateMethod, OnlineNoBody, MatchmakingPartyReply, OnlineMethodFlag::RequiresIdempotencyKey>,

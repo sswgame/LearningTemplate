@@ -22,8 +22,8 @@ from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PAT
 from common.include_graph import QUOTED_INCLUDE  # noqa: E402
 from common.project_constants import CPP_PAIR_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from source_edit.create_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT, ONLINE_KIT_ROOT, RANGE_HEADER, add_kit_name, add_method_range,
-                                    add_reference_rows, describe_invalid_request, find_genre_base_module, make_files, make_online_files, make_plan)  # noqa: E402
+from source_edit.create_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT, ONLINE_KIT_ROOT, add_kit_name,
+                                    add_reference_rows, describe_invalid_request, find_free_method_range, find_genre_base_module, make_files, make_online_files, make_plan)  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -200,7 +200,7 @@ class NewKitTest(unittest.TestCase):
         self.assertIn(f"{test_root}/{GROUP}/ZzFishing/TestZzFishingCatalog.cpp", plan.map_file)
         self.assertIn(f"{test_root}/Feature/Online/ZzGuildHall/Server/TestZzGuildHallService.cpp", online.map_file)
         self.assertFalse(any("/Tests/" in path for path in [*plan.map_file, *online.map_file]))
-        self.assertEqual(len(online.list_table), 2)
+        self.assertEqual(len(online.list_table), 1)
         self.assertTrue(all(text != new_text for _, text, new_text in online.list_table))
 
     def test_genre_kit_depends_on_its_genre_base_kit(self) -> None:
@@ -234,7 +234,7 @@ class NewKitTest(unittest.TestCase):
 
 # ------------------------------------------------------------------------------
 # 온라인 키트 뼈대(`create-kit --group Feature/Online`) 회귀 검사 — 뼈대의 파일 자리 · 매니페스트 의존과 대상 · 공유 쪽이 서버 헤더를 보지 않는지 · 쓴 이름이 저장소에 있는지,
-# 중앙 표(메서드 영역 · 서버 키트 이름)의 줄, 만들 수 없는 요청의 거절.
+# 메서드 영역 고르기, 중앙 표(서버 키트 이름)의 줄, 만들 수 없는 요청의 거절.
 # ------------------------------------------------------------------------------
 NAME = "ZzGuildHall"
 INCLUDE_PATH = f"Game/Framework/Kits/Feature/Online/{NAME}"
@@ -246,7 +246,7 @@ def _read_repository_text(relative: str) -> str:
 
 class NewOnlineKitTest(unittest.TestCase):
     def setUp(self) -> None:
-        self._files = make_online_files(NAME)
+        self._files = make_online_files(NAME, 0x7F00)
 
     def test_the_file_list(self) -> None:
         self.assertEqual(sorted(self._files), sorted([
@@ -300,25 +300,31 @@ class NewOnlineKitTest(unittest.TestCase):
             self.assertNotIn("{name}", text, relative)
             self.assertEqual(text.count("{"), text.count("}"), relative)
 
-    def test_the_central_tables_get_one_free_row_each(self) -> None:
-        ranges = _read_repository_text(RANGE_HEADER)
-        added = add_method_range(ranges, NAME)
-        row = re.search(rf"static constexpr uint16 k{NAME} = (0x[0-9A-F]{{4}});\s*static constexpr uint16 kGame\b", added)
-        self.assertIsNotNone(row)
-        assert row is not None
-        self.assertEqual(int(row.group(1), 16) & 0xFF, 0)
-        self.assertNotIn(row.group(1), ranges)
-        self.assertEqual(add_method_range(added, NAME), added)
+    def test_the_method_range_is_the_next_free_one(self) -> None:
+        self.assertIn("kMethodRange = 0x7F00;", self._files[f"Runtime/{NAME}Protocol.h"])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            with self.assertRaises(RuntimeError):
+                find_free_method_range(root)   # 선언을 하나도 못 읽으면 첫 칸을 주지 않는다
+            for kit, value in (("A", "0x0300"), ("B", "0x0100"), ("Game", "0x8000")):
+                path = root / ONLINE_KIT_ROOT / kit / "Runtime" / f"{kit}Protocol.h"
+                path.parent.mkdir(parents=True)
+                path.write_text(f"static constexpr uint16 kMethodRange = {value};\n", encoding="utf-8")
+            self.assertEqual(find_free_method_range(root), 0x0400)
+        root = get_project_root()
+        list_protocol = [path.read_text(encoding="utf-8") for path in (root / ONLINE_KIT_ROOT).rglob("*Protocol.h")]
+        free = find_free_method_range(root)
+        self.assertEqual(free & 0xFF, 0)
+        self.assertFalse(any(f"0x{free:04X};" in text for text in list_protocol))
 
+    def test_the_central_table_gets_one_row(self) -> None:
         names = _read_repository_text(KIT_NAME_HEADER)
         added = add_kit_name(names, NAME)
         self.assertIn(f'static constexpr const utf8* k{NAME} = "zzGuildHall";', added)
         self.assertEqual(add_kit_name(added, NAME), added)
         self.assertIn('kAccountBook = "accountBook"', add_kit_name(names, "AccountBook"))   # 이름이 앞부분만 같은 키트
-
-        for add_row in (add_method_range, add_kit_name):
-            with self.assertRaises(RuntimeError):
-                add_row("struct Other {};", NAME)
+        with self.assertRaises(RuntimeError):
+            add_kit_name("struct Other {};", NAME)
 
     def test_invalid_requests_are_refused(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

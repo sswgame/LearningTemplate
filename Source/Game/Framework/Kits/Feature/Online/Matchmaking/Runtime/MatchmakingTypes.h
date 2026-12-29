@@ -21,7 +21,7 @@
 
 namespace sw
 {
-    /** @brief 매칭 요청의 결과입니다. 키트 오류 코드는 `OnlineMethodRange::kMatchmaking` 에 값을 더한 것이며 0은 성공입니다. 와이어 형식입니다. */
+    /** @brief 매칭 요청의 결과입니다. 키트 오류 코드는 `MatchmakingProtocol::kMethodRange` 에 값을 더한 것이며 0은 성공입니다. 와이어 형식입니다. */
     ENUM()
     enum class MatchmakingResult : uint8
     {

@@ -1,6 +1,6 @@
 /**
  * @file AdminProtocol.h
- * @brief GM 명령의 와이어 형식입니다. 메서드 번호(영역 `OnlineMethodRange::kAdmin`), 권한 등급, 결과, 요청과 응답 형식, 명령별 필요 등급을 정의합니다.
+ * @brief GM 명령의 와이어 형식입니다. 메서드 번호(영역 `AdminProtocol::kMethodRange`), 권한 등급, 결과, 요청과 응답 형식, 명령별 필요 등급을 정의합니다.
  * @details 요청과 응답은 명령 하나에 `REFLECT` 구조체 하나를 쓰며 명령마다 쓰는 필드만 채운다. GM 요청은 드물어서 크기보다 형식을 하나로 두는 편이 낫다.
  *          본문은 스키마 결합형이고 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다. 업무 결과는 응답 본문(`AdminReply::_result`)에 담는다.
  *          권한 등급은 넷이며 `Viewer` < `Support` < `Operator` < `Super` 순서이다. 국내 게임사 GM 툴의 권한 그룹과 Nakama 콘솔의 역할에 해당한다.
@@ -254,7 +254,9 @@ namespace sw
      */
     struct SW_KIT_API AdminProtocol
     {
-        using Table        = OnlineProtocolTable<AdminProtocol, OnlineMethodRange::kAdmin,
+        static constexpr uint16 kMethodRange = 0x0600; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<AdminProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      OnlineMethodDesc<struct AdminLookupAccountMethod, AdminRequest, AdminReply, OnlineMethodFlag::ReadOnly>,
                                                      OnlineMethodDesc<struct AdminAdjustAssetMethod, AdminRequest, AdminReply, OnlineMethodFlag::RequiresIdempotencyKey>,

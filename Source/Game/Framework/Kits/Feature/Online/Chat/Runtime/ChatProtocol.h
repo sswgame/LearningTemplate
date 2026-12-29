@@ -1,6 +1,6 @@
 /**
  * @file ChatProtocol.h
- * @brief 채팅 키트의 와이어 형식입니다. 메서드와 알림 번호(영역 `OnlineMethodRange::kChat`), 요청과 응답 본문, 메시지 형식, 서버 버스 주제를 정의하며 클라이언트와 서버가 함께 씁니다.
+ * @brief 채팅 키트의 와이어 형식입니다. 메서드와 알림 번호(영역 `ChatProtocol::kMethodRange`), 요청과 응답 본문, 메시지 형식, 서버 버스 주제를 정의하며 클라이언트와 서버가 함께 씁니다.
  * @details - 요청과 응답은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *            응답은 메서드마다 따로이다(`ChatResultReply` · `ChatSendReply` · `ChatHistoryReply`). 업무 결과(`ChatResult`)는 도메인 값만이고, 기다릴 시간이 함께 온다.
  *            말하기와 귓속말은 필터를 거친 메시지를 되울림으로 돌려주고, 기록은 메시지 목록과 다음 커서를 돌려준다.
@@ -156,7 +156,9 @@ namespace sw
      */
     struct SW_KIT_API ChatProtocol
     {
-        using Table        = OnlineProtocolTable<ChatProtocol, OnlineMethodRange::kChat,
+        static constexpr uint16 kMethodRange = 0x0700; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<ChatProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      OnlineMethodDesc<struct ChatJoinMethod, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentSet>,
                                                      OnlineMethodDesc<struct ChatLeaveMethod, ChatChannelRequest, ChatResultReply, OnlineMethodFlag::IdempotentRemove>,

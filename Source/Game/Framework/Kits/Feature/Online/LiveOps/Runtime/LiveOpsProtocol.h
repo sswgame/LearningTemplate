@@ -1,6 +1,6 @@
 /**
  * @file LiveOpsProtocol.h
- * @brief 라이브 운영 서비스의 와이어 형식입니다. 메서드와 알림 번호(영역 `OnlineMethodRange::kLiveOps`), 본문, 영속 레코드의 형식을 정의하며 클라이언트, 서버, 운영 도구가 함께 씁니다.
+ * @brief 라이브 운영 서비스의 와이어 형식입니다. 메서드와 알림 번호(영역 `LiveOpsProtocol::kMethodRange`), 본문, 영속 레코드의 형식을 정의하며 클라이언트, 서버, 운영 도구가 함께 씁니다.
  * @details 요청과 응답은 `REFLECT` 구조체 하나씩이고 본문은 스키마 결합형이다. 바이트 배치는 `PROPERTY` 선언 순서와 키가 정한다.
  *          기기 등록 · 해제의 응답은 본문이 없다(`OnlineNoBody`) — 업무 결과가 `Ok` 하나뿐이라 성공은 응답이 왔다는 것이고, 범위 밖 요청 · 일시 장애 · 버전은 공통 범주(`OnlineError`)로 온다.
  *          저장소의 이벤트 정의와 기기 레코드는 다른 빌드가 읽으므로 자기 기술형(A, `BinarySerializer`)이다.
@@ -58,7 +58,9 @@ namespace sw
      */
     struct SW_KIT_API LiveOpsProtocol
     {
-        using Table        = OnlineProtocolTable<LiveOpsProtocol, OnlineMethodRange::kLiveOps,
+        static constexpr uint16 kMethodRange = 0x0B00; ///< 메서드 · 알림 번호의 영역(와이어 값, 키트마다 다르다)
+
+        using Table        = OnlineProtocolTable<LiveOpsProtocol, kMethodRange,
                                                  OnlineMethodList<
                                                      // 이 계정에 열린 이벤트 목록을 돌려준다. 출시 비율이 계정을 보므로 로그인한 뒤에 쓴다
                                                      OnlineMethodDesc<struct LiveOpsGetLiveStateMethod, LiveOpsStateRequest, LiveOpsStateReply, OnlineMethodFlag::ReadOnly>,
