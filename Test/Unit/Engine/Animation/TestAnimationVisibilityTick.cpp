@@ -359,8 +359,47 @@ SW_TEST_CASE( AnimationVisibilityTickTest, RefreshBonesOffscreenMatchesVisibleJu
     SW_EXPECT_TRUE( AnimationVisibilityTickTestInternal::runVisibleAgainstOffscreen( VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones ) );
 }
 
+/** @brief [AnimationVisibilityTickTest] 갱신 주기가 긴 유닛의 보간은 시간이 멈춘 프레임에 나아가지 않는다 — 멈춘 프레임 수가 달라도 이어지는 포즈가 비트까지 같다 */
+SW_TEST_CASE( AnimationVisibilityTickTest, StoppedFramesDoNotAdvanceInterpolation )
+{
+    constexpr uint32           kStoppedFrameCount = 17;
+    constexpr float32          kDeltaSeconds      = 1.0f / 60.0f;
+    const AnimationLODSettings settings           = AnimationVisibilityTickTestInternal::makeSettings();
+    const AnimationLODState    farState           = AnimationLODState::makeState( settings, 0.05f, true, nullptr );
+    SW_REQUIRE_TRUE( farState._bInterpolate == SW_TRUE );
+    SW_REQUIRE_EQUAL( 4u, farState._updateRateDivisor );
+
+    const shared_ptr<Skeleton> skeleton = AnimationVisibilityTickTestInternal::makeArmSkeleton();
+    GameObjectManager          manager;
+    SkeletalMeshComponent*     pRunning = manager.createGameObject( hashed_string( "Running" ) )->addComponent<SkeletalMeshComponent>();
+    SkeletalMeshComponent*     pStopped = manager.createGameObject( hashed_string( "Stopped" ) )->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pRunning );
+    SW_REQUIRE_NOT_NULL( pStopped );
+    AnimationVisibilityTickTestInternal::ScriptedSwingTask runningTask;
+    AnimationVisibilityTickTestInternal::ScriptedSwingTask stoppedTask;
+    pRunning->setSkeleton( skeleton );
+    pStopped->setSkeleton( skeleton );
+    const Subscription runningRegistration = pRunning->registerAnimationPhaseTask( AnimationVisibilityTickTestInternal::ScriptedSwingTask::getPhaseTaskTable(), runningTask );
+    const Subscription stoppedRegistration = pStopped->registerAnimationPhaseTask( AnimationVisibilityTickTestInternal::ScriptedSwingTask::getPhaseTaskTable(), stoppedTask );
+    pRunning->applyAnimationLOD( farState );
+    pStopped->applyAnimationLOD( farState );
+    pStopped->restoreUpdatePhase( pRunning->getUpdatePhase() ); // 위상은 등록 순서로 갈린다 — 같은 프레임이 차례여야 견줄 수 있다
+
+    // 차례인 프레임과 건너뛰는 프레임이 모두 멈춤 앞에 오도록 주기 여럿을 훑으며 프레임마다 멈춘다.
+    for ( uint64 updateFrame = 1; updateFrame <= 24; ++updateFrame )
+    {
+        AnimationVisibilityTickTestInternal::runFrame( *pRunning, kDeltaSeconds, updateFrame );
+        AnimationVisibilityTickTestInternal::runFrame( *pStopped, kDeltaSeconds, updateFrame );
+        for ( uint32 stoppedFrame = 0; stoppedFrame < kStoppedFrameCount; ++stoppedFrame )
+        {
+            AnimationVisibilityTickTestInternal::runFrame( *pStopped, 0.0f, updateFrame );
+        }
+        SW_EXPECT_TRUE( AnimationVisibilityTickTestInternal::isSameBits( pRunning->getModelSpaceTransforms(), pStopped->getModelSpaceTransforms() ) );
+    }
+}
+
 /**
- * @brief [AnimationVisibilityTickTest] 본을 갱신하지 않는 화면 밖 유닛(AlwaysTickPose)도 루트 이동 · 알림 순서는 같지만 소켓은 마지막으로 보이던 포즈에 굳는다
+ * @brief [AnimationVisibilityTickTest] 본을 갱신하지 않는 화면 밖 유닛(AlwaysTickPose)도루트 이동 · 알림 순서는 같지만 소켓은 마지막으로 보이던 포즈에 굳는다
  * @details 그래서 소켓 · 본으로 판정하는 컴포넌트는 `validateBonesWhenNotRendered` 로 AlwaysTickPoseAndRefreshBones 를 요구한다(아래 케이스 · 처리기 쪽은 AnimationNotifyTableTest.OnlyHitWindowUsesBonesForHitDetection).
  */
 SW_TEST_CASE( AnimationVisibilityTickTest, TickPoseOnlyOffscreenKeepsTimeButFreezesSockets )

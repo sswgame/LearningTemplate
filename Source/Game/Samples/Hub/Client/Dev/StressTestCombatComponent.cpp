@@ -197,7 +197,11 @@ namespace sw
         const GameObjectManager& sceneManager = context.getManager();
         if ( sceneManager.resolveGameObject( _enemy ) == nullptr || sceneManager.resolveGameObject( _sword ) == nullptr )
             return;
-        _elapsed += context.getDeltaTime().count();
+        // 시간이 흐른 프레임만 센다. 시나리오가 사진을 기다리며 멈춘 프레임을 세면 사격 시각이 대기 길이에 따라 달라진다.
+        const float32 deltaSeconds = context.getDeltaTime().count();
+        if ( deltaSeconds <= 0.0f )
+            return;
+        _elapsed += deltaSeconds;
         ++_frame;
 
         // 적 · 칼의 컴포넌트(알림 기록 · 래그돌)는 다른 워커가 같은 순간 틱하며 쓸 수 있어 틱 안에서 읽지 않는다 — 읽기 · 물리 · 질의 · 스폰 모두
