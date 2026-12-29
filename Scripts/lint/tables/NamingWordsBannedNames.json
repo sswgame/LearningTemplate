@@ -8988,7 +8988,7 @@
     "validateOutputDivisors": "validateOutputShapes — 출력 크기 · 해상도 공간 검사를 한 함수로 합쳤다(2026-12-21)",
     "validateResolutionSpaces": "validateOutputShapes — 출력 크기 · 해상도 공간 검사를 한 함수로 합쳤다(2026-12-21)",
     "findSinglePass": "RenderPipelineAsset::findSlotPass — 단일 패스 고르기를 한 함수로 합쳤다(2026-12-21)",
-    "RHIRetireList": "RetireList — GPU 밖(PrimitiveRegistry 구간 할당)도 쓰는 값 형식이라 Core 로 내리며 RHI 접두를 뗀다",
+    "RHIRetireList": "RetireList — GPU 펜스가 아닌 키(렌더 프레임 수 · draw 스냅샷 번호)도 받는 값 형식이라 RHI 접두를 붙이지 않는다(폴더 Rendering/Graphics/Core)",
     "GameRandom": "DeterministicRandom32 — 빈 파생 껍데기였다(가중치 고르기 · 섞기가 기반으로 올라간 뒤) — Core 결정적 난수 하나로 단일화",
     "OverlapOccupantIndex": "OccupantIndex — 겹침 · 좌석 · 쥠 세 관계를 한 색인이 맡는다",
     "_setFile": "_uniqueFile — 집합 접두어는 unique 다(NamingCpp 포인터와 컨테이너 표)",

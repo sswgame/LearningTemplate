@@ -72,7 +72,7 @@
 | 넣은 차례 + 겹침 없음 | `UniqueList<T, TKey>`(`add` · `contains`) | Core/Container/UniqueList.h | 차례 `vector` + 검사 집합 두 칸 |
 | 실행 중 크기가 정해지는 비트 집합 | `DynamicBitset` | Core/Container/DynamicBitset.h | 손 `uint64` 블록(`vector<bool>` 은 컴파일이 막는다) |
 | 원소 주소가 안 바뀌는 청크 배열 | `PagedArray`(번호로 쓰면 `PagedArrayIndexed`, 끝에 붙이면 `PagedArraySequence`) | Core/Container/PagedArray.h | 손 청크 표 |
-| 버퍼 안 연속 구간 내주기 · 기준값(펜스 · 프레임)에 닿으면 놓기 | `SpanAllocator`(`allocate` · `free` · `freeDeferred`), `RetireList<TItem>`(`push` · `takeReady`) | Core/Container/SpanAllocator.h · RetireList.h | 손 빈 구간 목록, `(프레임, 항목)` 목록 훑기 |
+| 버퍼 안 연속 구간 내주기 · 기준값(펜스 · 프레임)에 닿으면 놓기 | `SpanAllocator`(`allocate` · `free` · `freeDeferred`), `RetireList<TItem>`(`push` · `takeReady`) | Engine/Rendering/Graphics/Core/SpanAllocator.h · RetireList.h | 손 빈 구간 목록, `(프레임, 항목)` 목록 훑기 |
 | 주소 재사용에 속지 않는 객체 정체성 | `IdentityToken`(`make`, 원본이 사는 동안만 쓰는 키는 `getKey`) | Core/Container/IdentityToken.h | 정적 원자 번호 발급기, 맨 포인터 키 |
 | 대상이 먼저 사라질 수 있는 빌림 | `WeakRef<T>` + 대상의 `WeakRefSource`(`get` 이 널이면 사라졌다) | Core/Delegate/WeakRef.h | 맨 포인터 + "살아 있나" 깃발 |
 | 비트플래그 열거 | `ENUM( Flags )` + `EnumUtil::hasFlag` · `hasAnyFlag` · `setFlag` · `clearFlag` | Core/Base/EnumUtil.h | 정수로 캐스트한 `&` · `\|`, 열거마다 연산자 |
@@ -103,7 +103,7 @@
 | 실제 시간 간격(입력 · UI) | `RealCountdown`(= `CountdownT<RealClockTag>`) | Core/Time/Countdown.h | `Countdown` 에 실제 시간 |
 | 프레임 훅이 받는 이번 프레임 시간 | `EngineFrameContext::_deltaTime`(`GameSeconds`) · `_unscaledDeltaTime`(`RealSeconds`) | Engine/Base/Frame/EngineFrameHooks.h | 맨 `float32`, 훅에서 `GameTimeScaleSubsystem` 다시 읽기 |
 | "이번 프레임에 N 까지" 나눠 하는 일의 예산(결정적 실행이면 무제한) | `FrameTimeBudget`(`fromDuration` · `fromMicroseconds`), 개수는 `FrameCountLimit::fromCount`. 나눌 수 없는 일(목록 다시 짓기 · 다시 모으기)을 창마다 예산까지만 하려면 `WindowedTimeBudget::refill`(창의 첫 일은 늘 한다), 에디터의 한 박자 늦어도 되는 갱신은 그 창 · 예산을 전역 변수로 묶은 `EditorRefreshBudget` | Engine/Base/Frame/FrameTimeBudget.h · Editor/Base/EditorRefreshBudget.h | 결정적 실행 깃발을 직접 읽어 예산 끄기, `(창 시작, 예산)` 손 묶음, "N 프레임마다" 손 카운터 |
-| 열쇠마다 벽시계 기한(거래 · 재접속 · 티켓 · 재시도)을 들고 된 것만 처리 | `DeadlineQueue<TKey>`(`set` · `setDeadline` · `takeDue`). 결과가 다른 기한은 큐를 나눈다. 기한을 저장소가 판정하는 줄은 `setDeadline` 으로 적는다(`set` 은 시계가 되돌아가면 다시 센다). 예 `MatchQueueLogic` | Core/Container/DeadlineQueue.h | 맵을 틱마다 훑기, `_nextDeadline` 칸 · 손 `deque`, 되돌아간 시계 손 판정. `UnixMilliseconds` 맵. 기한이 저장소에 있는 줄은 일찍 꺼내도 처리되지 않으므로 `setDeadline` 으로 적어 당기지 않는다 |
+| 열쇠마다 벽시계 기한(거래 · 재접속 · 티켓 · 재시도)을 들고 된 것만 처리 | `DeadlineQueue<TKey>`(`set` · `setDeadline` · `takeDue`). 결과가 다른 기한은 큐를 나눈다. 기한을 저장소가 판정하는 줄은 `setDeadline` 으로 적는다(`set` 은 시계가 되돌아가면 다시 센다). 예 `MatchQueueLogic` | Game/Framework/Runtime/Online/Server/DeadlineQueue.h | 맵을 틱마다 훑기, `_nextDeadline` 칸 · 손 `deque`, 되돌아간 시계 손 판정. `UnixMilliseconds` 맵. 기한이 저장소에 있는 줄은 일찍 꺼내도 처리되지 않으므로 `setDeadline` 으로 적어 당기지 않는다 |
 | 읽을 시계를 받아 든다(테스트 `ManualClock`, 운영은 실제 단조 시계) | `ClockReference`(`ClockReference::realTime()`), 시한 `Deadline::after` | Core/Time/IClock.h · Deadline.h | 운영 시계 객체, `const IClock&` 멤버, `const IClock*` + nullptr 갈래, 시계 함수 포인터 |
 | 초당 분수 비율 → 정수 발생, 단위 길이로 센 걸음 | `RateAccumulator`(`add` · `takeWhole`) | Core/Time/RateAccumulator.h | 손 누적기, `while ( x >= 단위 )` |
 | 경과 시간 재기 · 단조 시각 | `Stopwatch`(`getElapsed` · `lap` · `restart`) · `MonotonicClock::now` · 재우기 `MonotonicClock::sleep`(게임 코드는 받은 시계나 `ClockReference::realTime()`). 끝에 로그 한 줄은 `ScopedTimer`, 한 번 도는 단계표는 `PhaseTimings` | Core/Time/MonotonicClock.h · Core/Diagnostics/ScopedTimer.h · PhaseTimings.h | `std::chrono::steady_clock::now()`, 손 시작 시각 빼기 |

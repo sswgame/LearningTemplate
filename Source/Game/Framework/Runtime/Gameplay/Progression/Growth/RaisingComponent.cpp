@@ -57,7 +57,7 @@ namespace sw
     {
         const bool bSameShape    = _listStat == other._listStat && _formName == other._formName && _generation == other._generation;
         const bool bSameSchedule = _fatigue == other._fatigue && _mood == other._mood && _usedSlots == other._usedSlots && _restDays == other._restDays;
-        const bool bSameBond     = _bBond == other._bBond && _bond == other._bond;
+        const bool bSameBond     = _bHasBond == other._bHasBond && _bond == other._bond;
         return bSameShape && bSameSchedule && bSameBond;
     }
 
@@ -235,8 +235,8 @@ namespace sw
         state._restDays                              = _restDays;
         state._generation                            = _generation;
         const ReputationComponent* const pReputation = getOwner().getComponent<ReputationComponent>();
-        state._bBond                                 = pReputation != nullptr && pReputation->isOpen() && _bondID.empty() == false;
-        state._bond                                  = state._bBond ? pReputation->requireReputation().getValue( _bondID ) : 0;
+        state._bHasBond                              = pReputation != nullptr && pReputation->isOpen() && _bondID.empty() == false;
+        state._bond                                  = state._bHasBond ? pReputation->requireReputation().getValue( _bondID ) : 0;
         return state;
     }
 
@@ -263,7 +263,7 @@ namespace sw
         _generation                            = state._generation;
         ReputationComponent* const pReputation = getOwner().getComponent<ReputationComponent>();
         const bool                 bOpen       = pReputation != nullptr && pReputation->isOpen();
-        if ( state._bBond && bOpen )
+        if ( state._bHasBond && bOpen )
             pReputation->requireReputation().setValue( _bondID, state._bond );
     }
 

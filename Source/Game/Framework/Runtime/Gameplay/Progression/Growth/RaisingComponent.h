@@ -157,9 +157,9 @@ namespace sw
         PROPERTY()
         int32 _generation{ 0 };
         PROPERTY()
-        int32 _bond{ 0 }; ///< 평판의 유대 값. `_bBond` 가 거짓이면 쓰지 않는다
+        int32 _bond{ 0 }; ///< 평판의 유대 값. `_bHasBond` 가 거짓이면 쓰지 않는다
         PROPERTY()
-        bool _bBond{ false }; ///< 서버의 플레이어에 열린 평판이 있다
+        bool _bHasBond{ false }; ///< 서버의 플레이어에 열린 평판이 있다
 
         bool operator==( const RaisingNetState& other ) const;
     };

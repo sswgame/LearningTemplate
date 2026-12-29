@@ -16,14 +16,15 @@
  * 번호는 부르는 쪽이 정한다(렌더러 풀은 GPU 펜스 값 — `GPUFrameFence`).
  *
  * @note 잠금은 없다 — 한 스레드(정점 풀은 렌더 스레드)가 소유한다. 같은 구간을 두 번 반납하거나 범위 밖을 반납하는 것은 부르는 쪽의
- *       결함이라 단언으로 알리고 무시한다. 미뤄 돌려받기 없이 쓰는 곳(`PrimitiveRegistry` 의 인스턴스 항목 구간)도 있어 Core 에 둔다.
+ *       결함이라 단언으로 알리고 무시한다. 미뤄 돌려받기 없이 쓰는 곳(`PrimitiveRegistry` 의 인스턴스 항목 구간)도 있다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
+
+#include "Engine/Rendering/Graphics/Core/RetireList.h"
 
 namespace sw
 {

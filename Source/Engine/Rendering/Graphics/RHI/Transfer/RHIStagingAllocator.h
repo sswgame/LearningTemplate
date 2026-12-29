@@ -8,11 +8,11 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/SpanAllocator.h"
 #include "Core/Time/Duration.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Rendering/Graphics/Core/RHIFormat.h"
+#include "Engine/Rendering/Graphics/Core/SpanAllocator.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHIStagingBudget.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

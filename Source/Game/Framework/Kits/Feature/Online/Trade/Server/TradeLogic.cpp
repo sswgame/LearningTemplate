@@ -257,7 +257,7 @@ namespace sw
             return;
         if ( snapshot.isClosed() )
         {
-            _deadlineQueue.erase( snapshot._tradeID );
+            _deadlineQueue.remove( snapshot._tradeID );
             return;
         }
         // 닫을지는 저장소가 레코드의 `_updated` 로 정하고(`TradeStoreLogic::closeIfIdle`) 그 시각을 모든 서버가 함께 쓴다. 이 서버의 시계만 보고 당기면 WrongState 만 돌아온다

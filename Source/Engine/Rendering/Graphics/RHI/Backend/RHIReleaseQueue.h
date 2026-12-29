@@ -6,12 +6,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/spin_lock.h"
-#include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/EngineConstants.h"
+#include "Engine/Rendering/Graphics/Core/RetireList.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/RHIFrameCompletion.h"
 

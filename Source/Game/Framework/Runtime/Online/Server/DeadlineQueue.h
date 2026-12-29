@@ -53,7 +53,7 @@ namespace sw
         void setDeadline( const TKey& key, UnixMilliseconds deadline ) { pushItem( key, deadline, kNoWait ); }
 
         /** @brief 열쇠의 기한을 지웁니다. 없으면 아무 일도 없습니다. */
-        void erase( const TKey& key ) { _mapKeyToSequence.erase( key ); }
+        void remove( const TKey& key ) { _mapKeyToSequence.erase( key ); }
 
         bool   contains( const TKey& key ) const { return ContainerUtil::contains( _mapKeyToSequence, key ); }
         bool   empty() const { return _mapKeyToSequence.empty(); }

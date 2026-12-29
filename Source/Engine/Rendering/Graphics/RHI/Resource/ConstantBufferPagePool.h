@@ -13,10 +13,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/RetireList.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryTag.h"
 
+#include "Engine/Rendering/Graphics/Core/RetireList.h"
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIFrameFenceRing.h"
 #include "Engine/Rendering/Graphics/RHI/RHIConstants.h"
 #include "Engine/Rendering/Graphics/RHI/RHIHandle.h"

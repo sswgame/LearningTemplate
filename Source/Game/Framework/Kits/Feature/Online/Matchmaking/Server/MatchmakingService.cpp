@@ -311,7 +311,7 @@ namespace sw
 
     void MatchmakingService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        _graceQueue.erase( accountID ); // 유예 안에 이 서버로 돌아왔다
+        _graceQueue.remove( accountID ); // 유예 안에 이 서버로 돌아왔다
         if ( _pPartyLobby != nullptr && _pGroupChannels != nullptr )
             _pPartyLobby->submitFindPartyOfAccount( accountID, accountID, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchmakingService::onPartyFound, this ) );
     }
