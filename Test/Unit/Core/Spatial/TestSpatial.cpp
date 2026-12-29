@@ -2,7 +2,6 @@
 
 #include "Core/Container/SlotHandle.h"
 #include "Core/Math/AABB.h"
-#include "Core/Math/AABB2D.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Spatial/BVHTree3D.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"

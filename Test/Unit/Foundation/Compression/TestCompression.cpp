@@ -8,7 +8,7 @@
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
-#include "Foundation/Compression/RLECompressionCodec.h"
+#include "Foundation/Compression/CompressionCodecInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Compression/CompressionCodecRegistrySubsystemTestAccess.h"
 #include "Unit/Foundation/Compression/ScopedActiveCodecRegistry.h"
@@ -547,7 +547,6 @@ SW_TEST_CASE( CompressionTest, FetchedCodecOutlivesReplacementAndRelease )
     SW_EXPECT_TRUE( pHeld->compress( source, sizeof( source ), out, sizeof( out ), outSize, 0 ) );
     SW_EXPECT_EQUAL( static_cast<uint8>( 1 ^ XorTestCodec::kMask ), out[0] );
 }
-
 
 /**
  * @brief [CompressionTest] `findCodec` 은 준 레지스트리 → 활성 레지스트리를 보고, 둘 다 없으면 내장 코덱으로 대신하지 않고 실패한다

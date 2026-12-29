@@ -18,7 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Compression/CompressionCodecType.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

@@ -32,7 +32,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/Math/RigidTransform.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineConstants.h"

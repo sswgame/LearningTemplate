@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/RPGBase/Component/GroundWalkGameModeComponent.h"
 
-#include "Core/Math/AABB2D.h"
+#include "Core/Math/AABB.h"
 
 namespace sw
 {

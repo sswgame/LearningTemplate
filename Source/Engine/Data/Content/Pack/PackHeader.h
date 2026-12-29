@@ -24,7 +24,7 @@
 
 #include "Engine/Base/FormatDesc.h"
 
-#include "Foundation/Compression/CompressionCodecType.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 #include <cstddef>

@@ -5,7 +5,6 @@
 #include "Core/Spatial/GridTopology.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/StepCount.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/FormatDesc.h"
@@ -588,7 +587,6 @@ SW_TEST_CASE( StateIOTest, SectionChecksTagVersionAndConsumption )
         SW_EXPECT_FALSE( io.isOk() ); // 읽지 않은 본문이 남았다
     }
 }
-
 
 /**
  * @brief [StateIOTest] 첫 판(0) 바이트를 머리가 단계 0 → 1 → 2 로 올려 읽는다 — 값이 맞고, 머리 없는 바깥 형식의 뒤 칸도 그대로 읽히며 아카이브는 끝까지 소비된다(감사 A-6)

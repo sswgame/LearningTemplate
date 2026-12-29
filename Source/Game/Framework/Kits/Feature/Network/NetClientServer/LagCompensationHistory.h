@@ -13,7 +13,7 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
-#include "Core/Math/RigidTransform.h"
+#include "Core/Math/MatrixMath.h"
 
 namespace sw
 {

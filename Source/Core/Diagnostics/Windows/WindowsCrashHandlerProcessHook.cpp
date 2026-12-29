@@ -7,7 +7,6 @@
 #include "Core/Concurrency/Futex.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Diagnostics/CrashHandlerProcessHook.h"
 #include "Core/File/PathUtil.h"
 #include "Core/File/PlatformFileUtil.h"
 #include "Core/Log/Logger.h"

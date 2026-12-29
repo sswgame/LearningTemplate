@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Container/span.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
-#include "Core/String/NamedValue.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Task/TaskArgs.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"

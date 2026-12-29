@@ -4,7 +4,6 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/DeterministicRandom32.h"
-#include "Core/Math/ImageSample.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
@@ -1043,10 +1042,10 @@ SW_TEST_CASE( MathTest, DeterministicRandomCoversTheFullInt32Range )
 
 #if defined( SW_DO_CHECKS )
 /** @brief [MathTest] 빈 격자(너비 0)를 쌍선형으로 읽으면 단언한다. 그대로 두면 `width - 1u` 가 감겨 범위 밖 텍셀을 읽는다 */
-SW_TEST_CASE( MathTest, ImageSampleAssertsOnEmptyGrid )
+SW_TEST_CASE( MathTest, BilinearSampleAssertsOnEmptyGrid )
 {
     const sw::test::ScopedAssertCapture capture;
-    const float32                       value = sw::ImageSample::sampleBilinearClamped( 0u, 4u, 1.0f, 1.0f, []( uint32, uint32 )
+    const float32                       value = sw::MathUtil::sampleBilinearClamped( 0u, 4u, 1.0f, 1.0f, []( uint32, uint32 )
     { return 1.0f; } );
     SW_EXPECT_EQUAL( 1u, capture.getCount() );
     SW_EXPECT_NEAR( 1.0f, value, 0.001f );

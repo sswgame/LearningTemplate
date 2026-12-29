@@ -6,7 +6,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
-#include "Foundation/Compression/CompressionCodecType.h"
+#include "Foundation/Compression/ICompressionCodec.h"
 
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 

@@ -4,7 +4,7 @@
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/AABB2D.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/VectorMath.h"
 
 namespace sw

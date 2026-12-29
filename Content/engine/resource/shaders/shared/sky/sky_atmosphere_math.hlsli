@@ -2,7 +2,7 @@
  * sky_atmosphere_math.hlsli: 대기 산란의 기하 · LUT 좌표 · 위상 식 한 벌. 대기 LUT 패스(sky.hlsl)와 C++ SkyAtmosphere(SkyGradient.cpp)가 **같은 파일**을 컴파일한다.
  *
  * 반직선은 늘 반지름 · 천정 코사인으로 받는다(거리 km). 행성 반지름이 6360 km 라 좌표 제곱끼리 빼면 float 자리 수를 잃는다.
- * 매질 · 적분처럼 rgb 를 다루는 부분과 LUT 읽기는 두 쪽에 남는다(C++ 는 표를 ImageSample 로, 셰이더는 텍스처로 읽는다). 그 부분도 이 함수들만 부른다.
+ * 매질 · 적분처럼 rgb 를 다루는 부분과 LUT 읽기는 두 쪽에 남는다(C++ 는 표를 MathUtil::sampleBilinearClamped 로, 셰이더는 텍스처로 읽는다). 그 부분도 이 함수들만 부른다.
  * 두 언어가 함께 받는 모양만 쓴다(vfx_module_math.hlsli 와 같은 길): 스칼라 · 결과 구조체만, out 인자 · 스위즐 · 벡터 연산자 없음,
  * 내장 함수는 C++ 다리 `sw::shadermath`(ShaderInterop.h)에 있는 것(`sqrt` · `max` · `saturate` · `clamp` · `pow`)만.
  * 구간 수 · LUT 크기 · 매질 상수는 sky_atmosphere.hlsli 가 정본이다.

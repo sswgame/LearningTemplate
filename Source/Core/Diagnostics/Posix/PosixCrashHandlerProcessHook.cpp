@@ -4,7 +4,6 @@
 #include "Core/Concurrency/thread.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Diagnostics/CrashHandler.h"
-#include "Core/Diagnostics/CrashHandlerProcessHook.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
 
