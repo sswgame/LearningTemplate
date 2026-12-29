@@ -1,7 +1,7 @@
 // ServiceManagerChannel — systemd 가 준 환경을 읽고, 준비됨 · 생존 · 내려감을 그 소켓에 보낸다. 실제 소켓에 닿는지는 `LinuxKernel/TestServiceManagerChannelSocket.cpp` 가 본다.
 #include "pch.h"
 
-#include "Foundation/Process/ServiceManagerChannel.h"
+#include "Host/Server/ServiceManagerChannel.h"
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"

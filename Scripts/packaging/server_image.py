@@ -88,7 +88,7 @@ def read_watchdog_seconds(config: dict) -> int:
 
 
 def make_unit_text(game: str, stop_seconds: int, watchdog_seconds: int) -> str:
-    """systemd 유닛 글. 경로는 묶음의 설치 자리와 같다. 알림 쪽은 `Source/Foundation/Process/ServiceManagerChannel.h` 다.
+    """systemd 유닛 글. 경로는 묶음의 설치 자리와 같다. 알림 쪽은 `Source/Host/Server/ServiceManagerChannel.h` 다.
 
     https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html"""
     install_dir = INSTALL_ROOT / require_game_name(game)

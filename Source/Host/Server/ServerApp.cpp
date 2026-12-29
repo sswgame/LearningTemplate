@@ -78,11 +78,11 @@
 #include "Host/GameHost/GameHostLoop.h"
 #include "Host/GameHost/HostLaunch.h"
 #include "Host/Server/ServerEntry.h"
+#include "Host/Server/ServiceManagerChannel.h"
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ProcessExitCodes.gen.h"
 
-#include "Foundation/Process/ServiceManagerChannel.h"
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"
 

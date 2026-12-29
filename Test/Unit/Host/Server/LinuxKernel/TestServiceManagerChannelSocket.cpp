@@ -1,7 +1,7 @@
 // ServiceManagerChannel 가 실제 AF_UNIX 데이터그램 소켓에 보내는 글. 추상 주소(`@`)가 Linux 커널의 것이라 `LinuxKernel/` 에 둔다.
 #include "pch.h"
 
-#include "Foundation/Process/ServiceManagerChannel.h"
+#include "Host/Server/ServiceManagerChannel.h"
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 

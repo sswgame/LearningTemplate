@@ -31,6 +31,11 @@ endif()
 sw_set_target_identity(${server_code} MODULE Server)
 target_compile_definitions(${server_code} PRIVATE SW_APP_INTERNAL)
 sw_configure_pch(${server_code} "${CMAKE_SOURCE_DIR}/Source/Engine/pch.h")
+# 리플렉션 — 서버만 쓰는 형식(`ServiceManagerChannel`). Windows 개발의 코드 타깃은 공유 라이브러리라 실행 파일 타깃처럼 형식이 이미지를 넘지 않는다고 알린다.
+sw_add_reflection_step(${server_code}
+	MODULE Server
+	MODULE_LOCAL
+)
 
 # Windows 서비스 제어(SCM)는 advapi32. 실행 파일(부트스트랩)은 콘솔 서브시스템이어야 콘솔 제어 처리기 · 표준 입력이 있다(WIN32 를 붙이지 않는다).
 if(WIN32)

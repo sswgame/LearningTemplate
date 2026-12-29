@@ -42,7 +42,7 @@ class VerifyHistoryTest(unittest.TestCase):
         list_changed = parse_name_status("A\tTest/Unit/Engine/Foo/TestFoo.cpp\nM\tSource/Engine/Foo/Foo.cpp\nD\tSource/Gone.cpp\n"
                                          "M\tSource/Engine/Bar/Deep/Bar.cpp\nM\tTest/Unit/Editor/Panel/TestPanel.cpp\n"
                                          "A\tTest/Unit/Engine/Foo/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
-                                         "A\tTest/Unit/Game/Framework/Kits/Feature/Inv/TestInv.cpp\n"
+                                         "A\tTest/Unit/Game/Framework/Kits/Feature/Inv/TestInv.cpp\nM\tTest/Unit/Host/Server/TestServerOnly.cpp\n"
                                          "A\tContent/game/hub/dev/automation/g/new.scenario.xml\nM\tTest/Integration/Scenario/Fixtures/golden/dev/game/automation/g/game.g.old.view.shot.dx12.ppm\n"
                                          "M\tContent/game/hub/dev/automation/engine/rhi_swap/x.scenario.xml\nA\tContent/game/hub/dev/automation/g/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
@@ -65,7 +65,7 @@ class VerifyHistoryTest(unittest.TestCase):
 
         map_folder, unit_selection = select_unit_tests(list_changed, map_reach, read_text)
         assert sorted(map_folder) == ["Source/Engine/Bar/TestBar.cpp", "Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Foo/", "Source/Engine/Foo/TestFoo.cpp",
-                                      "Source/Engine/Foo/TestFooMixed.cpp", "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"], map_folder   # 에디터 케이스는 빠진다
+                                      "Source/Engine/Foo/TestFooMixed.cpp", "Source/Game/Framework/Kits/Feature/Inv/TestInv.cpp"], map_folder   # 에디터 · 서버 실행 파일 케이스는 빠진다
         assert unit_selection.dependent == ["Source/Engine/Baz/TestBaz.cpp", "Source/Engine/Bar/TestBar.cpp"], "가까운 차례"
         assert [changed.path for changed in map_folder["Source/Engine/Bar/TestBar.cpp"]] == ["Source/Engine/Bar/Deep/Bar.cpp"], "닿게 한 바뀐 파일"
         assert map_folder["Source/Engine/Foo/"][0].path.endswith(".txt"), "스냅숏은 케이스 파일 옆 폴더"

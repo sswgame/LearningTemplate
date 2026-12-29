@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Foundation/Process/ServiceManagerChannel.h"
+#include "Host/Server/ServiceManagerChannel.h"
 
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
