@@ -7,7 +7,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"

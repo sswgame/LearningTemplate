@@ -10,7 +10,7 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Foundation/Network/Message/NetRequestWire.h"
+#include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
 
 namespace sw

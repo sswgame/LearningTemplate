@@ -13,7 +13,6 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/FixedStepTimer.h"
-#include "Core/Time/StepCount.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"

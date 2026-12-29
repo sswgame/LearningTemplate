@@ -10,8 +10,8 @@
 
 #include "Foundation/Reflection/EnumInfo.h"
 #include "Foundation/Reflection/FunctionInfo.h"
+#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/PropertyInfo.h"
-#include "Foundation/Reflection/TypeCastHeader.h"
 
 namespace sw
 {

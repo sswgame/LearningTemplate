@@ -11,7 +11,6 @@
 #include "Engine/UI/Widget/ButtonWidget.h"
 #include "Engine/UI/Widget/ImageWidget.h"
 #include "Engine/UI/Widget/ListViewWidget.h"
-#include "Engine/UI/Widget/TextInputWidget.h"
 #include "Engine/UI/Widget/TextWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/World/Object/Component/Component.h"
@@ -41,13 +40,6 @@ namespace sw
                 (void)box->addChild( make_unique<TextWidget>() );
                 (void)button->addChild( std::move( box ) );
                 return button;
-            }
-
-            /** @brief 떠 있는 화면의 글 칸입니다. 화면이 없거나 문서에 글 칸이 없으면 nullptr 입니다. */
-            static TextInputWidget* findInput( const UIOwnedScreen& screen )
-            {
-                UIScreen* const pScreen = screen.find();
-                return pScreen != nullptr ? pScreen->getTree().findWidget<TextInputWidget>( hashed_string( RowPanelScreen::kInputName ) ) : nullptr;
             }
 
             /** @brief @p type 이 내장 타입 @p T 이면 true 입니다. */
@@ -168,21 +160,6 @@ namespace sw
         ListViewWidget* const pRows = findListView( kRowsName );
         if ( pRows != nullptr )
             pRows->setItemCount( static_cast<uint32>( _listRow.size() ) ); // 줄 위젯은 그대로 두고 다시 잇는다
-    }
-
-    string RowPanelScreen::getInputText( const UIOwnedScreen& screen )
-    {
-        const TextInputWidget* const pInput = RowPanelScreenInternal::findInput( screen );
-        return pInput != nullptr ? pInput->getText() : string{};
-    }
-
-    bool RowPanelScreen::setInputText( const UIOwnedScreen& screen, string_view text )
-    {
-        TextInputWidget* const pInput = RowPanelScreenInternal::findInput( screen );
-        if ( pInput == nullptr )
-            return false;
-        pInput->setText( text );
-        return true;
     }
 
     void RowPanelScreen::clickRow()

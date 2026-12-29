@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/pair.h"
-#include "Core/Math/AABB2D.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/PolygonTriangulationUtil.h"
 

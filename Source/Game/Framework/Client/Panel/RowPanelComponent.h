@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -17,6 +18,7 @@
 
 namespace sw
 {
+    class TextInputWidget;
     class TickContext;
 
     /**
@@ -50,6 +52,14 @@ namespace sw
         void closePanelScreen() { _screen.reset(); }
         /** @brief 연 화면입니다. 없으면 nullptr 입니다. */
         RowPanelScreen* findPanelScreen() const;
+        /** @brief 연 화면의 글 칸 `Input`(`TextInputWidget`) 글입니다. 화면이 닫혔거나 글 칸이 없는 문서면 빈 글입니다. */
+        string getInputText() const;
+        /** @brief 연 화면의 글 칸에 @p text 를 넣습니다(사람이 친 것과 같은 자리 — 자동화가 씁니다). 화면이 닫혔거나 글 칸이 없으면 false 입니다. */
+        [[nodiscard]] bool setInputText( string_view text );
+
+    private:
+        /** @brief 연 화면의 글 칸입니다. 화면이 없거나 문서에 글 칸이 없으면 nullptr 입니다. */
+        TextInputWidget* findInput() const;
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document", Tooltip = "RowPanelScreen document of the screen", Required )

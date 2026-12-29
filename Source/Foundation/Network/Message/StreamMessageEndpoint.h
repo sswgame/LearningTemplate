@@ -15,7 +15,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Compression/CompressionCodecType.h" // 설정은 코덱 id 만 든다 — 코덱 인터페이스는 .cpp 가 쓴다
+#include "Foundation/Compression/ICompressionCodec.h"
 #include "Foundation/Network/Message/StreamFrameDecoder.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

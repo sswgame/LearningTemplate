@@ -3,7 +3,6 @@
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Math/ImageSample.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/System/Config/EngineConfig.h"
@@ -70,8 +69,8 @@ namespace sw
             /** @brief 행 우선 표의 클램프 쌍선형 읽기입니다(텍셀 가운데가 (i + 0.5) / 크기 — GPU 엔진 텍스처 샘플러와 같다). */
             static float3 sampleBilinear( const vector<float3>& listTexel, uint32 width, uint32 height, float32 u, float32 v )
             {
-                return ImageSample::sampleBilinearClamped( width, height, u * static_cast<float32>( width ) - 0.5f, v * static_cast<float32>( height ) - 0.5f,
-                                                           [&]( uint32 column, uint32 row ) -> const float3&
+                return MathUtil::sampleBilinearClamped( width, height, u * static_cast<float32>( width ) - 0.5f, v * static_cast<float32>( height ) - 0.5f,
+                                                        [&]( uint32 column, uint32 row ) -> const float3&
                 { return listTexel[static_cast<size_t>( row ) * width + column]; } );
             }
 

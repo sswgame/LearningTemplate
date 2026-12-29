@@ -354,7 +354,7 @@ namespace sw
 
     bool HubOnlineKioskComponent::typeText( const string& text )
     {
-        return RowPanelScreen::setInputText( _screen, text );
+        return setInputText( text );
     }
 
     bool HubOnlineKioskComponent::pickAction( const string& action, int32 nth )
@@ -648,13 +648,13 @@ namespace sw
 
     bool HubOnlineKioskComponent::guildInvite( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        const string text = RowPanelScreen::getInputText( _screen );
+        const string text = getInputText();
         return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialGuildInviteByNameMethod>( SocialTextRequest{ text } );
     }
 
     bool HubOnlineKioskComponent::guildAnnounce( const hashed_string& /*id*/, int32 /*argument*/ )
     {
-        const string text = RowPanelScreen::getInputText( _screen );
+        const string text = getInputText();
         return HubOnlineKioskComponentInternal::isGuildTextUsable( text ) && HubOnlineKioskComponentInternal::sendGuild<SocialGuildSetAnnouncementMethod>( SocialTextRequest{ text } );
     }
 

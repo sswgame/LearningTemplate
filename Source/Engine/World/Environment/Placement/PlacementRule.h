@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Math/AABB2D.h"
+#include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"

@@ -135,11 +135,6 @@ namespace sw
             return true;
         }
 
-        /** @brief 연 화면 @p screen 의 글 칸 `Input`(`TextInputWidget`) 글입니다. 화면이 닫혔거나 글 칸이 없는 문서면 빈 글입니다. */
-        static string getInputText( const UIOwnedScreen& screen );
-        /** @brief 연 화면 @p screen 의 글 칸에 @p text 를 넣습니다(사람이 친 것과 같은 자리 — 자동화가 씁니다). 화면이 닫혔거나 글 칸이 없으면 false 입니다. */
-        [[nodiscard]] static bool setInputText( const UIOwnedScreen& screen, string_view text );
-
     private:
         /** @brief 화면을 엽니다. 열지 못하면 무효 핸들입니다. */
         static UIScreenHandle open( UISubsystem& ui, string_view documentPath, const FillRowsDelegate& source, const RowClickedDelegate& action, const RowRevisionDelegate& revision );

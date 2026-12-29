@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Client/Panel/RowPanelComponent.h"
 
+#include "Engine/UI/Widget/TextInputWidget.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -28,6 +30,27 @@ namespace sw
     RowPanelScreen* RowPanelComponent::findPanelScreen() const
     {
         return static_cast<RowPanelScreen*>( _screen.find() ); // `openPanelScreen` 은 `RowPanelScreen` 만 연다
+    }
+
+    string RowPanelComponent::getInputText() const
+    {
+        const TextInputWidget* const pInput = findInput();
+        return pInput != nullptr ? pInput->getText() : string{};
+    }
+
+    bool RowPanelComponent::setInputText( string_view text )
+    {
+        TextInputWidget* const pInput = findInput();
+        if ( pInput == nullptr )
+            return false;
+        pInput->setText( text );
+        return true;
+    }
+
+    TextInputWidget* RowPanelComponent::findInput() const
+    {
+        RowPanelScreen* const pScreen = findPanelScreen();
+        return pScreen != nullptr ? pScreen->getTree().findWidget<TextInputWidget>( hashed_string( RowPanelScreen::kInputName ) ) : nullptr;
     }
 
     ButtonRowPanelComponent::ButtonRowPanelComponent( GameObject& owner )

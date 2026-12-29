@@ -6,7 +6,7 @@
  */
 #include "pch.h"
 
-#include "Core/Diagnostics/CrashHandlerProcessHook.h"
+#include "Core/Diagnostics/CrashHandler.h"
 
 #if defined( SW_PLATFORM_WEB )
 namespace sw

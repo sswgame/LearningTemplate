@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/expected.h"
-#include "Core/Time/StepCount.h"
+#include "Core/Time/FixedStepTimer.h"
 
 #include "Framework/TestCaseRegistration.h"
 

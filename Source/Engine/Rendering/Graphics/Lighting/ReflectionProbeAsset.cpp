@@ -3,7 +3,6 @@
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
 
 #include "Core/File/FileUtil.h"
-#include "Core/Math/ImageSample.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Serialization/ByteReader.h"
@@ -63,7 +62,7 @@ namespace sw
             /** @brief 행 0 이 위인 정사각 이미지 하나를 픽셀 좌표(@p pixelX, @p pixelY — 텍셀 중심이 정수)로 쌍선형 샘플합니다. 가장자리는 자른다. */
             static float3 sampleBilinear( const vector<float3>& listPixel, size_t firstPixel, uint32 size, float32 pixelX, float32 pixelY )
             {
-                return ImageSample::sampleBilinearClamped( size, size, pixelX, pixelY, [&]( uint32 x, uint32 y ) -> const float3&
+                return MathUtil::sampleBilinearClamped( size, size, pixelX, pixelY, [&]( uint32 x, uint32 y ) -> const float3&
                 { return listPixel[firstPixel + static_cast<size_t>( y ) * size + x]; } );
             }
 

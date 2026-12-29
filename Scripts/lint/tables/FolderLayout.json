@@ -109,7 +109,7 @@
         "Source/Core/Base/X11Headers.h": "X11 헤더를 포함하는 머리라 형식을 선언하지 않는다",
         "Source/Core/Base/X11MacroUndef.h": "X11 이 정의한 매크로를 `#undef` 하는 줄만 있다 — 선언이 없다",
         "Source/Core/CoreMinimal.h": "Core 의 기본 헤더를 모아 포함하는 머리다(언리얼 CoreMinimal.h) — 형식을 선언하지 않는다",
-        "Source/Core/Math/Math.h": "수학 헤더 다섯을 모아 포함하는 머리다 — 형식을 선언하지 않는다",
+        "Source/Core/Math/Math.h": "수학 헤더 넷을 모아 포함하는 머리다 — 형식을 선언하지 않는다",
         "Source/Core/Math/MatrixMath.h": "HLSL 철자의 값 형식 `float4x4` · `quaternion` 과 그 연산을 일부러 한 헤더에 모았다 — 형식마다 나누면 수학 include 가 형식 수만큼 는다",
         "Source/Core/Math/PackedValues.h": "압축 값 형식(`half` · `unorm` · `snorm` · `RGB10A2` …)과 그 특성 표를 일부러 한 헤더에 모았다 — 작은 값 형식을 형식마다 나누지 않는다",
         "Source/Core/Math/VectorMath.h": "벡터 값 형식 `float2` · `float3` · `float4` · `int2` · `double3` 가 기반 `VectorBase` 하나를 나눠 쓴다 — 일부러 한 헤더에 모았다",

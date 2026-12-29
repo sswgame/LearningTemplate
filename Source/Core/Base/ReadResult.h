@@ -1,7 +1,7 @@
 /**
  * @file ReadResult.h
- * @brief 읽기 바닥 형식 묶음입니다. 읽은 결과(`ReadResult`), 꼭 있어야 하는지(`Requirement`), 새 값에 읽고 통과해야 옮기는 읽기(`StagedRead`)를 둔다.
- * @details 셋 다 파일 · 설정 · JSON · XML · 팩을 읽는 층이 함께 쓰는 작은 형식이라 한 헤더에 둔다(언리얼 `CoreTypes.h` 처럼 바닥 형식을 묶는 자리).
+ * @brief 읽기 · 고치기의 바닥 형식 묶음입니다. 읽은 결과(`ReadResult`), 고친 결과(`ChangeResult`), 꼭 있어야 하는지(`Requirement`), 새 값에 읽고 통과해야 옮기는 읽기(`StagedRead`)를 둔다.
+ * @details 넷 다 여러 층이 함께 쓰는 작은 형식이라 한 헤더에 둔다(언리얼 `CoreTypes.h` 처럼 바닥 형식을 묶는 자리).
  *          Core 에는 리플렉션(`ENUM()`)이 없어 열거는 평범한 enum 이다.
  */
 #pragma once
@@ -23,6 +23,17 @@ namespace sw
         Read = 0, ///< 읽었다
         Missing,  ///< 없다. 필수인지는 부르는 쪽이 정한다
         Invalid,  ///< 있는데 읽지 못했거나 틀렸다
+    };
+
+    /**
+     * @brief 대상 하나를 고친 결과입니다(쿠킹의 오브젝트 고치기 · 묶음 리로드의 항목 · 카탈로그 표 편집 · 셀에 놓기). 읽은 결과는 `ReadResult`, 동작의 결과는 `ActionResult` 다.
+     * @details "바뀐 것이 없다" 와 "바꾸지 못했다" 를 bool 하나로 내면 부르는 쪽이 거절을 못 본다.
+     */
+    enum class [[nodiscard]] ChangeResult : uint8
+    {
+        Unchanged = 0, ///< 바꿀 것이 없었다(이미 그 값이다)
+        Changed,       ///< 바꿨다
+        Failed,        ///< 바꾸지 못했다(거절 포함). 대상은 그대로이고 까닭은 고치는 쪽이 남긴다
     };
 
     /**

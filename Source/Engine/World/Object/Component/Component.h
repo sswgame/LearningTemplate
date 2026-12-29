@@ -18,8 +18,8 @@
 #include "Engine/Base/PhysicsHandle.h"
 
 #include "Foundation/Base/ComponentHandle.h"
+#include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
-#include "Foundation/Reflection/TypeCastHeader.h"
 
 namespace sw
 {

@@ -303,7 +303,7 @@ namespace sw
 
     bool HubCashShopComponent::typeText( const string& text )
     {
-        return RowPanelScreen::setInputText( _screen, text );
+        return setInputText( text );
     }
 
     bool HubCashShopComponent::pickAction( const string& action, int32 nth )
@@ -524,7 +524,7 @@ namespace sw
             return false;
         EconomyGiftRequest request;
         request._offerID       = findShownID( argument );
-        request._recipientName = RowPanelScreen::getInputText( _screen );
+        request._recipientName = getInputText();
         if ( request._recipientName.empty() )
         {
             _notification = SW_LOCKEY( "HubShop", "NeedName" );
@@ -562,7 +562,7 @@ namespace sw
         EconomyClient* const pEconomy = HubCashShopComponentInternal::findEconomy();
         if ( pEconomy == nullptr )
             return false;
-        const string text   = RowPanelScreen::getInputText( _screen );
+        const string text   = getInputText();
         int64        price  = 0;
         const bool   bPrice = StringUtil::parseInt64( text, price ) && price > 0;
         if ( bPrice == false )
