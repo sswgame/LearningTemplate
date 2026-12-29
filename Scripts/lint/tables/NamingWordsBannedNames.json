@@ -5088,7 +5088,7 @@
     "FractureLeafHullUtil": "FractureLeafShapeManager — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)",
     "RenderConvergenceUtil": "RenderConvergenceSample — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)",
     "WindowFileDropUtil": "WindowFileDropEvent — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)",
-    "EngineCompressionCodecUtil": "CompressionCodecInfo — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)",
+    "EngineCompressionCodecUtil": "CompressionCodecTypeInfo — 주인 형식의 정적 멤버로 옮겼다(Util 은 주인 없는 것만)",
     "SceneTransformPageInternal": "없음 — alignas( 64 ) 를 직접 쓴다. 상수 하나에 namespace 를 두지 않는다",
     "PackCompressionUtil": "CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType ) — 팩도 스트림과 같은 압축 종류를 쓰고 레지스트리에서 바로 찾는다",
     "CacheValueUtil": "CacheValue — 값 만들기 · 읽기는 값 형식 CacheValue 의 정적 멤버(makeID · readID · makeMarker · readCounter)",
@@ -12063,8 +12063,8 @@
     "WindowsStandardInputReaderInternal": "WindowsProcessInternal — TU 도우미 구조체는 TU 이름 하나다(NamingCpp)",
     "X11ErrorInternal": "X11WindowInternal — TU 도우미 구조체는 TU 이름 하나다(NamingCpp)",
     "X11FrameExtentsInternal": "X11WindowInternal — TU 도우미 구조체는 TU 이름 하나다(NamingCpp)",
-    "ZlibCompressionCodecInternal": "CompressionCodecInfoInternal — TU 도우미 구조체는 TU 이름 하나다(NamingCpp)",
-    "ZstdCompressionCodecInternal": "CompressionCodecInfoInternal — TU 도우미 구조체는 TU 이름 하나다(NamingCpp)",
+    "ZlibCompressionCodecInternal": "없음 — ICompressionCodec.cpp 의 ZlibCompressionCodec 이 제 private 정적 멤버로 든다",
+    "ZstdCompressionCodecInternal": "없음 — ICompressionCodec.cpp 의 ZstdCompressionCodec 이 제 private 정적 멤버로 든다",
     "SW_BINDING_TYPE_LIST": "BindingTypeInfo — 바인딩 종류의 성질은 ActionBinding.cpp 의 줄 표 하나다",
     "SW_RAW_INPUT_EVENT_TYPE_LIST": "RawInputEventTypeInfo — 원시 입력 종류의 성질은 RawInputEvent.h 의 줄 표 하나다",
     "SW_REFLECT_BUILTIN_TYPE_LIST": "ReflectBuiltinType — 열거를 그대로 적고 빠진 줄은 EnumArray::makeKeyed 가 잡는다",
@@ -12074,7 +12074,7 @@
     "InputBindSource": "InputDeviceType — 바인딩의 장치도 장치 열거 하나로 적는다(XML 철자 Keyboard)",
     "describeRejection": "getEnumText — 거절 글은 열거자 옆 ENUMERATOR( Text ) 다",
     "describeReadResult": "getEnumText — 읽기 결과 글은 열거자 옆 ENUMERATOR( Text ) 다",
-    "CompressionCodecInfo::registerAll": "CompressionCodecInfo::makeCodecs — 라이브러리 코덱은 레지스트리의 생성자가 넣는다",
+    "CompressionCodecInfo::registerAll": "CompressionCodecTypeInfo::makeCodecs — 라이브러리 코덱은 레지스트리의 생성자가 넣는다",
     "AutomationActionDevice": "InputDeviceType — 시나리오 단계의 장치도 입력 장치 열거 하나로 적는다(비우면 아무 장치)",
     "MaxCountTextType": "MaxCount 를 읽는 함수를 바로 고른다 — 형식 갈래의 열거를 두지 않는다",
     "FqnFunction": "FullyQualifiedNameFunction — abbreviation spelled out",
@@ -12913,6 +12913,7 @@
     "OnceKeySetTestAccess": "LogOnceKeySetTestAccess — LogOnce::KeySet 의 테스트 접근(2026-12-30)",
     "LogFormatCheck": "Logger::Format — 매크로가 부르는 서식 검사와 몸통은 Logger 의 내부 구조체 하나(2026-12-30)",
     "LogFormatUtil": "Logger::Format — 매크로가 부르는 서식 검사와 몸통은 Logger 의 내부 구조체 하나(2026-12-30)",
+    "CompressionCodecInfo": "CompressionCodecTypeInfo — 코덱 종류에 딸린 사실(바이트 · 레벨 · 만들기)은 열거의 Info 하나가 답하고 코덱 클래스는 ICompressionCodec.cpp 안에만 있다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

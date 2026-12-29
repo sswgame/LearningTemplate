@@ -56,8 +56,8 @@ namespace sw
         PROPERTY( Required )
         CompressionCodecType _codec{ CompressionCodecType::None }; ///< 팩 코덱
 
-        PROPERTY( Required, Min = 0, Max = 22 )
-        int32 _level{ 0 }; ///< 코덱 레벨(0 = 코덱 기본값). 상한은 코덱 가운데 가장 높은 Zstd 의 22 다
+        PROPERTY( Required, Min = 0 )
+        int32 _level{ 0 }; ///< 코덱 레벨(0 = 코덱 기본값). 상한은 코덱마다 달라 `validate` 가 본다
 
         PROPERTY( Required, Min = kPackMinBlockSize, Max = kPackMaxBlockSize )
         uint32 _blockSize{ 0 }; ///< 압축 전 블록 크기(2 의 거듭제곱 — `validate`). 범위 읽기의 단위이자 CRC 단위다(언리얼 IoStore 의 64 KiB 압축 블록 자리)

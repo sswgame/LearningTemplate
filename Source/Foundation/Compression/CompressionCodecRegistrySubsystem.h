@@ -52,7 +52,8 @@ namespace sw
 
         /**
          * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`bindActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
-         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 엔진의 코덱(`CompressionCodecInfo::makeCodecs`)은 레지스트리의 생성자가 넣는다. 레지스트리 없이 다른 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
+         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 엔진의 코덱(`CompressionCodecTypeInfo::makeCodecs`)은 레지스트리의 생성자가 넣는다. 레지스트리 없이 다른 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
+         *          공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
          *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
          */
         [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecType type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );
@@ -67,7 +68,7 @@ namespace sw
         void                shutdownSubsystem() override { _activeSubscription.reset(); }
 
         /**
-         * @brief 코덱을 등록하고 그 구독을 돌려줍니다. 같은 타입이 이미 있으면 교체합니다. 구독이 사라지면 거둡니다(교체된 옛 구독은 지금 등록을 지우지 않는다).
+         * @brief 코덱을 등록하고 그 구독을 돌려줍니다. 같은 타입이 이미 있으면 교체합니다. 구독이 사라지면 거두고 그 종류는 엔진 코덱으로 돌아갑니다(교체된 옛 구독은 지금 등록을 지우지 않는다).
          * @details 레지스트리는 `Engine.dll` 에 있어 모듈보다 오래 산다 — 모듈이 등록한 코덱(vtable 이 모듈에 있다)은 모듈의 객체가 든 구독과 함께 빠진다.
          */
         [[nodiscard]] Subscription registerCodec( unique_ptr<ICompressionCodec> codec );
@@ -86,21 +87,16 @@ namespace sw
          */
         [[nodiscard]] FUNCTION( TestCallable )
         static ActiveSubscription bindActive( CompressionCodecRegistrySubsystem* pRegistry );
-        /**
-         * @brief 이 레지스트리에서 코덱을 찾습니다(`findCodec` 의 몸통). 없으면 nullptr 입니다.
-         * @details 공유 소유로 내준다. 압축하는 동안 다른 스레드가 같은 종류를 교체하거나 구독을 풀어도 받은 쪽이 쥔 코덱은 살아 있다.
-         */
-        [[nodiscard]] FUNCTION( TestCallable )
-        shared_ptr<ICompressionCodec> getCodec( CompressionCodecType type ) const;
 
     private:
-        /** @brief 타입 하나의 지금 등록입니다. */
+        /** @brief `registerCodec` 으로 건 타입 하나의 지금 등록입니다. */
         struct CodecEntry
         {
             shared_ptr<ICompressionCodec> _pCodec;
-            uint64                        _ownerID{ 0 }; ///< 지금 등록의 구독 번호(생성자가 넣은 것은 0 — 구독이 없다)
+            uint64                        _ownerID{ 0 }; ///< 지금 등록의 구독 번호
         };
 
+        const vector<shared_ptr<ICompressionCodec>>               _listEngineCodec; ///< 엔진 코덱. 바뀌지 않아 잠금 없이 읽고, 등록이 없는 종류에 쓴다
         mutable mutex                                             _mutex;
         unordered_map<CompressionCodecType, CodecEntry> _mapCodec SW_GUARDED_BY( _mutex );
         IDAllocator<uint64> _ownerIDAllocator                     SW_GUARDED_BY( _mutex );

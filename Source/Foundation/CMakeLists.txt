@@ -40,7 +40,7 @@ sw_add_reflection_step(Foundation_objects
 	EXCLUDE_REGEX "\\.h$"
 )
 
-# 오브젝트가 부르는 바깥 라이브러리 — 압축 코덱(zlib · LZ4 · Zstd, 헤더는 Compression/CompressionCodecInfo.cpp 만 include 한다) · 음성 대화 코덱(libopus,
+# 오브젝트가 부르는 바깥 라이브러리 — 압축 코덱(zlib · LZ4 · Zstd, 헤더는 Compression/ICompressionCodec.cpp 만 include 한다) · 음성 대화 코덱(libopus,
 # BSD. 헤더는 Compression/VoiceChatFormat.cpp 만 include 한다. 고지는 vcpkg copyright 를 third-party-notices 가 모은다) · 소켓(Winsock, Network).
 # 오브젝트만 가져가는 Engine 에는 링크 의존이 따라가지 않으므로 타깃 하나(`sw_foundation_link_libraries`)에 모은다: Foundation_objects 는 include · 정의를 받고
 # Engine 은 링크한다(Source/Engine/CMakeLists.txt 3)). 이름 목록(Core 의 `SW_CORE_LINK_LIBRARIES`)으로 넘기지 않는 까닭: find_package 의 임포트 타깃은

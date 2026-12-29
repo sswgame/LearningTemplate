@@ -5,10 +5,9 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
-#include "Foundation/Compression/CompressionCodecInfo.h"
-
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
+#include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Compression/CompressionCodecRegistrySubsystemTestAccess.h"
 
@@ -16,6 +15,9 @@ SW_TEST_FILE_BEGIN( TestCompressionCodecs )
 
 namespace
 {
+    /** @brief 외부 라이브러리로 압축하는 코덱입니다. */
+    constexpr sw::CompressionCodecType kArrExternalCodec[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
+
     /** @brief 엔진 데이터를 닮은 테스트 버퍼 — 반복 구조 + 유사 난수 바이트가 섞인다. */
     sw::vector<uint8> makeSampleBuffer( size_t byteSize )
     {
@@ -75,11 +77,11 @@ SW_TEST_CASE( CompressionCodecTest, ExternalCodecRoundTrip )
 {
     const sw::vector<uint8> listOriginal = makeSampleBuffer( size_t{ 256 } * 1024 );
 
-    sw::LZ4CompressionCodec  lz4;
-    sw::ZstdCompressionCodec zstd;
-    sw::ZlibCompressionCodec zlib;
-    for ( sw::ICompressionCodec* pCodec : { static_cast<sw::ICompressionCodec*>( &lz4 ), static_cast<sw::ICompressionCodec*>( &zstd ), static_cast<sw::ICompressionCodec*>( &zlib ) } )
+    const sw::CompressionCodecRegistrySubsystem registry;
+    for ( const sw::CompressionCodecType type : kArrExternalCodec )
     {
+        const sw::shared_ptr<sw::ICompressionCodec> pCodec = sw::CompressionCodecRegistrySubsystem::findCodec( type, &registry );
+        SW_REQUIRE_NOT_NULL( pCodec.get() );
         const CodecRoundTrip result = roundTrip( *pCodec, listOriginal );
         SW_EXPECT_TRUE_MSG( result._bRoundTripOk, pCodec->getCodecName() );
         SW_EXPECT_TRUE_MSG( 0 < result._compressedSize && result._compressedSize < listOriginal.size(), pCodec->getCodecName() );
@@ -93,23 +95,27 @@ SW_TEST_CASE( CompressionCodecTest, ExternalCodecRoundTrip )
  */
 SW_TEST_CASE( CompressionCodecTest, CodecsRejectSizesTheirLibraryCannotHold )
 {
-    sw::LZ4CompressionCodec  lz4;
-    sw::ZstdCompressionCodec zstd;
-    sw::ZlibCompressionCodec zlib;
+    const sw::CompressionCodecRegistrySubsystem registry;
+    const sw::shared_ptr<sw::ICompressionCodec> pLZ4 = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::LZ4, &registry );
+    SW_REQUIRE_NOT_NULL( pLZ4.get() );
+    const sw::shared_ptr<sw::ICompressionCodec> pZstd = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::Zstd, &registry );
+    SW_REQUIRE_NOT_NULL( pZstd.get() );
+    const sw::shared_ptr<sw::ICompressionCodec> pZlib = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::Zlib, &registry );
+    SW_REQUIRE_NOT_NULL( pZlib.get() );
 
     if constexpr ( sizeof( size_t ) > 4 )
     {
         const size_t hugeSize = ( static_cast<size_t>( 1 ) << 33 ); // 8 GiB
-        SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), lz4.compressBound( hugeSize ) );
-        const size_t zlibHugeBound = zlib.compressBound( hugeSize );
+        SW_EXPECT_EQUAL( static_cast<size_t>( 0 ), pLZ4->compressBound( hugeSize ) );
+        const size_t zlibHugeBound = pZlib->compressBound( hugeSize );
         SW_EXPECT_TRUE_MSG( zlibHugeBound == 0 || zlibHugeBound >= hugeSize, "zlib returned the bound of a truncated size - callers size their buffer from it" );
-        SW_EXPECT_TRUE( zstd.compressBound( hugeSize ) >= hugeSize );
+        SW_EXPECT_TRUE( pZstd->compressBound( hugeSize ) >= hugeSize );
     }
 
     const size_t normalSize = size_t{ 64 } * 1024;
-    SW_EXPECT_TRUE( lz4.compressBound( normalSize ) >= normalSize );
-    SW_EXPECT_TRUE( zlib.compressBound( normalSize ) >= normalSize );
-    SW_EXPECT_TRUE( zstd.compressBound( normalSize ) >= normalSize );
+    SW_EXPECT_TRUE( pLZ4->compressBound( normalSize ) >= normalSize );
+    SW_EXPECT_TRUE( pZlib->compressBound( normalSize ) >= normalSize );
+    SW_EXPECT_TRUE( pZstd->compressBound( normalSize ) >= normalSize );
 }
 
 /**
@@ -119,12 +125,12 @@ SW_TEST_CASE( CompressionCodecTest, CodecsRejectSizesTheirLibraryCannotHold )
  */
 SW_TEST_CASE( CompressionCodecTest, DecompressBoundSaturatesInsteadOfWrapping )
 {
-    sw::LZ4CompressionCodec  lz4;
-    sw::ZstdCompressionCodec zstd;
-    sw::ZlibCompressionCodec zlib;
-    const size_t             maxSize = ~size_t{ 0 };
-    for ( sw::ICompressionCodec* pCodec : { static_cast<sw::ICompressionCodec*>( &lz4 ), static_cast<sw::ICompressionCodec*>( &zstd ), static_cast<sw::ICompressionCodec*>( &zlib ) } )
+    const size_t maxSize = ~size_t{ 0 };
+    const sw::CompressionCodecRegistrySubsystem registry;
+    for ( const sw::CompressionCodecType type : kArrExternalCodec )
     {
+        const sw::shared_ptr<sw::ICompressionCodec> pCodec = sw::CompressionCodecRegistrySubsystem::findCodec( type, &registry );
+        SW_REQUIRE_NOT_NULL( pCodec.get() );
         SW_EXPECT_TRUE_MSG( pCodec->decompressBound( maxSize / 2 ) == maxSize, pCodec->getCodecName() );
         SW_EXPECT_TRUE_MSG( pCodec->decompressBound( 1024 ) >= 1024, pCodec->getCodecName() );
     }
@@ -137,25 +143,27 @@ SW_TEST_CASE( CompressionCodecTest, DecompressBoundSaturatesInsteadOfWrapping )
  */
 SW_TEST_CASE( CompressionCodecTest, ZlibReportsTruncatedInputAndShortBuffers )
 {
-    const sw::vector<uint8>  listOriginal = makeSampleBuffer( size_t{ 16 } * 1024 );
-    sw::ZlibCompressionCodec zlib;
+    const sw::vector<uint8>                     listOriginal = makeSampleBuffer( size_t{ 16 } * 1024 );
+    const sw::CompressionCodecRegistrySubsystem registry;
+    const sw::shared_ptr<sw::ICompressionCodec> pZlib = sw::CompressionCodecRegistrySubsystem::findCodec( sw::CompressionCodecType::Zlib, &registry );
+    SW_REQUIRE_NOT_NULL( pZlib.get() );
 
-    sw::vector<uint8> listCompressed( zlib.compressBound( listOriginal.size() ) );
+    sw::vector<uint8> listCompressed( pZlib->compressBound( listOriginal.size() ) );
     size_t            compressedSize{ 0 };
-    SW_REQUIRE_TRUE( zlib.compress( listOriginal.data(), listOriginal.size(), listCompressed.data(), listCompressed.size(), compressedSize, 0 ) );
+    SW_REQUIRE_TRUE( pZlib->compress( listOriginal.data(), listOriginal.size(), listCompressed.data(), listCompressed.size(), compressedSize, 0 ) );
 
     sw::vector<uint8> listRestored( listOriginal.size() );
     size_t            restoredSize{ 0 };
     SW_EXPECT_LOG( "Compression.ZlibInflateFailed" );
-    SW_EXPECT_FALSE( zlib.decompress( listCompressed.data(), compressedSize / 2, listRestored.data(), listRestored.size(), restoredSize ) );
-    SW_EXPECT_FALSE( zlib.decompress( listCompressed.data(), compressedSize, listRestored.data(), listRestored.size() / 2, restoredSize ) );
-    SW_REQUIRE_TRUE( zlib.decompress( listCompressed.data(), compressedSize, listRestored.data(), listRestored.size(), restoredSize ) );
+    SW_EXPECT_FALSE( pZlib->decompress( listCompressed.data(), compressedSize / 2, listRestored.data(), listRestored.size(), restoredSize ) );
+    SW_EXPECT_FALSE( pZlib->decompress( listCompressed.data(), compressedSize, listRestored.data(), listRestored.size() / 2, restoredSize ) );
+    SW_REQUIRE_TRUE( pZlib->decompress( listCompressed.data(), compressedSize, listRestored.data(), listRestored.size(), restoredSize ) );
     SW_EXPECT_EQUAL( listOriginal.size(), restoredSize );
 
     sw::vector<uint8> listTooSmall( compressedSize / 2 );
     size_t            tooSmallSize{ 0 };
     SW_EXPECT_LOG( "Compression.ZlibDeflateFailed" );
-    SW_EXPECT_FALSE( zlib.compress( listOriginal.data(), listOriginal.size(), listTooSmall.data(), listTooSmall.size(), tooSmallSize, 0 ) );
+    SW_EXPECT_FALSE( pZlib->compress( listOriginal.data(), listOriginal.size(), listTooSmall.data(), listTooSmall.size(), tooSmallSize, 0 ) );
 }
 
 /**
@@ -167,10 +175,11 @@ SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
     const sw::vector<uint8> listLarge = makeSampleBuffer( size_t{ 64 } * 1024 );
     const sw::vector<uint8> listSmall = makeSampleBuffer( size_t{ 1024 } );
 
-    sw::ZstdCompressionCodec zstd;
-    sw::ZlibCompressionCodec zlib;
-    for ( sw::ICompressionCodec* pCodec : { static_cast<sw::ICompressionCodec*>( &zstd ), static_cast<sw::ICompressionCodec*>( &zlib ) } )
+    const sw::CompressionCodecRegistrySubsystem registry;
+    for ( const sw::CompressionCodecType type : { sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib } )
     {
+        const sw::shared_ptr<sw::ICompressionCodec> pCodec = sw::CompressionCodecRegistrySubsystem::findCodec( type, &registry );
+        SW_REQUIRE_NOT_NULL( pCodec.get() );
         sw::vector<uint8> listPacked( pCodec->compressBound( listSmall.size() ) );
         size_t            packedSize{ 0 };
         SW_REQUIRE_TRUE( pCodec->compress( listSmall.data(), listSmall.size(), listPacked.data(), listPacked.size(), packedSize, 1 ) );
@@ -180,7 +189,7 @@ SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
         sw::vector<uint8> listExact( listSmall.size() );
         size_t            restoredSize{ 0 };
         SW_REQUIRE_TRUE( pCodec->decompress( listPacked.data(), packedSize, listRoomy.data(), listRoomy.size(), restoredSize ) );
-        SW_EXPECT_LOG( pCodec == &zstd ? "ZstdCodec.ZstdDecompressionFailedSrc" : "Compression.ZlibInflateFailed" );
+        SW_EXPECT_LOG( type == sw::CompressionCodecType::Zstd ? "ZstdCodec.ZstdDecompressionFailedSrc" : "Compression.ZlibInflateFailed" );
         SW_EXPECT_FALSE( pCodec->decompress( listPacked.data(), packedSize, listExact.data(), listExact.size() / 2, restoredSize ) );
 
         // 성공한 문맥을 돌려받아 딱 맞는 버퍼로 푼다
@@ -200,14 +209,13 @@ SW_TEST_CASE( CompressionCodecTest, ReusedContextCarriesNothingOver )
 
 /**
  * @brief [CompressionCodecTest] 새로 만든 레지스트리의 라이브러리 코덱을 스트림이 전부 집어 쓴다
- * @details 목록은 `CompressionCodecInfo::makeCodecs` 한 자리다. 하나가 빠지면(클래스도 열거값도 있는데 레지스트리에 없으면) 스트림이 그 코덱을 요청할 때 실패한다.
+ * @details 하나가 빠지면(클래스도 열거값도 있는데 레지스트리에 없으면) 스트림이 그 코덱을 요청할 때 실패한다.
  */
 SW_TEST_CASE( CompressionCodecTest, ExternalCodecsAreReachableFromStream )
 {
     const sw::CompressionCodecRegistrySubsystem registry; // 활성 슬롯 · 엔진의 레지스트리를 건드리지 않는다
     const sw::vector<uint8>          listOriginal = makeSampleBuffer( size_t{ 64 } * 1024 );
-    const sw::CompressionCodecType arrExternal[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
-    for ( sw::CompressionCodecType type : arrExternal )
+    for ( const sw::CompressionCodecType type : kArrExternalCodec )
     {
         SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystem::findCodec( type, &registry ) != nullptr );
 
@@ -219,6 +227,30 @@ SW_TEST_CASE( CompressionCodecTest, ExternalCodecsAreReachableFromStream )
         SW_EXPECT_TRUE( sw::CompressionStream::decompressBuffer( listStream.data(), listStream.size(), listRestored, &registry ) );
         SW_REQUIRE_EQUAL( listOriginal.size(), listRestored.size() );
         SW_EXPECT_TRUE( sw::Memory::compare( listRestored.data(), listOriginal.data(), listOriginal.size() ) == 0 );
+    }
+}
+
+/**
+ * @brief [CompressionCodecTest] `Custom` 을 뺀 모든 열거자에 엔진 코덱이 하나씩 있고, 열거자가 아닌 바이트는 읽지 않는다
+ * @details 열거자만 더하고 코덱 표(`ICompressionCodec.cpp`)의 줄을 빠뜨리면 진다. 목록은 리플렉션이 주므로 코덱을 더할 때 이 테스트는 고치지 않는다.
+ */
+SW_TEST_CASE( CompressionCodecTest, EveryDeclaredTypeHasAnEngineCodec )
+{
+    const sw::EnumInfo* const pInfo = sw::EnumNameCache::findEnumInfo<sw::CompressionCodecType>();
+    SW_REQUIRE_NOT_NULL( pInfo );
+    const sw::CompressionCodecRegistrySubsystem registry;
+    for ( uint32 value = 0; value <= 0xFFu; ++value )
+    {
+        const bool               bDeclared = pInfo->getCStringByValue( static_cast<int64>( value ) ) != nullptr;
+        sw::CompressionCodecType type      = sw::CompressionCodecType::None;
+        SW_EXPECT_EQUAL( bDeclared, sw::CompressionCodecTypeInfo::tryFromByte( static_cast<uint8>( value ), type ) );
+        if ( bDeclared == false )
+            continue;
+        SW_EXPECT_EQUAL( value, static_cast<uint32>( type ) );
+        const sw::shared_ptr<sw::ICompressionCodec> pCodec = sw::CompressionCodecRegistrySubsystem::findCodec( type, &registry );
+        SW_EXPECT_EQUAL( type != sw::CompressionCodecType::Custom, pCodec != nullptr );
+        if ( pCodec != nullptr )
+            SW_EXPECT_TRUE( pCodec->getCodecType() == type );
     }
 }
 

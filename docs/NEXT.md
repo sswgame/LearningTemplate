@@ -66,7 +66,14 @@
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
   - (1) 바이트 · 글 · 상태 해시를 고정하는 테스트를 먼저 둔다. (2) `ReflectValueOps` 함수 표를 만든다. (3) 생성기에 `Value` 키를 더한다.
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
-- `Engine/World/Object` 폴더의 구조를 전면 개편한다. 설계한 뒤 구현까지 한다(사용자 결정 2026-12-30, 설계하는 중).
+- `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). `w-nested` · `w-devhook` 이 합쳐진 뒤 시작한다. 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
+  - (1) `ComponentStore` · `Slot` · `AttachParams` 를 없애고 `GameObject` 가 컴포넌트 목록을 직접 다룬다. friend 를 `ComponentStore` 로 좁히는 줄은 이때 지운다.
+  - (2) 틱 전달 세 겹을 한 겹으로 줄이고 `SubTickTable` · `StructuralFreezeType` · `ComponentHandleCastAccess` 를 주인 형식 안에 넣는다.
+  - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 사용자 승인 뒤에만 한다. (1) 뒤에 한다.
+  - (4) 부품 접근자를 줄인다: 화면 뷰 7 개는 `getViews()` 짝, 파생 장부 읽기 4 개는 `getSpawnedChildren() const`.
+  - (5) `OverlapInfo` · `CollisionInfo` · `HitInfo` · `AnimationNotifyInfo` 를 `GameObjectEvents.h` 로 모은다.
+  - (6) 프레임 시스템의 수명 함수를 `acquireFrameSystem` · `releaseFrameSystem` 만 남긴다. 마지막 컴포넌트를 떼면 시스템이 떨어지는지 테스트한다.
+  - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다. 서브시스템 틀 갈래와 겹치지 않게 한다.
 - `Core/Time` 의 형식을 정리한다(`w-time` 이 하는 중).
 - `Foundation/Network` 의 구조를 개편한다(사용자 지시 2026-12-30, 설계 끝). (1) ~ (4) 는 차례대로 하고, (5) ~ (7) 은 (3) 뒤에 따로 할 수 있다. `StreamFrameType::Cancel` 은 와이어에서 빼지 않는다.
   - (1) 같은 일을 하는 다른 함수가 있는 것(`receiveMessage` 둘 · `pollEvents` · `handleMessage`)과 껍데기 형식 둘 · 틀린 주석 여섯을 지운다. 테스트 도우미(`getProtocolID` · `peekPacketType` · `appendIpv4`)는 `Test/` 로 옮긴다. 게임이 쓸 기능은 남긴다: 요청 취소(`NetRequestClient::cancel` · `NetRequestServer::isCancelled` · `handleCancelFrame`), 핑 표시(`StreamMessageEndpoint::getRoundTripSeconds`). `isMessageTypeHandled` 는 부르는 곳을 보고 게임이 물을 값이면 남긴다(사용자 지적 2026-12-30).

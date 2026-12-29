@@ -17,7 +17,7 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Foundation/Compression/CompressionCodecInfo.h"
+#include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Serialization/ByteWriterTestAccess.h"
 
@@ -175,6 +175,8 @@ SW_TEST_CASE( SerializationBenchTest, RLEThroughput, ._pTags = "bench", ._pDisab
     using Internal                       = SerializationBenchInternal;
     static constexpr size_t kSourceBytes = 8 * constant::memory::kBytesPerMegabyte;
     static constexpr size_t kRunLength   = 64;
+    const shared_ptr<ICompressionCodec> pCodec = CompressionCodecRegistrySubsystem::findCodec( CompressionCodecType::RLE );
+    SW_REQUIRE_NOT_NULL( pCodec.get() );
     for ( const bool bHasRuns : { true, false } )
     {
         vector<uint8> source( kSourceBytes );
@@ -182,18 +184,17 @@ SW_TEST_CASE( SerializationBenchTest, RLEThroughput, ._pTags = "bench", ._pDisab
         {
             source[index] = static_cast<uint8>( bHasRuns ? index / kRunLength : ( index * 7 ) ); // 7 씩 오르면 이웃한 두 바이트가 늘 다르다
         }
-        RLECompressionCodec codec;
-        vector<uint8>       compressed( codec.compressBound( kSourceBytes ) );
-        size_t              compressedSize = 0;
-        const Stopwatch     compressWatch;
-        const bool          bCompressed   = codec.compress( source.data(), source.size(), compressed.data(), compressed.size(), compressedSize, 0 );
-        const int64         compressNanos = compressWatch.getElapsed().toNanoseconds();
+        vector<uint8>   compressed( pCodec->compressBound( kSourceBytes ) );
+        size_t          compressedSize = 0;
+        const Stopwatch compressWatch;
+        const bool      bCompressed   = pCodec->compress( source.data(), source.size(), compressed.data(), compressed.size(), compressedSize, 0 );
+        const int64     compressNanos = compressWatch.getElapsed().toNanoseconds();
         SW_REQUIRE_TRUE( bCompressed );
 
         vector<uint8>   restored( kSourceBytes );
         size_t          restoredSize = 0;
         const Stopwatch decompressWatch;
-        const bool      bRestored       = codec.decompress( compressed.data(), compressedSize, restored.data(), restored.size(), restoredSize );
+        const bool      bRestored       = pCodec->decompress( compressed.data(), compressedSize, restored.data(), restored.size(), restoredSize );
         const int64     decompressNanos = decompressWatch.getElapsed().toNanoseconds();
         SW_REQUIRE_TRUE( bRestored );
         SW_EXPECT_TRUE( restored == source );
