@@ -22,7 +22,7 @@
  * 모델 (언리얼 GPUScene 식): 셰이더 선언은 네 백엔드에서 **같다** — register(b#/t#/u#) 하나로 쓰고, 백엔드는
  * 그 번호를 각자의 방식으로 건다. 드로우마다 바뀌는 데이터는 바인딩을 갈아 끼우지 않고 **큰 버퍼에서 인덱스로 읽는다**
  * (인스턴스 g_SwInstances[t4], 머티리얼 g_SwMaterials[t5]) — 그래서 드로우 사이에 바뀌는 바인딩이 없고 슬롯 번호는
- * 리플렉션이 준다. 텍스처만 백엔드가 갈린다: DX12/Vulkan 은 무제한 배열(g_SwBindlessTex2D[]), DX11/GL 은 고정 슬롯.
+ * 리플렉션이 준다. 텍스처만 백엔드가 갈린다: DX12/Vulkan 은 무제한 배열(g_SwBindlessTexture2D[]), DX11/GL 은 고정 슬롯.
  *
  *   레지스터 → 백엔드 바인딩 자리
  *   ┌────────────────────┬──────────────┬─────────────────────┬─────────────────────┬──────────────────┐
@@ -70,15 +70,15 @@
 #define SW_SLOT_VIEW_CB     3
 #define SW_SLOT_FRAME_CB    4
 #define SW_SLOT_COMPUTE_CB  0
-#define SW_CB_SLOT_COUNT    5 // b0..b4. b2 는 DX11/GL 루트 상수 에뮬 자리(SW_SLOT_ROOT_CB_EMUL). 한도: D3D11 14 · GLES 3.0 단계당 12 · Vulkan 동적 UBO 8 · WebGPU 단계당 12
+#define SW_CB_SLOT_COUNT    5 // b0..b4. b2 는 DX11/GL 루트 상수 에뮬 자리(SW_SLOT_ROOT_CB_EMULATION). 한도: D3D11 14 · GLES 3.0 단계당 12 · Vulkan 동적 UBO 8 · WebGPU 단계당 12
 
 // 루트/푸시 상수 — DX12 b0 space2 (32비트 루트 상수), Vulkan 푸시 상수, DX11/GL 은 UBO 에뮬. setComputeRootConstants 전용.
 #define SW_SLOT_ROOT_CB  0
 #define SW_SPACE_ROOT_CB 2
 // 32 dword = Vulkan maxPushConstantsSize 최솟값 128 B(Godot 가 그리기마다 128 B 푸시 상수를 쓰는 자리). 그리기마다 바뀌는 행렬 · 첫 원소를 여기 싣는다(binding.hlsli 2 절).
 // 그리기 표(프레임당 버퍼 + 루트 색인 하나)는 웹의 단계당 저장 버퍼 8 이 이미 차 있어 고르지 않았다. DX12 루트 시그니처는 10 + 3 + 32 = 45 dword 로 64 안이다.
-#define SW_ROOT_DWORD_COUNT  32
-#define SW_SLOT_ROOT_CB_EMUL 2 // DX11/GL: 루트 상수를 담는 상수버퍼 슬롯 (SW_DECLARE_ROOT_CONSTANTS)
+#define SW_ROOT_DWORD_COUNT       32
+#define SW_SLOT_ROOT_CB_EMULATION 2 // DX11/GL: 루트 상수를 담는 상수버퍼 슬롯 (SW_DECLARE_ROOT_CONSTANTS)
 // ------------------------------------------------------------------------------
 // 2) SRV (t#, space0). t4..t13 — 인스턴스·머티리얼 데이터·씬 표들·패스 전용 버퍼·라이트 그리드(네 백엔드의 띠). t0 · t1 은 비어 있고 t2 물 잔물결 상태 · t3 입자 순서는 띠 밖의 낱개다
 //    (예전 에뮬 엔진 텍스처 공유 칸 — 띠를 내리면 DX12 테이블 · Vulkan 범위 · GL SSBO 번호가 함께 움직여 따로 한다).
@@ -89,7 +89,7 @@
 // HLSL 레지스터는 DX11 t32..(SRV 128 칸 — t 띠 · 머티리얼 칸 위), GL 텍스처 유닛은 레지스터 번호 그대로 32..(머티리얼 16..31 과 같은 규칙 —
 // 유닛 번호는 결합 유닛 수 안이면 되고 프래그먼트 한도 32 는 한 셰이더가 실제로 쓰는 유닛 수에 걸린다).
 // DX11 은 샘플러 슬롯이 16 개뿐이라 짝이 없고 셰이더가 정적 세트의 엔진 텍스처 샘플러로 읽는다. GL 은 엔진이 그 유닛에 엔진 텍스처 샘플러를 건다.
-#define SW_SLOT_ENGINE_TEX0 32
+#define SW_SLOT_ENGINE_TEXTURE0 32
 
 // 아래 띠의 칸에 엔진이 거는 구조 버퍼(이름 · 칸 · 원소 크기 · PassCB 번호 칸)는 목록 engine_structured_buffers.hlsli 하나가 정한다. 여기는 칸 번호만 둔다.
 // GPUScene 인스턴스 구조버퍼 (per-instance world/material). 네 백엔드 공통.
@@ -155,30 +155,30 @@
 
 // 인스턴스마다의 지난 월드 행렬 (StructuredBuffer<InstancePreviousWorld> g_SwPreviousInstanceWorlds) — 인스턴스 번호 순서(g_SwInstances 와 같은 번호). 렌더 쪽 움직임 기록(GPUInstanceMotionHistory)이 쓴다.
 // 기록이 없는 칸은 모두 0(_44 가 0)이고 정점 셰이더가 이번 행렬로 읽는다. 읽는 함수는 binding.hlsli InstanceData::loadPreviousWorld 하나다.
-#define SW_SLOT_PREV_INSTANCE_WORLD_SRV 15
+#define SW_SLOT_PREVIOUS_INSTANCE_WORLD_SRV 15
 
 #define SW_SRV_SLOT_COUNT 16 // t0..t15 — DX12 t 테이블 크기 = Vulkan set 0 의 t 밴드 폭(16). 더 늘리려면 밴드를 넓혀야 한다(머티리얼 슬롯은 밴드 뒤라 밀리지 않는다)
 
 // 머티리얼 텍스처 고정 슬롯 t16..t31(16 칸). DX11/GL 은 bindless 가 없어 머티리얼이 준 전역 인덱스를 풀 수 없으므로
 // 엔진이 텍스처를 이 슬롯에 걸고 머티리얼 데이터에는 **서수(0..N-1)** 를 넣는다. DX12/Vulkan 은 전역 인덱스라 이 슬롯을 선언하지 않는다.
 // 첫 칸은 Vulkan t 밴드 폭(SW_VK_SLOT_RANGE_SIZE)과 같다 — SRV 띠가 밴드 끝까지 자라도 겹치지 않는다(ShaderBindingSlots.h 가 확인한다).
-// 레지스터는 리터럴이어야 해서(register( SW_CAT( t, slot ) )) 칸마다 번호를 적는다 — 연속인지는 ShaderBindingSlots.h 가 확인한다.
-#define SW_SLOT_MATERIAL_TEX0          16
-#define SW_SLOT_MATERIAL_TEX1          17
-#define SW_SLOT_MATERIAL_TEX2          18
-#define SW_SLOT_MATERIAL_TEX3          19
-#define SW_SLOT_MATERIAL_TEX4          20
-#define SW_SLOT_MATERIAL_TEX5          21
-#define SW_SLOT_MATERIAL_TEX6          22
-#define SW_SLOT_MATERIAL_TEX7          23
-#define SW_SLOT_MATERIAL_TEX8          24
-#define SW_SLOT_MATERIAL_TEX9          25
-#define SW_SLOT_MATERIAL_TEX10         26
-#define SW_SLOT_MATERIAL_TEX11         27
-#define SW_SLOT_MATERIAL_TEX12         28
-#define SW_SLOT_MATERIAL_TEX13         29
-#define SW_SLOT_MATERIAL_TEX14         30
-#define SW_SLOT_MATERIAL_TEX15         31
+// 레지스터는 리터럴이어야 해서(register( SW_CONCAT( t, slot ) )) 칸마다 번호를 적는다 — 연속인지는 ShaderBindingSlots.h 가 확인한다.
+#define SW_SLOT_MATERIAL_TEXTURE0      16
+#define SW_SLOT_MATERIAL_TEXTURE1      17
+#define SW_SLOT_MATERIAL_TEXTURE2      18
+#define SW_SLOT_MATERIAL_TEXTURE3      19
+#define SW_SLOT_MATERIAL_TEXTURE4      20
+#define SW_SLOT_MATERIAL_TEXTURE5      21
+#define SW_SLOT_MATERIAL_TEXTURE6      22
+#define SW_SLOT_MATERIAL_TEXTURE7      23
+#define SW_SLOT_MATERIAL_TEXTURE8      24
+#define SW_SLOT_MATERIAL_TEXTURE9      25
+#define SW_SLOT_MATERIAL_TEXTURE10     26
+#define SW_SLOT_MATERIAL_TEXTURE11     27
+#define SW_SLOT_MATERIAL_TEXTURE12     28
+#define SW_SLOT_MATERIAL_TEXTURE13     29
+#define SW_SLOT_MATERIAL_TEXTURE14     30
+#define SW_SLOT_MATERIAL_TEXTURE15     31
 #define SW_MATERIAL_TEXTURE_SLOT_COUNT 16
 // 머티리얼 데이터의 텍스처 번호에 얹는 표지. 켜지면 그 텍스처는 표시 신호를 담은 렌더 타깃(월드 UI Canvas 대상 · 위젯 컴포넌트)이라 샘플한 뒤 sRGB 를 푼다.
 // 번호(bindless 번호 · 에뮬 칸 서수)는 이 비트 아래에 든다. 배열 칸 수(아래 5)가 2^30 보다 작아 Bindless::textureSlot 의 마스크가 비트를 지운다.
@@ -210,12 +210,12 @@
 #define SW_SLOT_GPU_MESSAGE_UAV                7
 #define SW_SLOT_GPU_MESSAGE_UAV_BEHIND_TARGETS 8
 
-// 컴퓨트 RW 텍스처 — DX11/GL 은 고정 슬롯 u4..u6(g_SwRWSlot#), DX12/Vulkan 은 무제한 배열(g_SwBindlessRWTex2D, 아래 5)을
+// 컴퓨트 RW 텍스처 — DX11/GL 은 고정 슬롯 u4..u6(g_SwRWSlot#), DX12/Vulkan 은 무제한 배열(g_SwBindlessRWTexture2D, 아래 5)을
 // 인덱스로 고른다. 셰이더는 Bindless::storeRwTexture2D( index, texelPosition, value ) 로만 쓴다 — 에뮬 백엔드에서 index 는 슬롯 서수(0..2). 서수 0 만 쓰이고 있다(깊이 히스토리).
-#define SW_SLOT_COMPUTE_TEXUAV0      4
-#define SW_SLOT_COMPUTE_TEXUAV1      5
-#define SW_SLOT_COMPUTE_TEXUAV2      6
-#define SW_COMPUTE_TEXUAV_SLOT_COUNT 3
+#define SW_SLOT_COMPUTE_TEXTURE_UAV0      4
+#define SW_SLOT_COMPUTE_TEXTURE_UAV1      5
+#define SW_SLOT_COMPUTE_TEXTURE_UAV2      6
+#define SW_COMPUTE_TEXTURE_UAV_SLOT_COUNT 3
 
 // ------------------------------------------------------------------------------
 // 4) 정적 샘플러 (s#, space0)
@@ -257,17 +257,17 @@
 
 // ------------------------------------------------------------------------------
 // 5) 네이티브 bindless 텍스처 배열 (DX12/Vulkan) — 슬롯 리소스와 다른 자리에 둔다.
-//    DX12: Texture2D g_SwBindlessTex2D[] : register(t0, space1) 와 RWTexture2D g_SwBindlessRWTex2D[] : register(u0, space1)
+//    DX12: Texture2D g_SwBindlessTexture2D[] : register(t0, space1) 와 RWTexture2D g_SwBindlessRWTexture2D[] : register(u0, space1)
 //          — 루트 시그니처의 유일한 테이블(범위 둘, 둘 다 힙 시작에서 무제한).
 //    Vulkan: set 1 binding 0 (COMBINED_IMAGE_SAMPLER[]), binding 1 = immutable sampler 배열, binding 2 = 비교 샘플러,
 //            binding 3 = STORAGE_IMAGE[] (RW 텍스처).
 // ------------------------------------------------------------------------------
-#define SW_SPACE_BINDLESS_TEX        1
+#define SW_SPACE_BINDLESS_TEXTURE    1
 #define SW_VK_TEXTURE_SET            1
 #define SW_VK_TEXTURE_BINDING        0
 #define SW_VK_SAMPLER_BINDING        1
 #define SW_VK_SHADOW_SAMPLER_BINDING 2
-#define SW_VK_RWTEXTURE_BINDING      3
+#define SW_VK_RW_TEXTURE_BINDING     3
 // 배열의 칸 수 — 모두 2 의 거듭제곱이다. 셰이더는 첨자를 (칸 수 - 1) 로 마스크해 늘 배열 안을 가리킨다(binding.hlsli Bindless::textureSlot).
 // DX12 는 셰이더 가시 힙 하나(CBV · SRV · UAV 공용)라 텍스처 · RW 텍스처가 같은 칸 수를 쓴다.
 #define SW_DX12_DESCRIPTOR_HEAP_SIZE       524288

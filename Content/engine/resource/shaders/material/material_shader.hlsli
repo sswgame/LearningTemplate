@@ -286,8 +286,8 @@ struct MaterialInterpolants
     nointerpolation float4 _depthClipW : DEPTHCLIPW;
     #endif
 #endif
-    SW_APPEARANCE_VARYING   // 등장 디더 변형만 등장 비율을 넘긴다(binding.hlsli 8-1)
-        SW_LODDEBUG_VARYING // 보기 모드 LODLevel · LODFade 만 가시 항목을 넘긴다(binding.hlsli 보기 모드 절)
+    SW_APPEARANCE_VARYING    // 등장 디더 변형만 등장 비율을 넘긴다(binding.hlsli 8-1)
+        SW_LOD_DEBUG_VARYING // 보기 모드 LODLevel · LODFade 만 가시 항목을 넘긴다(binding.hlsli 보기 모드 절)
 
         // 정점 진입점이 칸을 채우는 단계와 픽셀 진입점의 본문(material_shader_main.hlsli). 패스 · 기능 스위치에 맞는 정의만 있다.
         void
@@ -395,7 +395,7 @@ struct PixelContext
 #endif
     uint   _lightingChannels; ///< 이 인스턴스의 조명 채널 비트. 조명 고리(LightCursor)와 G버퍼(SurfaceShading)가 받는 쪽 조명 채널로 넘긴다
     float2 _surfaceVelocity;  ///< 화면 속도(속도를 쓰지 않는 패스는 0). storeSurface 가 SurfaceShading::_velocity 로 넘긴다
-    uint   _lodEntry;         ///< 보기 모드 LODLevel · LODFade 의 가시 항목(SW_LODDEBUG_READ). storeSurface 가 SurfaceShading::_lodEntry 로 넘긴다
+    uint   _lodEntry;         ///< 보기 모드 LODLevel · LODFade 의 가시 항목(SW_LOD_DEBUG_READ). storeSurface 가 SurfaceShading::_lodEntry 로 넘긴다
 
     static PixelContext make( MaterialInterpolants input, bool bFrontFace );
     void                fillPixelValues( inout SurfaceShading inoutShading ); // 픽셀 값(화면 속도 · LOD 항목 · 뷰 깊이)을 출력에 실을 셰이딩 값에 옮긴다

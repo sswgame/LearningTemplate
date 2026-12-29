@@ -107,7 +107,7 @@ namespace sw::editor
         uint32 _speedParam;
     };
 
-    SW_GAME_MESH_MODIFIER( VertexNoiseModifier, "vertnoise", "Vert Noise", "Noise", SW_MODIFIER_VERTNOISE );
+    SW_GAME_MESH_MODIFIER( VertexNoiseModifier, "vertnoise", "Vert Noise", "Noise", SW_MODIFIER_VERTEX_NOISE );
 
     /**
      * @brief 한 축(기본 Z) 방향으로 늘이고 그 축 방향 노이즈를 더하는 모디파이어입니다.
@@ -154,7 +154,7 @@ namespace sw::editor
         uint32 _stretchAxisParam;
     };
 
-    SW_GAME_MESH_MODIFIER( ZStretchNoiseModifier, "zstretchnoise", "ZStretch Noise", "Noise", SW_MODIFIER_ZSTRETCHNOISE );
+    SW_GAME_MESH_MODIFIER( ZStretchNoiseModifier, "zstretchnoise", "ZStretch Noise", "Noise", SW_MODIFIER_Z_STRETCH_NOISE );
 
     /**
      * @brief 결정적 값 노이즈로 표면을 구겨뜨리는 모디파이어입니다.

@@ -128,6 +128,6 @@ namespace sw::editor
         uint32 _offsetParam;
     };
 
-    SW_GAME_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data", SW_MODIFIER_DISPLACERENDERTARGET );
-    SW_GAME_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset, SW_MODIFIER_DISPLACEWEBCAM );
+    SW_GAME_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data", SW_MODIFIER_DISPLACE_RENDER_TARGET );
+    SW_GAME_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset, SW_MODIFIER_DISPLACE_WEB_CAM );
 } // namespace sw::editor

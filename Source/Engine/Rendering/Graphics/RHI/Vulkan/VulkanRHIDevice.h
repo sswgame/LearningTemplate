@@ -262,7 +262,7 @@ namespace sw
         /** @brief 깊이 이미지의 aspect 마스크(VkImageAspectFlags)를 반환합니다. */
         uint32 depthAspectMask() const;
 
-        /** @brief 텍스처 배열 세트(set 1, g_SwBindlessTex2D[])가 준비됐는지 여부입니다. */
+        /** @brief 텍스처 배열 세트(set 1, g_SwBindlessTexture2D[])가 준비됐는지 여부입니다. */
         bool supportsNativeBindlessSampling() const override { return hasTextureSet(); }
 
         /** @brief 텍스처는 배열 원소가 사용 중(해제 대기 아님)이고 배열 안이면, 버퍼는 인덱스 → 버퍼 표에 버퍼가 있으면 true 입니다. */

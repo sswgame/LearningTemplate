@@ -160,7 +160,7 @@ SW_TEST_CASE( ShaderEngineDefinesTest, BindlessIndexNamesMatchDeclaration )
         SW_EXPECT_EQUAL( ordinal, field._ordinal );
     };
     // binding.hlsli 가 역할 목록으로 펴는 필드 이름 그대로다(`g_<역할>Index`)
-#define SW_TEST_ENGINE_TEXTURE_FIELD( role, slot ) expectDeclared( "g_" #role "Index", Source::EngineTexture, slot - SW_SLOT_ENGINE_TEX0 );
+#define SW_TEST_ENGINE_TEXTURE_FIELD( role, slot ) expectDeclared( "g_" #role "Index", Source::EngineTexture, slot - SW_SLOT_ENGINE_TEXTURE0 );
     SW_ENGINE_TEXTURE_ROLES( SW_TEST_ENGINE_TEXTURE_FIELD )
 #undef SW_TEST_ENGINE_TEXTURE_FIELD
     // binding.hlsli 가 버퍼 목록으로 펴는 필드 이름 그대로다(`g_Sw<이름>Index`)
@@ -241,12 +241,12 @@ SW_TEST_CASE( ShaderEngineDefinesTest, WebSurfaceSpendsTheLeftoverTextures, ._ti
         SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );
         const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, RHIBackend::WebGPU );
         SW_REQUIRE_TRUE( reflected.has_value() );
-        const uint32 materialCount = ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwMaterialTex" );
+        const uint32 materialCount = ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwMaterialTexture" );
         SW_EXPECT_EQUAL( row._materialTextureCount, materialCount );
-        SW_EXPECT_EQUAL( row._decalCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexDBuffer" ) );
-        SW_EXPECT_EQUAL( row._occlusionCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexAmbientOcclusion" ) );
-        SW_EXPECT_EQUAL( row._rainCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexRainOcclusion" ) );
-        SW_EXPECT_TRUE( materialCount + ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTex" ) <= *limit );
+        SW_EXPECT_EQUAL( row._decalCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTextureDBuffer" ) );
+        SW_EXPECT_EQUAL( row._occlusionCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTextureAmbientOcclusion" ) );
+        SW_EXPECT_EQUAL( row._rainCount, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTextureRainOcclusion" ) );
+        SW_EXPECT_TRUE( materialCount + ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexture" ) <= *limit );
     }
 }
 
@@ -262,8 +262,8 @@ SW_TEST_CASE( ShaderEngineDefinesTest, SlotBackendsReadOnlyTheMaterialTextures, 
     SW_REQUIRE_TRUE_MSG( result._bSuccess, result._errorMessage.c_str() );
     const expected<ShaderReflectionData> reflected = ShaderReflectionData::reflect( result._bytecode, RHIBackend::OpenGL );
     SW_REQUIRE_TRUE( reflected.has_value() );
-    SW_EXPECT_EQUAL( 2u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwMaterialTex" ) );
-    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTexVirtualShadowPool" ) );
+    SW_EXPECT_EQUAL( 2u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwMaterialTexture" ) );
+    SW_EXPECT_EQUAL( 1u, ShaderEngineDefinesTestUtil::countTexture( *reflected, "g_SwEngineTextureVirtualShadowPool" ) );
 
     SW_EXPECT_LOG( "ShaderCompiler.DXCFailed" );
     const ShaderCompileResult missing = ShaderEngineDefinesTestUtil::compileForwardPixel( RHIBackend::OpenGL, "SW_FORWARD=1" );

@@ -66,5 +66,5 @@ namespace sw::editor
         uint32 _scaleParam;
     };
 
-    SW_GAME_MESH_MODIFIER( HitDeformModifier, "hitdeform", "Hit Deform", "Data", SW_MODIFIER_HITDEFORM );
+    SW_GAME_MESH_MODIFIER( HitDeformModifier, "hitdeform", "Hit Deform", "Data", SW_MODIFIER_HIT_DEFORM );
 } // namespace sw::editor

@@ -46,7 +46,7 @@ struct AutoExposure
 
 static float3 AutoExposure::loadSource( int2 texel )
 {
-    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor, texel ).rgb;
+    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMULATION_SLOT_SourceColor, texel ).rgb;
 }
 
 static float2 AutoExposure::getSourceSize()
@@ -56,7 +56,7 @@ static float2 AutoExposure::getSourceSize()
 
 static float AutoExposure::loadHistory()
 {
-    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._history, SW_EMU_SLOT_AutoExposure, int2( 0, 0 ) ).r;
+    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._history, SW_EMULATION_SLOT_AutoExposure, int2( 0, 0 ) ).r;
 }
 
 /** @brief 휘도가 드는 칸 — log2 휘도의 [LOG_MIN, LOG_MAX] 를 고르게 나눈다. 범위 밖은 끝 칸이다(temporal_math.hlsli — C++ 단위 테스트가 같은 식을 잰다). */

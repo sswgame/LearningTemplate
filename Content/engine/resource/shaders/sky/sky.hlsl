@@ -99,27 +99,27 @@ float3 integrateStep( float3 source, float3 extinction, float3 stepTransmit, flo
                    SkyAtmosphereMath::integrateStep( source.z, extinction.z, stepTransmit.z, stepLength ) );
 }
 
-float computeDistanceToTop( float r, float mu )
+float computeDistanceToTop( float r, float cosZenith )
 {
-    return SkyAtmosphereMath::computeDistanceToTop( r, mu, getTopRadius() );
+    return SkyAtmosphereMath::computeDistanceToTop( r, cosZenith, getTopRadius() );
 }
 
 /** @brief 반직선이 행성에 닿으면 true 이고 @p outDistance 가 그 거리입니다. */
-bool tryComputeDistanceToGround( float r, float mu, out float outDistance )
+bool tryComputeDistanceToGround( float r, float cosZenith, out float outDistance )
 {
-    outDistance = SkyAtmosphereMath::computeDistanceToGround( r, mu, getPlanetRadius() );
-    return SkyAtmosphereMath::hitsGround( r, mu, getPlanetRadius() );
+    outDistance = SkyAtmosphereMath::computeDistanceToGround( r, cosZenith, getPlanetRadius() );
+    return SkyAtmosphereMath::hitsGround( r, cosZenith, getPlanetRadius() );
 }
 
-float computeHeightAt( float r, float mu, float t )
+float computeHeightAt( float r, float cosZenith, float t )
 {
-    return SkyAtmosphereMath::computeHeightAt( r, mu, t, getPlanetRadius() );
+    return SkyAtmosphereMath::computeHeightAt( r, cosZenith, t, getPlanetRadius() );
 }
 
 /** @brief 전달률 LUT 의 UV 입니다(Bruneton 매개화 — 가로 μ, 세로 r). */
-float2 computeTransmittanceUV( float r, float mu )
+float2 computeTransmittanceUV( float r, float cosZenith )
 {
-    const SkyTransmittanceCoord coord = SkyAtmosphereMath::computeTransmittanceCoord( getPlanetRadius(), getTopRadius(), r, mu );
+    const SkyTransmittanceCoord coord = SkyAtmosphereMath::computeTransmittanceCoord( getPlanetRadius(), getTopRadius(), r, cosZenith );
     return float2( coord._u, coord._v );
 }
 
@@ -160,11 +160,11 @@ float3 computeToSun()
 float3 integrateView( float3 direction, float3 toSun, float maxDistanceKm, uint stepCount, bool bAddGround, out float3 outTransmittance )
 {
     const float r            = getObserverRadius();
-    const float mu           = direction.y;
+    const float cosZenith    = direction.y;
     const float planetRadius = getPlanetRadius();
     float       groundDistance;
-    const bool  bHitsGround = tryComputeDistanceToGround( r, mu, groundDistance );
-    const float topDistance = computeDistanceToTop( r, mu );
+    const bool  bHitsGround = tryComputeDistanceToGround( r, cosZenith, groundDistance );
+    const float topDistance = computeDistanceToTop( r, cosZenith );
     const float length      = min( bHitsGround ? min( groundDistance, topDistance ) : topDistance, maxDistanceKm );
     const float stepLength  = length / (float)stepCount;
 
@@ -178,7 +178,7 @@ float3 integrateView( float3 direction, float3 toSun, float maxDistanceKm, uint 
     SW_LOOP for ( uint step = 0u; step < stepCount; ++step )
     {
         const float            t            = ( (float)step + 0.5f ) * stepLength;
-        const float            height       = computeHeightAt( r, mu, t );
+        const float            height       = computeHeightAt( r, cosZenith, t );
         const float            sampleRadius = planetRadius + height;
         const float            cosSun       = dot( origin + direction * t, toSun ) / sampleRadius;
         const AtmosphereMedium medium       = sampleMedium( height );
@@ -237,16 +237,16 @@ float2 computeTargetUV( PSInput input )
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 텍셀 UV → (r, μ): computeTransmittanceUV 의 역.
-    const float2 uv  = computeTargetUV( input );
-    const SkyRay ray = SkyAtmosphereMath::computeTransmittanceRay( getPlanetRadius(), getTopRadius(), uv.x, uv.y );
-    const float  r   = ray._radius;
-    const float  mu  = ray._cosZenith;
+    const float2 uv        = computeTargetUV( input );
+    const SkyRay ray       = SkyAtmosphereMath::computeTransmittanceRay( getPlanetRadius(), getTopRadius(), uv.x, uv.y );
+    const float  r         = ray._radius;
+    const float  cosZenith = ray._cosZenith;
 
-    const float stepLength = computeDistanceToTop( r, mu ) / (float)kTransmittanceSteps;
+    const float stepLength = computeDistanceToTop( r, cosZenith ) / (float)kTransmittanceSteps;
     float3      depth      = float3( 0.0f, 0.0f, 0.0f );
     SW_LOOP for ( uint step = 0u; step < kTransmittanceSteps; ++step )
     {
-        depth += sampleMedium( computeHeightAt( r, mu, ( (float)step + 0.5f ) * stepLength ) )._extinction * stepLength;
+        depth += sampleMedium( computeHeightAt( r, cosZenith, ( (float)step + 0.5f ) * stepLength ) )._extinction * stepLength;
     }
     return float4( exp( -depth ), 1.0f );
 }

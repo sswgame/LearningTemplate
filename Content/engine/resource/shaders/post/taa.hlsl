@@ -50,29 +50,29 @@ static float3 TemporalAA::toRGB( float3 yCoCg )
  */
 static float3 TemporalAA::sampleHistoryCatmullRom( float2 uv )
 {
-    const float2 texel     = g_OutputRectSize.zw / max( g_ViewRectScale.zw, float2( kClipEpsilon, kClipEpsilon ) );
-    const float2 samplePos = uv / texel;
-    const float2 texPos1   = floor( samplePos - 0.5f ) + 0.5f;
-    const float2 fraction  = samplePos - texPos1;
-    const float2 w0        = float2( TemporalMath::computeCatmullRomWeight0( fraction.x ), TemporalMath::computeCatmullRomWeight0( fraction.y ) );
-    const float2 w1        = float2( TemporalMath::computeCatmullRomWeight1( fraction.x ), TemporalMath::computeCatmullRomWeight1( fraction.y ) );
-    const float2 w2        = float2( TemporalMath::computeCatmullRomWeight2( fraction.x ), TemporalMath::computeCatmullRomWeight2( fraction.y ) );
-    const float2 w3        = float2( TemporalMath::computeCatmullRomWeight3( fraction.x ), TemporalMath::computeCatmullRomWeight3( fraction.y ) );
-    const float2 w12       = w1 + w2;
-    const float2 texPos0   = ( texPos1 - 1.0f ) * texel;
-    const float2 texPos3   = ( texPos1 + 2.0f ) * texel;
-    const float2 texPos12  = ( texPos1 + w2 / w12 ) * texel;
+    const float2 texel             = g_OutputRectSize.zw / max( g_ViewRectScale.zw, float2( kClipEpsilon, kClipEpsilon ) );
+    const float2 samplePosition    = uv / texel;
+    const float2 texturePosition1  = floor( samplePosition - 0.5f ) + 0.5f;
+    const float2 fraction          = samplePosition - texturePosition1;
+    const float2 w0                = float2( TemporalMath::computeCatmullRomWeight0( fraction.x ), TemporalMath::computeCatmullRomWeight0( fraction.y ) );
+    const float2 w1                = float2( TemporalMath::computeCatmullRomWeight1( fraction.x ), TemporalMath::computeCatmullRomWeight1( fraction.y ) );
+    const float2 w2                = float2( TemporalMath::computeCatmullRomWeight2( fraction.x ), TemporalMath::computeCatmullRomWeight2( fraction.y ) );
+    const float2 w3                = float2( TemporalMath::computeCatmullRomWeight3( fraction.x ), TemporalMath::computeCatmullRomWeight3( fraction.y ) );
+    const float2 w12               = w1 + w2;
+    const float2 texturePosition0  = ( texturePosition1 - 1.0f ) * texel;
+    const float2 texturePosition3  = ( texturePosition1 + 2.0f ) * texel;
+    const float2 texturePosition12 = ( texturePosition1 + w2 / w12 ) * texel;
 
     const float weightTop    = w12.x * w0.y;
     const float weightLeft   = w0.x * w12.y;
     const float weightCenter = w12.x * w12.y;
     const float weightRight  = w3.x * w12.y;
     const float weightBottom = w12.x * w3.y;
-    float3      sum          = PassTexture::sampleAlbedoPrevious( float2( texPos12.x, texPos0.y ) ).rgb * weightTop;
-    sum += PassTexture::sampleAlbedoPrevious( float2( texPos0.x, texPos12.y ) ).rgb * weightLeft;
-    sum += PassTexture::sampleAlbedoPrevious( texPos12 ).rgb * weightCenter;
-    sum += PassTexture::sampleAlbedoPrevious( float2( texPos3.x, texPos12.y ) ).rgb * weightRight;
-    sum += PassTexture::sampleAlbedoPrevious( float2( texPos12.x, texPos3.y ) ).rgb * weightBottom;
+    float3      sum          = PassTexture::sampleAlbedoPrevious( float2( texturePosition12.x, texturePosition0.y ) ).rgb * weightTop;
+    sum += PassTexture::sampleAlbedoPrevious( float2( texturePosition0.x, texturePosition12.y ) ).rgb * weightLeft;
+    sum += PassTexture::sampleAlbedoPrevious( texturePosition12 ).rgb * weightCenter;
+    sum += PassTexture::sampleAlbedoPrevious( float2( texturePosition3.x, texturePosition12.y ) ).rgb * weightRight;
+    sum += PassTexture::sampleAlbedoPrevious( float2( texturePosition12.x, texturePosition3.y ) ).rgb * weightBottom;
     const float weightSum = weightTop + weightLeft + weightCenter + weightRight + weightBottom;
     return max( sum / weightSum, float3( 0.0f, 0.0f, 0.0f ) );
 }
@@ -91,10 +91,10 @@ static float3 TemporalAA::clipToBox( float3 history, float3 boxMin, float3 boxMa
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     // 업스케일이면 출력 픽셀 중심을 렌더 픽셀 단위로 잰다. 래스터는 투영을 g_TemporalJitter 만큼 옮겨 그렸다 — 렌더 픽셀 중심 c 는 지터 없는 장면의 c − 지터 자리를 보였다.
-    const bool   bUpscale    = g_TemporalUpscale.x > 0.5f;
-    const float2 renderPos   = input._uv * g_ViewRectSize.xy;
-    const float2 jitterPixel = g_TemporalJitter.xy * float2( 0.5f, -0.5f ) * g_ViewRectSize.xy;
-    const float2 texelCenter = floor( renderPos ) + 0.5f;
+    const bool   bUpscale       = g_TemporalUpscale.x > 0.5f;
+    const float2 renderPosition = input._uv * g_ViewRectSize.xy;
+    const float2 jitterPixel    = g_TemporalJitter.xy * float2( 0.5f, -0.5f ) * g_ViewRectSize.xy;
+    const float2 texelCenter    = floor( renderPosition ) + 0.5f;
 
     // 이웃 통계(YCoCg) — 평균 · 제곱 평균으로 분산 상자를, 최소 · 최대로 상자의 바깥 한계를 잡는다. 같은 3x3 에서 가장 가까운 깊이의 자리도 찾는다(속도 늘이기).
     // 같은 3x3 이 업샘플 표본이다(가중 = 지터한 표본 자리와 출력 픽셀 중심 거리의 가우스).
@@ -117,7 +117,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
             const float3 neighbor     = TemporalAA::toYCoCg( color );
             const float  depth        = PassTexture::sampleDepthPoint( input._uv + offset ).r;
             const bool   bCloser      = depth < closestDepth;
-            const float2 toSample     = texelCenter + float2( offsetX, offsetY ) - jitterPixel - renderPos;
+            const float2 toSample     = texelCenter + float2( offsetX, offsetY ) - jitterPixel - renderPosition;
             const float  sampleWeight = TemporalMath::computeUpsampleWeight( dot( toSample, toSample ) );
             neighborMin               = min( neighborMin, neighbor );
             neighborMax               = max( neighborMax, neighbor );
@@ -139,13 +139,13 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     const float3 currentYCoCg = TemporalAA::toYCoCg( current );
 
     // 재투영 — 이 픽셀이 지난 프레임에 있던 화면 자리. 그린 픽셀은 화면 속도, 하늘은 카메라 재투영이다(고르기는 값 선택 — early-return 없음).
-    float        prevW;
+    float        previousW;
     const float  centerDepth = PassTexture::sampleDepthPoint( input._uv ).r;
-    const float2 cameraUV    = Transform::computeCameraPreviousUV( input._uv, centerDepth, prevW );
+    const float2 cameraUV    = Transform::computeCameraPreviousUV( input._uv, centerDepth, previousW );
     const float2 velocity    = PassTexture::sampleVelocityPoint( input._uv + closestOffset );
     const bool   bSky        = closestDepth >= kSkyDepth;
     const float2 previousUV  = bSky ? cameraUV : input._uv - velocity;
-    const bool   bInFront    = bSky == false || prevW > 0.0f;
+    const bool   bInFront    = bSky == false || previousW > 0.0f;
     const bool   bOnScreen   = bInFront && all( previousUV >= 0.0f ) && all( previousUV <= 1.0f );
 
     // 히스토리는 지난 프레임의 사각형 배율로 읽는다(sampleAlbedoPrevious). 자른 뒤 RGB 로 되돌려 섞는다. 속도는 출력 픽셀로 잰다.

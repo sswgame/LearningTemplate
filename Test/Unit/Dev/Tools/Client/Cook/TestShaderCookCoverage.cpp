@@ -351,7 +351,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, DevelopmentRequestsAddWhatOnlyDevelopmentR
         for ( const ShaderCookRequest& request : listRequest )
         {
             const bool bMaterial = ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin );
-            const bool bViewMode = ContainerUtil::containsIf( request._listPermutation, []( const string& define ) { return StringUtil::startsWith( define, "SW_VIEWMODE_" ); } );
+            const bool bViewMode = ContainerUtil::containsIf( request._listPermutation, []( const string& define ) { return StringUtil::startsWith( define, "SW_VIEW_MODE_" ); } );
             count._messageMaterial += bMaterial && MaterialPermutation::hasDefineName( request._listPermutation, kGPUMessagesDefine ) ? 1u : 0u;
             count._viewModeMaterial += bMaterial && bViewMode ? 1u : 0u;
             count._viewModeEngine += bMaterial == false && bViewMode ? 1u : 0u;

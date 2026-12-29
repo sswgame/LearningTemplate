@@ -19,7 +19,7 @@
  * 닿은 칸이 발광 칸(발광 순위 — SceneVoxelizeInput::_listEmissionPalette)이면 그 순위의 빛(입력 행 끝의 RGB9E5 목록) × 볼륨의 발광 배율을 더한다(배율 0 이면 읽지 않는다 — 이전 그림).
  * 하늘로 나간 광선의 몫(하늘 보임)을 기록의 남는 칸(원시 계수 뒤 28 번째)에 함께 섞고 프로브 원소 6 의 w 에 싣는다 — 소비 셰이더가 볼륨의 하늘 가림 세기로 반사 앰비언트를 가린다.
  * 빛샘 막기(DDGI 의 거리 모먼트): 광선마다 닿은 거리(칸 하나 너머까지, 닿지 않거나 멀면 셀 대각선. 칸 안에서 떠난 광선은 적지 않는다)의 (d, d²) 를 그 방향의 옥타헤드럴 텍셀(binding_slots.hlsli 8 절 SW_PROBE_VISIBILITY_*)에
- * 기록과 같은 비율로 섞는다. 기록은 프로브마다 SH9 일곱 뒤에 모먼트 묶음이 붙고, 프레임마다 모먼트 묶음을 프로브 버퍼의 볼륨 모먼트 자리(kVolVisibility)로 옮긴다.
+ * 기록과 같은 비율로 섞는다. 기록은 프로브마다 SH9 일곱 뒤에 모먼트 묶음이 붙고, 프레임마다 모먼트 묶음을 프로브 버퍼의 볼륨 모먼트 자리(kVolumeVisibility)로 옮긴다.
  * 소비 셰이더(lighting.hlsli LightData::sampleProbeVolume)가 체비쇼프 가시성으로 벽 너머 프로브를 줄인다. 거리²가 0 인 텍셀은 아직 모르는 것이다.
  *
  * 바인딩 계약: 읽기 t0 라이트(g_SwLights 와 같은 버퍼) · t1 입력 행(g_ProbeParams) · t2 복셀 단어(볼륨들의 비트 격자와 발광 순위를 이어 붙임), 쓰기 u0 기록(float4, 프로브마다 kHistoryFloat4Count) · u1 프로브 버퍼.
@@ -33,19 +33,19 @@ SW_DECLARE_RW_STRUCTURED_BUFFER( float4, g_ProbeHistoryRW, 0 );
 SW_DECLARE_RW_STRUCTURED_BUFFER( float4, g_ProbeOutRW, 1 );
 
 // 입력 행 배치(C++ RealtimeProbeUpdater 가 같은 순서로 올린다).
-static const uint kRowHeader      = 0u; // asuint( 볼륨 수, 프레임 번호, 라이트 수, 디스패치 한 줄의 스레드 수 )
-static const uint kRowSky         = 1u; // 하늘 SH 의 원시 계수 27 개를 float4 일곱에(1..7)
-static const uint kRowFirstVolume = SW_PROBE_UPDATE_HEADER_ROW_COUNT;
-static const uint kVolumeRowCount = SW_PROBE_UPDATE_VOLUME_ROW_COUNT;
-static const uint kVolOrigin      = 0u;                   // 프로브 시작점 xyz, 반사율
-static const uint kVolSpacing     = 1u;                   // 프로브 간격 xyz, 새 값 섞는 비율
-static const uint kVolCounts      = 2u;                   // asuint( 프로브 수 X, Y, Z, 프로브 버퍼 안의 첫 float4 번호 )
-static const uint kVolVoxelOrigin = 3u;                   // 복셀 시작점 xyz, 칸 크기
-static const uint kVolVoxelDim    = 4u;                   // asuint( 복셀 칸 수 X, Y, Z, 복셀 단어 버퍼 안의 첫 단어 )
-static const uint kVolHistory     = 5u;                   // asuint( 기록의 첫 float4 번호, 첫 스레드 번호, 프로브 수, 광선 수 )
-static const uint kVolSchedule    = 6u;                   // asuint( 갱신 주기, 기록이 쌓인 프레임 수, 발광 단어의 첫 단어(없으면 kNoEmission), asuint( 발광 배율 ) )
-static const uint kVolVisibility  = 7u;                   // asuint( 프로브 버퍼 안의 모먼트 첫 float4 번호, 발광 목록의 첫 행(순위 1 부터 행마다 RGB9E5 넷), 0, 0 )
-static const uint kNoEmission     = SW_VOXEL_NO_EMISSION; // C++ SceneVoxelizer::kNoEmission · scene_voxelize.hlsl 과 같은 값
+static const uint kRowHeader         = 0u; // asuint( 볼륨 수, 프레임 번호, 라이트 수, 디스패치 한 줄의 스레드 수 )
+static const uint kRowSky            = 1u; // 하늘 SH 의 원시 계수 27 개를 float4 일곱에(1..7)
+static const uint kRowFirstVolume    = SW_PROBE_UPDATE_HEADER_ROW_COUNT;
+static const uint kVolumeRowCount    = SW_PROBE_UPDATE_VOLUME_ROW_COUNT;
+static const uint kVolumeOrigin      = 0u;                   // 프로브 시작점 xyz, 반사율
+static const uint kVolumeSpacing     = 1u;                   // 프로브 간격 xyz, 새 값 섞는 비율
+static const uint kVolumeCounts      = 2u;                   // asuint( 프로브 수 X, Y, Z, 프로브 버퍼 안의 첫 float4 번호 )
+static const uint kVolumeVoxelOrigin = 3u;                   // 복셀 시작점 xyz, 칸 크기
+static const uint kVolumeVoxelDim    = 4u;                   // asuint( 복셀 칸 수 X, Y, Z, 복셀 단어 버퍼 안의 첫 단어 )
+static const uint kVolumeHistory     = 5u;                   // asuint( 기록의 첫 float4 번호, 첫 스레드 번호, 프로브 수, 광선 수 )
+static const uint kVolumeSchedule    = 6u;                   // asuint( 갱신 주기, 기록이 쌓인 프레임 수, 발광 단어의 첫 단어(없으면 kNoEmission), asuint( 발광 배율 ) )
+static const uint kVolumeVisibility  = 7u;                   // asuint( 프로브 버퍼 안의 모먼트 첫 float4 번호, 발광 목록의 첫 행(순위 1 부터 행마다 RGB9E5 넷), 0, 0 )
+static const uint kNoEmission        = SW_VOXEL_NO_EMISSION; // C++ SceneVoxelizer::kNoEmission · scene_voxelize.hlsl 과 같은 값
 
 static const uint kProbeFloat4Count   = SW_LIGHT_PROBE_FLOAT4_COUNT;
 static const uint kMomentFloat4Count  = SW_PROBE_VISIBILITY_FLOAT4_COUNT;
@@ -335,7 +335,7 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
     SW_LOOP for ( uint volumeIndex = 0u; volumeIndex < volumeCount; ++volumeIndex )
     {
         const uint  row     = kRowFirstVolume + volumeIndex * kVolumeRowCount;
-        const uint4 history = asuint( g_ProbeParams[row + kVolHistory] );
+        const uint4 history = asuint( g_ProbeParams[row + kVolumeHistory] );
         if ( thread >= history.y && thread < history.y + history.z )
         {
             volumeBase = row;
@@ -345,14 +345,14 @@ void CSMain( uint3 dispatchID : SV_DispatchThreadID )
     if ( bFound == false )
         return;
 
-    const float4 originAlbedo = g_ProbeParams[volumeBase + kVolOrigin];
-    const float4 spacingBlend = g_ProbeParams[volumeBase + kVolSpacing];
-    const uint4  counts       = asuint( g_ProbeParams[volumeBase + kVolCounts] );
-    const float4 voxelOrigin  = g_ProbeParams[volumeBase + kVolVoxelOrigin];
-    const uint4  voxelDim     = asuint( g_ProbeParams[volumeBase + kVolVoxelDim] );
-    const uint4  history      = asuint( g_ProbeParams[volumeBase + kVolHistory] );
-    const uint4  schedule     = asuint( g_ProbeParams[volumeBase + kVolSchedule] );
-    const uint4  visibility   = asuint( g_ProbeParams[volumeBase + kVolVisibility] );
+    const float4 originAlbedo = g_ProbeParams[volumeBase + kVolumeOrigin];
+    const float4 spacingBlend = g_ProbeParams[volumeBase + kVolumeSpacing];
+    const uint4  counts       = asuint( g_ProbeParams[volumeBase + kVolumeCounts] );
+    const float4 voxelOrigin  = g_ProbeParams[volumeBase + kVolumeVoxelOrigin];
+    const uint4  voxelDim     = asuint( g_ProbeParams[volumeBase + kVolumeVoxelDim] );
+    const uint4  history      = asuint( g_ProbeParams[volumeBase + kVolumeHistory] );
+    const uint4  schedule     = asuint( g_ProbeParams[volumeBase + kVolumeSchedule] );
+    const uint4  visibility   = asuint( g_ProbeParams[volumeBase + kVolumeVisibility] );
 
     const uint probe       = thread - history.y;
     const uint historyAt   = history.x + probe * kHistoryFloat4Count;

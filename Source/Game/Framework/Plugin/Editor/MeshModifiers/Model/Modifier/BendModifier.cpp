@@ -161,5 +161,5 @@ namespace sw::editor
         uint32 _flipAxisParam;
     };
 
-    SW_GAME_MESH_MODIFIER( PageFlipModifier, "pageflip", "Page Flip", "Deform", SW_MODIFIER_PAGEFLIP );
+    SW_GAME_MESH_MODIFIER( PageFlipModifier, "pageflip", "Page Flip", "Deform", SW_MODIFIER_PAGE_FLIP );
 } // namespace sw::editor

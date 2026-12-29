@@ -305,7 +305,7 @@ namespace sw
                 check._pFailure = "pass reads an unknown attachment, or reads and writes the same one";
                 return check;
             }
-            // 역할 하나가 칸 하나다(에뮬 SW_EMU_SLOT_<역할> · 네이티브 g_<역할>Index). 같은 역할을 둘 읽으면 뒤 첨부가 앞을 덮어 앞 읽기는 배리어만 남는다.
+            // 역할 하나가 칸 하나다(에뮬 SW_EMULATION_SLOT_<역할> · 네이티브 g_<역할>Index). 같은 역할을 둘 읽으면 뒤 첨부가 앞을 덮어 앞 읽기는 배리어만 남는다.
             for ( size_t earlier = 0; earlier < readIndex; ++earlier )
             {
                 if ( params._listRead[earlier]._role == read._role )

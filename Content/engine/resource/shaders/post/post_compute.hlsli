@@ -3,7 +3,7 @@
  * @brief 일반 풀스크린 패스의 컴퓨트 구현(`_implementation="Compute"`, define `SW_PASS_COMPUTE`)이 함께 쓰는 루트 상수와 읽기 함수입니다.
  * @details C++: FrameRecorder::executeComputeImplementation — 같은 순서의 SW_ROOT_DWORD_COUNT 이하 루트 상수다(스칼라만 — cbuffer 의 16 바이트 경계 채우기가 C++ 배치와 어긋나지 않게).
  *          원본 · 깊이는 bindless SRV 번호로 읽고 출력은 RW 번호로 쓴다. 네이티브 bindless(DX12 · Vulkan)에서만 돈다 — 에뮬 백엔드는 픽셀 구현이다.
- *          쿠커는 에뮬 형식으로도 굽는다. 그래서 읽기는 C++ 가 건 역할 칸(SW_EMU_SLOT_SourceColor · SceneDepth)을 적어 에뮬 바이트코드도 맞는 칸을 읽게 둔다.
+ *          쿠커는 에뮬 형식으로도 굽는다. 그래서 읽기는 C++ 가 건 역할 칸(SW_EMULATION_SLOT_SourceColor · SceneDepth)을 적어 에뮬 바이트코드도 맞는 칸을 읽게 둔다.
  *          컴퓨트 PSO 에는 PassCB 가 묶이지 않으므로 효과의 값(블룸 문턱 · 렌즈 · 역뷰-투영 4 열)도 여기로 온다.
  *          include 앞에 `SW_RW_SLOT0_GL_FORMAT` 을 적는다(GL 이 묶은 포맷과 선언이 같아야 한다 — 쿠킹이 GL 로도 컴파일한다).
  */
@@ -57,14 +57,14 @@ static int2 PostCompute::getSourceSize()
 static float4 PostCompute::loadSource( int2 texel )
 {
     const int2 clamped = clamp( texel, int2( 0, 0 ), PostCompute::getSourceSize() - int2( 1, 1 ) );
-    return Bindless::loadEngineTexel( SW_ROOT( g_PostSourceIndex ), SW_EMU_SLOT_SourceColor, clamped );
+    return Bindless::loadEngineTexel( SW_ROOT( g_PostSourceIndex ), SW_EMULATION_SLOT_SourceColor, clamped );
 }
 
 /** @brief 장면 깊이 텍셀 하나(장치 깊이)를 읽습니다. 원본과 같은 크기다(피사계 심도). */
 static float PostCompute::loadDeviceDepth( int2 texel )
 {
     const int2 clamped = clamp( texel, int2( 0, 0 ), PostCompute::getSourceSize() - int2( 1, 1 ) );
-    return Bindless::loadEngineTexel( SW_ROOT( g_PostDepthIndex ), SW_EMU_SLOT_SceneDepth, clamped ).r;
+    return Bindless::loadEngineTexel( SW_ROOT( g_PostDepthIndex ), SW_EMULATION_SLOT_SceneDepth, clamped ).r;
 }
 
 /** @brief 화면 픽셀 위치(px)와 장치 깊이에서 뷰 깊이(m)를 구합니다. 식은 픽셀 구현과 같은 Transform::computeViewDepthFromColumn 이고, 열은 루트 상수에서 온다. */

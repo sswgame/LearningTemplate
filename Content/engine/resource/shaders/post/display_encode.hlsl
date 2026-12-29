@@ -25,7 +25,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
 {
     const int2   size   = int2( SW_ROOT( g_Root )._sourceWidth, SW_ROOT( g_Root )._sourceHeight );
     const int2   texel  = clamp( int2( floor( input._uv * float2( size ) ) ), int2( 0, 0 ), size - int2( 1, 1 ) );
-    const float4 source = Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor, texel );
+    const float4 source = Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMULATION_SLOT_SourceColor, texel );
 #if defined( SW_DISPLAY_UI_COMPOSITE )
     // 미리 곱한 알파라 색만 배율을 곱한다 — 블렌드(src + dst × (1 - a))가 장면 신호 위에 SDR 화면과 같은 감마 공간에서 섞는다.
     return float4( source.rgb * SW_ROOT( g_Root )._scale, source.a );

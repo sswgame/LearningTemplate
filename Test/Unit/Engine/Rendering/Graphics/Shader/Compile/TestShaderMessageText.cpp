@@ -107,7 +107,7 @@ SW_TEST_CASE( ShaderMessageTextTest, MalformedTextIsRejected )
 SW_TEST_CASE( ShaderMessageTextTest, FormatReadsArgumentsInOrder )
 {
     using Util = ShaderMessageTextTestUtil;
-    const uint32 arrArgument[SW_GPU_MESSAGE_ARG_COUNT]{ 7u, static_cast<uint32>( -3 ), BitUtil::floatToBits( 0.5f ), 0xABu };
+    const uint32 arrArgument[SW_GPU_MESSAGE_ARGUMENT_COUNT]{ 7u, static_cast<uint32>( -3 ), BitUtil::floatToBits( 0.5f ), 0xABu };
     utf8         arrExpected[128];
     formatstring( arrExpected, sizeof( arrExpected ), "u 7 i -3 f %# h 0xab 100%", 0.5f ); // 실수 표기는 로그와 같은 것이다
     SW_EXPECT_EQUAL( string( arrExpected ), Util::formatText( "u %u i %d f %f h %x 100%%", arrArgument, 128 ) );

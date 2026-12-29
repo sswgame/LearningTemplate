@@ -65,14 +65,14 @@ float min3( float first, float second, float third )
 // ---- 원본 읽기 ----
 float4 gatherSourceChannel( float2 uv, uint channel )
 {
-    return Bindless::gatherEngineChannel( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor, channel, uv );
+    return Bindless::gatherEngineChannel( SW_ROOT( g_Root )._source, SW_EMULATION_SLOT_SourceColor, channel, uv );
 }
 
 float3 loadSourceClamped( int2 texel )
 {
-    const int2 size    = int2( Bindless::getEngineTextureSize( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor ) );
+    const int2 size    = int2( Bindless::getEngineTextureSize( SW_ROOT( g_Root )._source, SW_EMULATION_SLOT_SourceColor ) );
     const int2 clamped = clamp( texel, int2( 0, 0 ), size - int2( 1, 1 ) );
-    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMU_SLOT_SourceColor, clamped ).rgb;
+    return Bindless::loadEngineTexel( SW_ROOT( g_Root )._source, SW_EMULATION_SLOT_SourceColor, clamped ).rgb;
 }
 
 // ---- EASU (ffx_fsr1.h FsrEasuTapF · FsrEasuSetF · FsrEasuF) ----
@@ -135,40 +135,41 @@ float3 computeEasu( uint2 outputPixel )
     //  e f g h
     //  i j k l
     //    n o
-    const float2 gather0   = floorCorner * inputTexel + float2( inputTexel.x, -inputTexel.y );
-    const float2 gather1   = gather0 + float2( -inputTexel.x, 2.0f * inputTexel.y );
-    const float2 gather2   = gather0 + float2( inputTexel.x, 2.0f * inputTexel.y );
-    const float2 gather3   = gather0 + float2( 0.0f, 4.0f * inputTexel.y );
-    const float4 bczzRed   = gatherSourceChannel( gather0, 0u );
-    const float4 bczzGreen = gatherSourceChannel( gather0, 1u );
-    const float4 bczzBlue  = gatherSourceChannel( gather0, 2u );
-    const float4 ijfeRed   = gatherSourceChannel( gather1, 0u );
-    const float4 ijfeGreen = gatherSourceChannel( gather1, 1u );
-    const float4 ijfeBlue  = gatherSourceChannel( gather1, 2u );
-    const float4 klhgRed   = gatherSourceChannel( gather2, 0u );
-    const float4 klhgGreen = gatherSourceChannel( gather2, 1u );
-    const float4 klhgBlue  = gatherSourceChannel( gather2, 2u );
-    const float4 zzonRed   = gatherSourceChannel( gather3, 0u );
-    const float4 zzonGreen = gatherSourceChannel( gather3, 1u );
-    const float4 zzonBlue  = gatherSourceChannel( gather3, 2u );
+    // AMD 원문의 bczz · ijfe · klhg · zzon 이 차례로 topQuad · leftQuad · rightQuad · bottomQuad 다.
+    const float2 gather0         = floorCorner * inputTexel + float2( inputTexel.x, -inputTexel.y );
+    const float2 gather1         = gather0 + float2( -inputTexel.x, 2.0f * inputTexel.y );
+    const float2 gather2         = gather0 + float2( inputTexel.x, 2.0f * inputTexel.y );
+    const float2 gather3         = gather0 + float2( 0.0f, 4.0f * inputTexel.y );
+    const float4 topQuadRed      = gatherSourceChannel( gather0, 0u );
+    const float4 topQuadGreen    = gatherSourceChannel( gather0, 1u );
+    const float4 topQuadBlue     = gatherSourceChannel( gather0, 2u );
+    const float4 leftQuadRed     = gatherSourceChannel( gather1, 0u );
+    const float4 leftQuadGreen   = gatherSourceChannel( gather1, 1u );
+    const float4 leftQuadBlue    = gatherSourceChannel( gather1, 2u );
+    const float4 rightQuadRed    = gatherSourceChannel( gather2, 0u );
+    const float4 rightQuadGreen  = gatherSourceChannel( gather2, 1u );
+    const float4 rightQuadBlue   = gatherSourceChannel( gather2, 2u );
+    const float4 bottomQuadRed   = gatherSourceChannel( gather3, 0u );
+    const float4 bottomQuadGreen = gatherSourceChannel( gather3, 1u );
+    const float4 bottomQuadBlue  = gatherSourceChannel( gather3, 2u );
 
     // 가장 단순한 휘도 근사(휘도 × 2).
-    const float4 bczzLuma = bczzBlue * 0.5f + ( bczzRed * 0.5f + bczzGreen );
-    const float4 ijfeLuma = ijfeBlue * 0.5f + ( ijfeRed * 0.5f + ijfeGreen );
-    const float4 klhgLuma = klhgBlue * 0.5f + ( klhgRed * 0.5f + klhgGreen );
-    const float4 zzonLuma = zzonBlue * 0.5f + ( zzonRed * 0.5f + zzonGreen );
-    const float  lumaB    = bczzLuma.x;
-    const float  lumaC    = bczzLuma.y;
-    const float  lumaI    = ijfeLuma.x;
-    const float  lumaJ    = ijfeLuma.y;
-    const float  lumaF    = ijfeLuma.z;
-    const float  lumaE    = ijfeLuma.w;
-    const float  lumaK    = klhgLuma.x;
-    const float  lumaL    = klhgLuma.y;
-    const float  lumaH    = klhgLuma.z;
-    const float  lumaG    = klhgLuma.w;
-    const float  lumaO    = zzonLuma.z;
-    const float  lumaN    = zzonLuma.w;
+    const float4 topQuadLuma    = topQuadBlue * 0.5f + ( topQuadRed * 0.5f + topQuadGreen );
+    const float4 leftQuadLuma   = leftQuadBlue * 0.5f + ( leftQuadRed * 0.5f + leftQuadGreen );
+    const float4 rightQuadLuma  = rightQuadBlue * 0.5f + ( rightQuadRed * 0.5f + rightQuadGreen );
+    const float4 bottomQuadLuma = bottomQuadBlue * 0.5f + ( bottomQuadRed * 0.5f + bottomQuadGreen );
+    const float  lumaB          = topQuadLuma.x;
+    const float  lumaC          = topQuadLuma.y;
+    const float  lumaI          = leftQuadLuma.x;
+    const float  lumaJ          = leftQuadLuma.y;
+    const float  lumaF          = leftQuadLuma.z;
+    const float  lumaE          = leftQuadLuma.w;
+    const float  lumaK          = rightQuadLuma.x;
+    const float  lumaL          = rightQuadLuma.y;
+    const float  lumaH          = rightQuadLuma.z;
+    const float  lumaG          = rightQuadLuma.w;
+    const float  lumaO          = bottomQuadLuma.z;
+    const float  lumaN          = bottomQuadLuma.w;
 
     // 쌍선형 무게로 네 칸(f g / j k)의 방향 · 길이를 모은다.
     float2 direction  = float2( 0.0f, 0.0f );
@@ -197,27 +198,27 @@ float3 computeEasu( uint2 outputPixel )
     const float clipPoint    = approximateReciprocalLow( negativeLobe );
 
     // 가장 가까운 넷(f g j k)의 최소 · 최대로 링잉을 자른다.
-    const float3 colorF  = float3( ijfeRed.z, ijfeGreen.z, ijfeBlue.z );
-    const float3 colorG  = float3( klhgRed.w, klhgGreen.w, klhgBlue.w );
-    const float3 colorJ  = float3( ijfeRed.y, ijfeGreen.y, ijfeBlue.y );
-    const float3 colorK  = float3( klhgRed.x, klhgGreen.x, klhgBlue.x );
+    const float3 colorF  = float3( leftQuadRed.z, leftQuadGreen.z, leftQuadBlue.z );
+    const float3 colorG  = float3( rightQuadRed.w, rightQuadGreen.w, rightQuadBlue.w );
+    const float3 colorJ  = float3( leftQuadRed.y, leftQuadGreen.y, leftQuadBlue.y );
+    const float3 colorK  = float3( rightQuadRed.x, rightQuadGreen.x, rightQuadBlue.x );
     const float3 minimum = min( min( colorF, min( colorG, colorJ ) ), colorK );
     const float3 maximum = max( max( colorF, max( colorG, colorJ ) ), colorK );
 
     float3 accumulatedColor  = float3( 0.0f, 0.0f, 0.0f );
     float  accumulatedWeight = 0.0f;
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, -1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( bczzRed.x, bczzGreen.x, bczzBlue.x ) ); // b
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, -1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( bczzRed.y, bczzGreen.y, bczzBlue.y ) ); // c
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( -1.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( ijfeRed.x, ijfeGreen.x, ijfeBlue.x ) ); // i
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorJ );                                        // j
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorF );                                        // f
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( -1.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( ijfeRed.w, ijfeGreen.w, ijfeBlue.w ) ); // e
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorK );                                        // k
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 2.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( klhgRed.y, klhgGreen.y, klhgBlue.y ) );  // l
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 2.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( klhgRed.z, klhgGreen.z, klhgBlue.z ) );  // h
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorG );                                        // g
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, 2.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( zzonRed.z, zzonGreen.z, zzonBlue.z ) );  // o
-    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, 2.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( zzonRed.w, zzonGreen.w, zzonBlue.w ) );  // n
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, -1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( topQuadRed.x, topQuadGreen.x, topQuadBlue.x ) );         // b
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, -1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( topQuadRed.y, topQuadGreen.y, topQuadBlue.y ) );         // c
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( -1.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( leftQuadRed.x, leftQuadGreen.x, leftQuadBlue.x ) );      // i
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorJ );                                                         // j
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorF );                                                         // f
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( -1.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( leftQuadRed.w, leftQuadGreen.w, leftQuadBlue.w ) );      // e
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorK );                                                         // k
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 2.0f, 1.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( rightQuadRed.y, rightQuadGreen.y, rightQuadBlue.y ) );    // l
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 2.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( rightQuadRed.z, rightQuadGreen.z, rightQuadBlue.z ) );    // h
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, 0.0f ) - position, direction, stretch, negativeLobe, clipPoint, colorG );                                                         // g
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 1.0f, 2.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( bottomQuadRed.z, bottomQuadGreen.z, bottomQuadBlue.z ) ); // o
+    accumulateEasuTap( accumulatedColor, accumulatedWeight, float2( 0.0f, 2.0f ) - position, direction, stretch, negativeLobe, clipPoint, float3( bottomQuadRed.w, bottomQuadGreen.w, bottomQuadBlue.w ) ); // n
     return min( maximum, max( minimum, accumulatedColor * rcp( accumulatedWeight ) ) );
 }
 

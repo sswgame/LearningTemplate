@@ -302,8 +302,8 @@ namespace sw
                 }
 
                 TFloat value{ 0 };
-                const auto [ptr, ec]         = std::from_chars( trimmed.data(), trimmed.data() + trimmed.size(), value );
-                const bool bFloatParseFailed = ec != std::errc{} || ptr != trimmed.data() + trimmed.size() || MathUtil::isFinite( value ) == false;
+                const auto [pEnd, ec]        = std::from_chars( trimmed.data(), trimmed.data() + trimmed.size(), value );
+                const bool bFloatParseFailed = ec != std::errc{} || pEnd != trimmed.data() + trimmed.size() || MathUtil::isFinite( value ) == false;
                 if ( bFloatParseFailed )
                     return false;
                 outValue = value;
@@ -353,8 +353,8 @@ namespace sw
             template <typename UnsignedType>
             [[nodiscard]] static bool parseDigitsExact( string_view digits, int32 base, UnsignedType& outValue )
             {
-                const auto [ptr, ec] = std::from_chars( digits.data(), digits.data() + digits.size(), outValue, base );
-                return ec == std::errc{} && ptr == digits.data() + digits.size();
+                const auto [pEnd, ec] = std::from_chars( digits.data(), digits.data() + digits.size(), outValue, base );
+                return ec == std::errc{} && pEnd == digits.data() + digits.size();
             }
 
             /** @brief 부호 있는 정수를 읽습니다. 절댓값을 부호 없는 타입으로 읽고 범위를 확인합니다(최솟값의 절댓값은 최댓값 + 1 입니다). */
@@ -1070,11 +1070,11 @@ namespace sw
     {
         // 부호 없는 from_chars 는 공백 · `+` · `-` 를 받지 않고, 넘치면 숫자 열 끝을 가리키며 out_of_range 를 준다.
         uint64 value{ 0 };
-        const auto [ptr, ec] = std::from_chars( text.data(), text.data() + text.size(), value, StringUtilInternal::kDecimalBase );
+        const auto [pEnd, ec] = std::from_chars( text.data(), text.data() + text.size(), value, StringUtilInternal::kDecimalBase );
         if ( ec != std::errc{} || value > maxValue )
             return false;
         outValue = value;
-        outRest  = text.substr( static_cast<size_t>( ptr - text.data() ) );
+        outRest  = text.substr( static_cast<size_t>( pEnd - text.data() ) );
         return true;
     }
 

@@ -77,7 +77,7 @@ namespace sw
                         return "셰이더 메시지 글의 서식은 %f %d %i %u %x %% 뿐이다";
                     ++placeholderCount;
                 }
-                return placeholderCount > SW_GPU_MESSAGE_ARG_COUNT ? "셰이더 메시지 글의 서식 자리가 인자 칸 수를 넘는다" : nullptr;
+                return placeholderCount > SW_GPU_MESSAGE_ARGUMENT_COUNT ? "셰이더 메시지 글의 서식 자리가 인자 칸 수를 넘는다" : nullptr;
             }
 
             /** @brief 표지 이름 뒤의 `( 심각도, "글" )` 을 읽습니다. */
@@ -218,7 +218,7 @@ namespace sw
                 append( "%" );
                 continue;
             }
-            if ( slot >= SW_GPU_MESSAGE_ARG_COUNT ) // `resolveAll` 이 막은 서식이다. DDC 항목이 망가졌을 때만 온다
+            if ( slot >= SW_GPU_MESSAGE_ARGUMENT_COUNT ) // `resolveAll` 이 막은 서식이다. DDC 항목이 망가졌을 때만 온다
                 continue;
             utf8 arrArgument[ShaderMessageTextInternal::kArgumentTextCapacity];
             ShaderMessageTextInternal::formatArgument( text[index], pArgument[slot], arrArgument, sizeof( arrArgument ) );

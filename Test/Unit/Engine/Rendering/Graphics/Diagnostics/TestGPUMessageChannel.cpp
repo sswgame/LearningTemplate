@@ -38,7 +38,7 @@ namespace
             listWord[base + SW_GPU_MESSAGE_RECORD_ID]       = id;
             listWord[base + SW_GPU_MESSAGE_RECORD_X]        = x;
             listWord[base + SW_GPU_MESSAGE_RECORD_Y]        = y;
-            listWord[base + SW_GPU_MESSAGE_RECORD_ARG0]     = argument0;
+            listWord[base + SW_GPU_MESSAGE_RECORD_ARGUMENT0]     = argument0;
             listWord[base + SW_GPU_MESSAGE_RECORD_SEQUENCE] = sequence + 1u;
         }
     };

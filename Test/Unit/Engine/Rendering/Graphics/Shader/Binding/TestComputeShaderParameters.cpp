@@ -47,7 +47,7 @@ namespace
             addResource( reflection, "g_Input", ShaderBindingType::StructuredBuffer, 3 );
             addResource( reflection, "g_Extra", ShaderBindingType::StructuredBuffer, 1 );
             addResource( reflection, "g_OutputRW", ShaderBindingType::RwStructuredBuffer, 2 );
-            addResource( reflection, "g_SwBindlessRWTex2D", ShaderBindingType::RwTexture, 0, 1 ); // 번호로 고르는 표 — 이름으로 걸지 않는다
+            addResource( reflection, "g_SwBindlessRWTexture2D", ShaderBindingType::RwTexture, 0, 1 ); // 번호로 고르는 표 — 이름으로 걸지 않는다
             if ( bUndeclaredBuffer )
                 addResource( reflection, "g_Forgotten", ShaderBindingType::StructuredBuffer, 0 );
             vector<pair<ShaderStage, const ShaderReflectionData*>> listStage;

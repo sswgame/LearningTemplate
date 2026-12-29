@@ -21,11 +21,11 @@
 #include "shared/binding/engine_texture_roles.hlsli"
 #include "shared/common/shader_shared.hlsli" // 원주율 상수(kPi · kTwoPi · kHalfPi · kInvPi)
 
-// 토큰 붙이기(##)는 인자를 매크로 확장하기 **전에** 붙인다. 한 겹으로는 register( SW_CAT( t, slot ) ) 에 리터럴만 넘길 수
+// 토큰 붙이기(##)는 인자를 매크로 확장하기 **전에** 붙인다. 한 겹으로는 register( SW_CONCAT( t, slot ) ) 에 리터럴만 넘길 수
 // 있어 슬롯 번호를 손으로 다시 적어야 한다(어긋나면 엉뚱한 슬롯을 읽는다). 한 겹 더
-// 감싸면 인자가 먼저 확장된다 — SW_CAT( t, SW_SLOT_INSTANCE_SRV ) → t4. 아래 선언 매크로는 전부 이걸 쓴다.
-#define SW_CAT_( a, b ) a##b
-#define SW_CAT( a, b )  SW_CAT_( a, b )
+// 감싸면 인자가 먼저 확장된다 — SW_CONCAT( t, SW_SLOT_INSTANCE_SRV ) → t4. 아래 선언 매크로는 전부 이걸 쓴다.
+#define SW_CONCAT_IMPL( a, b ) a##b
+#define SW_CONCAT( a, b )      SW_CONCAT_IMPL( a, b )
 
 /// 없는 번호(C++ `constant::invalid_index::kUint32`) — 칸 · 리소스 인덱스 · 스킨 칸이 비었음을 뜻한다. binding.hlsli 를 들이지 않는 컴퓨트(gpu_cull)도 쓴다.
 static const uint kInvalidIndex = 0xFFFFFFFFu;
@@ -138,21 +138,21 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 // 2) 상수버퍼 — 네 백엔드 공통 `cbuffer name : register(b#)`. 필드는 맨이름으로 쓴다.
 // ------------------------------------------------------------------------------
 #define SW_DECLARE_CBUFFER( name, slot ) \
-    SW_GL_BINDING( slot ) cbuffer name : register( SW_CAT( b, slot ) )
+    SW_GL_BINDING( slot ) cbuffer name : register( SW_CONCAT( b, slot ) )
 
 // ------------------------------------------------------------------------------
 // 3) 구조버퍼 / 바이트주소버퍼 — 읽기 t#, 쓰기 u#.
 //    GL: u 는 명시 binding 을 두지 않고 DXC -fvk-u-shift(= SW_GL_UAV_BINDING0) 에 맡긴다. u0 를 binding 0 에 두면
 //    t0 과 u0 이 같은 SSBO 자리를 다툰다(검증 에러 없음, 컬링 결과가 조용히 깨짐).
 // ------------------------------------------------------------------------------
-#define SW_DECLARE_STRUCTURED_BUFFER( elemType, bufName, slot ) \
-    SW_GL_BINDING( slot ) StructuredBuffer<elemType> bufName : register( SW_CAT( t, slot ) )
-#define SW_DECLARE_RW_STRUCTURED_BUFFER( elemType, bufName, slot ) \
-    RWStructuredBuffer<elemType> bufName : register( SW_CAT( u, slot ) )
-#define SW_DECLARE_BYTE_ADDRESS_BUFFER( bufName, slot ) \
-    SW_GL_BINDING( slot ) ByteAddressBuffer bufName : register( SW_CAT( t, slot ) )
-#define SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( bufName, slot ) \
-    RWByteAddressBuffer bufName : register( SW_CAT( u, slot ) )
+#define SW_DECLARE_STRUCTURED_BUFFER( elementType, bufferName, slot ) \
+    SW_GL_BINDING( slot ) StructuredBuffer<elementType> bufferName : register( SW_CONCAT( t, slot ) )
+#define SW_DECLARE_RW_STRUCTURED_BUFFER( elementType, bufferName, slot ) \
+    RWStructuredBuffer<elementType> bufferName : register( SW_CONCAT( u, slot ) )
+#define SW_DECLARE_BYTE_ADDRESS_BUFFER( bufferName, slot ) \
+    SW_GL_BINDING( slot ) ByteAddressBuffer bufferName : register( SW_CONCAT( t, slot ) )
+#define SW_DECLARE_RW_BYTE_ADDRESS_BUFFER( bufferName, slot ) \
+    RWByteAddressBuffer bufferName : register( SW_CONCAT( u, slot ) )
 
 // 컴퓨트 RW 텍스처 슬롯(DX11/GL 에뮬 전용 — binding.hlsli 가 쓴다). GL 은 이미지 유닛이 SSBO 와 다른 이름공간이라
 // 명시 binding(SW_GL_IMAGE_UNIT0 + 서수)을 적는다 — -fvk-u-shift 가 붙으면 유닛 20 같은 값이 나와 GL 한계(8)를 넘는다.
@@ -160,20 +160,20 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 // 선언한 vfx_simulate · hzb_build 가 GL 에서만 깊이를 못 읽던 결함). 그래서 슬롯 선언이 포맷을 받고, 셰이더가 binding.hlsli 를 포함하기 전에
 // `SW_RW_SLOT0_GL_FORMAT "r32f"` 처럼 슬롯별로 정한다(기본 rgba32f). GL 밖은 이 인자를 쓰지 않는다.
 #if defined( OPENGL )
-    #define SW_DECLARE_RW_TEXTURE2D( texName, slot, glUnit, glFormat ) \
-        [[vk::binding( glUnit, 0 )]] [[vk::image_format( glFormat )]] RWTexture2D<float4> texName : register( SW_CAT( u, slot ) )
+    #define SW_DECLARE_RW_TEXTURE2D( textureName, slot, glUnit, glFormat ) \
+        [[vk::binding( glUnit, 0 )]] [[vk::image_format( glFormat )]] RWTexture2D<float4> textureName : register( SW_CONCAT( u, slot ) )
 #elif defined( WEBGPU )
     // WGSL 의 저장 텍스처는 형식을 적어야 한다(GL 과 같은 까닭) — binding 은 DXC 의 u 시프트가 정한다. 읽고 쓰는 저장 텍스처는 r32 형식만 된다(WebGPU 명세, 기억).
-    #define SW_DECLARE_RW_TEXTURE2D( texName, slot, glUnit, glFormat ) \
-        [[vk::image_format( glFormat )]] RWTexture2D<float4> texName : register( SW_CAT( u, slot ) )
+    #define SW_DECLARE_RW_TEXTURE2D( textureName, slot, glUnit, glFormat ) \
+        [[vk::image_format( glFormat )]] RWTexture2D<float4> textureName : register( SW_CONCAT( u, slot ) )
 #else
-    #define SW_DECLARE_RW_TEXTURE2D( texName, slot, glUnit, glFormat ) \
-        RWTexture2D<float4> texName : register( SW_CAT( u, slot ) )
+    #define SW_DECLARE_RW_TEXTURE2D( textureName, slot, glUnit, glFormat ) \
+        RWTexture2D<float4> textureName : register( SW_CONCAT( u, slot ) )
 #endif
 
 // ------------------------------------------------------------------------------
 // 3-1) 루트/푸시 상수 — set*RootConstants 가 채우는 SW_ROOT_DWORD_COUNT(32) dword. 블록 이름은 SwRootConstants 로 고정(계약 검증 키).
-//      DX12 b0 space2 (32비트 루트 상수), Vulkan 푸시 상수, DX11/GL 은 b SW_SLOT_ROOT_CB_EMUL 상수버퍼 에뮬.
+//      DX12 b0 space2 (32비트 루트 상수), Vulkan 푸시 상수, DX11/GL 은 b SW_SLOT_ROOT_CB_EMULATION 상수버퍼 에뮬.
 //      용법(중괄호는 셰이더가 쓴다 — 매크로는 블록의 머리와 꼬리만 낸다):
 //          SW_ROOT_CONSTANTS_BEGIN
 //          {
@@ -185,12 +185,12 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
 //      매크로 본문에 짝 없는 중괄호를 두지 않는다 — clang-format 이 `#define` 을 여러 줄로 가르고 쓰는 쪽도 블록으로 읽지 못한다.
 // ------------------------------------------------------------------------------
 #if defined( OPENGL )
-    #define SW_ROOT_CONSTANTS_BEGIN [[vk::binding( SW_SLOT_ROOT_CB_EMUL, 0 )]] cbuffer SwRootConstants : register( SW_CAT( b, SW_SLOT_ROOT_CB_EMUL ) )
+    #define SW_ROOT_CONSTANTS_BEGIN [[vk::binding( SW_SLOT_ROOT_CB_EMULATION, 0 )]] cbuffer SwRootConstants : register( SW_CONCAT( b, SW_SLOT_ROOT_CB_EMULATION ) )
     #define SW_ROOT_CONSTANTS_END
     #define SW_ROOT( field ) field
 #elif defined( WEBGPU )
     // WebGPU 는 푸시 상수가 없다 — DX11 과 같은 b2 상수 버퍼 에뮬이고 binding 은 DXC 의 b 시프트가 정한다(shaderslot::wgpu).
-    #define SW_ROOT_CONSTANTS_BEGIN cbuffer SwRootConstants : register( SW_CAT( b, SW_SLOT_ROOT_CB_EMUL ) )
+    #define SW_ROOT_CONSTANTS_BEGIN cbuffer SwRootConstants : register( SW_CONCAT( b, SW_SLOT_ROOT_CB_EMULATION ) )
     #define SW_ROOT_CONSTANTS_END
     #define SW_ROOT( field ) field
 #elif defined( __spirv__ )
@@ -198,11 +198,11 @@ static const uint kInvalidIndex = 0xFFFFFFFFu;
     #define SW_ROOT_CONSTANTS_END   [[vk::push_constant]] ConstantBuffer<RootConstantsData> SwRootConstants;
     #define SW_ROOT( field )        SwRootConstants.field
 #elif defined( DX12 )
-    #define SW_ROOT_CONSTANTS_BEGIN cbuffer SwRootConstants : register( SW_CAT( b, SW_SLOT_ROOT_CB ), SW_CAT( space, SW_SPACE_ROOT_CB ) )
+    #define SW_ROOT_CONSTANTS_BEGIN cbuffer SwRootConstants : register( SW_CONCAT( b, SW_SLOT_ROOT_CB ), SW_CONCAT( space, SW_SPACE_ROOT_CB ) )
     #define SW_ROOT_CONSTANTS_END
     #define SW_ROOT( field ) field
 #else
-    #define SW_ROOT_CONSTANTS_BEGIN cbuffer SwRootConstants : register( SW_CAT( b, SW_SLOT_ROOT_CB_EMUL ) )
+    #define SW_ROOT_CONSTANTS_BEGIN cbuffer SwRootConstants : register( SW_CONCAT( b, SW_SLOT_ROOT_CB_EMULATION ) )
     #define SW_ROOT_CONSTANTS_END
     #define SW_ROOT( field ) field
 #endif
@@ -253,36 +253,36 @@ void storageBarrierWithGroupSync()
 
 // ------------------------------------------------------------------------------
 // 4) 텍스처 / 샘플러 — 에뮬 백엔드(DX11/GL)의 고정 슬롯 (binding.hlsli 가 쓴다). 네이티브 bindless 텍스처 배열은
-//    binding.hlsli 가 SW_SPACE_BINDLESS_TEX / SW_VK_TEXTURE_SET 으로 직접 선언한다.
+//    binding.hlsli 가 SW_SPACE_BINDLESS_TEXTURE / SW_VK_TEXTURE_SET 으로 직접 선언한다.
 // ------------------------------------------------------------------------------
 #if defined( SW_COMBINED_SAMPLER_SLOTS )
-    #define SW_DECLARE_TEXTURE2D_SAMPLER( texName, samplerName, slot )                                                \
-        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] Texture2D    texName : register( SW_CAT( t, slot ) ); \
-        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] SamplerState samplerName : register( SW_CAT( s, slot ) )
-    #define SW_DECLARE_TEXTURE2D( texName, slot ) \
-        [[vk::binding( slot, 0 )]] Texture2D texName : register( SW_CAT( t, slot ) )
+    #define SW_DECLARE_TEXTURE2D_SAMPLER( textureName, samplerName, slot )                                                   \
+        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] Texture2D    textureName : register( SW_CONCAT( t, slot ) ); \
+        [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] SamplerState samplerName : register( SW_CONCAT( s, slot ) )
+    #define SW_DECLARE_TEXTURE2D( textureName, slot ) \
+        [[vk::binding( slot, 0 )]] Texture2D textureName : register( SW_CONCAT( t, slot ) )
     #define SW_DECLARE_SAMPLER( samplerName, slot ) \
-        [[vk::binding( slot, 0 )]] SamplerState samplerName : register( SW_CAT( s, slot ) )
+        [[vk::binding( slot, 0 )]] SamplerState samplerName : register( SW_CONCAT( s, slot ) )
 #else
-    #define SW_DECLARE_TEXTURE2D_SAMPLER( texName, samplerName, slot ) \
-        Texture2D    texName : register( SW_CAT( t, slot ) );          \
-        SamplerState samplerName : register( SW_CAT( s, slot ) )
-    #define SW_DECLARE_TEXTURE2D( texName, slot ) \
-        Texture2D texName : register( SW_CAT( t, slot ) )
+    #define SW_DECLARE_TEXTURE2D_SAMPLER( textureName, samplerName, slot ) \
+        Texture2D    textureName : register( SW_CONCAT( t, slot ) );       \
+        SamplerState samplerName : register( SW_CONCAT( s, slot ) )
+    #define SW_DECLARE_TEXTURE2D( textureName, slot ) \
+        Texture2D textureName : register( SW_CONCAT( t, slot ) )
     #define SW_DECLARE_SAMPLER( samplerName, slot ) \
-        SamplerState samplerName : register( SW_CAT( s, slot ) )
+        SamplerState samplerName : register( SW_CONCAT( s, slot ) )
 #endif
 
 // 엔진 텍스처 역할의 이름 · 샘플러 · 선언(에뮬 — binding_texture.hlsli 11-2). SW_DECLARE_ENGINE_TEXTURE 는 목록 SW_ENGINE_TEXTURE_ROLES 에 넘기는 꼴이라 세미콜론까지 낸다.
 // slot 은 목록의 숫자 그대로 HLSL 레지스터이자 GL 텍스처 유닛이다. DX11 · WebGPU 는 짝 샘플러 없이 정적 세트의 엔진 텍스처 샘플러로 읽는다.
-#define SW_ENGINE_TEXTURE( role ) g_SwEngineTex##role
+#define SW_ENGINE_TEXTURE( role ) g_SwEngineTexture##role
 #if defined( SW_COMBINED_SAMPLER_SLOTS )
-    #define SW_ENGINE_SAMPLER( role ) g_SwEngineTex##role##Sampler
+    #define SW_ENGINE_SAMPLER( role ) g_SwEngineTexture##role##Sampler
     #define SW_DECLARE_ENGINE_TEXTURE( role, slot )                                                                           \
         [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] Texture2D    SW_ENGINE_TEXTURE( role ) : register( t##slot ); \
         [[vk::combinedImageSampler]] [[vk::binding( slot, 0 )]] SamplerState SW_ENGINE_SAMPLER( role ) : register( s##slot );
 #else
-    #define SW_ENGINE_SAMPLER( role ) SW_CAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
+    #define SW_ENGINE_SAMPLER( role ) SW_CONCAT( g_SwSampler, SW_ENGINE_TEXTURE_SAMPLER )
     #define SW_DECLARE_ENGINE_TEXTURE( role, slot ) \
         Texture2D SW_ENGINE_TEXTURE( role ) : register( t##slot );
 #endif

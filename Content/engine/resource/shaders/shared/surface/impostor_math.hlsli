@@ -118,17 +118,17 @@ SW_SHADER_SHARED_DEFINITION ImpostorBasis ImpostorMath::makeFrameBasis( float x,
 
 SW_SHADER_SHARED_DEFINITION ImpostorBlend ImpostorMath::selectFrames( float x, float y, float z, float framesPerAxis )
 {
-    const float      last      = framesPerAxis - 1.0f;
-    const ImpostorUV uv        = ImpostorMath::encodeHemisphereOctahedral( x, y, z );
-    const float      gridX     = uv._u * last;
-    const float      gridY     = uv._v * last;
-    const float      cellXf    = clamp( floor( gridX ), 0.0f, last - 1.0f );
-    const float      cellYf    = clamp( floor( gridY ), 0.0f, last - 1.0f );
-    const float      fractionX = saturate( gridX - cellXf );
-    const float      fractionY = saturate( gridY - cellYf );
-    const uint       cellX     = uint( cellXf );
-    const uint       cellY     = uint( cellYf );
-    const bool       bLow      = fractionX + fractionY <= 1.0f;
+    const float      last       = framesPerAxis - 1.0f;
+    const ImpostorUV uv         = ImpostorMath::encodeHemisphereOctahedral( x, y, z );
+    const float      gridX      = uv._u * last;
+    const float      gridY      = uv._v * last;
+    const float      cellFloorX = clamp( floor( gridX ), 0.0f, last - 1.0f );
+    const float      cellFloorY = clamp( floor( gridY ), 0.0f, last - 1.0f );
+    const float      fractionX  = saturate( gridX - cellFloorX );
+    const float      fractionY  = saturate( gridY - cellFloorY );
+    const uint       cellX      = uint( cellFloorX );
+    const uint       cellY      = uint( cellFloorY );
+    const bool       bLow       = fractionX + fractionY <= 1.0f;
     ImpostorBlend    result;
     result._x0 = bLow ? cellX : cellX + 1u;
     result._y0 = bLow ? cellY : cellY + 1u;

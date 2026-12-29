@@ -2447,8 +2447,8 @@ namespace sw
         arrParam[kUAVTableParam].DescriptorTable.pDescriptorRanges   = &uavSlotRange;
         arrParam[kUAVTableParam].ShaderVisibility                    = D3D12_SHADER_VISIBILITY_ALL;
 
-        // 텍스처 테이블. 범위 둘이 같은 힙 시작을 가리킨다: t0 space1 = Texture2D g_SwBindlessTex2D[], u0 space1 = RWTexture2D
-        // g_SwBindlessRWTex2D[] (컴퓨트). 인덱스는 등록이 준 힙 슬롯이라 둘 다 offset 0 이다.
+        // 텍스처 테이블. 범위 둘이 같은 힙 시작을 가리킨다: t0 space1 = Texture2D g_SwBindlessTexture2D[], u0 space1 = RWTexture2D
+        // g_SwBindlessRWTexture2D[] (컴퓨트). 인덱스는 등록이 준 힙 슬롯이라 둘 다 offset 0 이다.
         D3D12_DESCRIPTOR_RANGE arrTextureRange[2]{};
         arrTextureRange[0].RangeType                                             = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
         arrTextureRange[0].NumDescriptors                                        = UINT_MAX; // 무제한

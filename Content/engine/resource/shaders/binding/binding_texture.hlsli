@@ -45,7 +45,7 @@ static float4 PassTexture::getPassRectSize()
 }
 
 // ------------------------------------------------------------------------------
-// 10) 샘플러 세트 — 네이티브 bindless 백엔드(DX12 · Vulkan)만 여기서 선언한다. 에뮬 백엔드(DX11 · OpenGL)는 칸 결합 샘플러(GL g_SwEngineTex#Sampler) · DX11 정적 세트라
+// 10) 샘플러 세트 — 네이티브 bindless 백엔드(DX12 · Vulkan)만 여기서 선언한다. 에뮬 백엔드(DX11 · OpenGL)는 칸 결합 샘플러(GL g_SwEngineTexture#Sampler) · DX11 정적 세트라
 //     여기서 s0 를 또 선언하면 같은 레지스터를 두 샘플러가 나눠 갖는다(FXC 는 안 쓰면 조용히 버려 드러나지 않았다). DX11 의 정적 세트는 11-2 절.
 //     DX12 는 루트 시그니처 정적 샘플러 s0..s7, Vulkan 은 set SW_VK_TEXTURE_SET 의 immutable sampler 배열(binding 1) + 비교 샘플러(binding 2).
 //     번호는 binding_slots.hlsli 4 절의 SW_SAMPLER_* 다 — 언리얼의 정적 샘플러 세트에 해당한다.
@@ -54,7 +54,7 @@ static float4 PassTexture::getPassRectSize()
     #if defined( __spirv__ )
 // Vulkan: set 1 binding 1 의 immutable sampler 배열 — 배열 그대로 인덱싱한다.
 [[vk::binding( SW_VK_SAMPLER_BINDING, SW_VK_TEXTURE_SET )]] SamplerState                  g_SwSamplers[SW_STATIC_SAMPLER_ARRAY_COUNT] : register( s0 );
-[[vk::binding( SW_VK_SHADOW_SAMPLER_BINDING, SW_VK_TEXTURE_SET )]] SamplerComparisonState g_SwSamplerShadowCmp : register( SW_CAT( s, SW_SAMPLER_SHADOW_CMP ) );
+[[vk::binding( SW_VK_SHADOW_SAMPLER_BINDING, SW_VK_TEXTURE_SET )]] SamplerComparisonState g_SwSamplerShadowCmp : register( SW_CONCAT( s, SW_SAMPLER_SHADOW_CMP ) );
         // 매크로로 남긴 이유: 백엔드마다 선언 모양이 다르다(Vulkan 은 배열 인덱싱, DX12 는 개별 변수 + 리터럴 분기). 함수로 감싸 `SamplerState` 를 돌려주는 길은
         // 컴파일 · GL 결합 샘플러 경로를 확인할 수 없어 보류했고, 호출처는 `Bindless::sampleSlotWith` 와 fsr1 몇 곳뿐이다.
         #define SW_SAMPLER_STATE( samplerID ) g_SwSamplers[samplerID]
@@ -68,7 +68,7 @@ SamplerState           g_SwSampler3 : register( s3 );
 SamplerState           g_SwSampler4 : register( s4 );
 SamplerState           g_SwSampler5 : register( s5 );
 SamplerState           g_SwSampler6 : register( s6 );
-SamplerComparisonState g_SwSamplerShadowCmp : register( SW_CAT( s, SW_SAMPLER_SHADOW_CMP ) );
+SamplerComparisonState g_SwSamplerShadowCmp : register( SW_CONCAT( s, SW_SAMPLER_SHADOW_CMP ) );
     #endif
 #endif
 
@@ -85,9 +85,9 @@ SamplerComparisonState g_SwSamplerShadowCmp : register( SW_CAT( s, SW_SAMPLER_SH
 
     // 무제한 텍스처 배열 — DX12 t0 space1 (루트 시그니처 테이블), Vulkan set 1 binding 0. SM5.1 무제한 배열이지 6.6 힙 인덱싱이 아니다.
     #if defined( __spirv__ )
-[[vk::binding( SW_VK_TEXTURE_BINDING, SW_VK_TEXTURE_SET )]] Texture2D g_SwBindlessTex2D[] : register( t0, SW_CAT( space, SW_SPACE_BINDLESS_TEX ) );
+[[vk::binding( SW_VK_TEXTURE_BINDING, SW_VK_TEXTURE_SET )]] Texture2D g_SwBindlessTexture2D[] : register( t0, SW_CONCAT( space, SW_SPACE_BINDLESS_TEXTURE ) );
     #else
-Texture2D g_SwBindlessTex2D[] : register( t0, SW_CAT( space, SW_SPACE_BINDLESS_TEX ) );
+Texture2D g_SwBindlessTexture2D[] : register( t0, SW_CONCAT( space, SW_SPACE_BINDLESS_TEXTURE ) );
     #endif
 /**
  * @brief bindless 배열 첨자 — 인덱스를 배열 칸 수로 마스크해 무효 인덱스(kInvalidIndex)도 배열 안을 가리키게 합니다. 유효한 인덱스는 그대로입니다.
@@ -115,24 +115,24 @@ static float4 Bindless::sampleArrayWith( uint index, uint samplerID, float2 uv )
         return float4( 0, 0, 0, 1 );
     const uint slot = Bindless::textureSlot( index );
     #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( SW_SAMPLER_STATE( samplerID ), uv );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( SW_SAMPLER_STATE( samplerID ), uv );
     #else
     switch ( samplerID )
     {
         case 1:
-            return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler1, uv );
+            return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler1, uv );
         case 2:
-            return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler2, uv );
+            return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler2, uv );
         case 3:
-            return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler3, uv );
+            return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler3, uv );
         case 4:
-            return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler4, uv );
+            return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler4, uv );
         case 5:
-            return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler5, uv );
+            return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler5, uv );
         case 6:
-            return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler6, uv );
+            return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler6, uv );
         default:
-            return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler0, uv );
+            return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].Sample( g_SwSampler0, uv );
     }
     #endif
 }
@@ -148,9 +148,9 @@ static float4 Bindless::sampleIndexLevelZero( uint index, [[maybe_unused]] uint 
         return float4( 0, 0, 0, 1 );
     const uint slot = Bindless::textureSlot( index );
     #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( SW_SAMPLER_STATE( SW_ENGINE_TEXTURE_SAMPLER ), uv, 0.0f );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleLevel( SW_SAMPLER_STATE( SW_ENGINE_TEXTURE_SAMPLER ), uv, 0.0f );
     #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler1, uv, 0.0f ); // 엔진 텍스처 샘플러(선형 · 클램프 — SW_ENGINE_TEXTURE_SAMPLER)
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler1, uv, 0.0f ); // 엔진 텍스처 샘플러(선형 · 클램프 — SW_ENGINE_TEXTURE_SAMPLER)
     #endif
 }
 /**
@@ -166,9 +166,9 @@ static float4 PassTexture::gatherDepthRed( float2 uv )
         return float4( 1, 1, 1, 1 );
     const uint slot = Bindless::textureSlot( g_SceneDepthIndex );
     #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherRed( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), PassTexture::toViewRectUV( uv ) );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherRed( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), PassTexture::toViewRectUV( uv ) );
     #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherRed( g_SwSampler3, PassTexture::toViewRectUV( uv ) );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherRed( g_SwSampler3, PassTexture::toViewRectUV( uv ) );
     #endif
 }
 /** @brief 깊이 텍스처를 비교 샘플러(LESS_EQUAL)로 읽습니다 — 1 이면 depth 가 저장값 이하(빛 받음). */
@@ -176,7 +176,7 @@ static float Bindless::sampleShadowComparison( uint index, [[maybe_unused]] uint
 {
     if ( index == kInvalidIndex )
         return 1.0f;
-    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].SampleCmpLevelZero( g_SwSamplerShadowCmp, uv, depth );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].SampleCmpLevelZero( g_SwSamplerShadowCmp, uv, depth );
 }
 
     #if defined( SW_STAGE_COMPUTE )
@@ -184,9 +184,9 @@ static float Bindless::sampleShadowComparison( uint index, [[maybe_unused]] uint
         // 인덱스는 registerBindlessTextureUAV 가 준다. 컴퓨트에서만 선언한다 — 그래픽스 스테이지에 UAV 배열을 두면
         // DX12 가 PS UAV 슬롯을, Vulkan 이 vertexPipelineStores 기능을 요구한다.
         #if defined( __spirv__ )
-[[vk::binding( SW_VK_RWTEXTURE_BINDING, SW_VK_TEXTURE_SET )]] RWTexture2D<float4> g_SwBindlessRWTex2D[] : register( u0, SW_CAT( space, SW_SPACE_BINDLESS_TEX ) );
+[[vk::binding( SW_VK_RW_TEXTURE_BINDING, SW_VK_TEXTURE_SET )]] RWTexture2D<float4> g_SwBindlessRWTexture2D[] : register( u0, SW_CONCAT( space, SW_SPACE_BINDLESS_TEXTURE ) );
         #else
-RWTexture2D<float4> g_SwBindlessRWTex2D[] : register( u0, SW_CAT( space, SW_SPACE_BINDLESS_TEX ) );
+RWTexture2D<float4> g_SwBindlessRWTexture2D[] : register( u0, SW_CONCAT( space, SW_SPACE_BINDLESS_TEXTURE ) );
         #endif
 /** @brief RW 텍스처 배열 첨자 — `Bindless::textureSlot` 과 같은 이유로 배열 칸 수로 마스크합니다. */
 static uint Bindless::rwTextureSlot( uint index )
@@ -201,24 +201,24 @@ static void Bindless::storeRwTexture2D( uint index, uint2 texelPosition, float4 
 {
     if ( index == kInvalidIndex )
         return;
-    g_SwBindlessRWTex2D[NonUniformResourceIndex( Bindless::rwTextureSlot( index ) )][texelPosition] = value;
+    g_SwBindlessRWTexture2D[NonUniformResourceIndex( Bindless::rwTextureSlot( index ) )][texelPosition] = value;
 }
 static float4 Bindless::loadRwTexture2D( uint index, uint2 texelPosition )
 {
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 0 );
-    return g_SwBindlessRWTex2D[NonUniformResourceIndex( Bindless::rwTextureSlot( index ) )][texelPosition];
+    return g_SwBindlessRWTexture2D[NonUniformResourceIndex( Bindless::rwTextureSlot( index ) )][texelPosition];
 }
     #endif // SW_STAGE_COMPUTE
 
 static float4 Bindless::loadEngineTexel( uint index, [[maybe_unused]] uint emulatedSlot, int2 texel )
 {
-    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].Load( int3( texel, 0 ) );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].Load( int3( texel, 0 ) );
 }
 static uint2 Bindless::getEngineTextureSize( uint index, [[maybe_unused]] uint emulatedSlot )
 {
     uint2 size;
-    g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( size.x, size.y );
+    g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( size.x, size.y );
     return size;
 }
 /** @brief @p uv 는 텍스처 전체 기준이다(부르는 쪽 FSR 이 뷰 사각형을 루트 상수로 직접 잰다 — 뷰 사각형 변환을 하지 않는다, 세 채널 같게). 게더는 필터를 보지 않고 주소 모드만 본다 — 점 · 클램프 샘플러(3 번, PassTexture::gatherDepthRed 와 같다)로 가장자리 밖을 반대편에서 읽지 않는다. */
@@ -227,16 +227,16 @@ static float4 Bindless::gatherEngineChannel( uint index, [[maybe_unused]] uint e
     const uint slot = Bindless::textureSlot( index );
     #if defined( __spirv__ )
     if ( channel == 0u )
-        return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherRed( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), uv );
+        return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherRed( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), uv );
     if ( channel == 1u )
-        return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherGreen( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), uv );
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherBlue( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), uv );
+        return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherGreen( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), uv );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherBlue( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), uv );
     #else
     if ( channel == 0u )
-        return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherRed( g_SwSampler3, uv );
+        return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherRed( g_SwSampler3, uv );
     if ( channel == 1u )
-        return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherGreen( g_SwSampler3, uv );
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].GatherBlue( g_SwSampler3, uv );
+        return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherGreen( g_SwSampler3, uv );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].GatherBlue( g_SwSampler3, uv );
     #endif
 }
 
@@ -268,50 +268,50 @@ SW_ENGINE_TEXTURE_ROLES( SW_DECLARE_ENGINE_TEXTURE )
     // GL 은 결합 샘플러뿐이라 슬롯마다 짝을 두고, 엔진이 그 유닛에 머티리얼 샘플러를 건다(OpenGLRHIDevice 초기화).
     // 이름 바인딩 패스(풀스크린 · 컴퓨트)의 입력 · 기록도 이 띠를 차례로 빌린다(`executeFullscreenPass`(NamedFullscreenPassExecutor.cpp) · `executeNamedComputePass`(ComputePassExecutor.cpp)).
     #if defined( SW_SEPARATE_SAMPLER_EMULATION )
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex0, SW_SLOT_MATERIAL_TEX0 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex1, SW_SLOT_MATERIAL_TEX1 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex2, SW_SLOT_MATERIAL_TEX2 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex3, SW_SLOT_MATERIAL_TEX3 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex4, SW_SLOT_MATERIAL_TEX4 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex5, SW_SLOT_MATERIAL_TEX5 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex6, SW_SLOT_MATERIAL_TEX6 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex7, SW_SLOT_MATERIAL_TEX7 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex8, SW_SLOT_MATERIAL_TEX8 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex9, SW_SLOT_MATERIAL_TEX9 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex10, SW_SLOT_MATERIAL_TEX10 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex11, SW_SLOT_MATERIAL_TEX11 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex12, SW_SLOT_MATERIAL_TEX12 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex13, SW_SLOT_MATERIAL_TEX13 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex14, SW_SLOT_MATERIAL_TEX14 );
-SW_DECLARE_TEXTURE2D( g_SwMaterialTex15, SW_SLOT_MATERIAL_TEX15 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture0, SW_SLOT_MATERIAL_TEXTURE0 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture1, SW_SLOT_MATERIAL_TEXTURE1 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture2, SW_SLOT_MATERIAL_TEXTURE2 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture3, SW_SLOT_MATERIAL_TEXTURE3 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture4, SW_SLOT_MATERIAL_TEXTURE4 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture5, SW_SLOT_MATERIAL_TEXTURE5 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture6, SW_SLOT_MATERIAL_TEXTURE6 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture7, SW_SLOT_MATERIAL_TEXTURE7 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture8, SW_SLOT_MATERIAL_TEXTURE8 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture9, SW_SLOT_MATERIAL_TEXTURE9 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture10, SW_SLOT_MATERIAL_TEXTURE10 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture11, SW_SLOT_MATERIAL_TEXTURE11 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture12, SW_SLOT_MATERIAL_TEXTURE12 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture13, SW_SLOT_MATERIAL_TEXTURE13 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture14, SW_SLOT_MATERIAL_TEXTURE14 );
+SW_DECLARE_TEXTURE2D( g_SwMaterialTexture15, SW_SLOT_MATERIAL_TEXTURE15 );
     #else
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex0, g_SwMaterialTex0Sampler, SW_SLOT_MATERIAL_TEX0 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex1, g_SwMaterialTex1Sampler, SW_SLOT_MATERIAL_TEX1 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex2, g_SwMaterialTex2Sampler, SW_SLOT_MATERIAL_TEX2 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex3, g_SwMaterialTex3Sampler, SW_SLOT_MATERIAL_TEX3 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex4, g_SwMaterialTex4Sampler, SW_SLOT_MATERIAL_TEX4 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex5, g_SwMaterialTex5Sampler, SW_SLOT_MATERIAL_TEX5 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex6, g_SwMaterialTex6Sampler, SW_SLOT_MATERIAL_TEX6 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex7, g_SwMaterialTex7Sampler, SW_SLOT_MATERIAL_TEX7 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex8, g_SwMaterialTex8Sampler, SW_SLOT_MATERIAL_TEX8 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex9, g_SwMaterialTex9Sampler, SW_SLOT_MATERIAL_TEX9 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex10, g_SwMaterialTex10Sampler, SW_SLOT_MATERIAL_TEX10 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex11, g_SwMaterialTex11Sampler, SW_SLOT_MATERIAL_TEX11 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex12, g_SwMaterialTex12Sampler, SW_SLOT_MATERIAL_TEX12 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex13, g_SwMaterialTex13Sampler, SW_SLOT_MATERIAL_TEX13 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex14, g_SwMaterialTex14Sampler, SW_SLOT_MATERIAL_TEX14 );
-SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex15, g_SwMaterialTex15Sampler, SW_SLOT_MATERIAL_TEX15 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture0, g_SwMaterialTexture0Sampler, SW_SLOT_MATERIAL_TEXTURE0 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture1, g_SwMaterialTexture1Sampler, SW_SLOT_MATERIAL_TEXTURE1 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture2, g_SwMaterialTexture2Sampler, SW_SLOT_MATERIAL_TEXTURE2 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture3, g_SwMaterialTexture3Sampler, SW_SLOT_MATERIAL_TEXTURE3 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture4, g_SwMaterialTexture4Sampler, SW_SLOT_MATERIAL_TEXTURE4 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture5, g_SwMaterialTexture5Sampler, SW_SLOT_MATERIAL_TEXTURE5 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture6, g_SwMaterialTexture6Sampler, SW_SLOT_MATERIAL_TEXTURE6 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture7, g_SwMaterialTexture7Sampler, SW_SLOT_MATERIAL_TEXTURE7 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture8, g_SwMaterialTexture8Sampler, SW_SLOT_MATERIAL_TEXTURE8 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture9, g_SwMaterialTexture9Sampler, SW_SLOT_MATERIAL_TEXTURE9 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture10, g_SwMaterialTexture10Sampler, SW_SLOT_MATERIAL_TEXTURE10 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture11, g_SwMaterialTexture11Sampler, SW_SLOT_MATERIAL_TEXTURE11 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture12, g_SwMaterialTexture12Sampler, SW_SLOT_MATERIAL_TEXTURE12 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture13, g_SwMaterialTexture13Sampler, SW_SLOT_MATERIAL_TEXTURE13 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture14, g_SwMaterialTexture14Sampler, SW_SLOT_MATERIAL_TEXTURE14 );
+SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTexture15, g_SwMaterialTexture15Sampler, SW_SLOT_MATERIAL_TEXTURE15 );
     #endif
     #if SW_MATERIAL_TEXTURE_SLOT_COUNT != 16
         #error "SW_MATERIAL_TEXTURE_SLOT_COUNT changed - match the declarations above and SW_MATERIAL_TEXTURE_CASE_<n>"
     #endif
 
     // 머티리얼 칸 서수 @p ordinal 의 텍스처와 샘플러. DX11 은 정적 세트의 머티리얼 샘플러(아래 #error 가 0 번임을 지킨다), GL 은 슬롯의 결합 샘플러다.
-    #define SW_MATERIAL_TEXTURE( ordinal ) SW_CAT( g_SwMaterialTex, ordinal )
+    #define SW_MATERIAL_TEXTURE( ordinal ) SW_CONCAT( g_SwMaterialTexture, ordinal )
     #if defined( SW_SEPARATE_SAMPLER_EMULATION )
         #define SW_MATERIAL_SAMPLER( ordinal ) g_SwSampler0
     #else
-        #define SW_MATERIAL_SAMPLER( ordinal ) SW_CAT( SW_MATERIAL_TEXTURE( ordinal ), Sampler )
+        #define SW_MATERIAL_SAMPLER( ordinal ) SW_CONCAT( SW_MATERIAL_TEXTURE( ordinal ), Sampler )
     #endif
     // 칸 하나의 갈래. 문장은 부르는 쪽이 정의한 SW_OP( 텍스처, 샘플러 )다. FXC 는 함수꼴 매크로 이름을 인자로 받아 한 단계 더 넘기면 인자를 잃어 이름을 고정한다.
     #define SW_MATERIAL_TEXTURE_CASE( ordinal )                                     \
@@ -427,13 +427,13 @@ SW_DECLARE_TEXTURE2D_SAMPLER( g_SwMaterialTex15, g_SwMaterialTex15Sampler, SW_SL
     #if defined( SW_SEPARATE_SAMPLER_EMULATION )
 // DX11 정적 샘플러 세트 s9..s15 (binding_slots.hlsli 4) — 엔진이 디바이스 초기화 때 건다(D3D11RHIDevice::bindStaticSamplers).
 // DX12 와 같은 표(SW_SAMPLER_*)라 셰이더가 고른 samplerID 가 DX11 에서도 존중된다.
-SamplerState g_SwSampler0 : register( SW_CAT( s, SW_DX11_STATIC_SAMPLER0 ) );
-SamplerState g_SwSampler1 : register( SW_CAT( s, SW_DX11_STATIC_SAMPLER1 ) );
-SamplerState g_SwSampler2 : register( SW_CAT( s, SW_DX11_STATIC_SAMPLER2 ) );
-SamplerState g_SwSampler3 : register( SW_CAT( s, SW_DX11_STATIC_SAMPLER3 ) );
-SamplerState g_SwSampler4 : register( SW_CAT( s, SW_DX11_STATIC_SAMPLER4 ) );
-SamplerState g_SwSampler5 : register( SW_CAT( s, SW_DX11_STATIC_SAMPLER5 ) );
-SamplerState g_SwSampler6 : register( SW_CAT( s, SW_DX11_STATIC_SAMPLER6 ) );
+SamplerState g_SwSampler0 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER0 ) );
+SamplerState g_SwSampler1 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER1 ) );
+SamplerState g_SwSampler2 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER2 ) );
+SamplerState g_SwSampler3 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER3 ) );
+SamplerState g_SwSampler4 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER4 ) );
+SamplerState g_SwSampler5 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER5 ) );
+SamplerState g_SwSampler6 : register( SW_CONCAT( s, SW_DX11_STATIC_SAMPLER6 ) );
 /** @brief 슬롯 텍스처를 정적 샘플러 세트의 samplerID 로 샘플링합니다 — SM5.0 은 샘플러 배열 동적 인덱싱이 없어 리터럴 분기. */
 static float4 Bindless::sampleSlotWith( Texture2D slotTexture, uint samplerID, float2 uv )
 {
@@ -467,7 +467,7 @@ static float4 Bindless::sampleSlotWith( Texture2D slotTexture, uint samplerID, f
 /**
  * @brief 에뮬 백엔드(DX11 · GL)가 칸 밖 번호(`emulatedSlot`)를 받았을 때 내는 오류 색(자홍)입니다.
  * @details 칸 밖 번호를 슬롯 0 으로 읽지 않는다 — 그러면 그림자 · 원본 색이 엉뚱한 자리에 조용히 나온다. 칸은 PassCB 역할이면 `SW_ENGINE_ROLE( 역할 )` 이,
- *          루트 상수로 받은 인덱스면 패스가 그 텍스처를 건 `SW_EMU_SLOT_<역할>` 이 정한다 — 둘 다 역할 목록(engine_texture_roles.hlsli)의 칸이다.
+ *          루트 상수로 받은 인덱스면 패스가 그 텍스처를 건 `SW_EMULATION_SLOT_<역할>` 이 정한다 — 둘 다 역할 목록(engine_texture_roles.hlsli)의 칸이다.
  * @note 칸을 인덱스 값으로 되짚지 않는다. 런타임 값으로 고르는 분기는 엔진 칸을 모두 셰이더에 남겨, 머티리얼 16 칸과 함께 GL 프래그먼트 텍스처 유닛 한도(32)를 넘었다
  *       (Mesa llvmpipe 의 forward_lit 링크 실패 — "Too many fragment shader texture samplers"). 리터럴 칸은 분기가 접혀 그 칸 하나만 남는다.
  */
@@ -478,7 +478,7 @@ static float4 Bindless::sampleIndex( uint index, uint emulatedSlot, float2 uv )
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
         // FrameRenderer 가 같은 C++ 표(commitBindlessTextureBindings)로 역할마다 제 칸에 바인딩한다.
-    #define SW_OP( tex, smp ) return tex.Sample( smp, uv );
+    #define SW_OP( slotTexture, slotSampler ) return slotTexture.Sample( slotSampler, uv );
     switch ( emulatedSlot )
     {
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
@@ -493,7 +493,7 @@ static float4 Bindless::sampleIndexLevelZero( uint index, uint emulatedSlot, flo
 {
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
-    #define SW_OP( tex, smp ) return tex.SampleLevel( smp, uv, 0.0f );
+    #define SW_OP( slotTexture, slotSampler ) return slotTexture.SampleLevel( slotSampler, uv, 0.0f );
     switch ( emulatedSlot )
     {
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
@@ -519,7 +519,7 @@ static float4 Bindless::sampleIndexWith( uint index, uint emulatedSlot, uint sam
 {
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
-        #define SW_OP( tex, smp ) return Bindless::sampleSlotWith( tex, samplerID, uv );
+        #define SW_OP( slotTexture, slotSampler ) return Bindless::sampleSlotWith( slotTexture, samplerID, uv );
     switch ( emulatedSlot )
     {
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
@@ -549,7 +549,7 @@ static float4 Bindless::sampleIndexWith( uint index, uint emulatedSlot, uint sam
         return Bindless::sampleIndex( index, emulatedSlot, uv );
     if ( index == kInvalidIndex )
         return float4( 0, 0, 0, 1 );
-        #define SW_OP( tex, smp ) return Bindless::sampleSlotPoint( tex, uv );
+        #define SW_OP( slotTexture, slotSampler ) return Bindless::sampleSlotPoint( slotTexture, uv );
     switch ( emulatedSlot )
     {
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
@@ -580,22 +580,22 @@ static float Bindless::sampleShadowComparison( uint index, uint emulatedSlot, fl
 {
     float2 weight = float2( 0, 0 );
     float4 stored = float4( 0, 0, 0, 0 );
-    if ( emulatedSlot == SW_EMU_SLOT_ShadowMap )
+    if ( emulatedSlot == SW_EMULATION_SLOT_ShadowMap )
         SW_SHADOW_GATHER( ShadowMap )
-    if ( emulatedSlot == SW_EMU_SLOT_LocalShadowMap )
+    if ( emulatedSlot == SW_EMULATION_SLOT_LocalShadowMap )
         SW_SHADOW_GATHER( LocalShadowMap )
-    if ( emulatedSlot == SW_EMU_SLOT_VirtualShadowPool )
+    if ( emulatedSlot == SW_EMULATION_SLOT_VirtualShadowPool )
         SW_SHADOW_GATHER( VirtualShadowPool )
     const float4 lit = step( depth.xxxx, stored );
     return index != kInvalidIndex ? lerp( lerp( lit.w, lit.z, weight.x ), lerp( lit.x, lit.y, weight.x ), weight.y ) : 1.0f;
 }
     #undef SW_SHADOW_GATHER
 
-/** @brief 패스가 칸 @p emulatedSlot(`SW_EMU_SLOT_<역할>`)에 건 엔진 텍스처의 밉 0 텍셀을 읽습니다. 칸 밖이면 오류 색(자홍)을 냅니다 — 조용히 0 번으로 읽지 않는다. */
+/** @brief 패스가 칸 @p emulatedSlot(`SW_EMULATION_SLOT_<역할>`)에 건 엔진 텍스처의 밉 0 텍셀을 읽습니다. 칸 밖이면 오류 색(자홍)을 냅니다 — 조용히 0 번으로 읽지 않는다. */
 // 에뮬 백엔드(DX11 · GL)의 셰이더 컴파일은 매개변수 속성 `[[maybe_unused]]` 를 읽지 못한다(X3000) — 쓰지 않는 index 는 이름만 두고 속성을 달지 않는다.
 static float4 Bindless::loadEngineTexel( uint index, uint emulatedSlot, int2 texel )
 {
-    #define SW_OP( tex, smp ) return tex.Load( int3( texel, 0 ) );
+    #define SW_OP( slotTexture, slotSampler ) return slotTexture.Load( int3( texel, 0 ) );
     switch ( emulatedSlot )
     {
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
@@ -608,7 +608,7 @@ static float4 Bindless::loadEngineTexel( uint index, uint emulatedSlot, int2 tex
 static uint2 Bindless::getEngineTextureSize( uint index, uint emulatedSlot )
 {
     uint2 size = uint2( 0, 0 );
-    #define SW_OP( tex, smp ) tex.GetDimensions( size.x, size.y );
+    #define SW_OP( slotTexture, slotSampler ) slotTexture.GetDimensions( size.x, size.y );
     switch ( emulatedSlot )
     {
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
@@ -621,7 +621,7 @@ static uint2 Bindless::getEngineTextureSize( uint index, uint emulatedSlot )
 /** @brief 칸 @p emulatedSlot 의 2x2 게더입니다(channel 0 R · 1 G · 2 B). 게더는 필터를 보지 않고 주소 모드(클램프)만 본다. */
 static float4 Bindless::gatherEngineChannel( uint index, uint emulatedSlot, uint channel, float2 uv )
 {
-    #define SW_OP( tex, smp ) return channel == 0u ? tex.GatherRed( smp, uv ) : ( channel == 1u ? tex.GatherGreen( smp, uv ) : tex.GatherBlue( smp, uv ) );
+    #define SW_OP( slotTexture, slotSampler ) return channel == 0u ? slotTexture.GatherRed( slotSampler, uv ) : ( channel == 1u ? slotTexture.GatherGreen( slotSampler, uv ) : slotTexture.GatherBlue( slotSampler, uv ) );
     switch ( emulatedSlot )
     {
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_CASE )
@@ -633,7 +633,7 @@ static float4 Bindless::gatherEngineChannel( uint index, uint emulatedSlot, uint
 }
 
     #if defined( SW_STAGE_COMPUTE )
-        // 컴퓨트 RW 텍스처 고정 슬롯 u4..u6 — 엔진이 bindComputeUAV( index, SW_SLOT_COMPUTE_TEXUAV0 + 서수 ) 로 건다. index = 서수.
+        // 컴퓨트 RW 텍스처 고정 슬롯 u4..u6 — 엔진이 bindComputeUAV( index, SW_SLOT_COMPUTE_TEXTURE_UAV0 + 서수 ) 로 건다. index = 서수.
         // GL 은 슬롯마다 묶는 텍스처의 포맷을 셰이더가 정한다(common.hlsli 의 SW_DECLARE_RW_TEXTURE2D). 포함하기 전에 SW_RW_SLOT<n>_GL_FORMAT 을 정의하지 않으면 rgba32f 다.
         #if !defined( SW_RW_SLOT0_GL_FORMAT )
             #define SW_RW_SLOT0_GL_FORMAT "rgba32f"
@@ -644,9 +644,9 @@ static float4 Bindless::gatherEngineChannel( uint index, uint emulatedSlot, uint
         #if !defined( SW_RW_SLOT2_GL_FORMAT )
             #define SW_RW_SLOT2_GL_FORMAT "rgba32f"
         #endif
-SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot0, SW_SLOT_COMPUTE_TEXUAV0, SW_GL_IMAGE_UNIT0, SW_RW_SLOT0_GL_FORMAT );
-SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot1, SW_SLOT_COMPUTE_TEXUAV1, SW_GL_IMAGE_UNIT1, SW_RW_SLOT1_GL_FORMAT );
-SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot2, SW_SLOT_COMPUTE_TEXUAV2, SW_GL_IMAGE_UNIT2, SW_RW_SLOT2_GL_FORMAT );
+SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot0, SW_SLOT_COMPUTE_TEXTURE_UAV0, SW_GL_IMAGE_UNIT0, SW_RW_SLOT0_GL_FORMAT );
+SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot1, SW_SLOT_COMPUTE_TEXTURE_UAV1, SW_GL_IMAGE_UNIT1, SW_RW_SLOT1_GL_FORMAT );
+SW_DECLARE_RW_TEXTURE2D( g_SwRWSlot2, SW_SLOT_COMPUTE_TEXTURE_UAV2, SW_GL_IMAGE_UNIT2, SW_RW_SLOT2_GL_FORMAT );
 static void Bindless::storeRwTexture2D( uint index, uint2 texelPosition, float4 value )
 {
     if ( index == 0 )
@@ -707,9 +707,9 @@ static float4 PassTexture::sampleLightCookieAtlas( float2 uv )
 #if defined( SW_NATIVE_BINDLESS )
     const uint slot = Bindless::textureSlot( g_LightCookieAtlasIndex );
     #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( SW_SAMPLER_STATE( SW_ENGINE_TEXTURE_SAMPLER ), uv, 0.0f );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleLevel( SW_SAMPLER_STATE( SW_ENGINE_TEXTURE_SAMPLER ), uv, 0.0f );
     #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler1, uv, 0.0f );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler1, uv, 0.0f );
     #endif
 #else
     return SW_ENGINE_TEXTURE( LightCookieAtlas ).SampleLevel( SW_ENGINE_SAMPLER( LightCookieAtlas ), uv, 0.0f );
@@ -722,7 +722,7 @@ static float4 PassTexture::sampleLightCookieAtlas( float2 uv )
  *          에뮬 경로라, 머티리얼이 준 임의 인덱스는 풀 수 없다 — 그래서 엔진이 머티리얼 텍스처를
  *          t16..t31 에 서수 순서로 걸고 머티리얼 데이터에는 서수를 넣는다. DX12/Vulkan 은 전역 인덱스 그대로다.
  */
-#if defined( SW_VIEWMODE_MIPMAPS )
+#if defined( SW_VIEW_MODE_MIPMAPS )
     // 밉 단계 조회 — WGSL 에는 LOD 조회(SPIR-V OpImageQueryLod)가 없어 웹은 텍스처 크기와 화면 미분으로 같은 식을 쓴다(이방성은 빠진다). 나머지는 하드웨어 조회.
     #if defined( SW_NO_TEXTURE_LOD_QUERY )
         #define SW_QUERY_TEXTURE_LOD( textureObject, samplerState, textureUV ) ViewMode::computeTextureLOD( textureObject, textureUV )
@@ -761,13 +761,13 @@ static float4 MaterialTexture::sampleMipColor( uint taggedIndex, float2 uv )
         return float4( 1, 1, 1, 1 );
     const uint slot = Bindless::textureSlot( index );
             #if defined( __spirv__ )
-    return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwBindlessTex2D[NonUniformResourceIndex( slot )], SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv ) );
+    return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwBindlessTexture2D[NonUniformResourceIndex( slot )], SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv ) );
             #else
-    return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwBindlessTex2D[NonUniformResourceIndex( slot )], g_SwSampler0, uv ) );
+    return ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( g_SwBindlessTexture2D[NonUniformResourceIndex( slot )], g_SwSampler0, uv ) );
             #endif
         #else
     float4 color = float4( 1, 1, 1, 1 );
-            #define SW_OP( tex, smp ) color = ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( tex, smp, uv ) );
+            #define SW_OP( slotTexture, slotSampler ) color = ViewMode::computeMipColor( SW_QUERY_TEXTURE_LOD( slotTexture, slotSampler, uv ) );
     SW_MATERIAL_TEXTURE_SWITCH( index )
             #undef SW_OP
     return color;
@@ -788,9 +788,9 @@ static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
         return float4( 1, 1, 1, 1 );
     const uint slot = Bindless::textureSlot( index );
         #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleBias( SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv, g_TextureMipBias.x );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleBias( SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv, g_TextureMipBias.x );
         #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleBias( g_SwSampler0, uv, g_TextureMipBias.x ); // 머티리얼 샘플러는 정적 0 번(아래 #error 가 지킨다)
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleBias( g_SwSampler0, uv, g_TextureMipBias.x ); // 머티리얼 샘플러는 정적 0 번(아래 #error 가 지킨다)
         #endif
 }
     #else
@@ -803,7 +803,7 @@ static float4 MaterialTexture::sampleIndexTexture( uint taggedIndex, float2 uv )
     // (그건 SM5.1 = D3D12) 리터럴 분기(SW_MATERIAL_TEXTURE_SWITCH, 칸마다 하나)로 고른다.
     // DX11 은 정적 세트의 머티리얼 샘플러로, GL 은 슬롯의 결합 샘플러(엔진이 머티리얼 샘플러를 건다)로 읽는다.
     float4 color = float4( 1, 1, 1, 1 );
-            #define SW_OP( tex, smp ) color = tex.SampleBias( smp, uv, g_TextureMipBias.x );
+            #define SW_OP( slotTexture, slotSampler ) color = slotTexture.SampleBias( slotSampler, uv, g_TextureMipBias.x );
     SW_MATERIAL_TEXTURE_SWITCH( index )
             #undef SW_OP
     return color;
@@ -818,7 +818,7 @@ static float4 MaterialTexture::sampleIndexTexture( uint index, float2 uv )
 #endif
 
 // 보기 모드 Mipmaps 는 텍스처 색 대신 밉 단계 색을 낸다 — 케이스마다 정의 하나다(백엔드 정의는 sampleIndexTexture).
-#if defined( SW_VIEWMODE_MIPMAPS )
+#if defined( SW_VIEW_MODE_MIPMAPS )
 static float4 MaterialTexture::sampleIndex( uint index, float2 uv )
 {
     return MaterialTexture::sampleMipColor( index, uv );
@@ -851,13 +851,13 @@ static float4 MaterialTexture::sampleLevelTexture( uint taggedIndex, float2 uv, 
         return float4( 1, 1, 1, 1 );
     const uint slot = Bindless::textureSlot( index );
         #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv, level );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleLevel( SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv, level );
         #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler0, uv, level );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleLevel( g_SwSampler0, uv, level );
         #endif
     #else
     float4 color = float4( 1, 1, 1, 1 );
-        #define SW_OP( tex, smp ) color = tex.SampleLevel( smp, uv, level );
+        #define SW_OP( slotTexture, slotSampler ) color = slotTexture.SampleLevel( slotSampler, uv, level );
     SW_MATERIAL_TEXTURE_SWITCH( index )
         #undef SW_OP
     return color;
@@ -874,13 +874,13 @@ static float4 MaterialTexture::sampleLevelTexture( uint taggedIndex, float2 uv, 
 #if SW_MATERIAL_TEXTURE_SLOTS_DECLARED
 static float4 MaterialTexture::sampleGrad( uint index, float2 uv, float2 gradX, float2 gradY )
 {
-    #if defined( SW_VIEWMODE_MIPMAPS )
+    #if defined( SW_VIEW_MODE_MIPMAPS )
     return MaterialTexture::sampleMipColorGrad( index, gradX, gradY );
     #else
     return MaterialTexture::decodeDisplaySignal( index, MaterialTexture::sampleGradTexture( index, uv, gradX, gradY ) );
     #endif
 }
-    #if defined( SW_VIEWMODE_MIPMAPS )
+    #if defined( SW_VIEW_MODE_MIPMAPS )
 static float4 MaterialTexture::sampleMipColorGrad( uint taggedIndex, float2 gradX, float2 gradY )
 {
     if ( MaterialTexture::toTextureIndex( taggedIndex ) == kInvalidIndex )
@@ -895,7 +895,7 @@ static float4 MaterialTexture::sampleMipColorGrad( uint taggedIndex, float2 grad
 static float4 MaterialTexture::sampleGradTexture( uint taggedIndex, float2 uv, float2 gradX, float2 gradY )
 {
     const uint index = MaterialTexture::toTextureIndex( taggedIndex );
-    #if defined( SW_VIEWMODE_MIPMAPS )
+    #if defined( SW_VIEW_MODE_MIPMAPS )
     return MaterialTexture::sampleMipColorGrad( index, gradX, gradY );
     #else
     const float biasScale = exp2( g_TextureMipBias.x );
@@ -906,13 +906,13 @@ static float4 MaterialTexture::sampleGradTexture( uint taggedIndex, float2 uv, f
         return float4( 1, 1, 1, 1 );
     const uint slot = Bindless::textureSlot( index );
             #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleGrad( SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv, gradX, gradY );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleGrad( SW_SAMPLER_STATE( SW_MATERIAL_TEXTURE_SAMPLER ), uv, gradX, gradY );
             #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( slot )].SampleGrad( g_SwSampler0, uv, gradX, gradY );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( slot )].SampleGrad( g_SwSampler0, uv, gradX, gradY );
             #endif
         #else
     float4 color = float4( 1, 1, 1, 1 );
-            #define SW_OP( tex, smp ) color = tex.SampleGrad( smp, uv, gradX, gradY );
+            #define SW_OP( slotTexture, slotSampler ) color = slotTexture.SampleGrad( slotSampler, uv, gradX, gradY );
     SW_MATERIAL_TEXTURE_SWITCH( index )
             #undef SW_OP
     return color;
@@ -930,9 +930,9 @@ static float2 MaterialTexture::computeSize( uint taggedIndex )
     uint       height = 1u;
     #if defined( SW_NATIVE_BINDLESS )
     if ( index != kInvalidIndex )
-        g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( width, height );
+        g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( width, height );
     #else
-        #define SW_OP( tex, smp ) tex.GetDimensions( width, height );
+        #define SW_OP( slotTexture, slotSampler ) slotTexture.GetDimensions( width, height );
     SW_MATERIAL_TEXTURE_SWITCH( index )
         #undef SW_OP
     #endif
@@ -996,7 +996,7 @@ static uint2 PassTexture::getNamedSize( uint index )
         return uint2( 1, 1 );
     #if defined( SW_NATIVE_BINDLESS )
     uint2 size;
-    g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( size.x, size.y );
+    g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].GetDimensions( size.x, size.y );
     return max( size, uint2( 1, 1 ) );
     #else
     return uint2( MaterialTexture::computeSize( index ) );
@@ -1010,7 +1010,7 @@ static float4 PassTexture::loadNamed( uint index, int2 texel )
     const uint2 size    = PassTexture::getNamedSize( index );
     const int2  clamped = clamp( texel, int2( 0, 0 ), int2( size ) - int2( 1, 1 ) );
     #if defined( SW_NATIVE_BINDLESS )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].Load( int3( clamped, 0 ) );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( index ) )].Load( int3( clamped, 0 ) );
     #else
     return MaterialTexture::sampleLevelTexture( index, ( float2( clamped ) + 0.5f ) / float2( size ), 0.0f );
     #endif
@@ -1065,9 +1065,9 @@ static float4 PassTexture::sampleDepthPoint( float2 uv )
     const float2 viewUV = PassTexture::toViewRectUV( uv );
 #if defined( SW_NATIVE_BINDLESS )
     #if defined( __spirv__ )
-    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), viewUV, 0.0f );
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( SW_SAMPLER_STATE( SW_SAMPLER_POINT_CLAMP ), viewUV, 0.0f );
     #else
-    return g_SwBindlessTex2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( g_SwSampler3, viewUV, 0.0f ); // s3 = SW_SAMPLER_POINT_CLAMP
+    return g_SwBindlessTexture2D[NonUniformResourceIndex( Bindless::textureSlot( g_SceneDepthIndex ) )].SampleLevel( g_SwSampler3, viewUV, 0.0f ); // s3 = SW_SAMPLER_POINT_CLAMP
     #endif
 #elif defined( SW_SEPARATE_SAMPLER_EMULATION )
     return SW_ENGINE_TEXTURE( SceneDepth ).SampleLevel( g_SwSampler3, viewUV, 0.0f );

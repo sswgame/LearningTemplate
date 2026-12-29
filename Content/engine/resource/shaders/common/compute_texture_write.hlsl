@@ -1,6 +1,6 @@
 // 컴퓨트 RW 텍스처 쓰기. csWriteSwapped 는 기본(CSMain)이 아닌 진입점이다.
 // 바인딩 계약(binding_slots.hlsli): 대상 텍스처는 registerBindlessTextureUAV 인덱스(DX12/Vulkan) 또는
-// SW_SLOT_COMPUTE_TEXUAV0 슬롯 서수(DX11/GL)로 고르고, 그 값은 루트 상수 g_TargetIndex 로 온다.
+// SW_SLOT_COMPUTE_TEXTURE_UAV0 슬롯 서수(DX11/GL)로 고르고, 그 값은 루트 상수 g_TargetIndex 로 온다.
 #include "binding/binding.hlsli"
 
 SW_ROOT_CONSTANTS_BEGIN

@@ -50,7 +50,7 @@ void CSMain( uint3 groupID : SV_GroupID, uint3 dispatchThreadID : SV_DispatchThr
     const bool bInside = dispatchThreadID.x < SW_ROOT( g_Root )._width && dispatchThreadID.y < SW_ROOT( g_Root )._height;
     if ( bInside )
     {
-        const uint shadingModel = SurfaceOutput::decodeShadingModel( Bindless::loadEngineTexel( SW_ROOT( g_Root )._albedoIndex, SW_EMU_SLOT_GBufferAlbedo, int2( dispatchThreadID.xy ) ).a );
+        const uint shadingModel = SurfaceOutput::decodeShadingModel( Bindless::loadEngineTexel( SW_ROOT( g_Root )._albedoIndex, SW_EMULATION_SLOT_GBufferAlbedo, int2( dispatchThreadID.xy ) ).a );
         if ( shadingModel != SW_SHADING_MODEL_ID_NONE )
             InterlockedOr( gs_TileModelMask, 1u << min( shadingModel, 31u ) );
     }

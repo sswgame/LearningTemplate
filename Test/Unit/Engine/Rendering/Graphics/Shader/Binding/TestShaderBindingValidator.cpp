@@ -239,7 +239,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedMismatchesReportOneIssueEach )
     SW_EXPECT_TRUE( listIssue[0]._message.empty() == false );
 
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, shaderslot::cbname::kPass, "Texture", 0, shaderslot::kPassConstantBuffer ) );
-    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwEngineTexShadowMap", "Texture", 0, 0 ) );
+    SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX12, "g_SwEngineTextureShadowMap", "Texture", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::Vulkan, shaderslot::cbname::kRootConstants, "ConstantBuffer", 0, 0 ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, shaderslot::resname::kSamplers, "Sampler", 0, 0 ) );
 }

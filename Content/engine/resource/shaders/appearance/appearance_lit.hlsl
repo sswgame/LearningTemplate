@@ -581,7 +581,7 @@ static float4 AppearanceRefraction::compose( PixelContext context, AppearanceSur
 }
 #endif
 
-#if SW_VIEWMODE_SKIPS_LIGHTING
+#if SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo; // 보기 모드 Unlit — 조명 · 그림자 없이 표면 색

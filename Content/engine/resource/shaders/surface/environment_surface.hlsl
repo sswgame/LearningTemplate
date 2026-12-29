@@ -307,7 +307,7 @@ static EnvironmentSurface EnvironmentSurface::make( PixelContext context )
 }
 
 #if SW_ENVIRONMENT_LAYERED
-    #if SW_VIEWMODE_SKIPS_LIGHTING
+    #if SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo; // 보기 모드 Unlit — 조명 · 그림자 없이 표면 색

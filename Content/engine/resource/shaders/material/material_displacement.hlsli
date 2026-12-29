@@ -360,7 +360,7 @@ void storeDisplacedVaryings( inout MaterialInterpolants output, MaterialControlP
     output._velocityPreviousClip = Transform::computeClipPosition( float4( controlPoint._previousWorldPosition + meshNormal * offset, 1.0f ), g_PreviousViewProj );
 #endif
     SW_APPEARANCE_WRITE( output, controlPoint._appearance )
-    SW_LODDEBUG_WRITE( output, controlPoint._instanceSlot )
+    SW_LOD_DEBUG_WRITE( output, controlPoint._instanceSlot )
     return output;
 }
 

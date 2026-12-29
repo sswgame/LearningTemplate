@@ -556,7 +556,8 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 #   어떤 뿌리 아래에서는 못 쓰거나(`bannedUnder` — 게임 쪽 `…Stage`), 별칭 꼬리로 못 쓴다(`aliasTail` — `Fn` · `Func`). 낱말 표는 끝말이 무엇과 짝인지 보지 못한다.
 # - interface — `REFLECT( Interface )` 형식(상태 없는 리플렉션 인터페이스)은 `I` + 대문자로 시작한다(NamingCpp 인터페이스 규칙). 상태가 붙는 것은 생성 코드의 `static_assert` 가 막고,
 #   이름은 형식이 말하지 못해 여기서 본다 — 역할을 베이스로 만들어 `I` 없는 계약(옛 체력 원천 베이스)이 생겼던 자리다.
-# - word — 모든 선언 이름(형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수 · 매크로)과 `Source` 의 파일 · 폴더 이름, 스크립트(`Scripts` · `.claude/hooks` ·
+# - word — 모든 선언 이름(형식 · 열거자 · 별칭 · 함수 · 멤버 · 상수 · 변수 · 구조적 바인딩 · 매크로, 셰이더 선언 포함)과 `Source` 의 파일 · 폴더 이름,
+#   `Tools/DCC` 애드온의 패키지 폴더 · 모듈 파일 이름, 스크립트(`Scripts` · `.claude/hooks` ·
 #   `.claude/skills` · `cmake` 의 함수 · 클래스 · 상수 · CLI 명령 · 규칙 id · CMake 함수 · 옵션 · 파일 · 폴더 이름)의 모든 낱말이 낱말 표
 #   (`_words` 의 a 업계 · b 게임)에 있어야 한다. 앞 규칙들은 함수 첫 단어 · 형식 끝 단어만 허용 표로 봐서, 멤버 · 파일 이름 · 이름 가운데의 조어
 #   (`SceneWalkKey` · `aimAtMark` · `parkHistory`)가 들어왔다(2026-11-13). 함수 첫 단어 · 형식 끝 단어 허용 표(함수 첫 단어 1100 · 형식 끝 단어 1240)는
@@ -689,8 +690,9 @@ class NamingWordsRule(LintRule):
         return list_files_with_text(self.root, set_name)
 
     def inspect(self, file: SourceFile) -> list[Row]:
-        if _is_shader(file.path):   # 셰이더는 약어 표기만 본다 — 낱말 · 동사 표는 그래픽스 낱말을 아직 담지 않는다
-            return self.names.classify_acronyms(file.path, file.code_with_macros)
+        if _is_shader(file.path):   # 셰이더는 선언 이름의 낱말과 약어 표기를 본다 — include 가드의 낱말은 파일 이름이고 꼴은 `shaders` 린트가 본다
+            list_name = [(category, name) for category, name in collect_declarations(file.code_with_macros) if not name.endswith("_HLSLI")]
+            return self.with_kept(file.path, self.names.classify_words(file.path, list_name) + self.names.classify_acronyms(file.path, file.code_with_macros))
         if file.path.endswith(ENGINE_CPP_SUFFIXES) and not file.path.startswith(CODE_ROOTS):   # 통합 테스트 드라이버 · 픽스처는 일부러 규칙을 어기지만 옛 API 이름은 빌드를 깬다
             return self.names.classify_banned(file.path, file.code_with_macros)
         if not file.path.startswith(CODE_ROOTS) or not file.path.endswith(ENGINE_CPP_SUFFIXES):
@@ -734,6 +736,10 @@ class NamingWordsRule(LintRule):
     def self_check(self) -> None:
         assert self.selects("Content/engine/resource/shaders/a.hlsl") and self.names.classify_acronyms("Content/a.hlsl", "float2 screenUv;"), "shader acronyms are checked"
         assert self.selects("Tools/DCC/a.py") and list_file_names("Tools/DCC/a.py", "class SW_OT_a: ...\ndef makeName(): ...\n") == [("function", "makeName")], "addon names"
+        assert list_path_names("Tools/DCC/Blender/pkg/module.py") == [("folder", "pkg"), ("file", "module")], "addon path names below the program folder"
+        assert {("variable", "key"), ("variable", "value")} <= set(collect_declarations("for ( const auto& [ key, value ] : map ) {}")), "structured binding names"
+        shader_names = {row.name for row in self.inspect(SourceFile("Content/a.hlsl", "#define SW_A_HLSLI\nfloat qzxvAmount;\n")) if row.rule == "word"}
+        assert shader_names == {"qzxvAmount"}, "shader declaration words are checked, include guards are not"
 
         def find_code_problems(code: str, table: Mapping, path: str = "a.h") -> dict[str, set[str]]:
             map_name: dict[str, set[str]] = {rule: set() for rule in (*NAME_RULES, "banned")}

@@ -227,7 +227,7 @@ namespace sw
         RHIPhysicalExtent getBackBufferImageExtent() const override { return _swapChain.getImageExtent(); }
 
         /**
-         * @brief 루트 시그니처의 무제한 텍스처 배열 테이블(t0 space1)로 g_SwBindlessTex2D[] 를 샘플링합니다. SM6.6 힙 인덱싱이 아닙니다.
+         * @brief 루트 시그니처의 무제한 텍스처 배열 테이블(t0 space1)로 g_SwBindlessTexture2D[] 를 샘플링합니다. SM6.6 힙 인덱싱이 아닙니다.
          * @details 늘 참이다 — 루트 시그니처를 만들지 못하면 `createGlobalResources` 가 실패해 장치가 초기화되지 않는다.
          */
         bool supportsNativeBindlessSampling() const override { return true; }

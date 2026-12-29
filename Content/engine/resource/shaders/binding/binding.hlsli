@@ -12,7 +12,7 @@
  *   bindless 는 텍스처를 전부 **크기 제한이 없는 배열 하나**에 넣어 두고, 셰이더가 **정수 인덱스**로 배열의 원소를 읽는다.
  *   바인딩은 프레임 내내 그대로이고, "어느 텍스처인가" 는 상수(uint 하나)로 넘어온다. 그래서 드로우 사이에 바인딩을
  *   교체하지 않고, 같은 PSO 의 드로우를 멀티 드로우 하나로 낼 수 있다.
- *   이 엔진의 배열은 SM5.1 의 무제한 배열(`Texture2D g_SwBindlessTex2D[]`)이다 — SM6.6 의 힙 직접 인덱싱(ResourceDescriptorHeap)이 아니다.
+ *   이 엔진의 배열은 SM5.1 의 무제한 배열(`Texture2D g_SwBindlessTexture2D[]`)이다 — SM6.6 의 힙 직접 인덱싱(ResourceDescriptorHeap)이 아니다.
  *
  * 이름 규약
  *   PassCB 의 `uint g_<Name>Index` ↔ 엔진 리소스 `"<Name>"` (예: `g_SceneDepthIndex` ↔ "SceneDepth").
@@ -30,7 +30,7 @@
  *   머티리얼     MaterialTexture::sampleIndex · samplePoint · sampleGrad · computeSize
  *   컴퓨트 RW    Bindless::storeRwTexture2D · loadRwTexture2D
  *   함수는 구조체의 static 멤버로 묶는다 — FXC(DX11)에 네임스페이스가 없어 구조체가 그 자리를 맡는다. 묶음의 선언은 아래 0-1 절이다.
- *   `SW_NATIVE_BINDLESS` · `__spirv__` 분기와 `g_SwBindlessTex2D` · `g_SwEngineTex<역할>` · `g_SwMaterialTex#` 는 **이 파일 안에서만** 쓴다.
+ *   `SW_NATIVE_BINDLESS` · `__spirv__` 분기와 `g_SwBindlessTexture2D` · `g_SwEngineTexture<역할>` · `g_SwMaterialTexture#` 는 **이 파일 안에서만** 쓴다.
  *   셰이더 파일(.hlsl)에 이 분기를 들이지 않는다 — 새 읽기 방식이 필요하면 여기에 진입 함수를 더한다.
  *
  * 백엔드 차이
@@ -43,7 +43,7 @@
  *   │ OpenGL │ 슬롯 에뮬        │ 텍스처 유닛 = 레지스터 번호(결합)       │ 머티리얼: 서수 0..15 (DX11 과 같다)      │
  *   └────────┴──────────────────┴─────────────────────────────────────────┴──────────────────────────────────────────┘
  *   네이티브인지는 common.hlsli 의 `SW_NATIVE_BINDLESS` 가 정한다(ShaderCompiler 가 DX12 · Vulkan 에만 SW_BINDLESS=1 을 준다).
- *   에뮬 백엔드는 엔진 텍스처를 역할의 칸(SW_EMU_SLOT_<역할> — engine_texture_roles.hlsli)으로 읽는다. 칸은 컴파일 때 정해진 값이라 그 칸 하나만 셰이더에 남는다 —
+ *   에뮬 백엔드는 엔진 텍스처를 역할의 칸(SW_EMULATION_SLOT_<역할> — engine_texture_roles.hlsli)으로 읽는다. 칸은 컴파일 때 정해진 값이라 그 칸 하나만 셰이더에 남는다 —
  *   인덱스 값으로 칸을 되짚으면 엔진 칸이 모두 남아 GL 프래그먼트 텍스처 유닛 한도(32)를 머티리얼 16 칸과 함께 넘었다(Mesa 링크 실패). 칸 밖 번호는 자홍(kUnmappedEngineTextureColor)이다.
  *
  * 자주 하는 실수
@@ -212,20 +212,20 @@ struct MaterialBuffer
 };
 
 // 역할마다의 에뮬 칸 번호 — 루트 상수로 받은 텍스처를 읽는 컴퓨트가 이름으로 적는다(PassCB 역할은 아래 SW_ENGINE_ROLE).
-#define SW_EMU_SLOT_CONSTANT( role, slot ) static const uint SW_EMU_SLOT_##role = slot;
-SW_ENGINE_TEXTURE_ROLES( SW_EMU_SLOT_CONSTANT )
-#undef SW_EMU_SLOT_CONSTANT
+#define SW_EMULATION_SLOT_CONSTANT( role, slot ) static const uint SW_EMULATION_SLOT_##role = slot;
+SW_ENGINE_TEXTURE_ROLES( SW_EMULATION_SLOT_CONSTANT )
+#undef SW_EMULATION_SLOT_CONSTANT
 
 /**
  * @brief PassCB 역할 하나의 (인덱스, 칸) 인자 쌍입니다 — `Bindless::sampleIndex( SW_ENGINE_ROLE( SceneDepth ), uv )`. 두 값이 같은 이름에서 나와 어긋날 수 없다.
  * @details 에뮬 백엔드(DX11 · GL)는 칸이 컴파일 때 정해진 리터럴이라 그 칸의 텍스처 하나만 셰이더에 남는다. 언리얼이 셰이더 매개변수마다 텍스처 · 샘플러 자리를
  *          정적으로 두는 것과 같다 — 인덱스 값으로 칸을 되짚는 동적 분기는 모든 칸을 남겨 GL 텍스처 유닛 한도를 넘었다.
  */
-#define SW_ENGINE_ROLE( role ) SW_CAT( SW_CAT( g_, role ), Index ), SW_CAT( SW_EMU_SLOT_, role )
+#define SW_ENGINE_ROLE( role ) SW_CONCAT( SW_CONCAT( g_, role ), Index ), SW_CONCAT( SW_EMULATION_SLOT_, role )
 
 /**
  * @brief bindless 배열과 에뮬 슬롯을 번호로 읽고 쓴다(11-1 · 11-2 절). 슬롯 함수는 DX11 · GL 에만 정의가 있다.
- * @details 엔진 텍스처 읽기는 모두 (index, emulatedSlot) 를 받는다 — 네이티브는 index 로, 에뮬은 패스가 거는 역할의 칸(SW_EMU_SLOT_<역할>)으로 읽는다.
+ * @details 엔진 텍스처 읽기는 모두 (index, emulatedSlot) 를 받는다 — 네이티브는 index 로, 에뮬은 패스가 거는 역할의 칸(SW_EMULATION_SLOT_<역할>)으로 읽는다.
  *          PassCB 역할이면 `SW_ENGINE_ROLE( 역할 )` 로 넘기고, 루트 상수로 받은 인덱스면 패스가 그 텍스처를 건 칸을 적는다. 분기는 11 절 안에서 끝난다.
  */
 struct Bindless
@@ -309,7 +309,7 @@ struct MaterialTexture
 struct ViewMode
 {
     static float4 computeMipColor( float lod );
-#if defined( SW_NO_TEXTURE_LOD_QUERY ) && defined( SW_VIEWMODE_MIPMAPS )
+#if defined( SW_NO_TEXTURE_LOD_QUERY ) && defined( SW_VIEW_MODE_MIPMAPS )
     static float computeTextureLOD( Texture2D textureObject, float2 uv ); // WGSL 에 LOD 조회가 없다 — 크기와 미분으로(binding_texture.hlsli)
 #endif
     static float3 computeLightComplexityColor( uint visitCount );
@@ -913,7 +913,7 @@ struct InstancePreviousWorld
 {
     float4x4 _world;
 };
-SW_DECLARE_STRUCTURED_BUFFER( InstancePreviousWorld, g_SwPreviousInstanceWorlds, SW_SLOT_PREV_INSTANCE_WORLD_SRV );
+SW_DECLARE_STRUCTURED_BUFFER( InstancePreviousWorld, g_SwPreviousInstanceWorlds, SW_SLOT_PREVIOUS_INSTANCE_WORLD_SRV );
 
 /** @brief 인스턴스 슬롯의 지난 월드 행렬입니다. 버퍼가 없거나 범위 밖이거나 기록이 없는 칸(`_44` 가 0)이면 @p currentWorld 입니다. early-return 없이 값을 고른다. */
 static float4x4 InstanceData::loadPreviousWorld( uint instanceSlot, float4x4 currentWorld )
@@ -1046,7 +1046,7 @@ static uint MaterialBuffer::clampIndex( uint index )
 #if !defined( SW_MATERIAL_PADDING_FIELD )
     #error "SW_MATERIAL_PADDING_FIELD 가 없다 - ShaderCompiler::appendEngineDefines 가 shaderslot::kMaterialPaddingFieldPrefix 로 넣는다"
 #endif
-#define SW_MATERIAL_PADDING( index ) uint SW_CAT( SW_MATERIAL_PADDING_FIELD, index )
+#define SW_MATERIAL_PADDING( index ) uint SW_CONCAT( SW_MATERIAL_PADDING_FIELD, index )
 #define SW_MATERIAL_BEGIN            struct MaterialData
 #define SW_MATERIAL_END \
     ;                   \

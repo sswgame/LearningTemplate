@@ -2,8 +2,8 @@
  * engine_texture_roles.hlsli — 엔진 텍스처 역할의 **유일한 정본**. HLSL 과 C++ 가 같은 파일을 include 한다.
  *
  * 한 줄이 역할 하나다: X( 역할, 칸 ). 여기서 나오는 것 —
- *   C++  열거 `EngineTextureRole`(열거자 = 역할, 값 = 칸 - SW_SLOT_ENGINE_TEX0) · 칸 이름 표(ShaderBindingSlots.h)
- *   HLSL PassCB 의 `uint g_<역할>Index`(binding.hlsli) · 에뮬 칸 상수 `SW_EMU_SLOT_<역할>` · 텍스처 선언 `g_SwEngineTex<역할>` · 칸 분기(binding_texture.hlsli)
+ *   C++  열거 `EngineTextureRole`(열거자 = 역할, 값 = 칸 - SW_SLOT_ENGINE_TEXTURE0) · 칸 이름 표(ShaderBindingSlots.h)
+ *   HLSL PassCB 의 `uint g_<역할>Index`(binding.hlsli) · 에뮬 칸 상수 `SW_EMULATION_SLOT_<역할>` · 텍스처 선언 `g_SwEngineTexture<역할>` · 칸 분기(binding_texture.hlsli)
  * 역할을 더할 때는 끝에 한 줄을 더한다. 칸은 `register( t# )` 와 `case` 에 토큰으로 붙으므로 매크로 · 식이 아니라 십진 숫자이고 빈틈없이 잇는다(ShaderBindingSlots.h 가 확인한다).
  *
  * 에뮬 백엔드(DX11 · GL · WebGPU)는 **역할 하나가 칸 하나**다. 칸을 나눠 쓰면 한 패스가 같은 칸의 두 역할을 함께 읽을 때 하나가 빠지고, 선언 밖에서 거는 텍스처(쿠키 · 노출)는

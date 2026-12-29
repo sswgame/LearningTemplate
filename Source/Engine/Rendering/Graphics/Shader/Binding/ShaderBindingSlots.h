@@ -70,7 +70,7 @@ namespace sw
     };
 
     /**
-     * @brief 에뮬 백엔드(DX11 · GL)의 머티리얼 텍스처 칸(t16..t31, 셰이더의 `g_SwMaterialTex<n>`)입니다. 열거자 값이 머티리얼 데이터에 실리는 서수입니다.
+     * @brief 에뮬 백엔드(DX11 · GL)의 머티리얼 텍스처 칸(t16..t31, 셰이더의 `g_SwMaterialTexture<n>`)입니다. 열거자 값이 머티리얼 데이터에 실리는 서수입니다.
      * @details 이름은 `shaderslot::emulated::kMaterialTextureNames` 가 든다(`ComputeRWTextureSlot` 과 같은 꼴). 칸 수는 binding_slots.hlsli 의 SW_MATERIAL_TEXTURE_SLOT_COUNT 다.
      */
     ENUM()
@@ -193,7 +193,7 @@ namespace sw
     namespace shaderslot
     {
         /**
-         * @brief 열거자마다 `<앞말><열거자 값>` 인 셰이더 선언 이름 표입니다(`g_SwMaterialTex0` …). 셰이더가 칸 번호로 짓는 선언(`SW_DECLARE_TEXTURE2D( g_SwMaterialTex0, … )` 등)과 같은 꼴이다.
+         * @brief 열거자마다 `<앞말><열거자 값>` 인 셰이더 선언 이름 표입니다(`g_SwMaterialTexture0` …). 셰이더가 칸 번호로 짓는 선언(`SW_DECLARE_TEXTURE2D( g_SwMaterialTexture0, … )` 등)과 같은 꼴이다.
          * @details 컴파일 타임에 채워 상수 문맥(매개변수 표)에서도 읽는다. 이름이 칸을 넘으면 상수 평가가 실패해 컴파일이 멈춘다.
          */
         template <typename E>
@@ -250,7 +250,7 @@ namespace sw
         // 이 안이면 모든 장치가 받는다. 넘기면 장치 고르기(`VulkanPhysicalDeviceCapabilities::findMissingRequirement`)가 장치를 건너뛰기 시작한다.
         static_assert( kRootConstantBytes <= kMinPushConstantBytes, "루트 상수 블록이 Vulkan maxPushConstantsSize 명세 최솟값(128 B)을 넘는다" );
         /// @brief DX11 과 GL 이 루트 상수를 담는 상수 버퍼 슬롯입니다(b#, space0). setComputeRootConstants 가 여기에 바인딩합니다.
-        inline constexpr uint32 kRootConstantEmulationSlot = SW_SLOT_ROOT_CB_EMUL;
+        inline constexpr uint32 kRootConstantEmulationSlot = SW_SLOT_ROOT_CB_EMULATION;
 
         // ------------------------------------------------------------------------------
         // 2) SRV(t#, space0): 네 백엔드 공통 슬롯
@@ -259,7 +259,7 @@ namespace sw
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 레지스터 t32.. 입니다 — 역할 하나가 칸 하나(`EngineTextureRole` 의 순서)입니다.
          * @details GL 텍스처 유닛은 레지스터 번호 그대로다(머티리얼 칸과 같은 규칙 — 유닛 t32..). DX12 · Vulkan 은 선언하지 않는다.
          */
-        inline constexpr uint32 kEngineTexture0     = SW_SLOT_ENGINE_TEX0;
+        inline constexpr uint32 kEngineTexture0     = SW_SLOT_ENGINE_TEXTURE0;
         inline constexpr uint32 kEngineTextureCount = static_cast<uint32>( kEnumCount<EngineTextureRole> );
         static_assert( kEngineTextureCount <= std::numeric_limits<uint64>::digits, "역할 집합(FrameRecorder · RenderPassInputSignature · 쿠커의 역할 비트)은 uint64 하나다" );
         /**
@@ -279,7 +279,7 @@ namespace sw
          *          슬롯은 Vulkan t 밴드(`vk::kRangeSize`) 전체의 뒤에 있다 — DX12 테이블과 Vulkan t 밴드는 이 슬롯을 모르고(선언도 에뮬 백엔드뿐이다),
          *          SRV 띠(`kSRVSlotCount`)가 밴드 끝까지 자라도 이 슬롯은 움직이지 않는다.
          */
-        inline constexpr uint32 kMaterialTexture0     = SW_SLOT_MATERIAL_TEX0;
+        inline constexpr uint32 kMaterialTexture0     = SW_SLOT_MATERIAL_TEXTURE0;
         inline constexpr uint32 kMaterialTextureCount = SW_MATERIAL_TEXTURE_SLOT_COUNT;
         /**
          * @brief 머티리얼 데이터의 텍스처 번호에 얹어 "표시 신호를 담은 렌더 타깃이니 샘플한 뒤 sRGB 를 풀라" 고 알리는 비트입니다(`Texture2D::getMaterialTextureIndex`).
@@ -477,8 +477,8 @@ namespace sw
             [[nodiscard]] static constexpr bool isBufferSlot( uint32 slot ) { return slot < kComputeShaderUAVSlotCount || slot == kGPUMessageUAV; }
         };
         /// @brief 컴퓨트 RW 텍스처 슬롯 u4..u6 입니다. DX11 과 GL 만 실제 슬롯이고, DX12 와 Vulkan 은 배열 인덱스라 리플렉션에 칸이 없어 컴퓨트 매개변수 구조체가 걸지 않습니다(`ComputeShaderParameters.h`).
-        inline constexpr uint32 kComputeTextureUAV0         = SW_SLOT_COMPUTE_TEXUAV0;
-        inline constexpr uint32 kComputeTextureUAVSlotCount = SW_COMPUTE_TEXUAV_SLOT_COUNT;
+        inline constexpr uint32 kComputeTextureUAV0         = SW_SLOT_COMPUTE_TEXTURE_UAV0;
+        inline constexpr uint32 kComputeTextureUAVSlotCount = SW_COMPUTE_TEXTURE_UAV_SLOT_COUNT;
         inline constexpr uint32 kStaticSamplerCount         = SW_STATIC_SAMPLER_COUNT;
         inline constexpr uint32 kStaticSamplerArrayCount    = SW_STATIC_SAMPLER_ARRAY_COUNT;
         inline constexpr uint32 kSamplerShadowCmp           = SW_SAMPLER_SHADOW_CMP;
@@ -486,12 +486,12 @@ namespace sw
         /// @brief 네이티브 bindless 텍스처 배열(DX12, Vulkan)의 위치입니다. 슬롯 리소스와 분리되어 있습니다.
         namespace bindless
         {
-            inline constexpr uint32 kTextureSpace           = SW_SPACE_BINDLESS_TEX;        ///< DX12: t0 space1
+            inline constexpr uint32 kTextureSpace           = SW_SPACE_BINDLESS_TEXTURE;    ///< DX12: t0 space1
             inline constexpr uint32 kVkTextureSet           = SW_VK_TEXTURE_SET;            ///< Vulkan set 1
             inline constexpr uint32 kVkTextureBinding       = SW_VK_TEXTURE_BINDING;        ///< set 1 binding 0은 텍스처 배열이다.
             inline constexpr uint32 kVkSamplerBinding       = SW_VK_SAMPLER_BINDING;        ///< set 1 binding 1은 immutable sampler 배열이다.
             inline constexpr uint32 kVkShadowSamplerBinding = SW_VK_SHADOW_SAMPLER_BINDING; ///< set 1 binding 2는 비교 샘플러다.
-            inline constexpr uint32 kVkRwTextureBinding     = SW_VK_RWTEXTURE_BINDING;      ///< set 1 binding 3은 STORAGE_IMAGE 배열이다.
+            inline constexpr uint32 kVkRwTextureBinding     = SW_VK_RW_TEXTURE_BINDING;     ///< set 1 binding 3은 STORAGE_IMAGE 배열이다.
             /// @brief 배열 칸 수입니다. 셰이더가 첨자를 (칸 수 - 1) 로 마스크하므로(binding.hlsli Bindless::textureSlot) 2 의 거듭제곱이고, 백엔드는 이 크기로 만든다.
             inline constexpr uint32 kDx12DescriptorHeapSize = SW_DX12_DESCRIPTOR_HEAP_SIZE;       ///< DX12 셰이더 가시 힙(텍스처 · RW 텍스처 공용)
             inline constexpr uint32 kVkTextureCount         = SW_VK_BINDLESS_TEXTURE_COUNT;       ///< Vulkan set 1 binding 0
@@ -709,8 +709,8 @@ namespace sw
         /// @brief 엔진 예약 리소스 이름입니다. binding.hlsli 와 gpu_cull.hlsl 의 선언과 같아야 합니다(계약 검증 키). 엔진 구조 버퍼는 `kArrEngineStructuredBufferName` 에 있다.
         namespace resname
         {
-            inline constexpr const utf8* kBindlessTextures   = "g_SwBindlessTex2D";
-            inline constexpr const utf8* kBindlessRwTextures = "g_SwBindlessRWTex2D";
+            inline constexpr const utf8* kBindlessTextures   = "g_SwBindlessTexture2D";
+            inline constexpr const utf8* kBindlessRwTextures = "g_SwBindlessRWTexture2D";
             inline constexpr const utf8* kSamplers           = "g_SwSamplers";         ///< Vulkan: set 1 binding 1 immutable sampler 배열(s0..s6). DX12 칸마다의 이름은 `kStaticSamplerNames`
             inline constexpr const utf8* kShadowSampler      = "g_SwSamplerShadowCmp"; ///< s7 비교 샘플러
             inline constexpr const utf8* kGPUMessageRing     = "g_GPUMessageRW";       ///< 셰이더 메시지 링(쓰기 슬롯 u7, gpu_message.hlsli).
@@ -852,14 +852,14 @@ namespace sw
 #undef SW_ENGINE_TEXTURE_SLOT_ASSERT
         static_assert( kMaterialTexture0 == vk::kRangeSize && kSRVSlotCount <= kMaterialTexture0,
                        "머티리얼 텍스처 슬롯(에뮬)은 Vulkan t 밴드 바로 뒤에 둔다 — DX12 테이블 · Vulkan t 밴드 밖이고 SRV 띠가 자라도 겹치지 않는다" );
-        static_assert( SW_SLOT_MATERIAL_TEX1 == SW_SLOT_MATERIAL_TEX0 + 1 && SW_SLOT_MATERIAL_TEX2 == SW_SLOT_MATERIAL_TEX0 + 2 &&
-                           SW_SLOT_MATERIAL_TEX3 == SW_SLOT_MATERIAL_TEX0 + 3 && SW_SLOT_MATERIAL_TEX4 == SW_SLOT_MATERIAL_TEX0 + 4 &&
-                           SW_SLOT_MATERIAL_TEX5 == SW_SLOT_MATERIAL_TEX0 + 5 && SW_SLOT_MATERIAL_TEX6 == SW_SLOT_MATERIAL_TEX0 + 6 &&
-                           SW_SLOT_MATERIAL_TEX7 == SW_SLOT_MATERIAL_TEX0 + 7 && SW_SLOT_MATERIAL_TEX8 == SW_SLOT_MATERIAL_TEX0 + 8 &&
-                           SW_SLOT_MATERIAL_TEX9 == SW_SLOT_MATERIAL_TEX0 + 9 && SW_SLOT_MATERIAL_TEX10 == SW_SLOT_MATERIAL_TEX0 + 10 &&
-                           SW_SLOT_MATERIAL_TEX11 == SW_SLOT_MATERIAL_TEX0 + 11 && SW_SLOT_MATERIAL_TEX12 == SW_SLOT_MATERIAL_TEX0 + 12 &&
-                           SW_SLOT_MATERIAL_TEX13 == SW_SLOT_MATERIAL_TEX0 + 13 && SW_SLOT_MATERIAL_TEX14 == SW_SLOT_MATERIAL_TEX0 + 14 &&
-                           SW_SLOT_MATERIAL_TEX15 == SW_SLOT_MATERIAL_TEX0 + 15 && kMaterialTextureCount == 16,
+        static_assert( SW_SLOT_MATERIAL_TEXTURE1 == SW_SLOT_MATERIAL_TEXTURE0 + 1 && SW_SLOT_MATERIAL_TEXTURE2 == SW_SLOT_MATERIAL_TEXTURE0 + 2 &&
+                           SW_SLOT_MATERIAL_TEXTURE3 == SW_SLOT_MATERIAL_TEXTURE0 + 3 && SW_SLOT_MATERIAL_TEXTURE4 == SW_SLOT_MATERIAL_TEXTURE0 + 4 &&
+                           SW_SLOT_MATERIAL_TEXTURE5 == SW_SLOT_MATERIAL_TEXTURE0 + 5 && SW_SLOT_MATERIAL_TEXTURE6 == SW_SLOT_MATERIAL_TEXTURE0 + 6 &&
+                           SW_SLOT_MATERIAL_TEXTURE7 == SW_SLOT_MATERIAL_TEXTURE0 + 7 && SW_SLOT_MATERIAL_TEXTURE8 == SW_SLOT_MATERIAL_TEXTURE0 + 8 &&
+                           SW_SLOT_MATERIAL_TEXTURE9 == SW_SLOT_MATERIAL_TEXTURE0 + 9 && SW_SLOT_MATERIAL_TEXTURE10 == SW_SLOT_MATERIAL_TEXTURE0 + 10 &&
+                           SW_SLOT_MATERIAL_TEXTURE11 == SW_SLOT_MATERIAL_TEXTURE0 + 11 && SW_SLOT_MATERIAL_TEXTURE12 == SW_SLOT_MATERIAL_TEXTURE0 + 12 &&
+                           SW_SLOT_MATERIAL_TEXTURE13 == SW_SLOT_MATERIAL_TEXTURE0 + 13 && SW_SLOT_MATERIAL_TEXTURE14 == SW_SLOT_MATERIAL_TEXTURE0 + 14 &&
+                           SW_SLOT_MATERIAL_TEXTURE15 == SW_SLOT_MATERIAL_TEXTURE0 + 15 && kMaterialTextureCount == 16,
                        "머티리얼 텍스처 슬롯은 연속 16 칸이어야 한다 (셰이더가 서수로 고른다 — binding.hlsli 의 선언 16 줄과 같다)" );
         static_assert( kCanvasTextureCount <= kMaterialTextureCount, "캔버스 텍스처는 머티리얼 텍스처 슬롯의 앞 칸을 빌려 쓴다" );
         /** @brief SRV 띠(`kInstanceBuffer` 부터 `kSRVSlotCount` 앞까지)를 엔진 구조 버퍼의 칸(`kArrEngineStructuredBufferSlot`)이 빈틈없이 채우는지 컴파일 때 봅니다. */
@@ -907,7 +907,7 @@ namespace sw
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸입니다 — `EngineTextureRole` 이 유일한 원본이고, 역할 하나가 칸 하나입니다(칸 번호 = 열거자 순서).
          * @details 이름은 `g_<이름>Index` 의 `<이름>` 이고 열거자 이름(`EnumNameCache::getEnumName`)이다(역할 이름 `RenderPassInputSignature::getEngineTextureRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
          *          칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 두는 것과 같다).
-         *          셰이더는 같은 목록(engine_texture_roles.hlsli)으로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드) · 칸 상수 `SW_EMU_SLOT_<이름>` ·
+         *          셰이더는 같은 목록(engine_texture_roles.hlsli)으로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드) · 칸 상수 `SW_EMULATION_SLOT_<이름>` ·
          *          에뮬의 텍스처 선언과 칸 분기를 편다 — 손으로 맞춘 둘째 표가 없어, 셰이더가 읽을 수 있는 엔진 텍스처
          *          인덱스는 곧 이 열거의 항목이다(언리얼 셰이더 매개변수 구조체처럼 한 정의에서 두 쪽이 나온다). 그래서 에뮬의 자홍(`kUnmappedEngineTextureColor`)은
          *          표 밖 값(루트 상수 등)을 `Bindless::sampleIndex` 에 넘긴 셰이더에서만 날 수 있다. 실행의 바인딩(`FrameRecorder::bindEngineTextures`)도 이 열거를 돈다.
@@ -923,18 +923,18 @@ namespace sw
 
             /** @brief 컴퓨트 RW 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_RW_TEXTURE2D` 셋). 매개변수 표(상수 문맥)도 이것으로 이름을 적는다. */
             inline constexpr NumberedNameTable<ComputeRWTextureSlot> kRWTextureNames = NumberedNameTable<ComputeRWTextureSlot>::make( "g_SwRWSlot" );
-            static_assert( kEnumCount<ComputeRWTextureSlot> == kComputeTextureUAVSlotCount, "컴퓨트 RW 텍스처 칸 열거자 수와 칸 수(SW_COMPUTE_TEXUAV_SLOT_COUNT)가 다르다" );
+            static_assert( kEnumCount<ComputeRWTextureSlot> == kComputeTextureUAVSlotCount, "컴퓨트 RW 텍스처 칸 열거자 수와 칸 수(SW_COMPUTE_TEXTURE_UAV_SLOT_COUNT)가 다르다" );
 
             /**
-             * @brief 엔진 텍스처 칸의 셰이더 선언 이름 `g_SwEngineTex<역할>` 입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 와 같은 꼴).
+             * @brief 엔진 텍스처 칸의 셰이더 선언 이름 `g_SwEngineTexture<역할>` 입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 와 같은 꼴).
              * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
              */
-#define SW_ENGINE_TEXTURE_SLOT_NAME( role, slot ) { EngineTextureRole::role, "g_SwEngineTex" #role },
+#define SW_ENGINE_TEXTURE_SLOT_NAME( role, slot ) { EngineTextureRole::role, "g_SwEngineTexture" #role },
             inline constexpr EnumArray<EngineTextureRole, const utf8*> kArrEngineTextureSlotName = EnumArray<EngineTextureRole, const utf8*>::makeKeyed( { SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_SLOT_NAME ) } );
 #undef SW_ENGINE_TEXTURE_SLOT_NAME
 
-            /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTex<n>, SW_SLOT_MATERIAL_TEX<n> )` 16 줄). */
-            inline constexpr NumberedNameTable<MaterialTextureSlot> kMaterialTextureNames = NumberedNameTable<MaterialTextureSlot>::make( "g_SwMaterialTex" );
+            /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTexture<n>, SW_SLOT_MATERIAL_TEXTURE<n> )` 16 줄). */
+            inline constexpr NumberedNameTable<MaterialTextureSlot> kMaterialTextureNames = NumberedNameTable<MaterialTextureSlot>::make( "g_SwMaterialTexture" );
             static_assert( kEnumCount<MaterialTextureSlot> == kMaterialTextureCount, "머티리얼 텍스처 칸 열거자 수와 칸 수(SW_MATERIAL_TEXTURE_SLOT_COUNT)가 다르다" );
         } // namespace emulated
 
@@ -1036,8 +1036,8 @@ namespace sw
         static_assert( kRootConstantEmulationSlot < kConstantBufferSlotCount && kRootConstantEmulationSlot != kPassConstantBuffer && kRootConstantEmulationSlot != kMaterialConstantBuffer,
                        "루트 상수 에뮬 슬롯은 예약 CB 와 겹치지 않는 b# 자리여야 한다" );
         static_assert( kComputeTextureUAV0 == kComputeShaderUAVSlotCount, "컴퓨트 RW 텍스처 슬롯은 셰이더 소유 쓰기 버퍼 슬롯 바로 다음이어야 한다" );
-        static_assert( SW_SLOT_COMPUTE_TEXUAV1 == SW_SLOT_COMPUTE_TEXUAV0 + 1 && SW_SLOT_COMPUTE_TEXUAV2 == SW_SLOT_COMPUTE_TEXUAV0 + 2 &&
-                           SW_COMPUTE_TEXUAV_SLOT_COUNT == 3 && SW_GL_IMAGE_UNIT1 == SW_GL_IMAGE_UNIT0 + 1 && SW_GL_IMAGE_UNIT2 == SW_GL_IMAGE_UNIT0 + 2,
+        static_assert( SW_SLOT_COMPUTE_TEXTURE_UAV1 == SW_SLOT_COMPUTE_TEXTURE_UAV0 + 1 && SW_SLOT_COMPUTE_TEXTURE_UAV2 == SW_SLOT_COMPUTE_TEXTURE_UAV0 + 2 &&
+                           SW_COMPUTE_TEXTURE_UAV_SLOT_COUNT == 3 && SW_GL_IMAGE_UNIT1 == SW_GL_IMAGE_UNIT0 + 1 && SW_GL_IMAGE_UNIT2 == SW_GL_IMAGE_UNIT0 + 2,
                        "RW 텍스처 슬롯/이미지 유닛은 연속이어야 한다 (셰이더가 서수로 고른다)" );
         // 쓰기 슬롯 지도: 셰이더 소유 u0..u3 | RW 텍스처 u4..u6 | 메시지 링 u7. 셋이 겹치지 않고 빈틈이 없어야 한다 — 메시지를 새 셰이더에 쓰려는 사람이 슬롯을 따로 잡을 필요가 없다는 근거다.
         static_assert( kGPUMessageUAV == kComputeTextureUAV0 + kComputeTextureUAVSlotCount && kComputeUAVSlotCount == kGPUMessageUAV + 1,

@@ -18,13 +18,13 @@
 #define SW_ENGINE_GPUMESSAGEIDS_HLSLI
 
 // 버퍼 배치
-#define SW_GPU_MESSAGE_RING_CAPACITY 8192 // 약 256 KB. 어느 패스든 적을 수 있어 한 프레임의 기록이 많다(512 칸일 때는 화면의 한 줄도 담지 못했다)
-#define SW_GPU_MESSAGE_HEADER_UINTS  8
-#define SW_GPU_MESSAGE_BUDGET_SLOTS  64
-#define SW_GPU_MESSAGE_RECORD_UINTS  8
-#define SW_GPU_MESSAGE_ARG_COUNT     4
-#define SW_GPU_MESSAGE_CONTROL_UINTS 71    // 머리 [1..7] 7 칸 + 예산 64 칸 — CPU 가 프레임마다 올리는 구간(머리 [0] 카운터는 건드리지 않는다)
-#define SW_GPU_MESSAGE_BUFFER_UINTS  65608 // 머리 8 + 예산 64 + 8192 칸 x 8 — 위 값들의 식이다(산술식 금지라 값으로 적고 GPUMessageChannel.h 가 static_assert 로 확인한다)
+#define SW_GPU_MESSAGE_RING_CAPACITY  8192 // 약 256 KB. 어느 패스든 적을 수 있어 한 프레임의 기록이 많다(512 칸일 때는 화면의 한 줄도 담지 못했다)
+#define SW_GPU_MESSAGE_HEADER_UINTS   8
+#define SW_GPU_MESSAGE_BUDGET_SLOTS   64
+#define SW_GPU_MESSAGE_RECORD_UINTS   8
+#define SW_GPU_MESSAGE_ARGUMENT_COUNT 4
+#define SW_GPU_MESSAGE_CONTROL_UINTS  71    // 머리 [1..7] 7 칸 + 예산 64 칸 — CPU 가 프레임마다 올리는 구간(머리 [0] 카운터는 건드리지 않는다)
+#define SW_GPU_MESSAGE_BUFFER_UINTS   65608 // 머리 8 + 예산 64 + 8192 칸 x 8 — 위 값들의 식이다(산술식 금지라 값으로 적고 GPUMessageChannel.h 가 static_assert 로 확인한다)
 
 // 머리 칸 번호
 #define SW_GPU_MESSAGE_HEADER_COUNTER          0
@@ -36,11 +36,11 @@
 #define SW_GPU_MESSAGE_HEADER_SELECT_PRIMITIVE 6
 
 // 기록 칸 번호
-#define SW_GPU_MESSAGE_RECORD_ID       0
-#define SW_GPU_MESSAGE_RECORD_X        1
-#define SW_GPU_MESSAGE_RECORD_Y        2
-#define SW_GPU_MESSAGE_RECORD_ARG0     3
-#define SW_GPU_MESSAGE_RECORD_SEQUENCE 7
+#define SW_GPU_MESSAGE_RECORD_ID        0
+#define SW_GPU_MESSAGE_RECORD_X         1
+#define SW_GPU_MESSAGE_RECORD_Y         2
+#define SW_GPU_MESSAGE_RECORD_ARGUMENT0 3
+#define SW_GPU_MESSAGE_RECORD_SEQUENCE  7
 
 // 좌표가 없다는 값 — 스레드 기록의 y, 아무것도 고르지 않은 선택 칸.
 #define SW_GPU_MESSAGE_NO_COORD 4294967295u

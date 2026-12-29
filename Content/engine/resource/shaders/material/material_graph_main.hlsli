@@ -88,7 +88,7 @@ SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface sur
     return shading;
 }
 
-    #if SW_VIEWMODE_SKIPS_LIGHTING
+    #if SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo; // 보기 모드 Unlit — 조명 · 그림자 없이 표면 색
@@ -119,7 +119,7 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo;
 }
-    #elif SW_VIEWMODE_SKIPS_LIGHTING
+    #elif SW_VIEW_MODE_SKIPS_LIGHTING
 float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 {
     return surface._albedo;

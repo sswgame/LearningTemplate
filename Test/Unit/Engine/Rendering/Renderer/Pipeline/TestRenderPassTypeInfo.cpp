@@ -42,7 +42,7 @@ namespace
             return outTable.loadFromDetachedText( string_view( text ), "TestRenderPassTypeInfo" );
         }
 
-        /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEWMODE_LODFADE 가 더 긴 이름 안에서 맞으면 안 된다. */
+        /** @brief @p text 에 @p name 이 낱말 하나로 있는지 봅니다. SW_VIEW_MODE_LOD_FADE 가 더 긴 이름 안에서 맞으면 안 된다. */
         static bool containsToken( string_view text, string_view name )
         {
             for ( size_t at = text.find( name ); at != string_view::npos; at = text.find( name, at + 1 ) )
@@ -418,7 +418,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, MeshOutlineDepthDrawsTheShellWithTheMateri
 /**
  * @brief [RenderPassTypeInfoTest] 패스 표의 define 은 그 패스 기본 셰이더(와 include)의 `#if` 가 읽고, 보기 모드 define 은 binding_output.hlsli(와 include)의 `#if` 가 읽는다
  * @details 셰이더에 없는 이름도 오류 없이 컴파일된다. 패스 define 이 빠지면 같은 파일의 `#else` 커널(Present 가지 · EASU · 단일 정렬)이 구워지고, 보기 모드는 그림만 그대로다.
- *          변이: 표 XML 의 BloomUpsample 줄 `_passDefine` 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEWMODE_LODFADECODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.
+ *          변이: 표 XML 의 BloomUpsample 줄 `_passDefine` 을 "SW_PASS_BLOOM_UPSMPLE=1" 로, 보기 모드 LODFadeCode 를 "SW_VIEW_MODE_LOD_FADE_CODE=1" 로 바꾸면 각각 그 줄의 단언이 진다.
  */
 SW_TEST_CASE( RenderPassTypeInfoTest, PassAndViewModeDefinesAreReadByTheirShaders )
 {
