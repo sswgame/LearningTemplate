@@ -10,7 +10,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/System/Module/ModuleCatalog.h"
@@ -33,8 +32,11 @@ namespace sw
         /** @brief @p moduleTypeLoader 는 타입 공급자 로더입니다. 묶이지 않았으면 올릴 것이 없습니다. */
         explicit ModuleLoaderSubsystem( ModuleTypeLoaderDelegate moduleTypeLoader );
 
-        /** @brief 씬이 사라진 뒤 불릴 훅(모듈 DLL 내리기)을 겁니다. 엔진 범위가 종료하기 전에 겁니다. 주인은 하나다(이미 걸려 있으면 단언). */
-        [[nodiscard]] Subscription registerScenesReleasedHook( Delegate<void()> hook );
+        /**
+         * @brief 씬이 사라진 뒤 불릴 훅(모듈 DLL 내리기)을 겁니다. 엔진 범위가 종료하기 전에 겁니다. 주인은 하나다(이미 걸려 있으면 단언).
+         * @details 떼는 함수는 없다. 부르는 곳은 엔진 종료뿐이라 건 쪽은 엔진보다 늦게 사라지면 되고, 이 창구는 그 종료에서 먼저 사라진다.
+         */
+        void registerScenesReleasedHook( Delegate<void()> hook );
 
         /** @brief 호스트가 해석한 모듈 목록을 받습니다(`ModuleCatalogLoader::loadAndResolve` 뒤). `isModuleActive` 가 이것을 본다. */
         void setResolution( const ModuleResolution& resolution ) { _resolution = resolution; }
@@ -57,8 +59,8 @@ namespace sw
         [[nodiscard]] bool isModuleActive( string_view name ) const { return _resolution.isActive( name ); }
 
     private:
-        ModuleTypeLoaderDelegate       _moduleTypeLoader;
-        DelegateSlot<Delegate<void()>> _scenesReleasedHook;
-        ModuleResolution               _resolution;
+        ModuleTypeLoaderDelegate _moduleTypeLoader;
+        Delegate<void()>         _scenesReleasedHook;
+        ModuleResolution         _resolution;
     };
 } // namespace sw

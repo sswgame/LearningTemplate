@@ -181,10 +181,10 @@ SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
 }
 
 /**
- * @brief [GlobalVariableMacroTest] 변경 콜백은 구독이 쥐고, 콜백 없는 쓰기(`setValueWithoutNotify<int32>`)는 값만 바꾼다 — 변경 콜백 안의 되돌리기가 같은 콜백을 다시 부르지 않는 근거다
- * @details 구독이 풀리면 칸이 비어 다음 쓰기는 콜백을 부르지 않는다. 변수가 먼저 내려가도(모듈 내리기) 구독은 무효가 될 뿐이다.
+ * @brief [GlobalVariableMacroTest] 뗀 변경 콜백은 불리지 않고, 콜백 없는 쓰기(`setValueWithoutNotify<int32>`)는 값만 바꾼다 — 변경 콜백 안의 되돌리기가 같은 콜백을 다시 부르지 않는 근거다
+ * @details 뗀 칸에는 다시 걸 수 있다(단언 없음).
  */
-SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSkipsIt )
+SW_TEST_CASE( GlobalVariableMacroTest, UnregisteredChangeHookAndSilentWriteAreNotNotified )
 {
     sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
     SW_REQUIRE_TRUE( sw::GlobalVariableManagerTestAccess::registerVariable( manager, kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
@@ -193,21 +193,20 @@ SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSk
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )
     {
-        s_testEngineEnumChangedCount  = 0;
-        sw::Subscription subscription = pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &onTestEngineEnumChanged ) );
+        s_testEngineEnumChangedCount = 0;
+        pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &onTestEngineEnumChanged ) );
         SW_EXPECT_TRUE( pInfo->setValue<int32>( static_cast<int32>( sw::RHIBackend::Vulkan ) ) );
         SW_EXPECT_EQUAL( 1, s_testEngineEnumChangedCount );
         SW_EXPECT_TRUE( pInfo->setValueWithoutNotify<int32>( static_cast<int32>( sw::RHIBackend::DirectX11 ) ) );
         SW_EXPECT_TRUE( s_testEngineEnumVariable == sw::RHIBackend::DirectX11 );
         SW_EXPECT_EQUAL( 1, s_testEngineEnumChangedCount ); // 콜백 없는 쓰기
-        subscription.reset();
+        pInfo->unregisterValueChanged();
         SW_EXPECT_TRUE( pInfo->setValue<int32>( static_cast<int32>( sw::RHIBackend::Vulkan ) ) );
-        SW_EXPECT_EQUAL( 1, s_testEngineEnumChangedCount ); // 풀린 구독은 부르지 않는다
+        SW_EXPECT_EQUAL( 1, s_testEngineEnumChangedCount ); // 뗀 콜백은 부르지 않는다
 
-        // 변수가 먼저 내려가면 남은 구독은 무효가 될 뿐이다.
-        subscription = pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &onTestEngineEnumChanged ) );
-        manager.unregisterVariablesByModule( kTestEngineEnumModule );
-        SW_EXPECT_FALSE( subscription.isActive() );
+        pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( sw::GlobalVariableChangedDelegate, &onTestEngineEnumChanged ) );
+        SW_EXPECT_TRUE( pInfo->setValue<int32>( static_cast<int32>( sw::RHIBackend::DirectX12 ) ) );
+        SW_EXPECT_EQUAL( 2, s_testEngineEnumChangedCount );
     }
     manager.unregisterVariablesByModule( kTestEngineEnumModule );
 }

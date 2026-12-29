@@ -543,16 +543,15 @@ namespace sw
         public:
             Bridge( UISubsystem& ui, GenericWindow& window )
                 : _pCore{ make_unique<Core>().release() } // 참조 수로 사는 객체다 — 마지막 `release()` 가 `Memory::destroy` 로 푼다
-                , _getObjectSubscription{}
             {
-                _pCore->_pUI           = &ui;
-                _pCore->_pWindow       = &window;
-                _getObjectSubscription = window.registerAccessibilityQueryHandler( SW_DELEGATE_METHOD( WindowAccessibilityQueryDelegate, &Bridge::handleGetObject, this ) );
+                _pCore->_pUI     = &ui;
+                _pCore->_pWindow = &window;
+                window.registerAccessibilityQueryHandler( SW_DELEGATE_METHOD( WindowAccessibilityQueryDelegate, &Bridge::handleGetObject, this ) );
             }
 
             ~Bridge() override
             {
-                _getObjectSubscription.reset(); // 이 다리가 건 칸만 놓는다(창이 먼저 사라졌으면 무효라 아무 일도 없다)
+                _pCore->_pWindow->unregisterAccessibilityQueryHandler();
                 const HWND hwnd = _pCore->getHwnd();
                 if ( hwnd != nullptr )
                     (void)UiaReturnRawElementProvider( hwnd, 0, 0, nullptr ); // 창에 건 제공자를 푼다
@@ -626,8 +625,7 @@ namespace sw
             }
 
         private:
-            Core*        _pCore;
-            Subscription _getObjectSubscription; ///< 창의 접근성 요청 칸(`WM_GETOBJECT`) 구독 — 다리가 사라지면 놓는다
+            Core* _pCore;
         };
     };
 

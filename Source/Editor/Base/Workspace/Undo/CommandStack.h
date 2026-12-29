@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
+#include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
 #include "Editor/Base/Workspace/Undo/UndoStep.h"
@@ -220,9 +220,15 @@ namespace sw
         /** @brief 특정 인덱스 위치로 연속 undo/redo를 실행하여 점프합니다. 편집이 열려 있으면(`isEditOpen`) 거절합니다. */
         void jumpTo( size_t targetIndex );
 
-        /** @brief 데이터 명령의 알림 처리기를 겁니다. 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
-        [[nodiscard]] Subscription registerObjectEditListener( ObjectEditListener listener ) { return _objectEditListener.bind( std::move( listener ) ); }
-        /** @brief 알림 처리기가 걸려 있으면 true 입니다(모듈 언로드 훑기가 비웠으면 false — 새 모듈이 다시 건다). */
+        /** @brief 데이터 명령의 알림 처리기를 겁니다. 칸 주인은 하나다(이미 걸려 있으면 단언). 건 쪽이 `unregisterObjectEditListener` 로 뗀다. */
+        void registerObjectEditListener( ObjectEditListener listener )
+        {
+            SW_ASSERT( _objectEditListener.isBound() == false );
+            _objectEditListener = std::move( listener );
+        }
+        /** @brief 알림 처리기 칸을 비웁니다. */
+        void unregisterObjectEditListener() { _objectEditListener = {}; }
+        /** @brief 알림 처리기가 걸려 있으면 true 입니다. */
         bool hasObjectEditListener() const { return _objectEditListener.isBound(); }
         /** @brief 데이터 명령이 오브젝트에 한 일을 처리기에 알립니다. 처리기가 없으면 아무것도 하지 않습니다. */
         void notifyObjectEdit( const ObjectEditEvent& event ) const;
@@ -294,11 +300,11 @@ namespace sw
     private:
         UndoBufferLimit _limit;
         PROPERTY( NoSave )
-        History                          _history;
-        History                          _suspended; ///< 보관한 내역(`suspendHistory`)
-        vector<Command>                  _listPendingTransactionCommand;
-        DelegateSlot<ObjectEditListener> _objectEditListener;
-        string                           _transactionLabel;
+        History            _history;
+        History            _suspended; ///< 보관한 내역(`suspendHistory`)
+        vector<Command>    _listPendingTransactionCommand;
+        ObjectEditListener _objectEditListener;
+        string             _transactionLabel;
         PROPERTY( NoSave )
         string _empty;
         uint64 _nextVersion; ///< 다음에 매길 판 번호(1 부터 늘기만 한다)

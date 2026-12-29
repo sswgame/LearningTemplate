@@ -55,23 +55,24 @@ namespace sw
                                                   .withRenderQuality( config::kFileRuntimeRenderQuality, qualityTier );
         if ( loadEngineConfig( engineSource ) == nullptr )
             return SubsystemInitResult::Failed;
+        const ConfigSource gameSource = build::kStaticModules ? ConfigSource::makeFromBaked( shipping_host::kGameConfigJSON ) : ConfigSource::makeFromDisk( GameSelection::getConfigPath() );
+        if ( loadHostConfig<GameConfig>( gameSource ) == nullptr )
+            return SubsystemInitResult::Failed;
         // 사용자 설정이 기동 때 저장값을 넣거나 메뉴 · 콘솔이 바꾸면 그 자리에서 다시 읽는다.
+        // 실패한 초기화 뒤에는 `shutdownSubsystem` 이 불리지 않으므로 콜백은 마지막에 건다.
         GlobalVariableInfo* const pRenderQualityVariable = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariableOf( gv_renderQuality );
         if ( pRenderQualityVariable == nullptr )
         {
             SW_LOG_ERROR_ID( "ConfigSubsystem.RenderQualityVariableMissing", "gv_renderQuality is not registered - the render quality option cannot reach the engine config" );
             return SubsystemInitResult::Failed;
         }
-        _renderQualitySubscription    = pRenderQualityVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &ConfigSubsystem::onRenderQualityChanged, this ) );
-        const ConfigSource gameSource = build::kStaticModules ? ConfigSource::makeFromBaked( shipping_host::kGameConfigJSON ) : ConfigSource::makeFromDisk( GameSelection::getConfigPath() );
-        if ( loadHostConfig<GameConfig>( gameSource ) == nullptr )
-            return SubsystemInitResult::Failed;
+        pRenderQualityVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &ConfigSubsystem::onRenderQualityChanged, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
     void ConfigSubsystem::shutdownSubsystem()
     {
-        _renderQualitySubscription.reset();
+        engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariableOf( gv_renderQuality )->unregisterValueChanged();
     }
 
     EngineConfig* ConfigSubsystem::loadEngineConfig( const ConfigSource& source )

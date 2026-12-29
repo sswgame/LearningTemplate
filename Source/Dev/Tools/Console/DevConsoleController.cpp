@@ -60,7 +60,6 @@ namespace sw
         , _pendingText{}
         , _pWindow{ nullptr }
         , _pInput{ nullptr }
-        , _textInputSubscription{}
         , _keyboardFocus{}
         , _shownOutputRevision{ 0 }
         , _arrActionName{}
@@ -86,10 +85,7 @@ namespace sw
         shutdown();
         _pInput = pInput;
         if ( _pInput != nullptr )
-        {
-            _textInputSubscription =
-                _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &DevConsoleController::onTextInput, this ), InputKeyboardFocus::DevConsole );
-        }
+            _pInput->registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &DevConsoleController::onTextInput, this ), InputKeyboardFocus::DevConsole );
         _pWindow     = std::move( view );
         _bLinesDirty = SW_TRUE;
         return _pWindow != nullptr;
@@ -99,7 +95,7 @@ namespace sw
     {
         if ( _pInput != nullptr )
         {
-            _textInputSubscription.reset(); // 이 콘솔이 건 칸만 놓는다
+            _pInput->unregisterTextInputCallback( InputKeyboardFocus::DevConsole ); // 이 콘솔이 건 칸만 놓는다
             _keyboardFocus.reset();
             _pInput = nullptr;
         }

@@ -673,7 +673,7 @@ namespace sw
                 windowEvent._message = NativeWindowEvent::kMessageX11;
                 windowEvent._wParam  = 0;
                 windowEvent._lParam  = reinterpret_cast<intptr_t>( &event );
-                bConsumed            = _customHandler.get()( windowEvent );
+                bConsumed            = _customHandler( windowEvent );
             }
             // 키 뒤에 그 글자가 온다(Win32 의 WM_KEYDOWN 뒤 WM_CHAR 와 같다). 글을 읽는 곳은 여기 하나다 - 머리말 `X11InputMethod.h`.
             if ( event.type == KeyPress )

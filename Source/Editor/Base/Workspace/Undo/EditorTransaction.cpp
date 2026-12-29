@@ -2,7 +2,6 @@
 
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -187,10 +186,9 @@ namespace sw::editor
     {
         if ( stack.hasObjectEditListener() )
             return;
-        // 사라진 스택의 구독(무효)은 걷는다 — 미리보기 창을 여닫아도 목록이 자라지 않는다.
-        (void)VectorUtil::removeIf( _listSubscription, []( const Subscription& subscription )
-        { return subscription.isActive() == false; } );
-        _listSubscription.push_back( stack.registerObjectEditListener( SW_DELEGATE_FUNCTION( CommandStack::ObjectEditListener, EditorTransactionInternal::onObjectEdit ) ) );
+        SW_ASSERT( _pBoundStack == nullptr || _pBoundStack == &stack ); // 전역 스택 하나만 건다(둘이면 하나는 떼지 못한다)
+        stack.registerObjectEditListener( SW_DELEGATE_FUNCTION( CommandStack::ObjectEditListener, EditorTransactionInternal::onObjectEdit ) );
+        _pBoundStack = &stack;
     }
 
     expected<ObjectSnapshot> EditorTransaction::captureSnapshot( const GameObject* pObject )

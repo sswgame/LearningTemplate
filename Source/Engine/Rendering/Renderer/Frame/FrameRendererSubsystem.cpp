@@ -147,18 +147,13 @@ namespace sw
         }
         if ( viewMode != RenderViewMode::Lit )
             _frameRenderer->setViewMode( viewMode );
-        GlobalVariableManager&    globalVariables       = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
-        GlobalVariableInfo* const arrPipelineVariable[] = { globalVariables.findVariableOf( gv_renderPipeline ), globalVariables.findVariableOf( gv_deferredShading ) };
-        static_assert( std::size( arrPipelineVariable ) == std::extent_v<decltype( _arrPipelineVariableSubscription )>, "one subscription per pipeline variable" );
-        for ( size_t index = 0; index < std::size( arrPipelineVariable ); ++index )
+        GlobalVariableManager&    globalVariables   = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
+        GlobalVariableInfo* const pPipelineVariable = globalVariables.findVariableOf( gv_renderPipeline );
+        GlobalVariableInfo* const pDeferredVariable = globalVariables.findVariableOf( gv_deferredShading );
+        if ( pPipelineVariable == nullptr || pDeferredVariable == nullptr )
         {
-            GlobalVariableInfo* const pVariable = arrPipelineVariable[index];
-            if ( pVariable == nullptr )
-            {
-                SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_deferredShading) is not registered" );
-                return SubsystemInitResult::Failed;
-            }
-            _arrPipelineVariableSubscription[index] = pVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this ) );
+            SW_LOG_ERROR_ID( "FrameRenderer.PipelineVariableGvRenderPipeline", "A pipeline variable (gv_renderPipeline · gv_deferredShading) is not registered" );
+            return SubsystemInitResult::Failed;
         }
         // 품질 단계 · 플랫폼 층이 바뀌면(`ConfigSubsystem::applyRenderQuality`) 엔진 렌더 설정의 파이프라인이 바뀔 수 있다 — 고른 결과가 달라졌을 때만 바꾼다.
         ConfigSubsystem* const pConfigManager = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>();
@@ -167,6 +162,10 @@ namespace sw
             SW_LOG_ERROR_ID( "FrameRenderer.NoConfigManager", "FrameRenderer needs the Config subsystem - the render quality tier chooses the pipeline" );
             return SubsystemInitResult::Failed;
         }
+        // 실패한 초기화 뒤에는 `shutdownSubsystem` 이 불리지 않으므로 콜백은 실패할 자리가 더 없을 때 건다.
+        const GlobalVariableChangedDelegate onPipelineChanged = SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &FrameRendererSubsystem::onPipelineVariableChanged, this );
+        pPipelineVariable->registerValueChanged( onPipelineChanged );
+        pDeferredVariable->registerValueChanged( onPipelineChanged );
         _configReloadedSubscription = pConfigManager->onConfigReloaded().add( SW_DELEGATE_METHOD( Delegate<void( const hashed_string& )>, &FrameRendererSubsystem::onConfigReloaded, this ) );
         return SubsystemInitResult::Succeeded;
     }
@@ -234,10 +233,9 @@ namespace sw
 
     void FrameRendererSubsystem::shutdownSubsystem()
     {
-        for ( Subscription& subscription : _arrPipelineVariableSubscription )
-        {
-            subscription.reset();
-        }
+        GlobalVariableManager& globalVariables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
+        globalVariables.findVariableOf( gv_renderPipeline )->unregisterValueChanged();
+        globalVariables.findVariableOf( gv_deferredShading )->unregisterValueChanged();
         _configReloadedSubscription.reset();
         _packetBuilder->shutdown();
         _offscreenRenderers->shutdown(); // 주 렌더러의 PSO 캐시를 빌려 쓴다 — 먼저 내린다

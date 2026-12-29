@@ -34,6 +34,7 @@ namespace sw
          * @param reloadManager 핫 리로드 컨트롤러(`ModuleHotReloadController`)의 매니저입니다. 루프보다 오래 산다(엔진 종료의 씬 뒤 훅에서 내려간다).
          */
         DynamicGameModuleLoader( IHostLoop& loop, ModuleHotReloadManager& reloadManager );
+        ~DynamicGameModuleLoader() override;
 
         /**
          * @brief 켜진 GameFramework, 키트, SWGame 을 로드 순서대로(의존이 먼저) 리로드 매니저에 올립니다. 키트의 리로드 의존은 매니페스트의 `_listDependency` 입니다.
@@ -54,10 +55,10 @@ namespace sw
         /** @brief 모듈 컴파일러를 먼저 내립니다(소멸이 도는 빌드를 취소하고 빌드 스레드를 기다린다). */
         void onBeforeShutdown() override { _moduleCompiler.reset(); }
         /**
-         * @brief 리로드 매니저에 건 이 객체의 구독(모듈마다의 칸 · 배치 직전 · 비우기)을 놓습니다.
+         * @brief 리로드 매니저에 건 이 객체의 콜백(모듈마다의 칸 · 배치 직전 · 비우기)을 뗍니다. 여러 번 불러도 됩니다(소멸자가 다시 부른다).
          * @details 콜백은 이 객체의 메서드를 가리키고 실행 파일은 루프를 리로드 매니저보다 먼저 지운다. 다른 쪽(서버)이 건 배치 콜백은 그쪽 수명을 따른다.
          */
-        void onAfterShutdown() override { _listReloadSubscription.clear(); }
+        void onAfterShutdown() override;
 
     private:
         /**
@@ -119,7 +120,6 @@ namespace sw
         unique_ptr<IModuleCompiler> _moduleCompiler; ///< 에디터가 부르는 빌드 도구(`startGameInstance` 가 만든다). 빌드 시작 · 끝을 매니저의 빌드 감시(`getBuildWatch`)에 알린다
         /** @brief 게임 인스턴스와 함께 내려야 하는 모듈 이름(GameFramework · 키트, SWGame 은 이름으로 따로 본다)입니다. `loadModuleLibraries` 가 채웁니다. */
         vector<string> _listGameScopeModule;
-        /** @brief 리로드 매니저에 건 이 객체의 콜백입니다. `onAfterShutdown` 이 놓고, 놓지 않았어도 이 객체와 함께 풀립니다. */
-        vector<Subscription> _listReloadSubscription;
+        Subscription   _beforeCommitBatchSubscription; ///< 배치 직전 콜백 구독(`onAfterShutdown` 이 놓는다)
     };
 } // namespace sw

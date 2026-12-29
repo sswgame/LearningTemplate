@@ -157,7 +157,6 @@ namespace
         {
             Town                       _town;
             RemoteControllerComponent* _pRemote{ nullptr };
-            Subscription               _choiceView{}; ///< 선택 화면 대신 거는 구독
             uint32                     _inputTick{ 0 };
 
             [[nodiscard]] bool populate( bool bChoiceView )
@@ -166,7 +165,7 @@ namespace
                     return false;
                 _town._pRunner->setGraph( makeQuestion() );
                 if ( bChoiceView )
-                    _choiceView = _town._pRunner->registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &QuestionTown::onChoices, this ) );
+                    _town._pRunner->registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &QuestionTown::onChoices, this ) );
                 _pRemote = RemoteControllerComponent::spawnForConnection( _town._manager, hashed_string( "Remote" ), 0, *_town._pHeroPawn );
                 if ( _pRemote == nullptr )
                     return false;

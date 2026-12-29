@@ -184,11 +184,11 @@ namespace sw
 
     void ModuleHotReloadManager::shutdown()
     {
-        // 아래 언로드가 콜백을 부르지 않도록 칸을 지금 비우고 구독을 무효로 만든다(매니저가 내려가는 중이라 다시 설 인스턴스가 없다).
-        _flushWorkers.clear();
+        // 아래 언로드가 콜백을 부르지 않도록 칸을 지금 비운다(매니저가 내려가는 중이라 다시 설 인스턴스가 없다).
+        _flushWorkers = {};
         for ( auto& [name, pRecord] : _mapModule )
         {
-            pRecord->_client.clear();
+            pRecord->_pClient = nullptr;
         }
         _onBeforeCommitBatch.removeAll();
         _reloadHolds.removeAll();
@@ -546,9 +546,16 @@ namespace sw
         }
     }
 
-    Subscription ModuleHotReloadManager::registerModuleClient( string_view moduleName, IReloadableModuleClient& client )
+    void ModuleHotReloadManager::rebindModuleClient( string_view moduleName, IReloadableModuleClient& client )
     {
-        return getOrCreateRecord( moduleName )._client.rebind( &client );
+        getOrCreateRecord( moduleName )._pClient = &client;
+    }
+
+    void ModuleHotReloadManager::unregisterModuleClient( string_view moduleName, const IReloadableModuleClient& client )
+    {
+        ModuleRecord* const pRecord = findRecord( moduleName );
+        if ( pRecord != nullptr && pRecord->_pClient == &client )
+            pRecord->_pClient = nullptr;
     }
 
     Subscription ModuleHotReloadManager::addOnBeforeCommitBatch( const OnBeforeCommitBatchDelegate& delegate )
@@ -561,9 +568,9 @@ namespace sw
         return _reloadHolds.add( delegate );
     }
 
-    Subscription ModuleHotReloadManager::registerFlushWorkers( FlushWorkersDelegate delegate )
+    void ModuleHotReloadManager::rebindFlushWorkers( FlushWorkersDelegate delegate )
     {
-        return _flushWorkers.rebind( std::move( delegate ) );
+        _flushWorkers = std::move( delegate );
     }
 
     void ModuleHotReloadManager::markGraphBroken( string_view reason )
@@ -750,7 +757,7 @@ namespace sw
         {
             // 옛 라이브러리가 아직 도는 동안 호스트가 새 라이브러리를 거절할 수 있는 지점이다. 거절은 적용 전 실패라 옛 라이브러리를 두고 그래프를 막지 않는다.
             // 새 라이브러리의 코드가 불리므로 onAfterReload 와 같이 지킨다.
-            if ( context._client.isBound() )
+            if ( context._pClient != nullptr )
             {
                 bool                     bAccepted{ false };
                 uint32                   faultCode{ 0 };
@@ -758,7 +765,7 @@ namespace sw
                 const bool               bCompleted = ModuleCallGuard::run(
                     SW_DELEGATE_LAMBDA( Delegate<void()>, [&context, &bAccepted, &newLibrary]()
                 {
-                    bAccepted = context._client.get()->isLibraryUsable( newLibrary );
+                    bAccepted = context._pClient->isLibraryUsable( newLibrary );
                 } ),
                     faultCode );
                 if ( bCompleted == false || bAccepted == false )
@@ -800,8 +807,8 @@ namespace sw
 
     void ModuleHotReloadManager::detachImage( ModuleRecord& context )
     {
-        if ( context._client.isBound() )
-            context._client.get()->onBeforeReload();
+        if ( context._pClient != nullptr )
+            context._pClient->onBeforeReload();
         flushTasksBeforeUnload(); // onBeforeReload 가 내며 남긴 작업까지 비운다
         context._library.unregisterTypes();
     }
@@ -834,14 +841,14 @@ namespace sw
     expected<void> ModuleHotReloadManager::invokeAfterReload( ModuleRecord& context )
     {
         // 새 라이브러리의 코드가 처음 도는 지점이다. 여기서 죽으면 에디터째 종료되어 저장하지 않은 작업을 잃으므로 보호한다.
-        if ( context._client.isBound() == false )
+        if ( context._pClient == nullptr )
             return {};
         uint32         faultCode{ 0 };
         expected<void> started{};
         const bool     bCompleted = ModuleCallGuard::run(
             SW_DELEGATE_LAMBDA( Delegate<void()>, [&context, &started]()
         {
-            started = context._client.get()->onAfterReload( context._library.getView() );
+            started = context._pClient->onAfterReload( context._library.getView() );
         } ),
             faultCode );
         if ( bCompleted == false )
@@ -849,8 +856,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleFaultedCodeX2", "Module %# faulted (code 0x%08x) while starting after the reload — dropping what it handed out; save your work and restart",
                              context._moduleName, faultCode );
             markGraphBroken( "a module faulted in onAfterReload" );
-            if ( context._client.isBound() )
-                context._client.get()->onReloadFault( faultCode );
+            if ( context._pClient != nullptr )
+                context._pClient->onReloadFault( faultCode );
             return unexpected( Error{ ErrorType::ExternalFailure, "the module faulted while starting - restart the process", context._moduleName } );
         }
         if ( started.has_value() == false )
@@ -890,8 +897,8 @@ namespace sw
 
     void ModuleHotReloadManager::unloadModule( ModuleRecord& context )
     {
-        if ( context._client.isBound() && context._library.isValid() )
-            context._client.get()->onBeforeReload();
+        if ( context._pClient != nullptr && context._library.isValid() )
+            context._pClient->onBeforeReload();
 
         if ( context._library.isValid() == false )
             return;
@@ -945,7 +952,7 @@ namespace sw
         // 렌더 스레드는 TaskSubsystem 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
         TaskSubsystem* const pTasks = engine::EngineScopeUtil::findSubsystem<TaskSubsystem>();
         if ( _flushWorkers.isBound() )
-            _flushWorkers.get()();
+            _flushWorkers();
         // 엔진 전체 대기가 맞다 — 모듈 코드는 어떤 태스크든 가상 함수 · 델리게이트로 들어올 수 있어 낸 쪽으로 가를 수 없다(`GameHostLoop::flushRenderWorkers` 의 같은 주석).
         else if ( pTasks != nullptr )
             pTasks->waitAll( "ModuleHotReloadManager::pollBeforeUnload" );
@@ -1110,7 +1117,7 @@ namespace sw
     }
 
     ModuleHotReloadManager::ModuleRecord::ModuleRecord() noexcept
-        : _client{}
+        : _pClient{ nullptr }
         , _moduleName{}
         , _listDependsOn{}
         , _originalModulePath{}

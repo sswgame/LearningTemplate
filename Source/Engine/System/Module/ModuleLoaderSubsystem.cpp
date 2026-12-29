@@ -13,9 +13,10 @@ namespace sw
     {
     }
 
-    Subscription ModuleLoaderSubsystem::registerScenesReleasedHook( Delegate<void()> hook )
+    void ModuleLoaderSubsystem::registerScenesReleasedHook( Delegate<void()> hook )
     {
-        return _scenesReleasedHook.bind( std::move( hook ) );
+        SW_ASSERT( _scenesReleasedHook.isBound() == false );
+        _scenesReleasedHook = std::move( hook );
     }
 
     bool ModuleLoaderSubsystem::loadTypeProviders()
@@ -26,6 +27,6 @@ namespace sw
     void ModuleLoaderSubsystem::onScenesReleased()
     {
         if ( _scenesReleasedHook.isBound() )
-            _scenesReleasedHook.get()();
+            _scenesReleasedHook();
     }
 } // namespace sw

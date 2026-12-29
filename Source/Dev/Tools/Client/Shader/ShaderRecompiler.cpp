@@ -268,7 +268,7 @@ namespace sw
         }
         // 알림은 항목을 바꾸고 리플렉션을 비운 뒤에 한다 — 받는 쪽(렌더러)이 PSO 를 다시 만들 때 새 바이트코드 · 레이아웃을 집는다.
         if ( listChangedPath.empty() == false && _onAnyRecompiled.isBound() )
-            _onAnyRecompiled.get()( listChangedPath );
+            _onAnyRecompiled( listChangedPath );
 
         if ( pTracker != nullptr )
         {

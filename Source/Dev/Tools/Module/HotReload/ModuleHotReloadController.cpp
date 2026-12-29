@@ -140,8 +140,6 @@ namespace sw
          *        진 리로드도 센다 — 성공 수로 보면 준비 실패 · 배치 거절에서 `Module.ReloadPending` 이 1 로 남아 시나리오 시계가 멈춘다.
          */
         uint32 _reloadTargetCount = 0;
-        /** @brief 모듈 라이브러리 창구에 건 "씬이 사라졌다" 훅의 구독입니다(창구가 먼저 사라지면 무효가 된다). */
-        Subscription _scenesReleasedHook;
         /** @brief `queueRebuild` 가 처음 부를 때 만드는 컴파일러입니다(빌드 시작 · 끝을 매니저의 빌드 감시에 알린다). 매니저보다 먼저 놓는다(소멸이 도는 빌드를 기다린다). */
         unique_ptr<IModuleCompiler> _rebuildCompiler;
         /** @brief 마지막 예약의 종류입니다 — 다시 짓기(`queueRebuild`)면 컴파일러의 빌드 상태가 끝을 정한다. */
@@ -185,7 +183,7 @@ namespace sw
         [[maybe_unused]] const bool bBound = hostScope.registerBorrowed( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
         SW_ASSERT( bBound );
         // 모듈 DLL 을 언로드할 수 있는 곳은 "씬은 사라졌고 서비스는 아직 있는" 좁은 구간뿐이다. 호스트 범위의 모듈 라이브러리 창구가 엔진 종료 안에서 그 자리를 부른다.
-        _pState->_scenesReleasedHook = moduleLibraryHost.registerScenesReleasedHook( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+        moduleLibraryHost.registerScenesReleasedHook( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         {
             if ( _pState->_pHostScope != nullptr )
                 _pState->_pHostScope->unregisterBorrowed<ModuleHotReloadController>();

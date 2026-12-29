@@ -62,8 +62,6 @@ namespace sw
         , _pSceneManager{ nullptr }
         , _pUISubsystem{ nullptr }
         , _pFontSubsystem{ nullptr }
-        , _mainWindowResizeSubscription{}
-        , _mainWindowLifecycleSubscription{}
         , _deviceLostPolicy{ RHIDeviceLostPolicy::None }
         , _deviceLostPolicyOverride{ RHIDeviceLostPolicy::None }
         , _deviceRecreateCount{}
@@ -111,8 +109,8 @@ namespace sw
         GenericWindow* const             pMainWindow = _pRHI != nullptr && pWindowHost != nullptr ? pWindowHost->findWindow() : nullptr;
         if ( pMainWindow != nullptr )
         {
-            _mainWindowResizeSubscription    = pMainWindow->registerResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderer::onMainWindowResize, this ) );
-            _mainWindowLifecycleSubscription = pMainWindow->registerLifecycleCallback( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &EngineRenderer::onMainWindowLifecycle, this ) );
+            pMainWindow->registerResizeCallback( SW_DELEGATE_METHOD( WindowResizeDelegate, &EngineRenderer::onMainWindowResize, this ) );
+            pMainWindow->registerLifecycleCallback( SW_DELEGATE_METHOD( WindowLifecycleDelegate, &EngineRenderer::onMainWindowLifecycle, this ) );
         }
     }
 
@@ -120,8 +118,12 @@ namespace sw
     {
         if ( ConfigSubsystem* const pConfigManager = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>() )
             pConfigManager->setWriteFence( {} ); // 렌더 스레드보다 먼저 뗀다 — 뗀 뒤의 덮기는 기다릴 렌더 스레드가 없다
-        _mainWindowLifecycleSubscription.reset();
-        _mainWindowResizeSubscription.reset(); // 창(MainWindow 단계가 파괴)과 RHI 보다 먼저 놓는다
+        // 창(MainWindow 단계가 파괴)과 RHI 보다 먼저 뗀다. 건 것은 RHI 가 선 때뿐이다(`onStartupFinished`).
+        if ( GenericWindow* const pMainWindow = _pRHI != nullptr ? MainWindowSubsystem::findMainWindow() : nullptr )
+        {
+            pMainWindow->unregisterLifecycleCallback();
+            pMainWindow->unregisterResizeCallback();
+        }
     }
 
     RHI* EngineRenderer::findRHI() const

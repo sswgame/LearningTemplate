@@ -30,7 +30,7 @@ namespace sw
         , _editor{ nullptr }
         , _editorServices{ nullptr }
         , _listEditorExtension{}
-        , _listReloadSubscription{}
+        , _reloadLockSubscription{}
         , _bEditorModuleActive{ SW_TRUE }
         , _bFreshEditorInstance{ SW_FALSE }
         , _bRenderHooksBound{ SW_FALSE }
@@ -42,6 +42,7 @@ namespace sw
     {
         // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드를 쓴다 — 루프의 `shutdown` 이 인스턴스를 내린 뒤라 이제 뗀다(렌더 스레드가 사라진 객체를 부르지 않는다).
         registerRenderHooks( false );
+        _reloadManager.unregisterModuleClient( config::kTargetEditorModule, _editorReloadClient );
     }
 
     void EditorHostModule::readModuleCatalog( const ModuleCatalog& catalog, const ModuleResolution& resolution )
@@ -340,9 +341,9 @@ namespace sw
         {
             const ScopedMemoryTag moduleMemoryTag{ kEditorModuleMemoryTag }; // 라이브러리 로드가 모듈의 정적 등록자를 돌린다
             // 등록이 곧 첫 로드의 "리로드 직후" 다 — 주인 창구를 먼저 걸어 그때 에디터 인스턴스가 선다.
-            _listReloadSubscription.push_back( reloadManager.registerModuleClient( config::kTargetEditorModule, _editorReloadClient ) );
+            reloadManager.rebindModuleClient( config::kTargetEditorModule, _editorReloadClient );
             // 편집기 코드가 다른 스레드에서 돌고 있으면(열린 파일 대화상자) 닫힐 때까지 리로드를 기다린다 — 변경은 버리지 않는다.
-            _listReloadSubscription.push_back( reloadManager.addReloadLock( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadLockDelegate, &EditorHostModule::isEditorReloadLocked, this ) ) );
+            _reloadLockSubscription = reloadManager.addReloadLock( SW_DELEGATE_METHOD( ModuleHotReloadManager::ReloadLockDelegate, &EditorHostModule::isEditorReloadLocked, this ) );
             if ( reloadManager.registerModule( config::kTargetEditorModule ) == false )
             {
                 SW_LOG_ERROR_ID( "EditorHostModule.FailedLoadEditorModule", "Failed to load the Editor Module." );

@@ -122,15 +122,13 @@ namespace sw
         RHISubsystem&           _rhiSubsystem;
         FrameRendererSubsystem& _frameRendererSubsystem;
         RenderThreadSubsystem&  _renderThreadSubsystem;
-        RHI*                    _pRHI;                         ///< `onStartupFinished` 가 잡는다(서지 않았으면 nullptr). 교체는 같은 RHI 객체의 디바이스만 바꾼다
-        RenderThread*           _pRenderThread;                ///< 같다. 렌더 스레드 객체도 교체를 지나 그대로다
-        FrameRenderer*          _pFrameRenderer;               ///< 프레임 패킷을 채울 때 빌려 쓴다
-        RenderPacketBuilder*    _pPacketBuilder;               ///< 프레임 패킷을 채우는 GT 쪽 상태(씬 스냅샷 빌더 · 패킷 · 업로드 큐 · 추가 뷰 스케줄러)
-        SceneSubsystem*         _pSceneManager;                ///< 활성 씬 · 미리보기 씬을 패킷에 싣는다
-        UISubsystem*            _pUISubsystem;                 ///< 캔버스를 패킷에 싣는다
-        FontSubsystem*          _pFontSubsystem;               ///< 캔버스가 글리프 캐시를 싣는다
-        Subscription            _mainWindowResizeSubscription; ///< 주 창 크기 칸의 구독입니다(RHI 가 선 클라이언트만). `onShutdownBegin` 이 창보다 먼저 놓는다
-        Subscription            _mainWindowLifecycleSubscription;
+        RHI*                    _pRHI;                      ///< `onStartupFinished` 가 잡는다(서지 않았으면 nullptr). 교체는 같은 RHI 객체의 디바이스만 바꾼다
+        RenderThread*           _pRenderThread;             ///< 같다. 렌더 스레드 객체도 교체를 지나 그대로다
+        FrameRenderer*          _pFrameRenderer;            ///< 프레임 패킷을 채울 때 빌려 쓴다
+        RenderPacketBuilder*    _pPacketBuilder;            ///< 프레임 패킷을 채우는 GT 쪽 상태(씬 스냅샷 빌더 · 패킷 · 업로드 큐 · 추가 뷰 스케줄러)
+        SceneSubsystem*         _pSceneManager;             ///< 활성 씬 · 미리보기 씬을 패킷에 싣는다
+        UISubsystem*            _pUISubsystem;              ///< 캔버스를 패킷에 싣는다
+        FontSubsystem*          _pFontSubsystem;            ///< 캔버스가 글리프 캐시를 싣는다
         RHIDeviceLostPolicy     _deviceLostPolicy;          ///< `onStartupFinished` 가 `EngineConfig::_deviceLostPolicy` 에서 읽는다
         RHIDeviceLostPolicy     _deviceLostPolicyOverride;  ///< `overrideDeviceLostPolicy` 가 덮은 값(`None` 이면 덮지 않았다 — 설정 값을 쓴다)
         DevCounter              _deviceRecreateCount;       ///< 잃은 장치를 다시 만들어 장면을 다시 묶은 횟수

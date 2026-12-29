@@ -122,8 +122,6 @@ namespace sw
         private:
             RHISubsystem&          _rhiSubsystem;          // 소유하지 않는다
             RenderThreadSubsystem& _renderThreadSubsystem; // 소유하지 않는다
-            /** @brief `gv_rhiBackend` 변경 훅의 구독입니다(`initializeSubsystem` 이 건다 — 변수가 먼저 사라져도 무효가 될 뿐이다). */
-            Subscription _backendVariableSubscription;
             /// @brief `removeDeviceAfterDriverWaitForTest` 가 건 대기(0 = 요청 없음)입니다. 개발 명령이 쓰고 렌더 스레드가 비운다.
             atomic<uint32> _pendingDeviceLossWaitMilliseconds;
             /** @brief 시나리오가 시작할 때의 백엔드입니다(`recordStartBackend`). `_bStartBackendRecorded` 가 참일 때만 뜻이 있다. */
@@ -291,7 +289,6 @@ namespace sw
     RHIBackendSwitchSubsystem::RHIBackendSwitchSubsystem( RHISubsystem& rhiSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _rhiSubsystem{ rhiSubsystem }
         , _renderThreadSubsystem{ renderThreadSubsystem }
-        , _backendVariableSubscription{}
         , _pendingDeviceLossWaitMilliseconds{ 0 }
         , _startBackend{}
         , _bStartBackendRecorded{ SW_FALSE }
@@ -308,13 +305,14 @@ namespace sw
             SW_LOG_ERROR_ID( "RHIBackendSwitchSubsystem.VariableMissing", "The backend switcher found no 'gv_rhiBackend' registration" );
             return SubsystemInitResult::Failed;
         }
-        _backendVariableSubscription = pBackendVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
+        pBackendVariable->registerValueChanged( SW_DELEGATE_METHOD( GlobalVariableChangedDelegate, &RHIBackendSwitchSubsystem::onBackendVariableChanged, this ) );
         return SubsystemInitResult::Succeeded;
     }
 
     void RHIBackendSwitchSubsystem::shutdownSubsystem()
     {
-        _backendVariableSubscription.reset();
+        if ( GlobalVariableInfo* const pBackendVariable = RHIBackendSwitchSubsystemInternal::findBackendVariable() )
+            pBackendVariable->unregisterValueChanged();
         // 렌더 스레드 객체는 단계를 내려도 남는다(`RenderThreadSubsystem::findRenderThread`) — 이 객체를 가리키는 훅을 떼고 사라진다.
         RenderThread* const pRenderThread = _renderThreadSubsystem.findRenderThread();
         if ( _bBeginFrameHookBound == SW_TRUE && pRenderThread != nullptr )

@@ -21,7 +21,6 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/MonotonicClock.h"
@@ -55,9 +54,9 @@ namespace sw
      *         내리지 않으므로 되돌릴 것이 늘 메모리에 있습니다. 되돌린 뒤에도 그래프가 살아 있어 고쳐서 다시 빌드하면 됩니다.
      *       - 새 모듈의 코드가 결함(접근 위반 등)을 냈거나 옛 모듈을 다시 세우지 못하면 그래프를 막습니다(재시작 안내). 결함을 낸 모듈은 다시 부르면
      *         안 되어 그 인스턴스를 내릴 수 없고, 내리지 못한 채 옛 이미지를 올리면 두 벌이 함께 돕니다.
-     *       - 콜백 등록은 모두 `Subscription` 을 돌려줍니다. 등록한 쪽(모듈 호스트 · 서버)이 멤버로 들고, 사라지면 그 등록만 풀립니다 — 다른 쪽이 건 것을
-     *         덮어쓰거나 통째로 비우는 길이 없습니다. 모듈마다의 칸은 그 모듈의 주인 하나가 걸고(다시 걸면 앞 구독은 아무것도 풀지 않는다),
-     *         배치 직전 콜백은 여럿이 걸 수 있는 목록입니다.
+     *       - 배치 직전 콜백과 리로드 잡음은 여럿이 걸 수 있는 목록이고 `Subscription` 을 돌려줍니다. 등록한 쪽(모듈 호스트 · 서버)이 멤버로 들고, 사라지면 그 항목만 빠집니다.
+     *       - 모듈마다의 주인 창구와 워커 비우기는 칸 하나입니다. `rebind*` 로 걸고(앞 것은 갈아 끼운다) 건 쪽이 자기 종료에서 `unregister*` 로 뗍니다.
+     *         안 떼면 사라진 객체를 부릅니다.
      */
     class ModuleHotReloadManager final
     {
@@ -134,11 +133,13 @@ namespace sw
         void update();
 
         /**
-         * @brief 모듈의 주인 창구를 겁니다. 구독이 사라지면 풀립니다.
+         * @brief 모듈의 주인 창구를 겁니다. 앞 창구가 있으면 갈아 끼웁니다.
          * @details `onAfterReload` 는 새 라이브러리의 코드가 처음 도는 지점(API 바인딩, 인스턴스 생성, 상태 복원)이라 `ModuleCallGuard` 로
          *          보호한다. 결함이 나면 그래프를 막고 `onReloadFault` 를 부른다. 실패를 돌려주면 연쇄 전체를 되돌린다.
          */
-        [[nodiscard]] Subscription registerModuleClient( string_view moduleName, IReloadableModuleClient& client );
+        void rebindModuleClient( string_view moduleName, IReloadableModuleClient& client );
+        /** @brief 모듈 @p moduleName 의 칸이 @p client 이면 비웁니다. 그새 다른 창구가 갈아 끼웠으면 그대로 둡니다. */
+        void unregisterModuleClient( string_view moduleName, const IReloadableModuleClient& client );
 
         /**
          * @brief 연쇄 교체 대상이 모두 prepare 된 뒤 첫 commit 직전에 부를 콜백을 목록에 더합니다. 구독이 사라지면 그 항목만 빠집니다.
@@ -155,11 +156,13 @@ namespace sw
         [[nodiscard]] Subscription addReloadLock( const ReloadLockDelegate& delegate );
 
         /**
-         * @brief 모듈을 언로드하기 직전에 불려 워커 스레드를 비울 콜백을 겁니다. 구독이 사라지면 풀립니다.
+         * @brief 모듈을 언로드하기 직전에 불려 워커 스레드를 비울 콜백을 겁니다. 앞 콜백이 있으면 갈아 끼웁니다.
          * @details TaskSubsystem 만으로는 부족하다. RenderThread 는 App 소유라 Engine 에서 직접 볼 수 없으므로, 모듈 호스트가
          *          renderThread->waitIdle() 와 device.waitIdle() 을 여기에 연결해야 Present 훅이 실행 중인 라이브러리를 FreeLibrary 하지 않는다.
          */
-        [[nodiscard]] Subscription registerFlushWorkers( FlushWorkersDelegate delegate );
+        void rebindFlushWorkers( FlushWorkersDelegate delegate );
+        /** @brief 워커 비우기 칸을 비웁니다. 건 쪽이 내려갈 때 부른다. */
+        void unregisterFlushWorkers() { _flushWorkers = {}; }
 
         /** @brief 새 모듈의 결함, 되돌리기 실패, 의존 순환, 첫 등록의 어긋난 바인딩으로 그래프가 깨졌으면 true 를 반환합니다. 이후 리로드는 거절하고 프로세스를 다시 시작해야 합니다. */
         bool isGraphBroken() const { return _bReloadGraphBroken == SW_TRUE; }
@@ -219,19 +222,19 @@ namespace sw
         /// @brief 등록된 모듈입니다(경로 · 의존 목록 · 핸들 · 리로드 예약).
         struct ModuleRecord
         {
-            DelegateSlot<IReloadableModuleClient*> _client; ///< 모듈 주인 창구(비면 교체만 하고 아무도 부르지 않는다 — 에디터 확장). 리로드의 새 인스턴스가 옛 것보다 먼저 걸어 `rebind` 로 건다
-            string                                 _moduleName;
-            vector<string>                         _listDependsOn; ///< 의존 모듈 이름(의존의 의존까지). 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
-            AbsolutePath                           _originalModulePath;
-            AbsolutePath                           _tempModulePath;
-            ShadowLibraryNameState                 _libraryName;
-            ModuleLibrary                          _library;
-            FileStat                               _loadedSourceStat; ///< 로드한 원본의 도장. 이것과 다르면 다시 빌드된 것이다(초 단위 크기 비교는 같은 초 안의 빌드를 놓쳤다)
-            FileStat                               _debounceStat;     ///< 조용해지기를 기다리는 동안 마지막으로 본 원본의 도장
-            Stopwatch                              _debounceTimer;
-            atomic<bool>                           _bPendingReload;
-            atomic<bool>                           _bMtimeDebouncing;
-            atomic<bool>                           _bForceReload;
+            IReloadableModuleClient* _pClient; ///< 모듈 주인 창구(비면 교체만 하고 아무도 부르지 않는다 — 에디터 확장)
+            string                   _moduleName;
+            vector<string>           _listDependsOn; ///< 의존 모듈 이름(의존의 의존까지). 로드 전에 둔다(섀도 복사본이 의존의 import 를 지금 이름으로 바꿀 때 읽는다)
+            AbsolutePath             _originalModulePath;
+            AbsolutePath             _tempModulePath;
+            ShadowLibraryNameState   _libraryName;
+            ModuleLibrary            _library;
+            FileStat                 _loadedSourceStat; ///< 로드한 원본의 도장. 이것과 다르면 다시 빌드된 것이다(초 단위 크기 비교는 같은 초 안의 빌드를 놓쳤다)
+            FileStat                 _debounceStat;     ///< 조용해지기를 기다리는 동안 마지막으로 본 원본의 도장
+            Stopwatch                _debounceTimer;
+            atomic<bool>             _bPendingReload;
+            atomic<bool>             _bMtimeDebouncing;
+            atomic<bool>             _bForceReload;
 
             /**
              * @brief 원자 플래그를 끈 기본값으로 만듭니다. 복사도 이동도 없다 — 컨텍스트는 `_mapModule` 이 `unique_ptr` 로 한 번 만든 자리에서 산다.
@@ -331,7 +334,7 @@ namespace sw
         ModuleBuildWatch                                 _buildWatch;           ///< 빌드 끝 신호(이 프로세스의 빌드 · 바깥 빌드 스탬프). 폴더 감시는 첫 `registerModule` 이 건다
         MulticastDelegate<bool( const vector<string>& )> _onBeforeCommitBatch;  ///< 배치 직전 콜백(더한 순서 — 부를 때는 거꾸로, `broadcastUntilReverse`)
         MulticastDelegate<bool()>                        _reloadHolds;          ///< 리로드 잡음(`addReloadLock`)
-        DelegateSlot<FlushWorkersDelegate>               _flushWorkers;         ///< 언로드 직전 워커 비우기(`registerFlushWorkers` — 다시 걸면 갈아 끼운다)
+        FlushWorkersDelegate                             _flushWorkers;         ///< 언로드 직전 워커 비우기(`rebindFlushWorkers`)
         DeferredLibraryUnloadQueue                       _deferredUnloadQueue;  ///< 언로드를 미룬 옛 라이브러리(`kMaxDeferredUnloadBatchCount` 배치까지)
         ShadowCopySerials                                _shadowCopySerials;    ///< 섀도 복사본 이름의 일련번호 · 라이브러리 이름 세대(`ModuleShadowCopy::writeShadowCopy`)
         ModuleReloadPhases                               _cascadePhases;        ///< 지금(마지막) 연쇄의 단계별 시간 — `runCascade` 가 채우고 `reloadCascade` 가 집계에 적는다

@@ -845,7 +845,7 @@ namespace sw
         // 는 방금 받은 줄이 아니라 다음 줄이다(재할당이 일어났으면 그마저도 아니다).
         const string                 speaker = _currentSpeaker;
         const string                 text    = _currentText;
-        const OnDialogueLineDelegate onLine  = _onLine.get(); // 핸들러가 안에서 구독을 놓아도 부르는 델리게이트는 산다
+        const OnDialogueLineDelegate onLine  = _onLine; // 핸들러가 안에서 칸을 떼어도 부르는 델리게이트는 산다
         onLine( speaker, text );
     }
 
@@ -871,7 +871,7 @@ namespace sw
         // 위와 같은 이유다. 이쪽은 더 나쁜데, 핸들러가 목록을 돌면서 `selectChoice()` 를
         // 부르면 그 순간 `_listCurrentChoice` 가 비워지고 다시 채워진다.
         const vector<string>            listChoice = _listCurrentChoice;
-        const OnDialogueChoicesDelegate onChoices  = _onChoices.get();
+        const OnDialogueChoicesDelegate onChoices  = _onChoices;
         onChoices( listChoice );
     }
 
@@ -897,7 +897,7 @@ namespace sw
         SW_LOG_TRACE_ID( "DialogueRunnerComponent.ExecuteAction", "Execute Action: %#", actionCommand );
         if ( _onEvent.isBound() )
         {
-            const OnDialogueEventDelegate onEvent = _onEvent.get();
+            const OnDialogueEventDelegate onEvent = _onEvent;
             onEvent( actionCommand );
         }
 
@@ -918,7 +918,7 @@ namespace sw
     {
         if ( _onFinished.isBound() == false )
             return;
-        const DialogueFinishedDelegate onFinished = _onFinished.get();
+        const DialogueFinishedDelegate onFinished = _onFinished;
         onFinished();
     }
 

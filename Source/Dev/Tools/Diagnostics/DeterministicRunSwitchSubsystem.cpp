@@ -46,20 +46,27 @@ namespace sw
 
         SubsystemInitResult initializeSubsystem() override
         {
-            const bool bEnvironmentBound = subscribe( gv_environmentAnimate, SW_GLOBAL_VARIABLE_NAME( gv_environmentAnimate ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onEnvironmentAnimateChanged ), _environmentSubscription );
-            const bool bFixedDeltaBound  = subscribe( gv_fixedFrameDelta, SW_GLOBAL_VARIABLE_NAME( gv_fixedFrameDelta ), SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onFixedFrameDeltaChanged ), _fixedDeltaSubscription );
-            if ( bEnvironmentBound == false || bFixedDeltaBound == false )
+            GlobalVariableInfo* const pEnvironment = findSwitchVariable( gv_environmentAnimate, SW_GLOBAL_VARIABLE_NAME( gv_environmentAnimate ) );
+            GlobalVariableInfo* const pFixedDelta  = findSwitchVariable( gv_fixedFrameDelta, SW_GLOBAL_VARIABLE_NAME( gv_fixedFrameDelta ) );
+            if ( pEnvironment == nullptr || pFixedDelta == nullptr )
                 return SubsystemInitResult::Failed;
             applyEnvironmentFreeze();
             if ( gv_fixedFrameDelta > 0.0f )
                 applyFixedFrameDelta(); // 사람이 준 값만 옮긴다. 0 이면 정책(자동화가 넣었을 수 있다)을 덮지 않는다
-            return joinFrameBarrier();
+            const SubsystemInitResult joined = joinFrameBarrier();
+            if ( joined != SubsystemInitResult::Succeeded )
+                return joined;
+            // 실패한 초기화 뒤에는 `shutdownSubsystem` 이 불리지 않으므로 콜백은 성공이 정해진 뒤에 건다.
+            pEnvironment->registerValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onEnvironmentAnimateChanged ) );
+            pFixedDelta->registerValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &DeterministicRunSwitchSubsystem::onFixedFrameDeltaChanged ) );
+            return joined;
         }
 
         void shutdownSubsystem() override
         {
-            _environmentSubscription.reset();
-            _fixedDeltaSubscription.reset();
+            GlobalVariableManager& variables = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>();
+            variables.findVariableOf( gv_environmentAnimate )->unregisterValueChanged();
+            variables.findVariableOf( gv_fixedFrameDelta )->unregisterValueChanged();
             if ( _barrier != nullptr )
             {
                 setFrameBarrier( nullptr );
@@ -132,24 +139,18 @@ namespace sw
         static void onEnvironmentAnimateChanged( GlobalVariableInfo* /*pVariable*/ ) { applyEnvironmentFreeze(); }
         static void onFixedFrameDeltaChanged( GlobalVariableInfo* /*pVariable*/ ) { applyFixedFrameDelta(); }
 
-        /** @brief @p variable 의 변경에 @p delegate 를 겁니다. 등록이 없으면 @p pName 으로 오류를 남기고 false 입니다. */
+        /** @brief @p variable 의 등록 항목을 찾습니다. 등록이 없으면 @p pName 으로 오류를 남기고 nullptr 입니다. */
         template <typename TStorage>
-        [[nodiscard]] static bool subscribe( const TStorage& variable, const utf8* pName, GlobalVariableChangedDelegate delegate, Subscription& outSubscription )
+        [[nodiscard]] static GlobalVariableInfo* findSwitchVariable( const TStorage& variable, const utf8* pName )
         {
             GlobalVariableInfo* const pVariable = engine::EngineScopeUtil::getSubsystem<GlobalVariableManager>().findVariableOf( variable );
             if ( pVariable == nullptr )
-            {
                 SW_LOG_ERROR_ID( "DeterministicRunSwitchSubsystem.VariableMissing", "결정적 실행 스위치 '%#' 의 등록이 없다", pName );
-                return false;
-            }
-            outSubscription = pVariable->registerValueChanged( std::move( delegate ) );
-            return true;
+            return pVariable;
         }
 
     private:
-        unique_ptr<FrameBarrierClient> _barrier;                 ///< 정책에 건 장벽(없으면 nullptr)
-        Subscription                   _environmentSubscription; ///< `gv_environmentAnimate` 변경 콜백의 구독(변수가 먼저 사라져도 무효가 될 뿐이다)
-        Subscription                   _fixedDeltaSubscription;  ///< `gv_fixedFrameDelta` 변경 콜백의 구독
+        unique_ptr<FrameBarrierClient> _barrier; ///< 정책에 건 장벽(없으면 nullptr)
     };
 
     // 기동 단계. 서비스 단계 초기화 중에는 엔진 서비스(GlobalVariableManager 조회)가 아직 묶이지 않았다(--test 가 시작 중 멈췄다).

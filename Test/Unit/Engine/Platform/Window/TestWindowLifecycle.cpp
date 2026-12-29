@@ -34,8 +34,8 @@ SW_TEST_CASE( WindowLifecycleTest, NotifiesOnlyOnStateChange )
 {
     FakeWindow                   window;
     vector<WindowLifecycleEvent> listEvent;
-    const Subscription           subscription = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listEvent]( WindowLifecycleEvent event )
-              { listEvent.push_back( event ); } ) );
+    window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listEvent]( WindowLifecycleEvent event )
+    { listEvent.push_back( event ); } ) );
 
     window.notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
     window.notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
@@ -67,9 +67,9 @@ SW_TEST_CASE( WindowLifecycleTest, SimulatedInterruptionEndsAfterItsTicks )
 /** @brief [WindowLifecycleTest] 구독자(입력 · 오디오)는 렌더러 처리기보다 먼저 받는다 — 앱이 멈추면 소리 · 입력이 먼저 서고 표면은 렌더러가 마지막에 놓는다(감사 P-6). */
 SW_TEST_CASE( WindowLifecycleTest, ListenersRunBeforeRendererCallback )
 {
-    FakeWindow         window;
-    vector<int32>      listOrder;
-    const Subscription renderer = window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
+    FakeWindow    window;
+    vector<int32> listOrder;
+    window.registerLifecycleCallback( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
     { listOrder.push_back( 0 ); } ) );
     const Subscription listener = window.registerLifecycleListener( SW_DELEGATE_LAMBDA( WindowLifecycleDelegate, [&listOrder]( WindowLifecycleEvent )
     { listOrder.push_back( 1 ); } ) );
@@ -87,11 +87,11 @@ SW_TEST_CASE( WindowLifecycleTest, ListenersRunBeforeRendererCallback )
  */
 SW_TEST_CASE( WindowLifecycleTest, ResizeIsAppliedOncePerFrameWithTheLastSize )
 {
-    FakeWindow         window;
-    vector<uint32>     listWidth;
-    uint32             lastHeight = 0;
-    const Subscription resize     = window.registerResizeCallback( SW_DELEGATE_LAMBDA( WindowResizeDelegate, [&listWidth, &lastHeight]( uint32 width, uint32 height )
-        {
+    FakeWindow     window;
+    vector<uint32> listWidth;
+    uint32         lastHeight = 0;
+    window.registerResizeCallback( SW_DELEGATE_LAMBDA( WindowResizeDelegate, [&listWidth, &lastHeight]( uint32 width, uint32 height )
+    {
         listWidth.push_back( width );
         lastHeight = height;
     } ) );
@@ -120,11 +120,11 @@ SW_TEST_CASE( WindowLifecycleTest, ResizeIsAppliedOncePerFrameWithTheLastSize )
  */
 SW_TEST_CASE( WindowLifecycleTest, ModalLoopUpdateDoesNotReenter )
 {
-    FakeWindow         window;
-    uint32             tickCount     = 0;
-    bool               bInTickInside = false;
-    const Subscription tick          = window.registerModalLoopUpdateCallback( SW_DELEGATE_LAMBDA( WindowModalLoopUpdateDelegate, [&window, &tickCount, &bInTickInside]()
-             {
+    FakeWindow window;
+    uint32     tickCount     = 0;
+    bool       bInTickInside = false;
+    window.registerModalLoopUpdateCallback( SW_DELEGATE_LAMBDA( WindowModalLoopUpdateDelegate, [&window, &tickCount, &bInTickInside]()
+    {
         ++tickCount;
         bInTickInside = window.isInModalLoopUpdate();
         window.simulateModalLoopTimer(); // 프레임 안의 메시지 펌프가 타이머를 다시 꺼낸 경우

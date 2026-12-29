@@ -143,7 +143,7 @@ namespace sw
                 // 순서가 없어도 되고, 찾기는 모든 키트의 `initialize` 뒤인 여기서 한다.
                 _pGroupChannels = unordered.find<IGroupChannelMembership>();
                 if ( _pGroupChannels != nullptr )
-                    _guildEventSubscription = _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
+                    _guildLogic.registerEventDelegate( SW_DELEGATE_METHOD( GuildEventDelegate, &SocialOnlineServerKit::onGuildEvent, this ) );
                 _socialService.initialize( &_socialLogic, &_guildLogic, interfaces.find<AccountPresence>(), context._metricRegistry );
                 _socialService.setExperienceRate( unordered.find<const IExperienceRateSource>() );
                 _socialService.setBalanceNotification( interfaces.find<IBalanceChangedListener>() ); // 경제 키트(길드 창고 · 납품의 잔액 변경 알림)
@@ -172,7 +172,7 @@ namespace sw
             void shutdown() override
             {
                 // 친구 · 길드 로직은 저장소 일을 회수한 뒤(호스트와 저장소를 종료한 뒤) 종료한다 — 서비스 계약.
-                _guildEventSubscription.reset();
+                _guildLogic.unregisterEventDelegate();
                 if ( isStarted() == false )
                     return;
                 _guildLogic.shutdown();
@@ -197,11 +197,10 @@ namespace sw
             SocialService             _socialService;
             SocialBlockList           _blocks;
             SocialAccountDeletionHook _accountDeletionHook;
-            SocialLinkSettings        _linkPolicy;             ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
-            GuildSettings             _guildSettings;          ///< 길드 운영 값(같다)
-            IGroupChannelMembership*  _pGroupChannels;         ///< 채팅 키트가 없으면 null 이고 길드 이벤트를 받지 않는다
-            OnlineServiceHost*        _pHost;                  ///< 차단 목록을 건 호스트(`start` 가 걸고 `stop` 이 뗀다)
-            Subscription              _guildEventSubscription; ///< 길드 이벤트 칸 구독(`start` 가 걸고 `shutdown` 이 놓는다)
+            SocialLinkSettings        _linkPolicy;     ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
+            GuildSettings             _guildSettings;  ///< 길드 운영 값(같다)
+            IGroupChannelMembership*  _pGroupChannels; ///< 채팅 키트가 없으면 null 이고 길드 이벤트를 받지 않는다
+            OnlineServiceHost*        _pHost;          ///< 차단 목록을 건 호스트(`start` 가 걸고 `stop` 이 뗀다)
         };
     } // namespace
 

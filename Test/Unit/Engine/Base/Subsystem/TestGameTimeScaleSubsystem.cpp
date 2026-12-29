@@ -62,19 +62,18 @@ struct CountingStepHandler
 };
 
 /**
- * @brief [GameTimeScaleTest] 걸음 처리기가 없으면 배속 걸음을 이어 돌고, 건 처리기의 답이 그대로 나가며, 구독이 사라지면 칸도 빈다
- * @details 변이: 풀린 처리기가 남으면 사라진 실행기의 함수를 다음 배속 프레임이 부른다.
+ * @brief [GameTimeScaleTest] 걸음 처리기가 없으면 배속 걸음을 이어 돌고, 건 처리기의 답이 그대로 나가며, 떼면 칸이 빈다
+ * @details 변이: 뗀 처리기가 남으면 사라진 실행기의 함수를 다음 배속 프레임이 부른다.
  */
-SW_TEST_CASE( GameTimeScaleTest, StepHandlerAnswersWhileItsOwnerHoldsIt )
+SW_TEST_CASE( GameTimeScaleTest, StepHandlerAnswersUntilUnregistered )
 {
     GameTimeScaleSubsystem timeScale;
     SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::Continue );
     CountingStepHandler handler{};
-    {
-        const Subscription held = timeScale.registerStepHandler( SW_DELEGATE_METHOD( GameStepHandlerDelegate, &CountingStepHandler::endFrameAtSecondStep, &handler ) );
-        SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::Continue );
-        SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::EndFrame );
-    }
+    timeScale.registerStepHandler( SW_DELEGATE_METHOD( GameStepHandlerDelegate, &CountingStepHandler::endFrameAtSecondStep, &handler ) );
+    SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::Continue );
+    SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::EndFrame );
+    timeScale.unregisterStepHandler();
     SW_EXPECT_TRUE( timeScale.notifyStepEnded() == GameStepFlow::Continue );
     SW_EXPECT_EQUAL( 2u, handler._askedCount );
 }

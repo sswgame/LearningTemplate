@@ -36,14 +36,29 @@ namespace sw
         , _reloadManager{ reloadManager }
         , _moduleCompiler{ nullptr }
         , _listGameScopeModule{}
-        , _listReloadSubscription{}
+        , _beforeCommitBatchSubscription{}
     {
+    }
+
+    DynamicGameModuleLoader::~DynamicGameModuleLoader()
+    {
+        DynamicGameModuleLoader::onAfterShutdown(); // 루프가 `shutdown` 없이 지워지는 길(헤드리스 부팅)도 뗀다
+    }
+
+    void DynamicGameModuleLoader::onAfterShutdown()
+    {
+        _beforeCommitBatchSubscription.reset();
+        _reloadManager.unregisterFlushWorkers();
+        _reloadManager.unregisterModuleClient( sw::config::kTargetGameModule, _gameReloadClient );
+        for ( const string& moduleName : _listGameScopeModule )
+        {
+            _reloadManager.unregisterModuleClient( moduleName, _kitReloadClient ); // 공용 모듈 이름은 칸이 없어 아무 일도 없다
+        }
     }
 
     bool DynamicGameModuleLoader::loadModuleLibraries( const ModuleCatalog& catalog, const ModuleResolution& resolution )
     {
         const ScopedMemoryTag moduleMemoryTag{ kGameModuleMemoryTag }; // 라이브러리 로드가 모듈의 정적 등록자를 돌린다
-        vector<string>        listGameModule;
 
         // 로드 순서는 매니페스트의 의존이 정한다(의존이 먼저, 동점은 이름 순). 공용 모듈(GameFramework)은 그것을 링크하는 키트와 SWGame 보다 먼저
         // 로드되므로 제 이름으로 등록된다(`ModuleHotReloadManager::loadSharedModule` 의 이유).
@@ -59,7 +74,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "DynamicGameModuleLoader.SharedModuleLoadFailed", "Shared module load failed (%#)", moduleName );
                     return false;
                 }
-                listGameModule.push_back( moduleName );
+                _listGameScopeModule.push_back( moduleName );
                 continue;
             }
             if ( pManifest->_type == ModuleType::DevFeature )
@@ -78,21 +93,20 @@ namespace sw
                 SW_LOG_ERROR_ID( "DynamicGameModuleLoader.KitModuleRegisterFailed", "Kit module register failed (%#)", moduleName );
                 return false;
             }
-            _listReloadSubscription.push_back( _reloadManager.registerModuleClient( moduleName, _kitReloadClient ) );
-            listGameModule.push_back( moduleName );
+            _reloadManager.rebindModuleClient( moduleName, _kitReloadClient );
+            _listGameScopeModule.push_back( moduleName ); // 중간에 지고 나가도 건 창구를 뗄 수 있게 걸 때마다 적는다
         }
 
         // 게임 모듈은 라이브러리만 로드한다(타입 등록까지). 등록이 곧 첫 로드의 "리로드 직후" 를 부르므로 주인 창구는 등록 뒤에 건다 —
         // 인스턴스 생성은 기동(`startGameInstance` 의 `runAfterReload`)이 하고, 첫 로드의 API 표 대조는 그 바인딩(`linkGameAPI`)이 같은 검사로 한다.
-        _listGameScopeModule = listGameModule; // SWGame 은 이름으로 따로 본다(onBeforeCommitBatch)
         if ( resolution.isActive( sw::config::kTargetGameModule ) == false )
             return true; // 테스트 자식이 연 모듈에 게임이 없다(`ModuleResolution::keepOnly`)
-        if ( _reloadManager.registerModule( sw::config::kTargetGameModule, listGameModule ) == false )
+        if ( _reloadManager.registerModule( sw::config::kTargetGameModule, _listGameScopeModule ) == false )
         {
             SW_LOG_ERROR_ID( "DynamicGameModuleLoader.SWGameModuleRegisterFailed", "SWGame module register failed" );
             return false;
         }
-        _listReloadSubscription.push_back( _reloadManager.registerModuleClient( sw::config::kTargetGameModule, _gameReloadClient ) );
+        _reloadManager.rebindModuleClient( sw::config::kTargetGameModule, _gameReloadClient );
 
         if ( _reloadManager.isGraphBroken() )
         {
@@ -100,8 +114,8 @@ namespace sw
             return false;
         }
 
-        _listReloadSubscription.push_back( _reloadManager.addOnBeforeCommitBatch(
-            SW_DELEGATE_METHOD( ModuleHotReloadManager::OnBeforeCommitBatchDelegate, &DynamicGameModuleLoader::onBeforeCommitBatch, this ) ) );
+        _beforeCommitBatchSubscription = _reloadManager.addOnBeforeCommitBatch(
+            SW_DELEGATE_METHOD( ModuleHotReloadManager::OnBeforeCommitBatchDelegate, &DynamicGameModuleLoader::onBeforeCommitBatch, this ) );
         return true;
     }
 
@@ -110,8 +124,8 @@ namespace sw
         _moduleCompiler = make_unique<ModuleCompiler>( _reloadManager.getBuildWatch() ); // 빌드 시작 · 끝을 리로드 매니저에 알리는 구현
 
         // 매니저가 비우기를 부르는 것은 모듈을 내리기 직전(리로드)뿐이다 — 종료는 루프의 `shutdown` 이 이 콜백을 놓은 뒤 매니저를 내린다.
-        _listReloadSubscription.push_back( _reloadManager.registerFlushWorkers( SW_DELEGATE_LAMBDA( ModuleHotReloadManager::FlushWorkersDelegate, [this]()
-        { _loop.flushRenderWorkers( FlushReason::Reload ); } ) ) );
+        _reloadManager.rebindFlushWorkers( SW_DELEGATE_LAMBDA( ModuleHotReloadManager::FlushWorkersDelegate, [this]()
+        { _loop.flushRenderWorkers( FlushReason::Reload ); } ) );
 
         BLOCK( "SWGame 인스턴스 생성" )
         {

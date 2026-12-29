@@ -534,7 +534,6 @@ namespace sw
         Subscription                             _renderStablePause; ///< 렌더 정착을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilRenderStable`)
         Subscription                             _assetWaitPause;    ///< 에셋 일 0 을 기다리는 동안의 게임 시간 정지 요청(`holdGameTimeUntilAssetsReady`)
         Subscription                             _virtualInput;      ///< `_inputScript` 의 붙임(`InputSubsystem::attachVirtualInput`). 끝(`endRun`)이나 소멸이 풀고, 이 실행이 부른 재생도 함께 떨어진다
-        Subscription                             _stepHandler;       ///< 걸음 처리기(`onGameStepEnded`)의 구독. 시작 프레임이 걸고 끝(`endRun`)이나 소멸이 푼다
         AutomationEvaluator                      _evaluator;         ///< 판정 상태 · 비교(실패 · 미확정 · 로그 게이트 · 감시 값 이력). 시간 · 입력은 모른다
         AutomationStepTimeline                   _run;               ///< 진행 상태(프레임 · 단계 순번 · 대기 · 시한 · 스크린샷 대기열). 판정은 읽지 않는다
         AbsolutePath                             _reportPath;        ///< JSON 보고를 쓸 경로(`AutomationReportParams::write`). 비면 쓰지 않는다 — 행 감시도 같은 자리에 쓴다

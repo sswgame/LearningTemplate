@@ -57,7 +57,7 @@ namespace sw
 
         /** @brief 기동 단계가 끝났습니다(실패했어도 부른다) — 선 RHI · 렌더 스레드를 잡고 주 창 크기를 따라가기 시작합니다. */
         virtual void onStartupFinished() = 0;
-        /** @brief 종료를 시작합니다 — 창과 RHI 가 내려가기 전에 창 구독을 놓습니다. */
+        /** @brief 종료를 시작합니다 — 창과 RHI 가 내려가기 전에 창에 건 콜백을 뗍니다. */
         virtual void onShutdownBegin() = 0;
 
         /** @brief 선 RHI 입니다(디바이스가 있습니다). 서지 않았으면(헤드리스 · 실패) nullptr 입니다. */

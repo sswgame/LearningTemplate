@@ -20,7 +20,6 @@ namespace sw
 {
     DialogueChoicePanelComponent::DialogueChoicePanelComponent( GameObject& owner )
         : RowPanelComponent{ owner }
-        , _choices{}
     {
         setCanEverTick( true );
     }
@@ -36,12 +35,13 @@ namespace sw
             SW_LOG_ERROR_ID( "DialogueChoicePanel.NoRunner", "'%#' 에 대화 러너가 없어 선택지를 보이지 못합니다", getOwner().getName().c_str() );
             return;
         }
-        _choices = pRunner->registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueChoicePanelComponent::handleChoices, this ) );
+        pRunner->registerDialogueChoices( SW_DELEGATE_METHOD( OnDialogueChoicesDelegate, &DialogueChoicePanelComponent::handleChoices, this ) );
     }
 
     void DialogueChoicePanelComponent::onEndPlay()
     {
-        _choices = Subscription{};
+        if ( DialogueRunnerComponent* const pRunner = getOwner().getComponent<DialogueRunnerComponent>() )
+            pRunner->unregisterDialogueChoices();
         RowPanelComponent::onEndPlay();
     }
 
@@ -111,8 +111,8 @@ namespace sw
 
     void DialogueChoicePanelComponent::updateScreen()
     {
-        const DialogueRunnerComponent* const pRunner  = getOwner().getComponent<DialogueRunnerComponent>();
-        const bool                           bWaiting = pRunner != nullptr && pRunner->getState() == DialogueRunnerState::WaitingForChoice;
+        DialogueRunnerComponent* const pRunner  = getOwner().getComponent<DialogueRunnerComponent>();
+        const bool                     bWaiting = pRunner != nullptr && pRunner->getState() == DialogueRunnerState::WaitingForChoice;
         if ( bWaiting == false )
         {
             closePanelScreen();
@@ -120,11 +120,11 @@ namespace sw
         }
         UISubsystem* const pUI      = GameInstanceSubsystem::findSubsystem<UISubsystem>();
         const bool         bNoUI    = pUI == nullptr || pUI->isInitialized() == false;
-        const bool         bNothing = _choices.isActive() == false || hasOpenScreen();
+        const bool         bNothing = pRunner->hasChoiceView() == false || hasOpenScreen();
         if ( bNoUI || bNothing )
             return;
         const RowPanelScreen::RowRevisionDelegate revision = SW_DELEGATE_METHOD( RowPanelScreen::RowRevisionDelegate, &DialogueChoicePanelComponent::pollRevision, this );
         if ( openPanelScreen<&DialogueChoicePanelComponent::populateRows, &DialogueChoicePanelComponent::handleRow>( *pUI, *this, revision ) == false )
-            _choices = Subscription{}; // 고를 화면이 없다고 알린다. 쥐고 있으면 판이 열리지 않을 화면을 기다려 주인공이 멈춘다(오류는 연 쪽이 남겼다)
+            pRunner->unregisterDialogueChoices(); // 고를 화면이 없다고 알린다. 걸어 두면 판이 열리지 않을 화면을 기다려 주인공이 멈춘다(오류는 연 쪽이 남겼다)
     }
 } // namespace sw

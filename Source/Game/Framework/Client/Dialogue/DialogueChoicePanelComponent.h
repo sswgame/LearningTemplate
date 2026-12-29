@@ -8,7 +8,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 
 #include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
@@ -56,8 +55,6 @@ namespace sw
         void updateScreen();
 
     private:
-        PROPERTY( NoSave )
-        Subscription _choices; ///< 러너의 선택지 알림. 걸려 있는 동안 러너는 고를 화면이 있다고 답한다(`hasChoiceView`). 문서를 못 열면 놓고 다시 열지 않는다
         PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<DialogueChoicePanelComponent> _commandReceiverPort{ *this };
     };

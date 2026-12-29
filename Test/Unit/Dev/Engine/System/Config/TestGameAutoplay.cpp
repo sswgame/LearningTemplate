@@ -45,8 +45,8 @@ SW_TEST_CASE( GameAutoplayTest, FakeGameRegistersAndTheSwitchFlipsItsVariable )
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )
     {
-        const Subscription changedSubscription = pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &onFakeAutoPlayChanged ) );
-        s_autoPlayChangedCount                 = 0;
+        pInfo->registerValueChanged( SW_DELEGATE_FUNCTION( GlobalVariableChangedDelegate, &onFakeAutoPlayChanged ) ); // 아래 모듈 내리기가 변수째 지운다
+        s_autoPlayChangedCount = 0;
         {
             const GameAutoplayRegistration registration{ "FakeGame", "AI plays the fake game", "gv_fakeGameAutoPlay", &s_fakeGameAutoPlay };
             const GameAutoplayAutoRegister    autoRegister{ &registration };

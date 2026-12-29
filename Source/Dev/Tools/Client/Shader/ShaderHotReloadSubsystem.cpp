@@ -28,7 +28,6 @@ namespace sw
         : _shaderRecompiler{ nullptr }
         , _pRendererReload{ sw::make_shared<RendererReloadSignal>() }
         , _keptPreviousSubscription{}
-        , _recompiledSubscription{}
         , _compileRetryRegistration{ std::move( compileRetryRegistration ) }
         , _frameRendererSubsystem{ frameRendererSubsystem }
         , _renderThreadSubsystem{ renderThreadSubsystem }
@@ -46,7 +45,7 @@ namespace sw
             if ( _shaderRecompiler == nullptr )
                 _shaderRecompiler = make_unique<ShaderRecompiler>();
             _shaderRecompiler->initialize();
-            _recompiledSubscription = _shaderRecompiler->registerAnyShaderRecompiled( SW_DELEGATE_METHOD( ShaderRecompiledDelegate, &ShaderHotReloadSubsystem::onShaderRecompiled, this ) );
+            _shaderRecompiler->registerAnyShaderRecompiled( SW_DELEGATE_METHOD( ShaderRecompiledDelegate, &ShaderHotReloadSubsystem::onShaderRecompiled, this ) );
             // 묶음 뒤 렌더 스레드에서 지는 PSO 생성(옛 PSO 로 되돌림)을 리로드 알림에 싣는다 — 저장소는 주 렌더러와 화면 밖 렌더러가 함께 쓴다.
             _keptPreviousSubscription =
                 _frameRendererSubsystem.getFrameRenderer().subscribePSOKeptPrevious( SW_DELEGATE_METHOD( RenderPSOCache::KeptPreviousDelegate, &ShaderHotReloadSubsystem::reportPipelineKept, this ) );
@@ -57,10 +56,12 @@ namespace sw
 
     void ShaderHotReloadSubsystem::shutdownSubsystem()
     {
-        _recompiledSubscription.reset();   // 백엔드 교체로 다시 서면 다시 건다
         _keptPreviousSubscription.reset(); // 부르는 중인 알림이 돌아온 뒤에 끝난다 — 그 뒤로는 재컴파일기에 닿지 않는다
         if ( _shaderRecompiler != nullptr )
+        {
+            _shaderRecompiler->unregisterAnyShaderRecompiled(); // 백엔드 교체로 다시 서면 다시 건다
             _shaderRecompiler->shutdown();
+        }
         _bReady = SW_FALSE;
     }
 

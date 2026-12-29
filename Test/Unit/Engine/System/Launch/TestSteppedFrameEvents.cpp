@@ -4,6 +4,7 @@
  */
 #include "pch.h"
 
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Time/FrameClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -72,8 +73,9 @@ SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
     AssetStreamingQueueSubsystem& queue = engine::EngineScopeUtil::getSubsystem<AssetStreamingQueueSubsystem>();
     queue.update(); // 남은 완료가 프레임당 상한을 먼저 채우지 않게 비운다
 
-    uint32       completionCount = 0;
-    Subscription handler         = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>().registerStepHandler( SW_DELEGATE_LAMBDA( GameStepHandlerDelegate, [&queue, &completionCount]()
+    uint32                  completionCount = 0;
+    GameTimeScaleSubsystem& timeScale       = engine::EngineScopeUtil::getSubsystem<GameTimeScaleSubsystem>();
+    timeScale.registerStepHandler( SW_DELEGATE_LAMBDA( GameStepHandlerDelegate, [&queue, &completionCount]()
     {
         const StreamingRequest request = queue.requestAssetData( "materials/default/default_material.material", Priority::Normal,
                                                                  SW_DELEGATE_LAMBDA( OnStreamingDataCompleteDelegate, [&completionCount]( string_view, bool, const vector<uint8>& )
@@ -84,6 +86,8 @@ SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
         { return AssetStreamingQueueSubsystemTestAccess::getPendingCount( queue ) == 0; } ) );
         return GameStepFlow::EndFrame;
     } ) );
+    const ScopeExit unregisterHandler{ [&timeScale]()
+    { timeScale.unregisterStepHandler(); } }; // 엔진 서비스의 칸이라 지역을 잡은 콜백을 남기지 않는다
 
     Engine frameEngine;
     SW_EXPECT_TRUE( frameEngine.advanceGameStep( GameSeconds{ 0.016f } ) == GameStepFlow::EndFrame );

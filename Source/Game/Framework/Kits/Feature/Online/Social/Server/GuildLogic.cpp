@@ -2147,7 +2147,7 @@ namespace sw
     void GuildLogic::raiseEvent( AccountID accountID, uint64 guildID, GuildEvent::Type type, UnixMilliseconds now )
     {
         if ( _onEvent.isBound() )
-            _onEvent.get()( GuildEvent{ accountID, guildID, now, type } );
+            _onEvent( GuildEvent{ accountID, guildID, now, type } );
     }
 
     const ServiceRecordTable<GuildStoreRecord>& GuildLogic::getGuildTable()

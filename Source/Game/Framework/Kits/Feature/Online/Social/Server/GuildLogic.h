@@ -42,7 +42,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Delegate/DelegateSlot.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TimePoint.h"
 
@@ -344,11 +343,17 @@ namespace sw
          * @return 규칙에 맞지 않으면 오류(대상에 틀린 값)이고 테이블을 바꾸지 않습니다. 비어 있으면 모든 길드가 레벨 1 입니다.
          */
         [[nodiscard]] expected<void> setLevelTable( const vector<int64>& listLevelExperience );
-        /** @brief 길드 이벤트를 받을 함수를 겁니다(게임 조립 단계, 비어 있으면 이벤트를 버린다). 칸 주인은 하나다(이미 걸려 있으면 단언) — 구독이 풀리면 빈다. */
-        [[nodiscard]] Subscription registerEventDelegate( GuildEventDelegate onEvent ) { return _onEvent.bind( std::move( onEvent ) ); }
-        void                       takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
-        void                       pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
-        int32                      getPendingCount() const { return _store.getOpenCount(); }
+        /** @brief 길드 이벤트를 받을 함수를 겁니다(게임 조립 단계, 비어 있으면 이벤트를 버린다). 칸 주인은 하나다(이미 걸려 있으면 단언). */
+        void registerEventDelegate( GuildEventDelegate onEvent )
+        {
+            SW_ASSERT( _onEvent.isBound() == false );
+            _onEvent = std::move( onEvent );
+        }
+        /** @brief 건 길드 이벤트 함수를 뗍니다. */
+        void  unregisterEventDelegate() { _onEvent = {}; }
+        void  takeCompletions( vector<GuildCompletion>& outListCompletion ) { _completionBuffer.takeAll( outListCompletion ); }
+        void  pollNotifications( vector<SocialNotification>& outListNotification ) { _notificationBuffer.takeAll( outListNotification ); }
+        int32 getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 이름 규칙을 검사합니다. 1~24바이트이고, 올바른 UTF-8 이며, 제어 문자가 없고, 앞뒤 공백이 없어야 합니다. */
         static bool isValidName( string_view name );
@@ -373,13 +378,13 @@ namespace sw
         int32 computeLevel( int64 experience ) const;
 
     private:
-        EventBuffer<GuildCompletion>     _completionBuffer;
-        EventBuffer<SocialNotification>  _notificationBuffer;
-        DelegateSlot<GuildEventDelegate> _onEvent;
-        ExperienceCurve                  _levelCurve;    ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
-        const ILedgerPolicy*             _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전과 `shutdown` 뒤에만 null 이다
-        const IAccountNameIndex*         _pNameIndex;    ///< `initialize` 의 계정 이름 색인이다. 초대 대상 확인에 쓴다
-        GuildSettings                    _policy;        ///< 운영 값이다(`initialize`)
-        ServiceStoreTracker              _store;         ///< 저장소에 맡긴 일의 앞이다
+        EventBuffer<GuildCompletion>    _completionBuffer;
+        EventBuffer<SocialNotification> _notificationBuffer;
+        GuildEventDelegate              _onEvent;
+        ExperienceCurve                 _levelCurve;    ///< 표 곡선(레벨 사이 차이)이다. 데이터(서버 설정의 누적 경험치)가 원본이다
+        const ILedgerPolicy*            _pLedgerPolicy; ///< `initialize` 의 원장 정책이다. 그 전과 `shutdown` 뒤에만 null 이다
+        const IAccountNameIndex*        _pNameIndex;    ///< `initialize` 의 계정 이름 색인이다. 초대 대상 확인에 쓴다
+        GuildSettings                   _policy;        ///< 운영 값이다(`initialize`)
+        ServiceStoreTracker             _store;         ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw
