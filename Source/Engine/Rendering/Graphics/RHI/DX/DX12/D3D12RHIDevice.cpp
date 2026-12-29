@@ -1578,26 +1578,6 @@ namespace sw
         return pList;
     }
 
-    void D3D12RHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
-    {
-        D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
-        if ( pNative == nullptr || _commandQueue == nullptr )
-            return;
-
-        ID3D12GraphicsCommandList* pList = pNative->getNativeCommandList();
-        if ( pList == nullptr )
-            return;
-
-        // 이 리스트가 방금 올린 버퍼를 읽을 수 있다. 열어 둔 업로드 복사를 먼저 내보낸다.
-        {
-            const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       uploadLock{ _uploadSlotMutex };
-            flushPendingUploads( true );
-        }
-        ID3D12CommandList* arr[] = { pList };
-        _commandQueue->ExecuteCommandLists( 1, arr );
-    }
-
     void D3D12RHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
         D3D12RHICommandContext* pNative = static_cast<D3D12RHICommandContext*>( pCmdList );
@@ -1605,7 +1585,7 @@ namespace sw
             return;
         if ( _commandQueue == nullptr || _pActiveFrameList == nullptr )
         {
-            reportCommandListDropped( "no open frame stream - submit inside beginFrame/endFrame or use executeCommandListImmediate" );
+            reportCommandListDropped( "no open frame stream - submit inside beginFrame/endFrame" );
             return;
         }
         ID3D12GraphicsCommandList* pList = pNative->getNativeCommandList();

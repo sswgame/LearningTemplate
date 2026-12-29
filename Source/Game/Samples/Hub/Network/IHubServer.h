@@ -185,8 +185,6 @@ namespace sw
 
         /** @brief 세션 대상의 `Server` 함수를 부릅니다. 보내지 못하면 0 입니다(`RemoteCallClient::callServer`). */
         uint32 callServerFunction( string_view functionName, const vector<ReflectedValue>& arguments );
-        /** @brief 서버에 선 자기 폰의 장비(`CharacterEquipmentComponent`)에서 가방 명령을 부릅니다. 아바타를 아직 받지 못했거나 보내지 못하면 0 입니다. */
-        uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& arguments );
         /** @brief 이 클라이언트에서 서버의 자기 가방을 비출 장비 @p bag 을 겁니다. 링크가 서 있는 동안 그 가방 명령은 서버로 가고, 서버가 보낸 상태 · 결과가 그 가방에 적힙니다. */
         void bindBag( CharacterEquipmentComponent& bag );
 
@@ -195,6 +193,8 @@ namespace sw
         const MMOClientView&       getView() const { return _view; }
 
     private:
+        friend struct HubClientLinkTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 서버가 보낸 가방 소식을 건 장비에 적는 처리기입니다. */
         class BagUpdates final : public NetTableHandler<BagUpdates, HubBagMessage::Table, NetMessageDirection::ToClient>
         {
@@ -211,6 +211,8 @@ namespace sw
 
         /** @brief 건 장비의 명령을 서버로 보냅니다(`CharacterEquipmentComponent::setRemoteSender`). */
         bool sendBagCommand( string_view functionName, const vector<ReflectedValue>& arguments );
+        /** @brief 서버에 선 자기 폰의 장비(`CharacterEquipmentComponent`)에서 가방 명령을 부릅니다. 아바타를 아직 받지 못했거나 보내지 못하면 0 입니다. */
+        uint32 callEquipmentFunction( string_view functionName, const vector<ReflectedValue>& arguments );
 
     private:
         HubPlayerController                  _agent;

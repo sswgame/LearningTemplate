@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
@@ -9,7 +10,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
-#include "Engine/Gameplay/Behavior/GameplayContext.h"
+#include "Unit/Game/Framework/Runtime/World/Environment/WorldClockTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestScheduleCondition )
 
@@ -321,11 +322,11 @@ SW_TEST_CASE( ScheduleConditionTest, ClockContextKnowsTheSeasonOrder )
     const sw::ScheduleCondition deadline = readCondition( R"(fromSeason="Summer" fromDay="3")" );
 
     sw::ScheduleConditionContext context;
-    SW_REQUIRE_TRUE( clock.setTime( 11, 6.0f ) ); // 여름 2 일
+    SW_REQUIRE_TRUE( sw::WorldClockTestAccess::setTime( clock, 11, 6.0f ) ); // 여름 2 일
     context.fillFromClock( clock );
     SW_EXPECT_EQUAL( 2, context._dayOfSeason );
     SW_EXPECT_FALSE( deadline.matches( context ) );
-    SW_REQUIRE_TRUE( clock.setTime( 12, 6.0f ) );
+    SW_REQUIRE_TRUE( sw::WorldClockTestAccess::setTime( clock, 12, 6.0f ) );
     context.fillFromClock( clock );
     SW_EXPECT_TRUE( deadline.matches( context ) );
 }

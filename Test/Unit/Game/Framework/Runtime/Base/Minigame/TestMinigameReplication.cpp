@@ -8,6 +8,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMinigameReplication )
 
@@ -33,12 +34,12 @@ namespace
         /** @brief 서버가 보낸 메시지(종류 · 월드 세대 · 본문)를 클라이언트 처리기에 넘깁니다. */
         static NetHandleResult deliver( MinigameReplicationClient& client, const test::FakeNetPeers::Sent& sent )
         {
-            return client.handleMessage( 0, sent._bytes );
+            return INetMessageHandlerTestAccess::handleMessage( client, 0, sent._bytes );
         }
 
         static NetHandleResult sendReady( MinigameReplicationServer& server, int32 connectionID, uint32 entryID, bool bLoaded )
         {
-            return server.handleMessage( connectionID, makeMessage<MinigameNetReadyMessage>( MinigameReadyBody{ entryID, bLoaded } ) );
+            return INetMessageHandlerTestAccess::handleMessage( server, connectionID, makeMessage<MinigameNetReadyMessage>( MinigameReadyBody{ entryID, bLoaded } ) );
         }
 
         static MinigameNetEntry makeEntry( string_view name, uint32 entryID, float32 x )
@@ -49,7 +50,7 @@ namespace
         /** @brief 항목 하나짜리 목록을 받게 합니다. */
         static NetHandleResult receiveState( MinigameReplicationClient& client, string_view name, uint32 entryID )
         {
-            return client.handleMessage( 0, makeMessage<MinigameNetStateMessage>( MinigameStateBody{ { makeEntry( name, entryID, 4.0f ) } } ) );
+            return INetMessageHandlerTestAccess::handleMessage( client, 0, makeMessage<MinigameNetStateMessage>( MinigameStateBody{ { makeEntry( name, entryID, 4.0f ) } } ) );
         }
     };
     using Util = MinigameReplicationTestUtil;
@@ -166,7 +167,7 @@ SW_TEST_CASE( MinigameReplicationTest, HostileListIsRefused )
     }
     SW_EXPECT_TRUE( Util::receiveState( client, "cardtable", 0 ) == NetHandleResult::Malformed );
     const MinigameStateBody twice{ { Util::makeEntry( "cardtable", 2, 0.0f ), Util::makeEntry( "themepark", 2, 0.0f ) } };
-    SW_EXPECT_TRUE( client.handleMessage( 0, Util::makeMessage<MinigameNetStateMessage>( twice ) ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( client, 0, Util::makeMessage<MinigameNetStateMessage>( twice ) ) == NetHandleResult::Malformed );
     SW_REQUIRE_EQUAL( size_t( 1 ), client.getEntries().size() );
     SW_EXPECT_EQUAL( 1u, client.getEntries()[0]._entryID );
 

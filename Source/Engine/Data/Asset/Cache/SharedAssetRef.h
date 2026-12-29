@@ -49,16 +49,6 @@ namespace sw
         SharedAssetRef( shared_ptr<const T> pAsset, const WeakInternVersion<const T>* pVersion ) { attach( std::move( pAsset ), pVersion ); }
 
         /**
-         * @brief 소유하지 않고 따라가지 않는 참조입니다 — 공유 캐시 밖에서 지은 값(테스트 · 쥔 쪽이 수명을 지키는 지역 값)을 이 형식을 받는 쪽에 넘길 때만 쓴다.
-         * @details @p pAsset 은 이 참조보다 오래 살아야 한다. 공유 캐시가 준 값은 `load` 의 참조를 그대로 넘긴다(빌리면 다시 읽기를 따라가지 않는다).
-         */
-        [[nodiscard]] static SharedAssetRef borrow( const T* pAsset )
-        {
-            SharedAssetRef ref;
-            ref._pForeign = pAsset;
-            return ref;
-        }
-        /**
          * @brief 남이 쥔 산 에셋(@p pLive — 게임 범위에 걸린 카탈로그 칸)을 같이 쥐고 따라가는 참조입니다. 공유 캐시에서 온 객체가 아니면(테스트가 지은 값) 빌린다(`borrow`).
          * @details 날 포인터를 멤버로 들면 건 쪽이 놓은 뒤 끊긴다 — 쥐는 쪽은 이 참조로 받는다. 부르는 동안 @p pLive 는 쥔 쪽이 살려 둔다.
          */
@@ -145,6 +135,19 @@ namespace sw
         friend bool operator!=( std::nullptr_t, const SharedAssetRef& rhs ) { return rhs.get() != nullptr; }
 
     private:
+        friend struct SharedAssetRefTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 소유하지 않고 따라가지 않는 참조입니다 — 공유 캐시 밖에서 지은 값(테스트 · 쥔 쪽이 수명을 지키는 지역 값)을 `shareLive` 가 받았을 때 쓴다.
+         * @details @p pAsset 은 이 참조보다 오래 살아야 한다. 공유 캐시가 준 값은 `load` 의 참조를 그대로 넘긴다(빌리면 다시 읽기를 따라가지 않는다).
+         */
+        [[nodiscard]] static SharedAssetRef borrow( const T* pAsset )
+        {
+            SharedAssetRef ref;
+            ref._pForeign = pAsset;
+            return ref;
+        }
+
         /** @brief 빈 참조에 @p pAsset 을 쥡니다. 판이 있으면 표의 따라가기 목록에 오른다. */
         void attach( shared_ptr<const T> pAsset, const WeakInternVersion<const T>* pVersion )
         {

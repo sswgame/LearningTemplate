@@ -69,15 +69,6 @@ namespace sw
          */
         [[nodiscard]] bool begin( string_view scenarioArgument, const AbsolutePath& reportPath, ScenarioFailurePolicy failurePolicy );
         /**
-         * @brief 이번 단계의 프레임을 화면에 내보내지 않아도 되면 true 입니다(`applyPresentPolicy` 의 판정).
-         * @details 무인 실행이고 시나리오가 표시 경로를 보지 않으며(`present="true"` 아님) 프레임 캡처 도구가 붙지 않았을 때다. RenderDoc 은 Present 사이를
-         *          한 프레임으로 캡처해, 붙었는데 내보내지 않으면 `renderdoc.capture` 가 영영 뜨지 않는다.
-         */
-        static bool isPresentSkippable( bool bUnattended, bool bPresents, bool bFrameCaptureAttached )
-        {
-            return bUnattended && bPresents == false && bFrameCaptureAttached == false;
-        }
-        /**
          * @brief 지금 단계 시나리오의 로그 선언 · 허용(`<ExpectLog>` · `<AllowLog>`)입니다. 세션 수명이고 안에서 잠가 아무 스레드에서나 읽는다 — 에디터 콘솔이 받는 순간
          *        `classify` 로 묻고 선언한 줄을 흐리게 그린다. 단계의 판정(`AutomationEvaluator`)은 같은 객체를 빌려 게이트를 판정한다. 받는 쪽은 이 세션보다 오래 들어도 된다.
          */
@@ -86,6 +77,8 @@ namespace sw
         bool isBusy() const { return _pRunner != nullptr || _recordPath.empty() == false; }
 
     private:
+        friend struct AutomationSessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @class Runtime
          * @brief 바깥 창구(`IAutomationRuntime`)입니다. 세션이 그 인터페이스를 상속하지 않고 이 멤버를 공개한다(`getPublishedProvider`). 구현은 `AutomationSessionSubsystem.cpp`.
@@ -177,6 +170,16 @@ namespace sw
          * @return 프로세스 종료 코드, 시작한 단계가 없으면 `kEngineFrameRunning` 입니다.
          */
         [[nodiscard]] EngineFrameExit onWindowClosed( const EngineFrameContext& context );
+
+        /**
+         * @brief 이번 단계의 프레임을 화면에 내보내지 않아도 되면 true 입니다(`applyPresentPolicy` 의 판정).
+         * @details 무인 실행이고 시나리오가 표시 경로를 보지 않으며(`present="true"` 아님) 프레임 캡처 도구가 붙지 않았을 때다. RenderDoc 은 Present 사이를
+         *          한 프레임으로 캡처해, 붙었는데 내보내지 않으면 `renderdoc.capture` 가 영영 뜨지 않는다.
+         */
+        static bool isPresentSkippable( bool bUnattended, bool bPresents, bool bFrameCaptureAttached )
+        {
+            return bUnattended && bPresents == false && bFrameCaptureAttached == false;
+        }
 
     private:
         shared_ptr<AutomationLogPolicy>     _pLogPolicy; ///< 지금 단계의 로그 선언 · 허용(단계 실행기 · 재생기 · 에디터 콘솔이 나눠 든다)

@@ -150,8 +150,6 @@ namespace sw
          * @details 뷰는 마지막으로 맞춘 번호를 들고 다를 때만 다시 짓는다(`GameModeViewComponent::consumeViewRevision`). 규칙 객체가 내는 내용 정체성(`IdentityToken`)과 달리 걸음마다 오를 수 있어 셈 하나다.
          */
         uint32 getViewRevision() const { return _viewRevision; }
-        /** @brief 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽(봇 · 적)을 세워 두었으면 true 입니다. 규칙을 도는 디렉터가 걸음마다 읽어 컴퓨터 쪽의 판단 · 공격을 건너뛴다. */
-        bool isBotHeld() const { return _bBotsHeld == SW_TRUE; }
         /** @brief 컴퓨터 쪽을 세워 두거나(@p held 1) 다시 돌립니다(0). 시나리오가 봇의 난수 · 피해 없이 사람 쪽 규칙만 볼 때 쓴다. 판을 다시 열어도 그대로다(키트마다 명령 · 깃발을 따로 두지 않는다). */
         FUNCTION( DevCommand = "gamemode.holdbots", Tooltip = "1 keeps the computer players and enemies of this game mode still and harmless, 0 lets them act again" )
         void setBotsHeld( int32 held ) { _bBotsHeld = held != 0 ? SW_TRUE : SW_FALSE; }
@@ -312,8 +310,12 @@ namespace sw
          * @return 판이 시작됐고 씬이 있으면 true 입니다. 디렉터마다 원점 바꾸기를 다시 적지 않는다.
          */
         [[nodiscard]] bool tryMakeCameraFocus( const float3& absoluteFocus, GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
+        /** @brief 개발 명령 `gamemode.holdbots` 가 컴퓨터 쪽(봇 · 적)을 세워 두었으면 true 입니다. 규칙을 도는 디렉터가 걸음마다 읽어 컴퓨터 쪽의 판단 · 공격을 건너뛴다. */
+        bool isBotHeld() const { return _bBotsHeld == SW_TRUE; }
 
     private:
+        friend struct GameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 판이 도는 동안 @p interval 마다 `logStatus` 를 부르게 합니다(서브틱 주기). 판을 열 때 씬 칸 `_statusLogInterval` 이 0 보다 크면 베이스가 겁니다 — 디렉터마다 칸 · 거는 줄을 적지 않는다.
          * @details 멈춘 씬(델타 0)에서는 주기가 차지 않는다. 틱 뒤 게임 스레드에서 부르므로 남의 오브젝트를 읽어도 된다(규칙과 같은 자리).

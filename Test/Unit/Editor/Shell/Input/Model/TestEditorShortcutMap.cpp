@@ -5,8 +5,8 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Shell/Input/Model/EditorInputAction.h"
@@ -15,7 +15,17 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+
+namespace sw::editor
+{
+    /** @struct EditorShortcutMapTestAccess @brief `EditorShortcutMap` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorShortcutMapTestAccess
+    {
+        static const hashed_string& getFocusedPanelLayer( const EditorShortcutMap& self ) { return self._focusedPanelLayer; }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorShortcutMap )
 
@@ -61,7 +71,7 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
     using Internal = EditorShortcutMapTestInternal;
 
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
 
     EditorShortcutMap                       shortcuts;
     InputMap&                               map = shortcuts.getInputMap();
@@ -82,19 +92,19 @@ SW_TEST_CASE( EditorShortcutMapTest, FocusedPanelCommandWinsOverGlobal )
                                                     Internal::makeCommand( "cmd.noShortcut", "" ) };
 
     shortcuts.setFocusedPanel( "hierarchy" );
-    SW_EXPECT_TRUE( shortcuts.getFocusedPanelLayer() == panelLayer );
+    SW_EXPECT_TRUE( EditorShortcutMapTestAccess::getFocusedPanelLayer( shortcuts ) == panelLayer );
     const vector<string> focusedList = Internal::pressDelete( input, shortcuts, commands );
     SW_REQUIRE_EQUAL( size_t{ 1 }, focusedList.size() );
     SW_EXPECT_TRUE( focusedList[0] == "cmd.panelDelete" );
 
     shortcuts.setFocusedPanel( "console" ); // 레이어가 없는 패널 — 패널 레이어를 모두 끈다
-    SW_EXPECT_TRUE( shortcuts.getFocusedPanelLayer().empty() );
+    SW_EXPECT_TRUE( EditorShortcutMapTestAccess::getFocusedPanelLayer( shortcuts ).empty() );
     const vector<string> globalList = Internal::pressDelete( input, shortcuts, commands );
     SW_REQUIRE_EQUAL( size_t{ 1 }, globalList.size() );
     SW_EXPECT_TRUE( globalList[0] == "cmd.globalDelete" );
 
     map.setInputSubsystem( nullptr );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActions )
@@ -124,7 +134,7 @@ SW_TEST_CASE( EditorShortcutMapTest, ActionMismatchesNameTyposAndMissingCodeActi
 SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
 
     EditorShortcutMap   shortcuts;
     InputMap&           map = shortcuts.getInputMap();
@@ -150,7 +160,7 @@ SW_TEST_CASE( EditorShortcutMapTest, CodeActionReadsInternedName )
     input.endFrame();
 
     map.setInputSubsystem( nullptr );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

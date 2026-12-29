@@ -315,9 +315,6 @@ namespace sw
          */
         void parse( int32 argc, utf8* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder = {} );
 
-        /** @brief main 함수가 받은 UTF-16 인자 목록을 파싱합니다(Windows). 나머지는 UTF-8 판과 같습니다. */
-        void parse( int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder = {} );
-
         /** @brief 응답 파일 하나를 글로 읽는 함수입니다. 못 읽으면 false 입니다. */
         using ResponseFileReader = bool ( * )( const AbsolutePath& filePath, string& outText );
         /**
@@ -498,6 +495,8 @@ namespace sw
         [[nodiscard]] static string_view getArgumentName( string_view argumentLine );
 
     private:
+        friend struct CommandLineTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */
         static constexpr const utf8* kGlobalVariablePrefix = "gv_";
         /** @brief 두 `parse` 의 몸통입니다. argv 를 원본 인자(UTF-8)에 더하고 응답 파일을 펼쳐 차례로 파싱한다. */

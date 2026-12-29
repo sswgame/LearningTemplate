@@ -1,19 +1,29 @@
 // FoliageCutTest — 풀베기의 닿음 판정: 수평 거리와 식물의 키 구간으로 본다. 베고 다시 자라는 길은 시나리오 game.outdoor.weather_garden 이 본다. 디바이스 없음(nogpu).
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct FoliageComponentTestAccess @brief `FoliageComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FoliageComponentTestAccess
+    {
+        static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius ) { return FoliageComponent::isTouchedByCut( root, height, center, radius ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFoliageCut )
 
@@ -29,11 +39,11 @@ namespace
 SW_TEST_CASE( FoliageCutTest, BladeCutsWhatItTouches )
 {
     const float3 root{ 2.0f, 1.0f, 3.0f };
-    SW_EXPECT_TRUE( FoliageComponent::isTouchedByCut( root, 0.6f, float3{ 2.3f, 1.4f, 3.0f }, 0.5f ) );
-    SW_EXPECT_FALSE( FoliageComponent::isTouchedByCut( root, 0.6f, float3{ 2.6f, 1.4f, 3.0f }, 0.5f ) ); // 옆으로 벗어났다
-    SW_EXPECT_TRUE( FoliageComponent::isTouchedByCut( root, 0.6f, float3{ 2.0f, 2.0f, 3.0f }, 0.5f ) );  // 칼끝(1.5)이 풀 끝(1.6) 아래다
-    SW_EXPECT_FALSE( FoliageComponent::isTouchedByCut( root, 0.6f, float3{ 2.0f, 2.2f, 3.0f }, 0.5f ) ); // 풀 위로 지나갔다
-    SW_EXPECT_FALSE( FoliageComponent::isTouchedByCut( root, 0.6f, float3{ 2.0f, 0.4f, 3.0f }, 0.5f ) ); // 뿌리 아래다
+    SW_EXPECT_TRUE( FoliageComponentTestAccess::isTouchedByCut( root, 0.6f, float3{ 2.3f, 1.4f, 3.0f }, 0.5f ) );
+    SW_EXPECT_FALSE( FoliageComponentTestAccess::isTouchedByCut( root, 0.6f, float3{ 2.6f, 1.4f, 3.0f }, 0.5f ) ); // 옆으로 벗어났다
+    SW_EXPECT_TRUE( FoliageComponentTestAccess::isTouchedByCut( root, 0.6f, float3{ 2.0f, 2.0f, 3.0f }, 0.5f ) );  // 칼끝(1.5)이 풀 끝(1.6) 아래다
+    SW_EXPECT_FALSE( FoliageComponentTestAccess::isTouchedByCut( root, 0.6f, float3{ 2.0f, 2.2f, 3.0f }, 0.5f ) ); // 풀 위로 지나갔다
+    SW_EXPECT_FALSE( FoliageComponentTestAccess::isTouchedByCut( root, 0.6f, float3{ 2.0f, 0.4f, 3.0f }, 0.5f ) ); // 뿌리 아래다
 }
 
 /** @brief [FoliageCutTest] 레이어가 없는 식생은 벨 것이 없다 */
@@ -57,7 +67,7 @@ SW_TEST_CASE( FoliageCutTest, CutAreasRoundTrip )
     FoliageComponent* pFoliage = pObject->addComponent<FoliageComponent>();
     SW_REQUIRE_NOT_NULL( pFoliage );
     Archive source; // 리플렉션 머리, 벤 자리 하나(기준 자리 1 2 3, 반지름 0.5, 남은 2 초)
-    sw::StateIO::writeReflectedHeader<FoliageComponent>( source );
+    StateIOTestAccess::writeReflectedHeader<FoliageComponent>( source );
     source << uint32{ 1 } << float3{ 1.0f, 2.0f, 3.0f } << 0.5f << 2.0f;
     const vector<uint8> bytes( source.getData(), source.getData() + source.getSize() );
     sw::ComponentStateCodec::restoreComponent( *pFoliage, vector<uint8>( bytes ) );

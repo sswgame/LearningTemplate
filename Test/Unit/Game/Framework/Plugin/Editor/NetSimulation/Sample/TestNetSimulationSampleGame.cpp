@@ -8,6 +8,16 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
+
+namespace sw
+{
+    /** @struct NetSimulationSampleGameTestAccess @brief `NetSimulationSampleGame` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetSimulationSampleGameTestAccess
+    {
+        static GameObject* findAvatar( NetSimulationWorld& world, uint32 netObjectID ) { return NetSimulationSampleGame::findAvatar( world, netObjectID ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNetSimulationSampleGame )
 
@@ -33,12 +43,12 @@ namespace
         static bool isEveryLoopbackClientConnected( const NetSimulationHarness& harness, void* pContext )
         {
             (void)pContext;
-            return harness.isEveryClientConnected();
+            return NetSimulationHarnessTestAccess::isEveryClientConnected( harness );
         }
 
         [[nodiscard]] static bool findAvatarX( NetSimulationWorld& world, uint32 netObjectID, float32& outX )
         {
-            const GameObject* pAvatar = NetSimulationSampleGame::findAvatar( world, netObjectID );
+            const GameObject* pAvatar = NetSimulationSampleGameTestAccess::findAvatar( world, netObjectID );
             if ( pAvatar == nullptr || pAvatar->getPrimarySceneComponent() == nullptr )
                 return false;
             outX = pAvatar->getPrimarySceneComponent()->getWorldPosition()._x;
@@ -67,7 +77,7 @@ namespace
             SW_EXPECT_TRUE( firstClient.has_value() && secondClient.has_value() );
             _firstClient  = firstClient.value_or( 0 );
             _secondClient = secondClient.value_or( 0 );
-            SW_EXPECT_TRUE( _harness.stepUntil( &NetSimulationSampleGameTestUtil::isEveryLoopbackClientConnected, nullptr, kConnectTickLimit ).has_value() );
+            SW_EXPECT_TRUE( NetSimulationHarnessTestAccess::stepUntil( _harness, &NetSimulationSampleGameTestUtil::isEveryLoopbackClientConnected, nullptr, kConnectTickLimit ).has_value() );
             _harness.stepTicks( 10 );
         }
     };
@@ -77,25 +87,25 @@ SW_TEST_CASE( NetSimulationSampleGameTest, EveryConnectionGetsAnAvatarInEveryWor
 {
     SampleHarnessFixture fixture;
     vector<NetSimulationWorld*> clients;
-    fixture._harness.collectClients( clients );
+    NetSimulationHarnessTestAccess::collectClients( fixture._harness, clients );
     SW_REQUIRE_EQUAL( size_t( 2 ), clients.size() );
 
     float32 x = 0.0f;
-    SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( fixture._harness.getServer(), kFirstNetObjectID, x ) );
-    SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( fixture._harness.getServer(), kSecondNetObjectID, x ) );
+    SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( NetSimulationHarnessTestAccess::getServer( fixture._harness ), kFirstNetObjectID, x ) );
+    SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( NetSimulationHarnessTestAccess::getServer( fixture._harness ), kSecondNetObjectID, x ) );
     for ( NetSimulationWorld* pClient : clients )
     {
         SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( *pClient, kFirstNetObjectID, x ) );
         SW_EXPECT_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( *pClient, kSecondNetObjectID, x ) );
     }
-    SW_EXPECT_NULL( NetSimulationSampleGame::findAvatar( fixture._harness.getServer(), 3 ) ); // 서버 자신의 아바타는 없다
+    SW_EXPECT_NULL( NetSimulationSampleGameTestAccess::findAvatar( NetSimulationHarnessTestAccess::getServer( fixture._harness ), 3 ) ); // 서버 자신의 아바타는 없다
 }
 
 /** @brief 초점 없는 월드의 입력은 읽지 않는다. 초점을 받은 클라이언트의 아바타 하나만 움직이고 벽에서 멈춘다. 초점을 놓으면 선다. */
 SW_TEST_CASE( NetSimulationSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTheWall, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SampleHarnessFixture fixture;
-    NetSimulationWorld&         server      = fixture._harness.getServer();
+    NetSimulationWorld&  server      = NetSimulationHarnessTestAccess::getServer( fixture._harness );
     float32              firstStart  = 0.0f;
     float32              secondStart = 0.0f;
     SW_REQUIRE_TRUE( NetSimulationSampleGameTestUtil::findAvatarX( server, kFirstNetObjectID, firstStart ) );
@@ -127,7 +137,7 @@ SW_TEST_CASE( NetSimulationSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTh
     fixture._harness.stepTicks( 30 );
     // 클라이언트는 받은 위치로 다가가 붙는다 — 멈춘 뒤 서버와 같은 값이다.
     vector<NetSimulationWorld*> clients;
-    fixture._harness.collectClients( clients );
+    NetSimulationHarnessTestAccess::collectClients( fixture._harness, clients );
     for ( NetSimulationWorld* pClient : clients )
     {
         float32 shownX = 0.0f;
@@ -140,10 +150,10 @@ SW_TEST_CASE( NetSimulationSampleGameTest, OnlyTheFocusedClientMovesAndStopsAtTh
 SW_TEST_CASE( NetSimulationSampleGameTest, LeavingClientsAvatarIsRemoved, ._timeout = Duration::fromSeconds( 60 ) )
 {
     SampleHarnessFixture fixture;
-    NetSimulationWorld&         server         = fixture._harness.getServer();
+    NetSimulationWorld&  server         = NetSimulationHarnessTestAccess::getServer( fixture._harness );
     float32              x              = 0.0f;
     const uint32         netObjects[] = { kFirstNetObjectID, kSecondNetObjectID };
-    fixture._harness.removeClient( fixture._firstClient );
+    NetSimulationHarnessTestAccess::removeClient( fixture._harness, fixture._firstClient );
     fixture._harness.stepTicks( 30 );
     SW_EXPECT_EQUAL( 1, fixture._harness.getClientCount() );
 
@@ -154,7 +164,7 @@ SW_TEST_CASE( NetSimulationSampleGameTest, LeavingClientsAvatarIsRemoved, ._time
     }
     SW_EXPECT_EQUAL( 1, serverAvatarCount );
 
-    NetSimulationWorld* pRemaining = fixture._harness.findClient( fixture._secondClient );
+    NetSimulationWorld* pRemaining = NetSimulationHarnessTestAccess::findClient( fixture._harness, fixture._secondClient );
     SW_REQUIRE_NOT_NULL( pRemaining );
     int32 clientAvatarCount = 0;
     for ( const uint32 netObjectID : netObjects )

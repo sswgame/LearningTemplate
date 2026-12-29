@@ -16,6 +16,16 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Replay/ReplayFileTestAccess.h"
+
+namespace sw
+{
+    /** @struct ReplayRecorderTestAccess @brief `ReplayRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReplayRecorderTestAccess
+    {
+        static void recordRestore( ReplayRecorder& self, uint32 keyTick ) { self.recordRestore( keyTick ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReplayRecorder )
 
@@ -59,7 +69,7 @@ namespace
         static expected<void> reload( const ReplayFile& source, ControlIntentHistory& outHistory )
         {
             vector<uint8> bytes;
-            source.write( bytes );
+            ReplayFileTestAccess::write( source, bytes );
             ReplayFile file;
             if ( file.read( bytes.data(), bytes.size(), kBuildID, "test" ) == false )
                 return sw::unexpected( Error{ ErrorType::InvalidArgument, "the recorded bytes are not a replay file" } );
@@ -232,7 +242,7 @@ SW_TEST_CASE( ReplayRecorderTest, StartKeyAndScalarTracksHoldTheirValues )
     world.setTick( 2 );
     recorder.recordArrival( 77 );
     world.setTick( 3 );
-    recorder.recordRestore( 1 );
+    ReplayRecorderTestAccess::recordRestore( recorder, 1 );
     recorder.recordStateHash( 0x1122'3344'5566'7788ull );
 
     const vector<ReplayChunk>& chunks = recorder.getFile().getChunks();
@@ -359,7 +369,7 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
     SW_REQUIRE_TRUE( ReplayRecorder::appendIntentHistory( history, file ) );
     ControlIntentHistory loaded;
     vector<uint8>        bytes;
-    file.write( bytes );
+    ReplayFileTestAccess::write( file, bytes );
     SW_REQUIRE_TRUE( loaded.loadFromBytes( bytes, "SwReplayRecorderAnyBuild.swreplay" ).has_value() );
     SW_EXPECT_EQUAL( 1, loaded.getTrackCount() );
 

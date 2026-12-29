@@ -151,16 +151,6 @@ namespace sw
         /** @brief 바이트 요청 표 @p ticket 이 성공했으면 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). 우편함이 없으면 false 입니다. */
         [[nodiscard]] static bool takeScreenshotPNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
 
-        /**
-         * @brief 요청을 줄 끝에 넣고 그 표(0 이 아닌 수)를 돌려줍니다. 줄이 차 있으면 오류를 남기고 그 표는 곧바로 `Failed` 다.
-         * @details 경로는 `AbsolutePath` 라 빈 값일 수 없다 — 빈 칸이 "요청 없음" 이라, 빈 경로를 받으면 받은 수만 올라 `hasUnfinishedRequest` 가 영영 참이었다.
-         */
-        uint32 requestFile( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
-        /**
-         * @brief PNG 바이트로 받을 요청을 줄 끝에 넣고 그 표를 돌려줍니다(파일 요청과 같은 줄 · 같은 표). 결과는 그 표로 `takePNGBytes` 해 받는다.
-         * @details @p requestName 은 로그에 남길 이름이다(결과를 가리는 열쇠는 표다). 비었으면 오류를 남기고 0(표 없음 — `findResult` 가 `Unknown`)을 돌려준다.
-         */
-        [[nodiscard]] uint32 requestPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
         /** @brief 줄 맨 앞의 요청을 꺼냅니다. 요청이 없으면 false 입니다. */
         [[nodiscard]] bool take( ScreenshotRequest& outRequest );
         /**
@@ -168,10 +158,6 @@ namespace sw
          * @param pngBytes 바이트 요청이 성공했을 때의 PNG 바이트입니다(`takePNGBytes`). 파일 요청과 실패는 비워 둔다.
          */
         void reportCompleted( uint32 ticket, bool bWritten, vector<uint8> pngBytes = {} );
-        /** @brief 표 @p ticket 의 지금 상태입니다. */
-        [[nodiscard]] ScreenshotTicketState findResult( uint32 ticket ) const;
-        /** @brief 바이트 요청 표 @p ticket 이 성공했으면 그 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). 다른 요청의 결과는 표가 달라 읽히지 않는다. */
-        [[nodiscard]] bool takePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
         /** @brief 받았지만 아직 처리하지 않은 요청(`requestFile` 으로 넣고 `reportCompleted` 전)이나 패킷에 싣지 않은 패킷 사진이 있으면 true 입니다. */
         [[nodiscard]] bool hasUnfinishedRequest() const
         {
@@ -191,11 +177,26 @@ namespace sw
         uint32 getCompletedPacketCount() const { return _completedPacketSerial.load( std::memory_order_acquire ); }
 
     private:
+        friend struct ScreenshotRequestQueueSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class PacketScreenshotClaim;
         /** @brief 패킷 사진 하나를 처리했다고 셉니다(쓰지 못했어도 센다). 의무(`PacketScreenshotClaim::complete`)만 부른다. */
         void reportPacketCaptureCompleted() { (void)_completedPacketSerial.fetch_add( 1, std::memory_order_acq_rel ); }
         /** @brief 요청 @p request 를 줄 끝에 넣고 표를 매겨 돌려줍니다(`requestFile` · `requestPNGBytes` 공통). */
         uint32 enqueue( ScreenshotRequest request ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 요청을 줄 끝에 넣고 그 표(0 이 아닌 수)를 돌려줍니다. 줄이 차 있으면 오류를 남기고 그 표는 곧바로 `Failed` 다.
+         * @details 경로는 `AbsolutePath` 라 빈 값일 수 없다 — 빈 칸이 "요청 없음" 이라, 빈 경로를 받으면 받은 수만 올라 `hasUnfinishedRequest` 가 영영 참이었다.
+         */
+        uint32 requestFile( const AbsolutePath& filePath, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
+        /**
+         * @brief PNG 바이트로 받을 요청을 줄 끝에 넣고 그 표를 돌려줍니다(파일 요청과 같은 줄 · 같은 표). 결과는 그 표로 `takePNGBytes` 해 받는다.
+         * @details @p requestName 은 로그에 남길 이름이다(결과를 가리는 열쇠는 표다). 비었으면 오류를 남기고 0(표 없음 — `findResult` 가 `Unknown`)을 돌려준다.
+         */
+        [[nodiscard]] uint32 requestPNGBytes( string_view requestName, RHITextureHandle sourceTexture, RHIFormat sourceFormat );
+        /** @brief 표 @p ticket 의 지금 상태입니다. */
+        [[nodiscard]] ScreenshotTicketState findResult( uint32 ticket ) const;
+        /** @brief 바이트 요청 표 @p ticket 이 성공했으면 그 PNG 바이트를 @p outPNGBytes 로 옮기고 true 입니다(한 번만 받는다). 다른 요청의 결과는 표가 달라 읽히지 않는다. */
+        [[nodiscard]] bool takePNGBytes( uint32 ticket, vector<uint8>& outPNGBytes );
 
     private:
         /** @brief 처리한 표 하나의 결과입니다. */

@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct PolygonTriangulationUtilTestAccess @brief `PolygonTriangulationUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PolygonTriangulationUtilTestAccess
+    {
+        static bool isPointInLoop( vector_reference<const float2> points, vector_reference<const uint32> loopIndices, const float2& point ) { return PolygonTriangulationUtil::isPointInLoop( points, loopIndices, point ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPolygonTriangulation )
 
 using namespace sw;
@@ -55,8 +64,8 @@ SW_TEST_CASE( PolygonTriangulationTest, PointInLoop )
         float2{0.0f, 2.0f}
     };
     const vector<uint32> loops{ 0, 1, 2, 3 };
-    SW_EXPECT_TRUE( PolygonTriangulationUtil::isPointInLoop( points, loops, float2{ 1.0f, 1.0f } ) );
-    SW_EXPECT_FALSE( PolygonTriangulationUtil::isPointInLoop( points, loops, float2{ 3.0f, 1.0f } ) );
+    SW_EXPECT_TRUE( PolygonTriangulationUtilTestAccess::isPointInLoop( points, loops, float2{ 1.0f, 1.0f } ) );
+    SW_EXPECT_FALSE( PolygonTriangulationUtilTestAccess::isPointInLoop( points, loops, float2{ 3.0f, 1.0f } ) );
 }
 
 /** @brief [PolygonTriangulationTest] 오목 다각형을 넓이 그대로 덮는다 — 방향이 어느 쪽이어도 같다 */

@@ -29,6 +29,9 @@ namespace sw
          */
         static uint64 compute( const TypeRegistry& registry );
 
+    private:
+        friend struct CookReflectionDigestTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p digest 에 형식 @p formats 마다의 표와 판을 차례로 접습니다. 판 하나만 달라도 값이 다르다. */
         [[nodiscard]] static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> formats );
     };

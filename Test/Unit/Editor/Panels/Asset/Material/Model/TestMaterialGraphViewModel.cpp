@@ -1,10 +1,21 @@
 #include "pch.h"
 
+#include "Core/Base/expected.h"
+
 #include "Editor/Base/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Asset/Material/Model/MaterialGraphViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+
+namespace sw::editor
+{
+    /** @struct MaterialGraphViewModelTestAccess @brief `MaterialGraphViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialGraphViewModelTestAccess
+    {
+        static optional<uint32> findNodeIndexByID( const MaterialGraphViewModel& self, uint32 nodeID ) { return self.findNodeIndexByID( nodeID ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestMaterialGraphViewModel )
 
@@ -106,7 +117,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, NodeIDSurvivesRemovalOfEarlierNode )
     SW_REQUIRE_TRUE( model.getGraph()._nodes.size() == 2 );
     SW_EXPECT_EQUAL( secondID, model.makeNodeID( 0 ) );
     SW_EXPECT_EQUAL( outputID, model.makeNodeID( 1 ) );
-    SW_EXPECT_FALSE( model.findNodeIndexByID( firstID ).has_value() );
+    SW_EXPECT_FALSE( MaterialGraphViewModelTestAccess::findNodeIndexByID( model, firstID ).has_value() );
 
     model.selectNodeByID( outputID );
     SW_EXPECT_EQUAL( 1, model.getSelectedNode() );

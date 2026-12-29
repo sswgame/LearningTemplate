@@ -15,10 +15,20 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestTypeTable.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct MMOReplicatorTestAccess @brief `MMOReplicator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MMOReplicatorTestAccess
+    {
+        static void collectStreamingSources( const MMOReplicator& self, vector<StreamingSource>& outSources ) { self.collectStreamingSources( outSources ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMMOReplicatorStreaming )
 
@@ -294,7 +304,7 @@ namespace
                 {
                     while ( _cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
                     {
-                        SW_EXPECT_TRUE( NetHandleResult::Malformed != _views[index].handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ) );
+                        SW_EXPECT_TRUE( NetHandleResult::Malformed != INetMessageHandlerTestAccess::handleMessage( _views[index], connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ) );
                     }
                     if ( _clientStreams[index] )
                     {
@@ -330,12 +340,12 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     MMOClientView             view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
 
-    SW_EXPECT_TRUE( NetHandleResult::Handled == view.handleMessage( 0, Internal::writeEnter( 7, 42, 0, float3{ 1.0f, 0.0f, 1.0f } ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 7, 42, 0, float3{ 1.0f, 0.0f, 1.0f } ) ) );
     SW_EXPECT_EQUAL( 0, view.getNetObjectCount() );
     SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     // 보류 중 갱신: 새 틱은 받아 두고 오래된 틱은 버린다. 사건은 없다.
-    (void)view.handleMessage( 0, Internal::writeUpdate( 9, 42, float3{ 3.0f, 0.0f, 3.0f } ) );
-    (void)view.handleMessage( 0, Internal::writeUpdate( 8, 42, float3{ 2.0f, 0.0f, 2.0f } ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeUpdate( 9, 42, float3{ 3.0f, 0.0f, 3.0f } ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeUpdate( 8, 42, float3{ 2.0f, 0.0f, 2.0f } ) );
     SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), test::ReflectedFieldRead::readReference<DevCounter>( view, kStaleUpdateCountField ).get() );
     view.update( Internal::kTickStep );
     vector<MMOClientEvent> events;
@@ -353,11 +363,11 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     SW_EXPECT_EQUAL( 3.0f, pNetObject->_position._value._x );
 
     // 셀이 이미 올라 있으면 보류 없이 곧바로 보인다. 보류 중 사라짐은 사건 없이 버린다.
-    SW_EXPECT_TRUE( NetHandleResult::Handled == view.handleMessage( 0, Internal::writeEnter( 10, 43, 0, float3{} ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 10, 43, 0, float3{} ) ) );
     SW_EXPECT_TRUE( view.findNetObject( 43 ) != nullptr );
     world._bStreamed = SW_FALSE;
-    (void)view.handleMessage( 0, Internal::writeEnter( 11, 44, 0, float3{} ) );
-    (void)view.handleMessage( 0, Internal::writeLeave( 44 ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 11, 44, 0, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeLeave( 44 ) );
     events.clear();
     view.pollEvents( events );
     SW_EXPECT_EQUAL( 1, Internal::countEvents( events, MMOClientEvent::Type::Entered, 43 ) );
@@ -374,8 +384,8 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     Internal::FakeClientWorld world;
     MMOClientView             view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 50, 0, float3{} ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 51, 9, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 50, 0, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 51, 9, float3{} ) );
     view.update( Internal::kTimeoutSeconds.toSecondsFloat32() * 0.5f );
     SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( view ) );
     view.update( Internal::kTimeoutSeconds.toSecondsFloat32() * 0.5f );
@@ -387,7 +397,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     view.pollEvents( events );
     SW_EXPECT_EQUAL( 1, Internal::countEvents( events, MMOClientEvent::Type::Entered, 50 ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( events.size() ) ); // 정적 복제 객체는 스폰하지도 묶지도 않는다
-    (void)view.handleMessage( 0, Internal::writeLeave( 51 ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeLeave( 51 ) );
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
 }
@@ -402,12 +412,12 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
     world._bStreamed = SW_TRUE; // 바닥은 올랐지만 셀 오브젝트는 아직 드러나지 않았다
     MMOClientView view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 60, kFileID, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 60, kFileID, float3{} ) );
     SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     world._staticObjectMap[kFileID] = kObjectID;
     view.update( Internal::kTickStep );
-    (void)view.handleMessage( 0, Internal::writeUpdate( 2, 60, float3{ 1.0f, 0.0f, 0.0f } ) );
-    (void)view.handleMessage( 0, Internal::writeLeave( 60 ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeUpdate( 2, 60, float3{ 1.0f, 0.0f, 0.0f } ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeLeave( 60 ) );
 
     vector<MMOClientEvent> events;
     view.pollEvents( events );
@@ -418,7 +428,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
     SW_EXPECT_EQUAL( 0, Internal::countOfType( events, MMOClientEvent::Type::Entered ) );
 
     MMOClientView noWorld{ test::kMMOTestTypes };
-    SW_EXPECT_TRUE( NetHandleResult::Handled == noWorld.handleMessage( 0, Internal::writeEnter( 1, 61, kFileID, float3{} ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( noWorld, 0, Internal::writeEnter( 1, 61, kFileID, float3{} ) ) );
     SW_EXPECT_EQUAL( 0, noWorld.getNetObjectCount() );
     SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( noWorld ) );
 }
@@ -431,8 +441,8 @@ SW_TEST_CASE( NetMMOStreamingTest, WorldRequiresTimeoutAndDetachReleasesDynamic 
     MMOClientView             view{ test::kMMOTestTypes };
     SW_EXPECT_FALSE( view.setWorld( world, MMOClientViewDesc{} ) );
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 70, 0, float3{} ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 71, 9, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 70, 0, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 71, 9, float3{} ) );
     SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( view ) );
     view.detachWorld();
     SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
@@ -449,17 +459,17 @@ SW_TEST_CASE( NetMMOStreamingTest, ReenterOfVisibleNetObjectNeverSplitsOrDoubles
     Internal::FakeClientWorld world;
     MMOClientView             view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 80, 0, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 80, 0, float3{} ) );
     world._bStreamed = SW_TRUE;
     view.update( Internal::kTickStep );
     SW_REQUIRE_TRUE( view.findNetObject( 80 ) != nullptr );
 
     world._bStreamed = SW_FALSE; // 다시 온 새로 보임의 자리 셀은 오르지 않았다
-    (void)view.handleMessage( 0, Internal::writeEnter( 2, 80, 0, float3{ 4.0f, 0.0f, 0.0f } ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 2, 80, 0, float3{ 4.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
     SW_EXPECT_EQUAL( 4.0f, view.findNetObject( 80 )->_position._value._x );
-    (void)view.handleMessage( 0, Internal::writeLeave( 80 ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeLeave( 80 ) );
     world._bStreamed = SW_TRUE;
     view.update( Internal::kTickStep ); // 남은 보류가 없어 다시 보이지 않는다
     SW_EXPECT_EQUAL( 0, view.getNetObjectCount() );
@@ -481,14 +491,14 @@ SW_TEST_CASE( NetMMOStreamingTest, SecondBindToSameCellObjectIsRefused )
     world._staticObjectMap[kFileID] = kObjectID;
     MMOClientView view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 90, kFileID, float3{} ) );
-    (void)view.handleMessage( 0, Internal::writeEnter( 1, 91, kFileID, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 90, kFileID, float3{} ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeEnter( 1, 91, kFileID, float3{} ) );
     SW_EXPECT_TRUE( view.findNetObject( 90 ) != nullptr );
     SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     view.update( Internal::kTimeoutSeconds.toSecondsFloat32() );
     SW_EXPECT_TRUE( view.findNetObject( 91 ) == nullptr );
 
-    (void)view.handleMessage( 0, Internal::writeLeave( 90 ) );
+    (void)INetMessageHandlerTestAccess::handleMessage( view, 0, Internal::writeLeave( 90 ) );
     view.update( Internal::kTickStep );
     SW_EXPECT_TRUE( view.findNetObject( 91 ) != nullptr );
     vector<MMOClientEvent> events;
@@ -553,7 +563,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ObserverStreamingSourceIsValidated )
     SW_EXPECT_FALSE( server.setObserverStreaming( 5, 30.0f, Priority::Highest ) );                                    // 관찰자가 없다
 
     vector<StreamingSource> sources;
-    server.collectStreamingSources( sources );
+    MMOReplicatorTestAccess::collectStreamingSources( server, sources );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), sources.size() );
     SW_EXPECT_EQUAL( 25.0f, sources[0]._loadingRadius );
     SW_EXPECT_TRUE( sources[0]._priority == Priority::Normal );

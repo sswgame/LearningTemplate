@@ -338,10 +338,10 @@ namespace sw
         const IAnimationPoseNode* findNode( const hashed_string& name ) const;
         /** @brief 노드를 모두 놓습니다(입력으로 빌린 클립 · 상태를 먼저 놓아야 할 때). */
         void clear();
-        /** @brief 만든 포즈 노드 수입니다. */
-        uint32 getNodeCount() const { return static_cast<uint32>( _entries.size() ); }
 
     private:
+        friend struct AnimationPoseNodeSetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 노드 정의 하나로 포즈 노드를 만듭니다. 입력은 이미 지은 포즈 노드나 클립 풀이에서 찾고, 못 찾으면 오류를 남기고 nullptr 입니다. */
         unique_ptr<IAnimationPoseNode> createNode( const AnimationGraphNode& node ) const;
 

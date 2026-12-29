@@ -9,15 +9,16 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/FileWatch/FakeFileWatcher.h"
+#include "Unit/Dev/Tools/FileWatch/FileChangeWatcherTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFileChangeWatcher )
 
@@ -159,7 +160,7 @@ namespace
             for ( uint32 round = 0; round < 3; ++round )
             {
                 _service.update( _now );
-                _service.waitForScan();
+                FileChangeWatcherTestAccess::waitForScan( _service );
                 _now += Duration::fromMilliseconds( 1 );
             }
             _service.update( _now );
@@ -235,16 +236,16 @@ SW_TEST_CASE( FileChangeWatcherTest, RootsAreSharedAndReleased )
     Receiver       receiver;
     Subscription   tree   = fixture._service.watch( makeFolder( "Content" ), ScanDepth::Recursive, {}, receiver.makeDelegate() );
     Subscription   nested = fixture._service.watch( makeFolder( "Content/common/resource/data" ), ScanDepth::Recursive, { ".xml" }, receiver.makeDelegate() );
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._service.getRootCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FileChangeWatcherTestAccess::getRootCount( fixture._service ) );
     Subscription other = fixture._service.watch( makeFolder( "Config" ), ScanDepth::Recursive, { ".json" }, receiver.makeDelegate() );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._service.getRootCount() );
+    SW_EXPECT_EQUAL( size_t( 2 ), FileChangeWatcherTestAccess::getRootCount( fixture._service ) );
 
     other.reset();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._service.getRootCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FileChangeWatcherTestAccess::getRootCount( fixture._service ) );
     tree.reset(); // 안쪽 감시가 남아 루트는 산다
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._service.getRootCount() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FileChangeWatcherTestAccess::getRootCount( fixture._service ) );
     nested.reset();
-    SW_EXPECT_EQUAL( size_t( 0 ), fixture._service.getRootCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), FileChangeWatcherTestAccess::getRootCount( fixture._service ) );
     SW_EXPECT_NULL( fixture._openList[0] );
 }
 
@@ -413,18 +414,18 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
     const Subscription watch   = fixture._service.watch( makeFolder( "Settle" ), ScanDepth::Recursive, {}, receiver.makeDelegate() );
     FakeWatcher&       watcher = *fixture._openList[0];
     fixture._service.update( atMilliseconds( 0 ) ); // 첫 스냅숏 짓기를 낸다
-    fixture._service.waitForScan();
+    FileChangeWatcherTestAccess::waitForScan( fixture._service );
 
     watcher.push( FileWatcherAction::Modified, "a.txt" );
     fixture._service.update( atMilliseconds( 10 ) );
     watcher.push( FileWatcherAction::Modified, "b.txt" );
     fixture._service.update( atMilliseconds( 60 ) );
     fixture._service.update( atMilliseconds( 159 ) ); // 마지막 사건 뒤 99 ms — 아직 쓰는 중으로 본다
-    fixture._service.waitForScan();
+    FileChangeWatcherTestAccess::waitForScan( fixture._service );
     fixture._service.update( atMilliseconds( 159 ) );
     SW_EXPECT_TRUE_MSG( receiver._names.empty(), "changes were dispatched before the root was quiet for the quiet time" );
     fixture._service.update( atMilliseconds( 160 ) );
-    fixture._service.waitForScan();
+    FileChangeWatcherTestAccess::waitForScan( fixture._service );
     fixture._service.update( atMilliseconds( 161 ) );
     SW_EXPECT_TRUE( receiver._names == ( vector<string>{ "a.txt", "b.txt" } ) );
     SW_EXPECT_EQUAL( 1u, receiver._batchCount ); // 둘이 한 묶음으로 한 번 불렸다
@@ -436,12 +437,12 @@ SW_TEST_CASE( FileChangeWatcherTest, BatchesUntilQuiet )
     {
         watcher.push( FileWatcherAction::Modified, makeFileName( number ) );
         fixture._service.update( atMilliseconds( nowMilliseconds ) );
-        fixture._service.waitForScan();
+        FileChangeWatcherTestAccess::waitForScan( fixture._service );
     }
     SW_EXPECT_TRUE_MSG( receiver._names.empty(), "changes were dispatched before the max hold while writes kept coming" );
     watcher.push( FileWatcherAction::Modified, "last.txt" );
     fixture._service.update( atMilliseconds( 1200 ) );
-    fixture._service.waitForScan();
+    FileChangeWatcherTestAccess::waitForScan( fixture._service );
     fixture._service.update( atMilliseconds( 1201 ) );
     SW_EXPECT_EQUAL( size_t( 21 ), receiver._names.size() );
 }

@@ -28,6 +28,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestNavSimulationState )
@@ -149,7 +150,7 @@ namespace
             NavMeshSettings settings                       = makeSettings( pathSearchIterationsPerUpdate, obstacleMode, maxConcurrentTileBakeCount );
             settings._agentTypes[0]._maxCrowdAgentCount = _maxCrowdAgentCount;
             getNavigation().setSettings( settings );
-            return getNavigation().ensureNavMesh( settings._defaultAgentType ) != nullptr;
+            return SceneNavigationSubsystemTestAccess::ensureNavMesh( getNavigation(), settings._defaultAgentType ) != nullptr;
         }
 
         /** @brief 이름 붙은 오브젝트에 씬 컴포넌트 · 에이전트(`Transform` 방식)를 붙입니다. */
@@ -594,7 +595,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearche
         recorded._agents[agentIndex]->setDestination( goals[agentIndex] );
     }
     recorded.step(); // 목적지를 군중에 넣고 줄에 세운다. Detour 가 반복 100 만 돌린 채 갱신이 끝난다
-    const INavCrowd* pRecordedCrowd = recorded.getNavigation().findCrowd( agentType );
+    const INavCrowd* pRecordedCrowd = SceneNavigationSubsystemTestAccess::findCrowd( recorded.getNavigation(), agentType );
     SW_REQUIRE_NOT_NULL( pRecordedCrowd );
     SW_REQUIRE_TRUE( pRecordedCrowd->getPendingPathSearchCount() > 0 ); // 탐색이 이미 끝났으면 이 테스트는 결함 자리를 지나지 않는다
 
@@ -657,7 +658,7 @@ SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlots )
     // 슬롯에 든 에이전트가 @p position 에 서 있으면 true 입니다(빈 슬롯은 false).
     const auto isSlotAt = [&agentType]( const NavRestoreWorld& world, int32 slot, const float3& position )
     {
-        const INavCrowd*   pCrowd = world.getNavigation().findCrowd( agentType );
+        const INavCrowd*   pCrowd = SceneNavigationSubsystemTestAccess::findCrowd( world.getNavigation(), agentType );
         NavCrowdAgentState state{};
         const bool         bFound = pCrowd != nullptr && pCrowd->tryGetAgentState( NavCrowdAgentID{ slot }, state );
         const float32      dx     = state._position._x - position._x;
@@ -788,7 +789,7 @@ SW_TEST_CASE( NavSimulationStateTest, RebakeQueueFinishesOnFirstUpdateAfterKey )
     SW_REQUIRE_TRUE( prepareWorld( control ) );
     control.step(); // 장애물 자리를 줄에 넣고 타일 하나를 굽는다
     control.step();
-    SW_REQUIRE_TRUE( control.getNavigation().getPendingTileCount() > 0 ); // 두 갱신 뒤에 줄이 비었으면 이 테스트는 결함 자리를 지나지 않는다
+    SW_REQUIRE_TRUE( SceneNavigationSubsystemTestAccess::getPendingTileCount( control.getNavigation() ) > 0 ); // 두 갱신 뒤에 줄이 비었으면 이 테스트는 결함 자리를 지나지 않는다
 
     NavRestoreWorld recorded;
     SW_REQUIRE_TRUE( prepareWorld( recorded ) );
@@ -796,13 +797,13 @@ SW_TEST_CASE( NavSimulationStateTest, RebakeQueueFinishesOnFirstUpdateAfterKey )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
     recorded.step();
-    SW_EXPECT_EQUAL( recorded.getNavigation().getPendingTileCount(), 0u );
+    SW_EXPECT_EQUAL( SceneNavigationSubsystemTestAccess::getPendingTileCount( recorded.getNavigation() ), 0u );
 
     NavRestoreWorld restored;
     SW_REQUIRE_TRUE( prepareWorld( restored ) );
     SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ unordered_map<uint64, uint64>{} } ) );
     restored.step();
-    SW_EXPECT_EQUAL( restored.getNavigation().getPendingTileCount(), 0u );
+    SW_EXPECT_EQUAL( SceneNavigationSubsystemTestAccess::getPendingTileCount( restored.getNavigation() ), 0u );
 
     const INavMesh* pRecordedMesh = recorded.getNavigation().findNavMesh( hashed_string{ "Walker" } );
     const INavMesh* pRestoredMesh = restored.getNavigation().findNavMesh( hashed_string{ "Walker" } );
@@ -828,7 +829,7 @@ SW_TEST_CASE( NavSimulationStateTest, ParallelCrowdUpdateIsRepeatable )
         NavRestoreWorld  world;
         if ( world.prepare() == false )
             return false;
-        INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+        INavCrowd* pCrowd = SceneNavigationSubsystemTestAccess::findCrowd( world.getNavigation(), hashed_string{ "Walker" } );
         if ( pCrowd == nullptr )
             return false;
         if ( bGrowFirst )
@@ -909,7 +910,7 @@ SW_TEST_CASE( NavSimulationStateTest, CrowdGrowsToDataLimitAndKeepsSlots )
     NavRestoreWorld world;
     world._maxCrowdAgentCount = kMaxAgentCount;
     SW_REQUIRE_TRUE( world.prepare( NavRestoreFloor::PillarField ) );
-    INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+    INavCrowd* pCrowd = SceneNavigationSubsystemTestAccess::findCrowd( world.getNavigation(), hashed_string{ "Walker" } );
     SW_REQUIRE_NOT_NULL( pCrowd );
     SW_EXPECT_EQUAL( pCrowd->getMaxAgentCount(), kMaxAgentCount );
 
@@ -967,7 +968,7 @@ SW_TEST_CASE( NavSimulationStateTest, ActiveAgentCountFollowsAddAndRemove )
     NavRestoreWorld world;
     world._maxCrowdAgentCount = 2;
     SW_REQUIRE_TRUE( world.prepare() );
-    INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+    INavCrowd* pCrowd = SceneNavigationSubsystemTestAccess::findCrowd( world.getNavigation(), hashed_string{ "Walker" } );
     SW_REQUIRE_NOT_NULL( pCrowd );
     SW_EXPECT_EQUAL( 0u, pCrowd->getActiveAgentCount() );
 
@@ -999,7 +1000,7 @@ SW_TEST_CASE( NavSimulationStateTest, PushedPositionIsAppliedByTheNextUpdate )
     constexpr float32 kNear = MathUtil::kCoarseEpsilon;
     NavRestoreWorld   world;
     SW_REQUIRE_TRUE( world.prepare() );
-    INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+    INavCrowd* pCrowd = SceneNavigationSubsystemTestAccess::findCrowd( world.getNavigation(), hashed_string{ "Walker" } );
     SW_REQUIRE_NOT_NULL( pCrowd );
     const NavCrowdAgentID pushed     = pCrowd->addAgent( float3{ -6.0f, 0.5f, -4.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
     const NavCrowdAgentID teleported = pCrowd->addAgent( float3{ -6.0f, 0.5f, 0.0f }, NavCrowdAgentParams{}, NavCrowdAgentID{} );
@@ -1065,7 +1066,7 @@ SW_TEST_CASE( NavSimulationStateTest, PushedPositionsAreRepeatableAcrossChunks )
         NavRestoreWorld  world;
         if ( world.prepare() == false )
             return false;
-        INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+        INavCrowd* pCrowd = SceneNavigationSubsystemTestAccess::findCrowd( world.getNavigation(), hashed_string{ "Walker" } );
         if ( pCrowd == nullptr )
             return false;
         vector<NavCrowdAgentID> agentIDs;
@@ -1128,7 +1129,7 @@ SW_TEST_CASE( NavSimulationStateTest, PathQueueBudgetAdvancesBesideAvoidanceChun
         NavRestoreWorld  world;
         if ( world.prepare( NavRestoreFloor::PillarField, pathSearchIterations ) == false )
             return false;
-        INavCrowd* pCrowd = world.getNavigation().findCrowd( hashed_string{ "Walker" } );
+        INavCrowd* pCrowd = SceneNavigationSubsystemTestAccess::findCrowd( world.getNavigation(), hashed_string{ "Walker" } );
         if ( pCrowd == nullptr )
             return false;
         for ( uint32 index = 0; index < agentCount; ++index )

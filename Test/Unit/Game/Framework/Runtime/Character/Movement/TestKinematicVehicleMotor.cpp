@@ -4,13 +4,15 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Data/Curve/SplinePath.h"
+
 #include "Game/Framework/Runtime/Character/Movement/InertiaSettings.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
-#include "Engine/Data/Curve/SplinePath.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Time/FixedStepTestRun.h"
+#include "Unit/Game/Framework/Runtime/Character/Movement/KinematicVehicleMotorTestAccess.h"
 
 #include <type_traits>
 
@@ -205,7 +207,7 @@ SW_TEST_CASE( KinematicVehicleMotorTest, GripScaleKeepsSideSlip )
         motor.reset( float3{}, 0.0f );
         motor.setVelocity( float3{ 4.0f, 0.0f, 10.0f } ); // 옆(+X) 4, 앞 10
         Util::runCoasting( motor, 0.5f );
-        return MathUtil::abs( motor.getLateralSpeed() );
+        return MathUtil::abs( KinematicVehicleMotorTestAccess::getLateralSpeed( motor ) );
     };
     const float32 dry = runSide( 1.0f, true );
     const float32 ice = runSide( 0.15f, true );

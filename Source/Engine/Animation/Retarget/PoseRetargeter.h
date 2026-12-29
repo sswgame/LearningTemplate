@@ -64,8 +64,6 @@ namespace sw
         [[nodiscard]] bool initialize( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, const Pose* pTargetReference );
         /** @brief 골반 높이 비(대상 / 원본)입니다. */
         float32 getHeightRatio() const { return _heightRatio; }
-        /** @brief 대상 레퍼런스 포즈입니다(덮어쓰기 포함). */
-        const Pose& getTargetReference() const { return _targetReference; }
         /** @brief 짝지은 대상 본 수입니다(루트 · 골반 · 사슬 · 이름 테이블 · 같은 이름, 겹침 제외). 나머지 대상 본은 레퍼런스 그대로입니다. */
         uint32 getMappedBoneCount() const { return static_cast<uint32>( _pairs.size() ); }
 
@@ -73,6 +71,8 @@ namespace sw
         void retarget( const Pose& sourcePose, Pose& outTargetPose );
 
     private:
+        friend struct PoseRetargeterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct BonePair
         {
             quaternion _sourceReferenceRotation{};

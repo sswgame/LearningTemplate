@@ -10,6 +10,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+namespace sw
+{
+    /** @struct AdventureCookingTestAccess @brief `AdventureCooking` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AdventureCookingTestAccess
+    {
+        static AdventureCookResult evaluate( const AdventureCooking& self, const ItemCatalog& items, const vector<hashed_string>& ingredients, AdventureDish& outDish ) { return self.evaluate( items, ingredients, outDish ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAdventureCooking )
 
 // AdventureCookingTest — 냄비 규칙: 빈 냄비 · 재료 수 상한 · 모르는 재료, 회복 배율, 효과 합산과 단계 경계, 지속 상한, 다른 효과가 섞인 수상한 요리, 레시피 고르기와 재료 되돌림.
@@ -75,7 +84,7 @@ namespace
             return true;
         }
 
-        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& ingredients, sw::AdventureDish& outDish ) const { return _cooking.evaluate( _items, ingredients, outDish ); }
+        sw::AdventureCookResult evaluate( const sw::vector<sw::hashed_string>& ingredients, sw::AdventureDish& outDish ) const { return sw::AdventureCookingTestAccess::evaluate( _cooking, _items, ingredients, outDish ); }
 
         sw::AdventureCookResult cook( const sw::vector<sw::hashed_string>& ingredients, sw::AdventureDish& outDish, int32 level = 0 )
         {

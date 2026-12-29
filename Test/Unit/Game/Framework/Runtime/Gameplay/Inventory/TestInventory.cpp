@@ -10,6 +10,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/GridInventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -18,15 +19,21 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Inventory/GridInventoryTestAccess.h"
 
 #include <limits>
 
 namespace sw
 {
+    /** @struct ShopManagerTestAccess @brief `ShopManager` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShopManagerTestAccess
+    {
+        static int64 computeSellTotal( const ShopManager& self, const hashed_string& shopID, const hashed_string& itemID, int32 count ) { return self.computeSellTotal( shopID, itemID, count ); }
+    };
+
     /** @brief 읽기 함수 없이 이름만 올린 조각 — '선언했지만 키트가 올라오지 않은' 조각(원문으로 맡는다)을 재현한다. 운영 선언 표에는 테스트 이름을 두지 않는다. */
     SW_GAME_ITEM_FRAGMENT_NAME_ONLY( testUnloadedKit, "TestUnloadedKitFragment" );
 } // namespace sw
@@ -1094,9 +1101,9 @@ SW_TEST_CASE( ShopTest, NonFinitePriceModifierIsRefused )
     SW_EXPECT_LOG( "Shop.ShopStateRefusedPriceModifiers" );
     SW_EXPECT_FALSE( shop.setPriceModifier( kSmith, std::numeric_limits<float32>::quiet_NaN(), 1.0f ) );
     SW_EXPECT_FALSE( shop.setPriceModifier( kSmith, 1.0f, std::numeric_limits<float32>::infinity() ) );
-    SW_EXPECT_EQUAL( int64( 20 ), shop.computeSellTotal( kSmith, kSword, 1 ) ); // 값 40 × 기본 sellMultiplier 0.5, 배율은 그대로 1
+    SW_EXPECT_EQUAL( int64( 20 ), sw::ShopManagerTestAccess::computeSellTotal( shop, kSmith, kSword, 1 ) ); // 값 40 × 기본 sellMultiplier 0.5, 배율은 그대로 1
     // 시세가 더 떨어지지 않으면 개수만큼 돌지 않고 곱한다(결함: 미리보기가 int32 최댓값을 물으면 21 억 번 돌았다)
-    SW_EXPECT_EQUAL( int64( 20 ) * std::numeric_limits<int32>::max(), shop.computeSellTotal( kSmith, kSword, std::numeric_limits<int32>::max() ) );
+    SW_EXPECT_EQUAL( int64( 20 ) * std::numeric_limits<int32>::max(), sw::ShopManagerTestAccess::computeSellTotal( shop, kSmith, kSword, std::numeric_limits<int32>::max() ) );
 
     // 단가 × 배율이 int32 를 넘으면 반올림 변환 전에 int32 최댓값으로 묶는다
     sw::ShopCatalog huge;
@@ -1420,11 +1427,11 @@ SW_TEST_CASE( GridInventoryTest, ResizeMovesItemsOrRefuses )
     } );
     sw::GridInventory grid;
     SW_REQUIRE_TRUE( grid.initialize( lookup, 3, 1 ) );
-    SW_REQUIRE_TRUE( grid.placeItem( kStone, 1, 2, 0, false ).has_value() );
+    SW_REQUIRE_TRUE( sw::GridInventoryTestAccess::placeItem( grid, kStone, 1, 2, 0, false ).has_value() );
 
     SW_EXPECT_TRUE( grid.resize( 2, 1 ) );
     SW_EXPECT_TRUE( grid.findInstanceAt( 0, 0 ).has_value() );
-    SW_REQUIRE_TRUE( grid.placeItem( kStone, 1, 1, 0, false ).has_value() );
+    SW_REQUIRE_TRUE( sw::GridInventoryTestAccess::placeItem( grid, kStone, 1, 1, 0, false ).has_value() );
     SW_EXPECT_FALSE( grid.resize( 1, 1 ) );
     SW_EXPECT_EQUAL( 2, grid.getWidth() );
     SW_EXPECT_EQUAL( 2, grid.getItemCount( kStone ) );
@@ -1477,8 +1484,8 @@ SW_TEST_CASE( GridInventoryTest, ReadRefusesItemsThatDoNotFitTheirCells )
     };
     sw::GridInventory written;
     SW_REQUIRE_TRUE( written.initialize( makeLookup( 1 ), 2, 1 ) );
-    SW_REQUIRE_TRUE( written.placeItem( kStone, 1, 0, 0, false ).has_value() );
-    const sw::optional<uint32> second = written.placeItem( kStone, 1, 1, 0, false );
+    SW_REQUIRE_TRUE( sw::GridInventoryTestAccess::placeItem( written, kStone, 1, 0, 0, false ).has_value() );
+    const sw::optional<uint32> second = sw::GridInventoryTestAccess::placeItem( written, kStone, 1, 1, 0, false );
     SW_REQUIRE_TRUE( second.has_value() );
     sw::Archive bytes;
     written.writeState( bytes );

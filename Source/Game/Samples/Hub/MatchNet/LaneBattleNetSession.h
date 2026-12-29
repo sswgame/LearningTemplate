@@ -45,12 +45,10 @@ namespace sw
         static LaneCommandBody makeBody( const LaneBattleCatalog& catalog, const LaneCommand& command );
         /** @brief 받은 본문을 명령으로 바꿉니다. id 번호가 목록 밖이거나, id 를 쓰지 않는 종류에 번호가 실렸으면 false 입니다. */
         [[nodiscard]] static bool tryFromBody( const LaneBattleCatalog& catalog, const LaneCommandBody& body, LaneCommand& outCommand );
-        /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 챔피언 번호입니다. 자리가 없으면 `kNoLaneIndex` 입니다. */
-        static int32 findSeatChampion( int32 order, int32 teamSize );
-        static int32 findSeat( const LaneBattleCatalog& catalog, int32 order );
-        static int32 countSlots( const LaneBattleCatalog& catalog );
-        static void  setSlot( LaneCommand& command, int32 champion ) { command._champion = champion; }
-        static bool  isBotCommand( const LaneCommand& command ) { return command._type == LaneCommandType::SetBot; }
+        static int32              findSeat( const LaneBattleCatalog& catalog, int32 order );
+        static int32              countSlots( const LaneBattleCatalog& catalog );
+        static void               setSlot( LaneCommand& command, int32 champion ) { command._champion = champion; }
+        static bool               isBotCommand( const LaneCommand& command ) { return command._type == LaneCommandType::SetBot; }
         /** @brief 화면이 후보를 차례로 내고 첫 true 에서 멈추는 명령(챔피언 고르기 · 아이템 사기)입니다. */
         static bool        isCandidateCommand( const LaneCommand& command ) { return command._type == LaneCommandType::Draft || command._type == LaneCommandType::Buy; }
         static bool        isBot( const LaneBattleMatch& match, int32 champion );
@@ -60,6 +58,12 @@ namespace sw
         static void        reportSeated( int32 connectionID, int32 champion );
         static void        reportPeerLeft( int32 connectionID );
         static void        reportDesync( uint32 step );
+
+    private:
+        friend struct LaneBattleNetTraitsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p order 번째(0 부터)로 온 원격 연결이 앉는 챔피언 번호입니다. 자리가 없으면 `kNoLaneIndex` 입니다. */
+        static int32 findSeatChampion( int32 order, int32 teamSize );
     };
 
     using LaneBattleNetSession = CommandLogNetSession<LaneBattleNetTraits>;

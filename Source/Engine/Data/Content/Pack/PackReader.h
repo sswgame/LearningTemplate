@@ -101,9 +101,6 @@ namespace sw
          */
         void releaseDigestProvider();
 
-        /** @brief 팩 파일이 열려 있는지 반환합니다. */
-        bool isOpen() const;
-
         /** @brief 64비트 경로 해시로 파일이 있는지 확인합니다(이진 탐색). */
         bool hasFile( uint64 pathHash ) const;
         /** @brief 항목 @p pathHash 의 원본 크기입니다(없으면 nullopt) — 범위 읽기가 머리를 풀 때 파일 길이로 쓴다(`TextureMipLayout::parse`, MR-3). */
@@ -172,6 +169,8 @@ namespace sw
         string getMountDomain() const;
 
     private:
+        friend struct PackReaderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `_entries` 안 번호입니다. */
         using EntryIndex = uint32;
 
@@ -260,5 +259,4 @@ namespace sw
         vector<PackDigest> _blockDigests            SW_GUARDED_BY( _fileMutex ); ///< 블록 해시 표. 신뢰를 받아 열었을 때만 든다(신뢰 없이는 쓰지 않는다)
         shared_ptr<DigestProviderSlot> _pDigestSlot SW_GUARDED_BY( _fileMutex ); ///< 신뢰를 받아 열었으면 있다. 있으면 요약 없이는 읽지 않는다
     };
-
 } // namespace sw

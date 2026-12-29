@@ -6,6 +6,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/fixed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -13,7 +14,6 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
 #include "Game/Framework/Runtime/Character/Control/AutoPlayPossession.h"
@@ -34,6 +34,28 @@
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
+#include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct PawnComponentTestAccess @brief `PawnComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PawnComponentTestAccess
+    {
+        static PawnControlState captureControlState( const PawnComponent& self ) { return self.captureControlState(); }
+    };
+
+    /** @struct ControlIntentHistoryTestAccess @brief `ControlIntentHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ControlIntentHistoryTestAccess
+    {
+        static int32 getCapacityTicks( const ControlIntentHistory& self ) { return self._capacityTicks; }
+    };
+
+    /** @struct BlackboardTestAccess @brief `Blackboard` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BlackboardTestAccess
+    {
+        static uint32 getRevision( const Blackboard& self ) { return self._revision; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestControlSystem )
 
@@ -691,13 +713,13 @@ SW_TEST_CASE( ControlSystemTest, AIPositionsFollowTheWorldOrigin )
     blackboard.declare( ControlTestUtil::kGoalKey, ControlTestUtil::kDistanceKey );
     blackboard.set( ControlTestUtil::kGoalKey, float3{ 1010.0f, 2.0f, 5.0f } );
     blackboard.set( ControlTestUtil::kDistanceKey, 7.0f );
-    const uint32 revision = blackboard.getRevision();
+    const uint32 revision = BlackboardTestAccess::getRevision( blackboard );
 
     manager.notifyWorldOriginShifted( float3{ -1000.0f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( ( pAI->getDestination() == float3{ 10.0f, 2.0f, 5.0f } ) );
     SW_EXPECT_TRUE( ( blackboard.get( ControlTestUtil::kGoalKey ) == sw::optional<float3>( float3{ 10.0f, 2.0f, 5.0f } ) ) );
     SW_EXPECT_TRUE( blackboard.get( ControlTestUtil::kDistanceKey ) == sw::optional<float32>( 7.0f ) );
-    SW_EXPECT_EQUAL( revision, blackboard.getRevision() );
+    SW_EXPECT_EQUAL( revision, BlackboardTestAccess::getRevision( blackboard ) );
 }
 
 /** @brief [ControlSystemTest] 풀(`PrefabPool`)에 돌려준 폰은 자동 빙의가 세운 AI 조종자를 놓고(조종자는 지워진다) 쉬는 동안 쥐이지 않다가, 다시 꺼내면 갓 스폰한 폰처럼 다시 빙의된다 */
@@ -749,19 +771,19 @@ SW_TEST_CASE( ControlSystemTest, RecordingCapturesEachTick )
     ControlSystemFixture     fixture;
     ControlSystem& system = ControlSystem::getOrCreate( fixture._manager );
     fixture._pFirst->play( *fixture._pPawn, { ControlSystemFixture::makeMove( 1.0f ), ControlSystemFixture::makeMove( 0.5f ) }, false );
-    system.setRecording( true, 16 );
-    SW_EXPECT_TRUE( system.isRecording() );
+    ControlSystemTestAccess::setRecording( system, true, 16 );
+    SW_EXPECT_TRUE( ControlSystemTestAccess::isRecording( system ) );
     fixture.update();
     fixture.update();
-    system.setRecording( false );
+    ControlSystemTestAccess::setRecording( system, false );
     fixture.update();
-    const optional<int32> track = system.getHistory().findTrack( ControlIntentTrackType::Pawn, hashed_string( "Hero" ) );
+    const optional<int32> track = ControlSystemTestAccess::getHistory( system ).findTrack( ControlIntentTrackType::Pawn, hashed_string( "Hero" ) );
     SW_REQUIRE_TRUE( track.has_value() );
     vector<ControlIntent> intents;
-    SW_REQUIRE_TRUE( system.getHistory().copyTrack( *track, intents ) );
+    SW_REQUIRE_TRUE( ControlSystemTestAccess::getHistory( system ).copyTrack( *track, intents ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, intents.size() );
     SW_EXPECT_EQUAL( 1.0f, intents[0]._move._y );
-    SW_EXPECT_EQUAL( 16, system.getHistory().getCapacityTicks() );
+    SW_EXPECT_EQUAL( 16, ControlIntentHistoryTestAccess::getCapacityTicks( ControlSystemTestAccess::getHistory( system ) ) );
 }
 
 /** @brief 기록 중 명령 대상의 이름이 재생 읽기 상한(`kMaxNameBytes`)보다 길면 명령을 적용하지 않고 싣지도 않는다. 상한 안의 이름은 싣는다 */
@@ -770,7 +792,7 @@ SW_TEST_CASE( ControlSystemTest, CommandWithOverlongTargetNameIsRefused )
     SW_EXPECT_LOG( "ControlSystem.CommandTargetNameTooLong" );
     ControlSystemFixture     fixture;
     ControlSystem& system = ControlSystem::getOrCreate( fixture._manager );
-    system.setRecording( true, 16 );
+    ControlSystemTestAccess::setRecording( system, true, 16 );
     BitWriter command;
     command.writeVarUint( 7u );
 
@@ -804,7 +826,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderGetsEachTick )
     SW_EXPECT_FALSE( system.attachReplayRecorder( recorder ) );
     system.setTick( 0 );
     SW_REQUIRE_TRUE( system.attachReplayRecorder( recorder ) );
-    SW_EXPECT_TRUE( system.isRecording() );
+    SW_EXPECT_TRUE( ControlSystemTestAccess::isRecording( system ) );
     fixture.update();
     fixture.update();
     system.detachReplayRecorder();
@@ -866,7 +888,7 @@ SW_TEST_CASE( ControlSystemTest, ReplayRecorderReattachesAtTheTickItLeft )
     system.setTick( 1 ); // 킬캠이 지난 틱을 도는 자리
     SW_EXPECT_FALSE( system.attachReplayRecorder( recorder ) );
     system.setTick( 2 ); // 죽은 자리 키로 돌아온 자리
-    system.setRecording( false );
+    ControlSystemTestAccess::setRecording( system, false );
     SW_REQUIRE_TRUE( system.attachReplayRecorder( recorder ) );
     fixture.update();
     fixture.update();
@@ -1158,7 +1180,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerKeepsTheRestoredRotation )
     PawnComponent*    pRestored = restoredManager.createGameObject( hashed_string( "Enemy" ) )->addComponent<PawnComponent>();
     pRestored->setAutoPossess( PawnAutoPossess::AI );
     ComponentStateCodec::restoreObject( pRestored->getOwner(), bytes );
-    SW_EXPECT_NEAR( 0.75f, pRestored->captureControlState()._controllerYaw, 1.0e-6f ); // 조종자가 서기 전에도 맡아 둔 회전으로 뜬다
+    SW_EXPECT_NEAR( 0.75f, PawnComponentTestAccess::captureControlState( *pRestored )._controllerYaw, 1.0e-6f ); // 조종자가 서기 전에도 맡아 둔 회전으로 뜬다
     restoredManager.beginPlay();
     const ControllerComponent* pRestoredAI = restoredManager.resolveComponent( pRestored->getController() );
     SW_REQUIRE_NOT_NULL( pRestoredAI );
@@ -1238,7 +1260,7 @@ SW_TEST_CASE( ControlSystemTest, PossessedPawnRestoresTheExactControllerRotation
     ComponentStateCodec::restoreObject( pRestored->getOwner(), bytes );
     SW_EXPECT_EQUAL( 0.123456f, pRestoredController->getControlYaw() );
     SW_EXPECT_EQUAL( -0.0654321f, pRestoredController->getControlPitch() );
-    SW_EXPECT_TRUE( pRestored->captureControlState()._bRotationRequested == SW_FALSE ); // 다음 조종 프레임이 덮을 요청이 남지 않는다
+    SW_EXPECT_TRUE( PawnComponentTestAccess::captureControlState( *pRestored )._bRotationRequested == SW_FALSE ); // 다음 조종 프레임이 덮을 요청이 남지 않는다
     vector<uint8> bytesAgain;
     SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( pRestored->getOwner(), bytesAgain ) );
     SW_EXPECT_TRUE( bytesAgain == bytes );

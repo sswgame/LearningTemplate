@@ -239,8 +239,6 @@ namespace sw
         /** @brief 프리셋 카탈로그입니다(공유 캐시의 한 벌, 경로가 없거나 읽지 못했으면 빈 표). */
         const CameraPresetCatalog& getCatalog() const { return *_pCatalog; }
 
-        /** @brief 시간을 흘려 포즈를 구하고 같은 오브젝트의 카메라에 씁니다. 틱 안이면 카메라 시스템(`CameraSystem`)이 늦은 틱 뒤에 한 번 쓰고, 틱 밖이면 바로 보입니다. */
-        void updateCamera( float32 deltaTime );
         /** @brief 틱 안에서 미룬 포즈 계산이 있으면 합니다(`CameraSystem` 이 늦은 틱 뒤 게임 스레드에서 부른다, 테스트도 부른다). */
         void resolvePendingCamera();
 
@@ -250,6 +248,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct CameraDirectorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 시점 요청을 켭니다. 처음이면 섞어 들어가고, 덮어쓰는 동안이면 값만 바꿉니다. */
         void applyViewOverride( const CameraViewOverride& view );
         /** @brief 덮어쓴 시점을 풀고, 덮어쓰기 전에 켜 있던 프리셋으로 `_overrideBlend` 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
@@ -298,6 +298,8 @@ namespace sw
          */
         hashed_string     activateNextPreset();
         const CameraPose& getPose() const { return _director.getPose(); }
+        /** @brief 시간을 흘려 포즈를 구하고 같은 오브젝트의 카메라에 씁니다. 틱 안이면 카메라 시스템(`CameraSystem`)이 늦은 틱 뒤에 한 번 쓰고, 틱 밖이면 바로 보입니다. */
+        void updateCamera( float32 deltaTime );
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "Presets", Tooltip = "Camera preset XML (<CameraPresetCatalog>)" )

@@ -5,6 +5,7 @@
 #include "pch.h"
 
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 
@@ -16,6 +17,15 @@
 #include "Foundation/Network/Connection/NetSecurityDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+
+namespace sw
+{
+    /** @struct AccountTicketSubsystemTestAccess @brief `AccountTicketSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AccountTicketSubsystemTestAccess
+    {
+        static expected<AccountTicketStep> poll( AccountTicketSubsystem& self, MonotonicMilliseconds now, NetConnectCredentials& outCredentials ) { return self.poll( now, outCredentials ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAccountTicketSubsystemLoopback )
 
@@ -125,7 +135,7 @@ namespace
         expected<AccountTicketStep> step()
         {
             _clock.advance( kStep );
-            expected<AccountTicketStep> result = _connector.poll( _clock._clientTime, _credentials );
+            expected<AccountTicketStep> result = AccountTicketSubsystemTestAccess::poll( _connector, _clock._clientTime, _credentials );
             if ( _bServerUp == SW_TRUE )
                 _rig._server.update( _clock._serverTime );
             return result;

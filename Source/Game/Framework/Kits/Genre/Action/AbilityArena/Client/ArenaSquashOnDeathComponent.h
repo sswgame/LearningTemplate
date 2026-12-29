@@ -33,6 +33,9 @@ namespace sw
         /** @brief 풀 반환: 줄인 메시 크기를 되돌립니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
+    private:
+        friend struct ArenaSquashOnDeathComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 메시 높이를 처음 크기의 @p remainRatio 배로 줄입니다(`_minSquashRatio` 아래로는 줄이지 않는다). */
         void squash( float32 remainRatio );
 

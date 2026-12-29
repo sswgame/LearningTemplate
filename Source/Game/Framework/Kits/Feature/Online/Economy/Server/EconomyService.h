@@ -235,8 +235,6 @@ namespace sw
 
         /** @brief 요청 하나를 맡깁니다. 서비스 스레드에서 부릅니다. @p onReply 는 정확히 한 번 불리며, 규칙 위반 거절은 바로, 나머지는 저장소 완료에서 불립니다. */
         void submitCall( const EconomyCall& call, const ReplyDelegate& onReply );
-        /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
-        void update( UnixMilliseconds now );
 
         // 프로토콜 표의 메서드 - 저장소 작업을 맡기고 완료에서 응답한다. 로그인 · 본문 · 멱등 키는 기반이 먼저 걸렀다.
         void handleCall( OnlineServerCall<EconomyMethod::GetWallet> call, const OnlineCallContext& context, const OnlineNoBody& request );
@@ -270,6 +268,8 @@ namespace sw
         uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context ) override;
 
     private:
+        friend struct EconomyServiceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 보존 검사 한 번을 맡깁니다. 예약 회차가 부릅니다. 이미 도는 중이면 무시합니다. 테스트는 개발 메서드로 예약 회차를 기다리지 않고 부른다. */
         FUNCTION( DevOnly )
         void requestLedgerAudit();
@@ -362,6 +362,8 @@ namespace sw
         /** @brief 호출을 `kRateLimited` 로 끝내며 기다릴 시간 @p retryAfter 를 싣습니다. 같은 프로세스 호출도 원격과 같은 몸(`OnlineResult::_errorDetail`, `OnlineError::readRetryAfter` 로 읽는다)을 받습니다. */
         void  failRateLimitedByID( uint64 callID, Duration retryAfter );
         int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
+        /** @brief 영수증 결과를 회수해 지급 작업을 맡기고 지표를 갱신합니다. 호스트가 있으면 `onServiceTick` 이 부릅니다. */
+        void update( UnixMilliseconds now );
 
     private:
         LocalCallTable                            _localCalls;

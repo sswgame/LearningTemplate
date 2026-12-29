@@ -6,13 +6,15 @@
 #pragma once
 #include "Core/Log/Logger.h"
 
+#include "Unit/Core/Log/LoggerTestAccess.h"
+
 namespace sw::test
 {
     class ScopedGlobalLogBackend
     {
     public:
         explicit ScopedGlobalLogBackend( ILogBackend& backend )
-            : _suspension{ Logger::suspendGlobalBackend() }
+            : _suspension{ sw::LoggerTestAccess::suspendGlobalBackend() }
             , _subscription{ Logger::registerGlobalBackend( &backend ) }
         {
         }

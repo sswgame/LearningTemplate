@@ -132,10 +132,10 @@ namespace sw
         const IdentityToken& getContentID() const { return _contentID; }
         /** @brief 2D(평면) 리그인지입니다. */
         bool isPlanar() const { return _bPlanar == SW_TRUE; }
-        /** @brief 이름의 대상 번호입니다. 없으면 없음입니다. */
-        optional<uint32> findTargetIndex( const hashed_string& name ) const;
 
     private:
+        friend struct RigAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<RigAsset>::load` 로 한 벌을 쥔다. */
@@ -147,6 +147,8 @@ namespace sw
         [[nodiscard]] bool addTarget( const RigTargetParams& params, ValidationContext& issues );
         /** @brief 노드 줄 하나를 읽습니다. `type` 이 노드를 만들고, 나머지 칸은 그 노드의 구조체가 읽는다. */
         [[nodiscard]] bool loadNode( const XMLNode& value, ValidationContext& issues );
+        /** @brief 이름의 대상 번호입니다. 없으면 없음입니다. */
+        optional<uint32> findTargetIndex( const hashed_string& name ) const;
 
     private:
         vector<RigTargetDef>        _targets;

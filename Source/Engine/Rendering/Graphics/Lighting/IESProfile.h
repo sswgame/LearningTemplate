@@ -46,11 +46,16 @@ namespace sw
         vector<float32> _candelas;         ///< 광도(cd) — 수평각마다 수직각 줄 하나(`[수평 × 수직 수 + 수직]`)
         vector<float32> _bakedValues;      ///< `bakeTable` 의 결과(`parse` 가 채운다). 프로브 버퍼에 붙일 값이다
 
-        /** @brief LM-63 글 @p text 를 읽고 표를 굽습니다. 숫자가 모자라거나 각이 오름차순이 아니거나 Type C 가 아니면 실패입니다. */
-        [[nodiscard]] static expected<IESProfile> parse( string_view text );
         /** @brief 에셋 @p assetID 를 읽습니다(공유 캐시의 로더). 못 읽으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
+    private:
+        friend struct IESProfileTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 수평각 @p horizontalDegrees 를 이 표의 대칭으로 접어 표 범위 안의 각으로 돌려줍니다. */
+        [[nodiscard]] float32 foldHorizontal( float32 horizontalDegrees ) const;
+        /** @brief LM-63 글 @p text 를 읽고 표를 굽습니다. 숫자가 모자라거나 각이 오름차순이 아니거나 Type C 가 아니면 실패입니다. */
+        [[nodiscard]] static expected<IESProfile> parse( string_view text );
         /** @brief 가장 큰 광도(cd)입니다. 구운 표는 이 값으로 나눠 0 ~ 1 이다. */
         [[nodiscard]] float32 findMaxCandela() const;
         /** @brief 수직각 @p verticalDegrees · 수평각 @p horizontalDegrees 의 광도(cd)입니다. 대칭을 접고 두 각 모두 선형 보간합니다. 표의 수직 범위 밖은 0 입니다. */
@@ -60,10 +65,6 @@ namespace sw
          * @details 언리얼은 IES 를 1D/2D 텍스처로 굽는다. 여기는 텍스처 칸을 늘리지 않으려고 LTC 표처럼 프로브 버퍼(t13)에 붙일 값으로 굽는다(binding_slots.hlsli 8 절).
          */
         void bakeTable( vector<float32>& outValues ) const;
-
-    private:
-        /** @brief 수평각 @p horizontalDegrees 를 이 표의 대칭으로 접어 표 범위 안의 각으로 돌려줍니다. */
-        [[nodiscard]] float32 foldHorizontal( float32 horizontalDegrees ) const;
     };
 
     /** @brief IES 파일을 읽어 나눠 줍니다("IESProfile"). 다시 읽으면 새 판을 넣는다. */

@@ -1,12 +1,23 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Platform/Window/FramePacer.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
+
+namespace sw
+{
+    /** @struct FramePacerTestAccess @brief `FramePacer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FramePacerTestAccess
+    {
+        static FramePacingState     resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames ) { return FramePacer::resolve( inputs, request, editorQuietFrames ); }
+        static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit ) { return FramePacer::computeBackgroundDeadline( frameStart, frameRateLimit ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFramePacer )
 
@@ -26,7 +37,7 @@ namespace
 
     FramePacingState resolveAuto( const FramePacingInputs& inputs )
     {
-        return FramePacer::resolve( inputs, FramePacingRequest::Auto, 0 );
+        return FramePacerTestAccess::resolve( inputs, FramePacingRequest::Auto, 0 );
     }
 
     /** @brief 페이서가 무엇을 기다리라고 했는지 적는 창입니다. 잠들지 않는다 — 기다리는 방법은 창의 몫이다(브라우저는 메인 스레드를 재울 수 없다). */
@@ -67,7 +78,7 @@ SW_TEST_CASE( FramePacerTest, AutomationRunIsFullSpeedWithoutFocus )
     SW_EXPECT_TRUE( resolveAuto( makeInputs( true, false, false, false ) ) == FramePacingState::Automation );
     SW_EXPECT_TRUE( resolveAuto( makeInputs( true, false, true, false ) ) == FramePacingState::Automation );
     SW_EXPECT_TRUE( resolveAuto( makeInputs( true, true, true, false ) ) == FramePacingState::Automation );
-    SW_EXPECT_TRUE( FramePacer::resolve( makeInputs( true, false, false, false ), FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::Automation );
+    SW_EXPECT_TRUE( FramePacerTestAccess::resolve( makeInputs( true, false, false, false ), FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::Automation );
 }
 
 SW_TEST_CASE( FramePacerTest, ListenHostIsFullSpeedWithoutFocus )
@@ -79,18 +90,18 @@ SW_TEST_CASE( FramePacerTest, ListenHostIsFullSpeedWithoutFocus )
 // 에디터 멀티플레이의 자식 프로세스는 실행 인자(`-gv_framePacing=FullSpeed`)로 전속을 고른다 — 포커스 · 최소화 · 유휴와 상관없다.
 SW_TEST_CASE( FramePacerTest, FullSpeedRequestPinsTheState )
 {
-    SW_EXPECT_TRUE( FramePacer::resolve( makeInputs( false, false, false, false ), FramePacingRequest::FullSpeed, 0 ) == FramePacingState::FullSpeed );
-    SW_EXPECT_TRUE( FramePacer::resolve( makeInputs( false, false, true, false ), FramePacingRequest::FullSpeed, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::FullSpeed );
+    SW_EXPECT_TRUE( FramePacerTestAccess::resolve( makeInputs( false, false, false, false ), FramePacingRequest::FullSpeed, 0 ) == FramePacingState::FullSpeed );
+    SW_EXPECT_TRUE( FramePacerTestAccess::resolve( makeInputs( false, false, true, false ), FramePacingRequest::FullSpeed, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::FullSpeed );
 }
 
 // 조용한 프레임이 이어져야 잔다 — 마지막 변화가 화면에 닿을 몫을 남긴다. 시나리오는 `WindowState` 로 자동화 중에도 이 상태를 본다.
 SW_TEST_CASE( FramePacerTest, EditorIdleNeedsStableQuietFrames )
 {
     const FramePacingInputs focused = makeInputs( false, false, false, true );
-    SW_EXPECT_TRUE( FramePacer::resolve( focused, FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames - 1 ) == FramePacingState::Foreground );
-    SW_EXPECT_TRUE( FramePacer::resolve( focused, FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::EditorIdle );
-    SW_EXPECT_TRUE( FramePacer::resolve( makeInputs( false, false, true, true ), FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::Minimized );
-    SW_EXPECT_TRUE( FramePacer::resolve( makeInputs( true, false, false, false ), FramePacingRequest::WindowState, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::EditorIdle );
+    SW_EXPECT_TRUE( FramePacerTestAccess::resolve( focused, FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames - 1 ) == FramePacingState::Foreground );
+    SW_EXPECT_TRUE( FramePacerTestAccess::resolve( focused, FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::EditorIdle );
+    SW_EXPECT_TRUE( FramePacerTestAccess::resolve( makeInputs( false, false, true, true ), FramePacingRequest::Auto, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::Minimized );
+    SW_EXPECT_TRUE( FramePacerTestAccess::resolve( makeInputs( true, false, false, false ), FramePacingRequest::WindowState, FramePacer::kEditorIdleStabilityFrames ) == FramePacingState::EditorIdle );
 }
 
 /** @brief [FramePacerTest] 시나리오 실행은 포커스와 상관없이 전속이다 — 여러 프로세스의 빠르기는 프레임 장벽이 맞춘다 */
@@ -108,9 +119,9 @@ SW_TEST_CASE( FramePacerTest, AutomationRunsWithoutLimit )
 SW_TEST_CASE( FramePacerTest, BackgroundDeadlineFollowsFrameRateLimit )
 {
     constexpr MonotonicNanoseconds kStart{ 5 * constant::time::kNanosecondsPerSecond };
-    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 1 ) / 30 == FramePacer::computeBackgroundDeadline( kStart, 30 ) );
-    SW_EXPECT_TRUE( kStart == FramePacer::computeBackgroundDeadline( kStart, 0 ) );
-    SW_EXPECT_TRUE( kStart == FramePacer::computeBackgroundDeadline( kStart, -1 ) );
+    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 1 ) / 30 == FramePacerTestAccess::computeBackgroundDeadline( kStart, 30 ) );
+    SW_EXPECT_TRUE( kStart == FramePacerTestAccess::computeBackgroundDeadline( kStart, 0 ) );
+    SW_EXPECT_TRUE( kStart == FramePacerTestAccess::computeBackgroundDeadline( kStart, -1 ) );
 }
 
 /**

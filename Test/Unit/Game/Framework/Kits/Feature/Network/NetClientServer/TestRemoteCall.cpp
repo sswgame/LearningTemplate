@@ -19,15 +19,28 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
-#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
 namespace sw
 {
+    /** @struct RemoteCallServerTestAccess @brief `RemoteCallServer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RemoteCallServerTestAccess
+    {
+        static bool hasSessionTarget( const RemoteCallServer& self, int32 connectionID ) { return self.hasSessionTarget( connectionID ); }
+    };
+
+    /** @struct RemoteCallTargetsTestAccess @brief `RemoteCallTargets` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RemoteCallTargetsTestAccess
+    {
+        static RemoteCallTargets::FunctionTable& getOrCreateFunctionTable( const RemoteCallTargets& self, const TypeInfo& type ) { return self.getOrCreateFunctionTable( type ); }
+    };
+
     /** @brief 열거형 인자의 왕복을 보는 열거형입니다. */
     ENUM()
     enum class RemoteCallTestMode : uint8
@@ -294,8 +307,8 @@ namespace
         void pollUntilDelivered()
         {
             _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType channel )
-            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
-            { (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
+            { (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
+            { (void)INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
         }
 
         /** @brief 클라이언트를 거치지 않고 손으로 짠 호출을 서버에 넘깁니다(조작한 클라이언트의 흉내). */
@@ -324,7 +337,7 @@ namespace
             NetMessageWriter messageWriter;
             if ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( body, channel ) == false )
                 return NetHandleResult::NotMine; // 실을 수 없는 본문이다 — 서버에 닿지 않았다
-            return _server.handleMessage( _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), channel );
+            return INetMessageHandlerTestAccess::handleMessage( _server, _connectionID, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), channel );
         }
     };
 } // namespace
@@ -570,7 +583,7 @@ SW_TEST_CASE( RemoteCallTest, FunctionTableIsBuiltOncePerTypeGeneration )
     SW_EXPECT_TRUE( targets.findFunctionByID( type, hashed_string::computeHash( "noSuchRemoteFunction" ) )._pFunction == nullptr );
 
     // 같은 세대면 지은 색인을 그대로 쓰고(비운 칸이 다시 차지 않는다), 세대가 다르면 다시 짓는다.
-    RemoteCallTargets::FunctionTable& table = targets.getOrCreateFunctionTable( type );
+    RemoteCallTargets::FunctionTable& table = RemoteCallTargetsTestAccess::getOrCreateFunctionTable( targets, type );
     SW_EXPECT_EQUAL( table._contractGeneration, table._typeTableGeneration );
     table._functionMap.clear();
     SW_EXPECT_TRUE( targets.findFunctionByID( type, functionID )._pFunction == nullptr );
@@ -595,7 +608,7 @@ SW_TEST_CASE( RemoteCallTest, SessionTargetIsPerConnection )
     SW_EXPECT_LOG( "RemoteCall.ServerTargetRefused" );
     SW_EXPECT_FALSE( fixture._server.registerTarget( RemoteCallTargets::kSessionTargetID, *RemoteCallTestAvatar::StaticType(), &fixture._serverAvatar, fixture._connectionID ).isActive() );
     fixture._server.onConnectionClosed( fixture._connectionID, NetDisconnectReason::Timeout );
-    SW_EXPECT_FALSE( fixture._server.hasSessionTarget( fixture._connectionID ) );
+    SW_EXPECT_FALSE( RemoteCallServerTestAccess::hasSessionTarget( fixture._server, fixture._connectionID ) );
 }
 
 /** @brief [RemoteCallTest] 연결이 닫히면 그 연결이 주인인 대상이 지워진다(같은 슬롯의 다음 연결이 물려받지 않는다). */
@@ -762,14 +775,14 @@ SW_TEST_CASE( RemoteCallTest, ReliableCallWaitsForItsTarget )
     SW_REQUIRE_TRUE( writeCall( 0 ) );
     const uint8* pData = NetMessageWriterTestAccess::getBytes( messageWriter ).data();
     const int32  size  = messageWriter.getByteCount();
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, pData, size, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_LOG( "RemoteCall.ClientCallDropped" );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, pData, size, NetChannelType::Unreliable ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, pData, size, NetChannelType::Unreliable ) );
     SW_REQUIRE_TRUE( fixture.hold( fixture._client.registerTarget( kAvatarID, *RemoteCallTestAvatar::StaticType(), &fixture._clientAvatar ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == fixture._client.handleMessage( 0, pData, size, NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, pData, size, NetChannelType::ReliableOrdered ) );
     SW_EXPECT_EQUAL( 42, fixture._clientAvatar._shownHealth );
     SW_REQUIRE_TRUE( writeCall( 7 ) ); // 뒤 월드의 호출이다 — 그 씬이 설 때까지 기다린다
-    SW_EXPECT_TRUE( NetHandleResult::NotReady == fixture._client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotReady == INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, NetMessageWriterTestAccess::getBytes( messageWriter ).data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered ) );
 }
 
 /**
@@ -782,9 +795,9 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     BitWriter&       oldLayout = writer.begin( NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() );
     oldLayout.writeVarUint( 3u );
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const uint8 truncatedArray[] = { NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == client.handleMessage( 0, truncatedArray, 1 ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, truncatedArray, 1 ) );
     vector<RemoteCallRejectedBody> notifications;
     client.pollRejections( notifications );
     SW_EXPECT_TRUE( notifications.empty() );
@@ -793,7 +806,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     rejected._sequence = 3;
     rejected._error    = RemoteCallError::RateLimited;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallRejectedMessage>( rejected ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == client.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     client.pollRejections( notifications );
     SW_REQUIRE_EQUAL( size_t{ 1 }, notifications.size() );
     SW_EXPECT_TRUE( notifications[0]._error == RemoteCallError::RateLimited );

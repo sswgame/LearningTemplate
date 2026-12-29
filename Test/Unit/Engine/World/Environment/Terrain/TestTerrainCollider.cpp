@@ -17,6 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -64,7 +65,7 @@ SW_TEST_CASE( TerrainColliderTest, HeightEditKeepsContact )
     pTerrain->setSize( float2{ 32.0f, 32.0f } );
     pTerrain->setHeightfieldPath( heightfieldID );
     pTerrain->setMaterialPath( "guid:f8349c02da55a1d5c28265c9247af3a9" );
-    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
     TerrainColliderComponent* pCollider = pGround->addComponent<TerrainColliderComponent>();
     SW_REQUIRE_NOT_NULL( pCollider );
 

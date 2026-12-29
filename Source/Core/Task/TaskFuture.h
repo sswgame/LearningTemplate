@@ -1,4 +1,4 @@
-﻿/**
+/**
  * @file TaskFuture.h
  * @brief C++17 에서 쓰는 체이닝 가능한 비동기 TaskFuture<T> · TaskPromise<T> 입니다.
  */
@@ -418,16 +418,6 @@ namespace sw
         bool isValid() const { return _pState != nullptr; }
         bool isReady() const { return _pState != nullptr && _pState->_bReady.load( std::memory_order_acquire ); }
 
-        /**
-         * @brief 여러 TaskFuture 가 모두 완료되면 결과를 벡터로 모아 주는 future 를 반환합니다(Promise.all / WhenAll).
-         * @details 결과 벡터는 입력과 길이가 같고 순서도 그대로입니다. 유효하지 않은 future 슬롯은 기본값으로 남습니다. 그런
-         *          future 는 `then` 이 콜백을 등록해 주지 않으므로 기다릴 수 없기 때문입니다. 목록이 비었거나 모두 유효하지 않으면
-         *          이미 완료된 future 를 반환합니다.
-         *          템플릿인 까닭: std 구성의 `vector` 는 별칭이라 `vector<bool>` 이라고 적기만 해도 원소 검사가 걸린다. 부를 때까지 미뤄 `TaskFuture<bool>` 이 된다.
-         */
-        template <typename U = T>
-        [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& futures );
-
         const T& get() const
         {
             return ::sw::internal::LowLevelReportUtil::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
@@ -461,6 +451,19 @@ namespace sw
             _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void( const T& )>, &ThenState::run, pThen.get() ), SW_DELEGATE_METHOD( Delegate<void()>, &ThenState::abandon, pThen.get() ) } );
             return TaskFuture<ReturnType>( std::move( pThen ) );
         }
+
+    private:
+        friend struct TaskFutureTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 여러 TaskFuture 가 모두 완료되면 결과를 벡터로 모아 주는 future 를 반환합니다(Promise.all / WhenAll).
+         * @details 결과 벡터는 입력과 길이가 같고 순서도 그대로입니다. 유효하지 않은 future 슬롯은 기본값으로 남습니다. 그런
+         *          future 는 `then` 이 콜백을 등록해 주지 않으므로 기다릴 수 없기 때문입니다. 목록이 비었거나 모두 유효하지 않으면
+         *          이미 완료된 future 를 반환합니다.
+         *          템플릿인 까닭: std 구성의 `vector` 는 별칭이라 `vector<bool>` 이라고 적기만 해도 원소 검사가 걸린다. 부를 때까지 미뤄 `TaskFuture<bool>` 이 된다.
+         */
+        template <typename U = T>
+        [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& futures );
 
     private:
         sw::shared_ptr<internal::SharedFutureState<T>> _pState;

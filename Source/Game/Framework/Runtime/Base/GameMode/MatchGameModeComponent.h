@@ -46,18 +46,11 @@ namespace sw
         /** @brief 도는 판만 입력을 받습니다(끝난 판은 걸음이 돌지 않아 명령을 쓸 곳이 없다). 남의 차례 · 연출 중을 더 가르는 디렉터만 덮는다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
         /**
-         * @brief 사람의 명령을 기다리는 중이면 true 입니다 — 도는 판이고 자동 플레이가 아니다.
-         * @details 자동 플레이가 사람의 입력을 대신 내는 디렉터는 명령 입구와 `isAcceptingInput` 재정의에서 이것을 쓴다(키트마다 같은 세 조건을 다시 적지 않는다).
-         */
-        bool isAwaitingPlayerCommand() const { return isMatchInProgress() && isAutoPlayOn() == false; }
-        /**
          * @brief 판의 결과입니다. 도는 판이면 `Ongoing` 입니다. 키트는 결과를 따로 들지 않고 이것을 읽는다(HUD · 감시 값).
          * @details 감시 값은 키트마다 두지 않고 여기 하나다 — 씬에서 오브젝트 번호가 가장 작은 판 디렉터를 고른다(`ReflectedDevEntrySubsystem`, 미니게임 씬에 판을 끝내는 디렉터는 하나다).
          */
         FUNCTION( Watch = "Match.Result", Tooltip = "MatchResult name of the active match director (Ongoing until finishMatch)" )
         MatchResult getMatchResult() const { return _matchResult; }
-        /** @brief 끝난 판의 이긴 팀 @p winningTeam 을 @p localTeam 쪽 결과로 옮깁니다. 이긴 팀이 없으면 `Draw` 입니다. */
-        static MatchResult computeTeamResult( const optional<int32>& winningTeam, int32 localTeam );
         /**
          * @brief 결과에 실을 값을 모읍니다(`IMinigameResultSource` 포트의 몸체). 이긴 판이면 결과 값 `money`(`_winReward`)를 먼저 내고, 파생이 더 내는 값(`collectExtraResult`)을 잇습니다.
          * @details 승리 보상을 베이스가 먼저 내므로 파생이 베이스를 먼저 부르는 약속을 지키지 않아도 보상이 빠지지 않는다.
@@ -96,8 +89,17 @@ namespace sw
         uint32 getSeed() const { return _seed; }
         /** @brief @p result 의 미니게임 결과 이름(`kWinResult` 등)입니다. 보상 표가 이 이름으로 찾는다. `Ongoing` 은 빈 이름입니다. */
         static const utf8* findResultName( MatchResult result );
+        /**
+         * @brief 사람의 명령을 기다리는 중이면 true 입니다 — 도는 판이고 자동 플레이가 아니다.
+         * @details 자동 플레이가 사람의 입력을 대신 내는 디렉터는 명령 입구와 `isAcceptingInput` 재정의에서 이것을 쓴다(키트마다 같은 세 조건을 다시 적지 않는다).
+         */
+        bool isAwaitingPlayerCommand() const { return isMatchInProgress() && isAutoPlayOn() == false; }
+        /** @brief 끝난 판의 이긴 팀 @p winningTeam 을 @p localTeam 쪽 결과로 옮깁니다. 이긴 팀이 없으면 `Draw` 입니다. */
+        static MatchResult computeTeamResult( const optional<int32>& winningTeam, int32 localTeam );
 
     private:
+        friend struct MatchGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 이 디렉터가 도는 미니게임을 `_matchResult` 의 이름(`findResultName`)으로 끝냅니다. 켜진 미니게임이 없거나 이 디렉터가 맨 위 미니게임의 것이 아니면 오류를 남기고 끝내지 않는다(허브 판에서 부르면 계약 위반이다).
          * @details 나가기는 다음 게임 인스턴스 갱신(틱 밖)이 한다(`MinigameSubsystem::requestLeave`) — 하위 레벨 나가기가 이 디렉터를 지우므로 규칙 안에서 바로 나가지 않는다.

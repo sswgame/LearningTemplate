@@ -159,8 +159,6 @@ namespace sw::editor
         static void readChanges( const AbsolutePath& contentRoot, const vector<EditorAssetIndexChangeRequest>& requests, vector<EditorAssetIndexChange>& outChanges );
         /** @brief `applyChanges` 의 뒤 절반(UI 스레드)입니다 — 읽은 줄을 넣고 사라진 줄을 뺍니다. 디스크를 보지 않는다. */
         void applyReadChanges( vector<EditorAssetIndexChange> changes );
-        /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). 정체성은 색인에 있던 값을 지킨다. @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
-        void applyText( string_view assetID, string_view text, const FileStat& fileStat = {} );
 
         /** @brief @p targetPath 를 적은 참조를 모읍니다(경로로 적은 것과 GUID 로 적은 것 모두). 먼저 출력 목록을 비우며, 참조자 · 줄 순서입니다. 없는 파일이면 비어 있습니다. */
         void findReferrers( string_view targetPath, vector<EditorAssetReference>& outReferences ) const;
@@ -181,12 +179,6 @@ namespace sw::editor
 
         /** @brief 트리의 파일로 아는 에셋 id 이면 그 줄, 아니면 nullptr 입니다. */
         [[nodiscard]] const EditorAssetEntry* find( string_view assetID ) const;
-        /** @brief 트리의 파일로 아는 에셋 id 이면 true 입니다. */
-        bool containsFile( string_view assetID ) const { return find( assetID ) != nullptr; }
-        /** @brief @p guid 를 든 파일의 에셋 id 입니다(복사). 없으면 없음입니다. */
-        [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
-        /** @brief 에셋 id @p assetID 의 GUID 입니다. 정체성이 없으면 없음입니다. */
-        [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
         /** @brief 한 번이라도 결과를 넣었으면 true 입니다. */
         bool isReady() const { return _bReady == SW_TRUE; }
 
@@ -203,12 +195,20 @@ namespace sw::editor
         [[nodiscard]] bool planDependents( string_view changedID, AssetInlinesReferencesFunction pfnInlinesReferences, vector<string>& outOrders ) const;
 
     private:
+        friend struct EditorAssetIndexTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 파일 @p assetID 의 줄과 그 줄이 만든 역방향 표 · GUID 줄을 뺍니다. */
         static void removeEntry( EditorAssetIndexData& inoutData, const string& assetID );
         /** @brief 파일 @p displayPath(디스크 표기)의 줄을 넣습니다(있던 줄은 먼저 뺀다). */
         static void insertEntry( EditorAssetIndexData& inoutData, string_view displayPath, const FileStat& fileStat, EditorAssetContent&& content );
         /** @brief 파일 @p displayPath 를 디스크에서 읽어 바뀐 줄을 더합니다. @p pKnown 의 도장 · 표기와 같으면 열지 않는다(nullptr 이면 늘 읽는다). 없으면 사라진 줄이다. */
         static void readFromDisk( const AbsolutePath& contentRoot, string_view displayPath, const EditorAssetIndexChangeRequest* pKnown, vector<EditorAssetIndexChange>& outChanges );
+        /** @brief 파일 하나의 글을 디스크 없이 넣습니다(테스트 · 저장 직후의 글). 정체성은 색인에 있던 값을 지킨다. @p assetID 는 디스크 표기 그대로 받는다. @p text 는 텍스트 에셋일 때만 읽는다. */
+        void applyText( string_view assetID, string_view text, const FileStat& fileStat = {} );
+        /** @brief @p guid 를 든 파일의 에셋 id 입니다(복사). 없으면 없음입니다. */
+        [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
+        /** @brief 에셋 id @p assetID 의 GUID 입니다. 정체성이 없으면 없음입니다. */
+        [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
 
     private:
         EditorAssetIndexData   _data;

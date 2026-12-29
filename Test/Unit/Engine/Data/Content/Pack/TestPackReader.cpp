@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 
@@ -10,6 +11,20 @@
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
+#include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct PackReaderTestAccess @brief `PackReader` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackReaderTestAccess
+    {
+        static bool isOpen( const PackReader& self )
+        {
+            ScopedLock<mutex> lock{ self._fileMutex };
+            return self._file.isValid();
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPackReader )
 
@@ -139,7 +154,7 @@ SW_TEST_CASE( PackReaderTest, ReadsEntriesAndHeader )
     const PackTestFile file;
     PackReader         reader;
     SW_REQUIRE_TRUE( file.open( Util::makeValidImage(), reader ) );
-    SW_EXPECT_TRUE( reader.isOpen() );
+    SW_EXPECT_TRUE( PackReaderTestAccess::isOpen( reader ) );
     SW_EXPECT_EQUAL( 3u, reader.getFileCount() );
     SW_EXPECT_TRUE( reader.getMountDomain() == "game/test" );
     SW_EXPECT_TRUE( reader.hasFile( "maps/town.xml" ) );
@@ -158,7 +173,7 @@ SW_TEST_CASE( PackReaderTest, ReadsEntriesAndHeader )
     SW_EXPECT_TRUE( entry._relativePath == "top.txt" );
 
     reader.close();
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
     SW_EXPECT_FALSE( reader.hasFile( "top.txt" ) );
     SW_EXPECT_TRUE( reader.getMountDomain().empty() );
 }
@@ -229,7 +244,7 @@ SW_TEST_CASE( PackReaderTest, MovedFromReaderIsClosed )
     SW_REQUIRE_TRUE( file.open( image, reader ) );
     PackReader moved = std::move( reader );
     SW_EXPECT_EQUAL( 3u, moved.getFileCount() );
-    SW_EXPECT_FALSE( reader.isOpen() ); // NOLINT(bugprone-use-after-move) 옮겨진 쪽의 상태가 이 테스트의 대상이다
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) ); // NOLINT(bugprone-use-after-move) 옮겨진 쪽의 상태가 이 테스트의 대상이다
     SW_EXPECT_EQUAL( 0u, reader.getFileCount() );
     SW_EXPECT_EQUAL( 0u, reader.getDLCAppID() );
     SW_EXPECT_EQUAL( 0u, reader.getHeader()._fileCount );
@@ -264,7 +279,7 @@ SW_TEST_CASE( PackReaderTest, MissingFileIsAnError )
     PackReader reader;
     SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, test::makeScratchPath( "SwNoSuchPack.pack" ) ) );
     SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, DiskPath{} ) );
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
 }
 
 /** @brief [PackReaderTest] AppID 는 DLC 팩(`dlc/<이름>`)에만 있고 꼭 있다 — 빠진 DLC 팩과 AppID 를 적은 본편 · 개발 전용 팩은 열지 않는다 */
@@ -285,7 +300,7 @@ SW_TEST_CASE( PackReaderTest, DLCAppIDMustMatchTheDomain )
         image._header._dlcAppID = param._dlcAppID;
         PackReader reader;
         SW_EXPECT_EQUAL( param._bOpen, file.open( image, reader ) );
-        SW_EXPECT_EQUAL( param._bOpen, reader.isOpen() );
+        SW_EXPECT_EQUAL( param._bOpen, PackReaderTestAccess::isOpen( reader ) );
     }
 }
 
@@ -298,7 +313,7 @@ SW_TEST_CASE( PackReaderTest, WrongMagicAndVersionAreRefused )
     PackImage          image = Util::makeValidImage();
     image._header._magic     = 0x12345678u;
     SW_EXPECT_FALSE( file.open( image, reader ) );
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
     image                        = Util::makeValidImage();
     image._header._formatVersion = kPackFormat._version + 1;
     SW_EXPECT_FALSE( file.open( image, reader ) );
@@ -324,7 +339,7 @@ SW_TEST_CASE( PackReaderTest, UnknownCompressionTypeIsRefused )
     PackImage          image      = Util::makeValidImage();
     image._header._compressionType = 7; // `CompressionCodecType` 에 없는 값
     SW_EXPECT_FALSE( file.open( image, reader ) );
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
 }
 
 // 쓰는 쪽이 적는 섹터 경계 · 페이로드 구역 크기도 읽는 쪽이 본다. 항목은 페이로드 구역(`_totalDataSize`) 안이어야 한다.
@@ -348,7 +363,7 @@ SW_TEST_CASE( PackReaderTest, SectorAlignmentAndPayloadRegionAreChecked )
     PackImage shortPayload              = Util::makeValidImage();
     shortPayload._header._totalDataSize = shortPayload._header._totalDataSize - 1; // 마지막 항목이 구역 밖으로 나간다
     SW_EXPECT_FALSE( file.open( shortPayload, reader ) );
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
 }
 
 SW_TEST_CASE( PackReaderTest, ShortFileIsRefused )
@@ -392,7 +407,7 @@ SW_TEST_CASE( PackReaderTest, HeaderGeometryIsChecked )
     PackImage noPool      = Util::makeValidImage();
     noPool._header._flags = static_cast<uint16>( PackFlag::HasCRC32 );
     SW_EXPECT_FALSE( file.open( noPool, reader ) );
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
 }
 
 SW_TEST_CASE( PackReaderTest, PoolWithoutADomainIsRefused )
@@ -532,7 +547,7 @@ SW_TEST_CASE( PackReaderTest, UnsortedIndexIsRefused )
     PackImage          swapped = Util::makeValidImage();
     std::swap( swapped._entries[0], swapped._entries[1] );
     SW_EXPECT_FALSE( file.open( swapped, reader ) );
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
 
     PackImage duplicated               = Util::makeValidImage();
     duplicated._entries[1]._pathHash = duplicated._entries[0]._pathHash;
@@ -695,7 +710,7 @@ SW_TEST_CASE( PackReaderTest, UnknownEntryStorageIsRefused )
     PackImage          image = Util::makeValidImage();
     SW_REQUIRE_TRUE( image._entries[0].trySetPlacement( image._entries[0].getDataOffset(), static_cast<PackEntryStorage>( kPackEntryStorageCount ) ) );
     SW_EXPECT_FALSE( file.open( image, reader ) );
-    SW_EXPECT_FALSE( reader.isOpen() );
+    SW_EXPECT_FALSE( PackReaderTestAccess::isOpen( reader ) );
 }
 
 // 56 비트를 넘는 오프셋은 잘라 적지 않는다. 잘린 값은 팩 안의 다른 자리를 가리킨다.
@@ -718,7 +733,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     PackReader         reader;
     SW_REQUIRE_TRUE( file.open( Util::makeValidImage(), reader ) );
     AsyncFileIOSubsystem io;
-    SW_REQUIRE_TRUE( io.initialize( AsyncFileIODesc{} ) );
+    SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, AsyncFileIODesc{} ) );
 
     vector<uint8>   range;
     bool            bSucceeded = false;
@@ -734,7 +749,7 @@ SW_TEST_CASE( PackReaderTest, RangeReadOnUncompressedEntryMatchesWholeRead )
     SW_EXPECT_TRUE( string( range.begin(), range.end() ) == "Cave" );
 
     SW_EXPECT_FALSE( reader.readAsync( io, Hash::compute( string_view( "top.txt" ), TextCase::IgnoreCase ), ByteRange{ 3, 3 }, Priority::Normal, {} ).isValid() ); // 5 바이트 항목의 3+3
-    io.shutdown();
+    AsyncFileIOSubsystemTestAccess::shutdown( io );
 }
 
 SW_TEST_FILE_END()

@@ -7,8 +7,8 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -26,6 +26,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAsyncFileIOSubsystem )
 
@@ -78,7 +79,7 @@ namespace
         settings._backendType           = type;
         settings._maxInFlightCount      = 1;
         settings._threadPoolThreadCount = 1;
-        return io.initialize( settings );
+        return sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings );
     }
 
     /**
@@ -131,7 +132,7 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
         settings._backendType = type;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::AsyncReadResult wholeResult{};
         sw::AsyncReadHandle whole = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal, SW_DELEGATE_LAMBDA( sw::AsyncReadCompleteDelegate, [&wholeResult]( sw::AsyncReadResult& result )
@@ -152,7 +153,7 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
         SW_REQUIRE_TRUE( tail.waitFor( kReadWaitLimit ) );
         SW_REQUIRE_TRUE( empty.waitFor( kReadWaitLimit ) );
 
-        const utf8* pBackend = getEnumName( io.getBackendType() );
+        const utf8* pBackend = getEnumName( sw::AsyncFileIOSubsystemTestAccess::getBackendType( io ) );
         SW_EXPECT_TRUE_MSG( whole.getStatus() == sw::AsyncIOStatus::Succeeded, pBackend );
         SW_EXPECT_EQUAL( wholeResult._bytes.size(), static_cast<size_t>( kFileBytes ) );
         SW_EXPECT_TRUE_MSG( matchesFileRange( wholeResult._bytes, 0 ), pBackend );
@@ -164,7 +165,7 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
 
         SW_EXPECT_TRUE_MSG( tail.getStatus() == sw::AsyncIOStatus::Succeeded, pBackend );
         SW_EXPECT_TRUE_MSG( empty.getStatus() == sw::AsyncIOStatus::Succeeded, pBackend );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -193,7 +194,7 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
         settings._backendType = type;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::atomic<uint32>  callbackCount{ 0 };
         sw::AsyncReadResult missingResult{};
@@ -222,7 +223,7 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
         SW_EXPECT_TRUE_MSG( startPastEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( startPastEnd.getStatus() ) );
         SW_EXPECT_TRUE( emptyPath.getStatus() == sw::AsyncIOStatus::FileNotFound );
         SW_EXPECT_TRUE_MSG( hugeRange.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( hugeRange.getStatus() ) );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -268,13 +269,13 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
         SW_REQUIRE_EQUAL( log._tags.size(), size_t{ 5 } );
         for ( uint32 index = 0; index < 5; ++index )
         {
-            SW_EXPECT_TRUE_MSG( log._tags[index] == expectedArray[index], getEnumName( io.getBackendType() ) );
+            SW_EXPECT_TRUE_MSG( log._tags[index] == expectedArray[index], getEnumName( sw::AsyncFileIOSubsystemTestAccess::getBackendType( io ) ) );
         }
         for ( const sw::AsyncReadHandle& handle : handles )
         {
             SW_EXPECT_TRUE( handle.getStatus() == sw::AsyncIOStatus::Succeeded );
         }
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -317,7 +318,7 @@ SW_TEST_CASE( AsyncFileIOTest, CancelingAQueuedRequestCompletesItAsCanceled )
         SW_EXPECT_TRUE( canceledStatus == sw::AsyncIOStatus::Canceled );
         SW_EXPECT_EQUAL( canceledCallbackCount.load(), 1u );
         SW_EXPECT_TRUE( kept.getStatus() == sw::AsyncIOStatus::Succeeded );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -359,7 +360,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
             { return backlog.isDone(); } );
             filter._bOpen.store( true );
         } );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
         opener.join();
 
         SW_EXPECT_TRUE( backlog.isDone() );
@@ -396,27 +397,6 @@ SW_TEST_CASE( AsyncFileIOTest, BackendFailureFailsBacklogAndLateRequestsAtOnce )
 }
 
 /**
- * @brief [AsyncFileIOTest] readFuture 는 결과를 TaskFuture 로 넘기고 then 으로 이어진다
- */
-SW_TEST_CASE( AsyncFileIOTest, FutureCarriesTheResult )
-{
-    const sw::string path = writeTestFile( "future.bin", 8192 );
-    SW_REQUIRE_FALSE( path.empty() );
-
-    sw::AsyncFileIOSubsystem io;
-    SW_REQUIRE_TRUE( io.initialize( sw::AsyncFileIODesc{} ) );
-
-    sw::TaskFuture<sw::AsyncReadResult> future = io.readFuture( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal );
-    sw::TaskFuture<size_t>              sized  = future.then( []( const sw::AsyncReadResult& result )
-    {
-        return result.hasSucceeded() ? result._bytes.size() : size_t{ 0 };
-    } );
-    SW_EXPECT_EQUAL( sized.get(), size_t{ 8192 } );
-    SW_EXPECT_TRUE( matchesFileRange( future.get()._bytes, 0 ) );
-    io.shutdown();
-}
-
-/**
  * @brief [AsyncFileIOTest] openAndRead 는 여는 콜백을 백엔드 스레드에서 부르고 구간을 읽으며, 열지 못하면 FileNotFound 다. 결함이면 여는 일(망에서 받기)이 부른 스레드를 막는다
  */
 SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
@@ -429,7 +409,7 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
         settings._backendType = type;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::thread::id     openThreadID{};
         sw::AsyncReadResult rangeResult{};
@@ -458,7 +438,7 @@ SW_TEST_CASE( AsyncFileIOTest, OpenAndReadRangeOpensOnBackendThread )
         SW_EXPECT_TRUE( matchesFileRange( rangeResult._bytes, 1000 ) );
         SW_EXPECT_TRUE( openThreadID != sw::thread::id{} && openThreadID != sw::ThreadUtil::getCurrentThreadID() );
         SW_EXPECT_TRUE( missing.getStatus() == sw::AsyncIOStatus::FileNotFound );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -481,7 +461,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
         sw::AsyncFileIODesc      settings{};
         settings._backendType      = type;
         settings._maxInFlightCount = 8;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::atomic<uint32> okCount{ 0 };
         for ( uint32 index = 0; index < kRangeCount; ++index )
@@ -496,8 +476,8 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
             } ) );
         }
         io.waitIdle();
-        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, getEnumName( io.getBackendType() ) );
-        io.shutdown();
+        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, getEnumName( sw::AsyncFileIOSubsystemTestAccess::getBackendType( io ) ) );
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 
     // 같은 핸들을 여러 스레드가 동기로 읽어도 공유 파일 위치가 없어 섞이지 않는다.
@@ -575,7 +555,7 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
             waiter.join();
         }
 
-        const utf8* pBackend = getEnumName( io.getBackendType() );
+        const utf8* pBackend = getEnumName( sw::AsyncFileIOSubsystemTestAccess::getBackendType( io ) );
         SW_EXPECT_TRUE_MSG( heldWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE_MSG( queuedWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE( held.getStatus() == sw::AsyncIOStatus::Succeeded );
@@ -586,7 +566,7 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
         detached.wait();
         SW_EXPECT_TRUE( detached.isDone() );
         SW_EXPECT_TRUE( detached.getStatus() == sw::AsyncIOStatus::FileNotFound );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -609,7 +589,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
         settings._backendType           = type;
         settings._maxInFlightCount      = 4;
         settings._threadPoolThreadCount = 2;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::atomic<uint32>     okCount{ 0 };
         sw::vector<sw::thread> threads;
@@ -638,9 +618,9 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
         }
         io.waitIdle();
 
-        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, getEnumName( io.getBackendType() ) );
+        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, getEnumName( sw::AsyncFileIOSubsystemTestAccess::getBackendType( io ) ) );
         SW_EXPECT_EQUAL( io.getOutstandingCount(), 0u );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -658,7 +638,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
         settings._pTaskManager = &taskManager;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::atomic<bool>    bOnWorker{ false };
         sw::atomic<uint32>  callbackCount{ 0 };
@@ -670,7 +650,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionRunsOnTaskWorkerWhenGivenATaskManager )
         SW_REQUIRE_TRUE( handle.waitFor( kReadWaitLimit ) );
         SW_EXPECT_TRUE( bOnWorker.load() );
         SW_EXPECT_EQUAL( callbackCount.load(), 1u );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
     taskManager.shutdown();
 }
@@ -691,7 +671,7 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
         settings._pTaskManager = &taskManager;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::atomic<bool> bDone{ false };
         sw::atomic<bool> bWaited{ false };
@@ -714,7 +694,7 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
         taskManager.waitAll( "TaskWorkerWaitingForItsReadDoesNotDeadlock" );
         SW_EXPECT_TRUE( bWaited.load() );
         SW_EXPECT_TRUE( bSucceeded.load() );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
     taskManager.shutdown();
 }
@@ -733,7 +713,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownWhileAnotherThreadSubmitsKeepsTheQueueAli
         sw::AsyncFileIOSubsystem io;
         sw::AsyncFileIODesc      settings{};
         settings._backendType = type;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         sw::atomic<bool>                 bStop{ false };
         sw::atomic<uint32>               submitCount{ 0 };
@@ -749,7 +729,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownWhileAnotherThreadSubmitsKeepsTheQueueAli
         } );
         SW_REQUIRE_TRUE( sw::test::waitUntil( [&submitCount]()
         { return submitCount.load() >= 16; } ) );
-        io.shutdown();
+        sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
         bStop.store( true );
         requestThread.join();
 
@@ -757,7 +737,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownWhileAnotherThreadSubmitsKeepsTheQueueAli
         {
             SW_EXPECT_TRUE( handle.isDone() );
         }
-        SW_EXPECT_FALSE( io.isInitialized() );
+        SW_EXPECT_FALSE( sw::AsyncFileIOSubsystemTestAccess::isInitialized( io ) );
         SW_EXPECT_EQUAL( 0u, io.getOutstandingCount() );
         io.waitIdle();
         const sw::AsyncReadHandle late = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal );
@@ -776,15 +756,15 @@ SW_TEST_CASE( AsyncFileIOTest, SecondInitializeRejectsOtherSettingsAndRestart )
     sw::AsyncFileIOSubsystem io;
     sw::AsyncFileIODesc      settings{};
     settings._backendType = sw::AsyncIOBackendType::ThreadPool;
-    SW_REQUIRE_TRUE( io.initialize( settings ) );
-    SW_EXPECT_FALSE( io.initialize( settings ) );
+    SW_REQUIRE_TRUE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
+    SW_EXPECT_FALSE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
     sw::AsyncFileIODesc other = settings;
     other._threadPoolThreadCount += 1;
-    SW_EXPECT_FALSE( io.initialize( other ) );
+    SW_EXPECT_FALSE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, other ) );
 
-    io.shutdown();
-    SW_EXPECT_FALSE( io.initialize( settings ) );
+    sw::AsyncFileIOSubsystemTestAccess::shutdown( io );
+    SW_EXPECT_FALSE( sw::AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 }
 
 /**

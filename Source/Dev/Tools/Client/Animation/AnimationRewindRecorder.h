@@ -89,11 +89,7 @@ namespace sw
         [[nodiscard]] static AnimationRewindRecorder*       find( AnimationSubsystem& system );
         [[nodiscard]] static const AnimationRewindRecorder* find( const AnimationSubsystem& system );
 
-        /** @brief 기록을 켜고 끕니다. 끄면 기록을 비웁니다. */
-        void setEnabled( bool bEnabled );
         bool isEnabled() const { return _bEnabled == SW_TRUE; }
-        /** @brief 남길 시간(초)입니다. 줄이면 오래된 것부터 버립니다. */
-        void setWindowSeconds( Duration seconds );
 
         /**
          * @brief 프로세스 전체의 기록 요청입니다(`-gv_animationRewind` · `-gv_animationRewindSeconds` — 콘솔 `anim.rewind` · 에디터 패널이 바꾼다).
@@ -130,12 +126,12 @@ namespace sw
 
         /** @brief 압축 포즈를 풉니다. 본 수가 다르면 @p outPose 를 맞춥니다. */
         static void decodePose( const AnimationRewindFrame& frame, Pose& outPose );
-        /** @brief 포즈를 압축합니다(테스트가 오차를 측정한다). */
-        static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame );
         /** @brief 풀어 낸 포즈의 본 자리(절대)를 구합니다 — 그리기용. */
         static void computeAbsoluteBonePositions( const AnimationRewindTrack& track, const AnimationRewindFrame& frame, vector<AbsolutePosition>& outPositions );
 
     private:
+        friend struct AnimationRewindRecorderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 대상의 트랙을 찾거나 만듭니다. */
         AnimationRewindTrack& getOrCreateTrack( const Component& target, AnimationRewindType type );
         /** @brief 트랙에 프레임 자리를 하나 냅니다(창 밖이면 가장 오래된 것을 다시 쓴다). */
@@ -147,6 +143,12 @@ namespace sw
         void rebuildTrackIndex();
         /** @brief 기록을 비웁니다. */
         void clear();
+        /** @brief 기록을 켜고 끕니다. 끄면 기록을 비웁니다. */
+        void setEnabled( bool bEnabled );
+        /** @brief 남길 시간(초)입니다. 줄이면 오래된 것부터 버립니다. */
+        void setWindowSeconds( Duration seconds );
+        /** @brief 포즈를 압축합니다(테스트가 오차를 측정한다). */
+        static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame );
 
     private:
         vector<AnimationRewindTrack> _tracks;

@@ -28,15 +28,6 @@ namespace sw
     {
     }
 
-    DualQuaternion DualQuaternion::fromMatrix( const float4x4& mat )
-    {
-        // 스케일이 섞인 행렬에 makeFromRotationMatrix 를 바로 걸면 회전이 틀린다. 축 길이로
-        // 먼저 나눠야 한다. 그 일은 Core 의 decomposeLossy 가 이미 하므로 여기서 다시 적지 않는다.
-        // (스케일 (2,1,1) + Z 90도 행렬이 112.6도로 읽히던 경우다.)
-        float3 scale{};
-        return fromMatrix( mat, scale );
-    }
-
     DualQuaternion DualQuaternion::fromMatrix( const float4x4& mat, float3& outScale )
     {
         // 축 하나가 0 이면 decomposeLossy 는 회전을 단위로 두고 false 다 — 그 본의 점은 스케일 0 으로 이동 자리에 모이므로 회전은 뜻이 없다.
@@ -68,24 +59,5 @@ namespace sw
     float3 DualQuaternion::transformDirection( const float3& direction ) const
     {
         return _real.rotateVector( direction );
-    }
-
-    float3 DualQuaternion::transformPoint( const float3& point ) const
-    {
-        return transformDirection( point ) + getTranslation();
-    }
-
-    DualQuaternion DualQuaternion::blend( const DualQuaternion& a, const DualQuaternion& b, float32 t )
-    {
-        const float32 dot    = a._real.dot( b._real );
-        const float32 scaleB = ( dot < 0.0f ) ? -t : t;
-        const float32 scaleA = 1.0f - t;
-
-        DualQuaternion result{};
-        result._real = a._real * scaleA + b._real * scaleB;
-        result._dual = a._dual * scaleA + b._dual * scaleB;
-
-        result.normalize();
-        return result;
     }
 } // namespace sw

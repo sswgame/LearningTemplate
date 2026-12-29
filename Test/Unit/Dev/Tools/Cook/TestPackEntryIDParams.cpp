@@ -10,21 +10,22 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/System/Config/ConfigFileID.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/GameConfig.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/System/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "sw/config/ConfigConstants.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Inherit/DataCatalogReferenceRulesTestAccess.h"
 
 namespace sw
 {
@@ -127,7 +128,7 @@ namespace
                 _catalogKeys.collectKeyUses( root, uses );
                 for ( const DataCatalogKeyUse& use : uses )
                 {
-                    const string name = use._bCatalogElement ? DataCatalogReferenceRules::findElementAttribute( *use._pField ) : use._pField->_field;
+                    const string name = use._bCatalogElement ? DataCatalogReferenceRulesTestAccess::findElementAttribute( *use._pField ) : use._pField->_field;
                     _keyFieldSet.insert( makeOwnerKey( use._ownerOffset, name ) );
                 }
             }

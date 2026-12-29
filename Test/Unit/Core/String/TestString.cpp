@@ -24,6 +24,17 @@
 
 #include <sstream>
 
+namespace sw
+{
+    /** @struct StringUtilTestAccess @brief `StringUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StringUtilTestAccess
+    {
+        static void        strncpy( utf8* pOutDestination, const utf8* pSource, uint32 length ) { StringUtil::strncpy( pOutDestination, pSource, length ); }
+        static void        strncpy( utf16* pOutDestination, const utf16* pSource, uint32 length ) { StringUtil::strncpy( pOutDestination, pSource, length ); }
+        static string_view trimStart( string_view input ) { return StringUtil::trimStart( input ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestString )
 
 using namespace sw;
@@ -685,7 +696,7 @@ SW_TEST_CASE( StringTest, StringUtilCRCAndTransform )
     SW_EXPECT_EQUAL( crc1, crc2 );
 
     // trimStart & trimEnd
-    SW_EXPECT_EQUAL( sw::string( "Hello  " ), sw::StringUtil::trimStart( "  Hello  " ) );
+    SW_EXPECT_EQUAL( sw::string( "Hello  " ), StringUtilTestAccess::trimStart( "  Hello  " ) );
     SW_EXPECT_EQUAL( sw::string( "  Hello" ), sw::StringUtil::trimEnd( "  Hello  " ) );
 }
 
@@ -739,7 +750,7 @@ SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
     SW_EXPECT_EQUAL( 0u, rawBuffer.size() );
 
     // data()에 strcpy (ImGui::InputText 동작 모사)
-    sw::StringUtil::strncpy( rawBuffer.data(), "HeroPlayer", rawBuffer.capacity() );
+    StringUtilTestAccess::strncpy( rawBuffer.data(), "HeroPlayer", rawBuffer.capacity() );
 
     // 길이 필드가 없으므로 empty(), size(), length(), view(), basic_string 변환이 버퍼를 바로 읽는다
     SW_EXPECT_FALSE( rawBuffer.empty() );
@@ -910,7 +921,7 @@ SW_TEST_CASE( StringTest, FixedStringDirectMutationAndContainerOps )
 {
     sw::fixed_string<64> str;
     // 1) data()로 직접 기록
-    sw::StringUtil::strncpy( str.data(), "Player", str.capacity() );
+    StringUtilTestAccess::strncpy( str.data(), "Player", str.capacity() );
     SW_EXPECT_EQUAL( 6u, str.size() );
     SW_EXPECT_EQUAL( sw::string_view( "Player" ), sw::string_view( str.c_str() ) );
 
@@ -1307,7 +1318,7 @@ SW_TEST_CASE( StringTest, StrncpyAlwaysTerminatesAndTruncates )
     // 들어가는 경우 — 그대로 복사하고 끝을 맺는다
     {
         utf8 buffer[16]{};
-        sw::StringUtil::strncpy( buffer, "Hero", 16 );
+        StringUtilTestAccess::strncpy( buffer, "Hero", 16 );
         SW_EXPECT_EQUAL( sw::string_view( "Hero" ), sw::string_view( buffer ) );
     }
 
@@ -1315,28 +1326,28 @@ SW_TEST_CASE( StringTest, StrncpyAlwaysTerminatesAndTruncates )
     {
         // 마지막 칸까지 미리 더럽혀 두고, 종결자가 실제로 쓰이는지 본다.
         utf8 buffer[5] = { 'X', 'X', 'X', 'X', 'X' };
-        sw::StringUtil::strncpy( buffer, "HeroPlayer", 5 );
+        StringUtilTestAccess::strncpy( buffer, "HeroPlayer", 5 );
         SW_EXPECT_EQUAL( sw::string_view( "Hero" ), sw::string_view( buffer ) );
     }
 
     // 길이 0 이면 아무것도 건드리지 않는다
     {
         utf8 buffer[4] = { 'a', 'b', 'c', '\0' };
-        sw::StringUtil::strncpy( buffer, "zzz", 0 );
+        StringUtilTestAccess::strncpy( buffer, "zzz", 0 );
         SW_EXPECT_EQUAL( sw::string_view( "abc" ), sw::string_view( buffer ) );
     }
 
     // 널 원본이면 빈 문자열이 된다
     {
         utf8 buffer[4] = { 'a', 'b', 'c', '\0' };
-        sw::StringUtil::strncpy( buffer, static_cast<const utf8*>( nullptr ), 4 );
+        StringUtilTestAccess::strncpy( buffer, static_cast<const utf8*>( nullptr ), 4 );
         SW_EXPECT_EQUAL( sw::string_view( "" ), sw::string_view( buffer ) );
     }
 
     // utf16 판도 같은 규약이다
     {
         utf16 buffers[5] = { L'X', L'X', L'X', L'X', L'X' };
-        sw::StringUtil::strncpy( buffers, L"HeroPlayer", 5 );
+        StringUtilTestAccess::strncpy( buffers, L"HeroPlayer", 5 );
         SW_EXPECT_EQUAL( size_t( 4 ), sw::wstring_view( buffers ).size() );
     }
 }

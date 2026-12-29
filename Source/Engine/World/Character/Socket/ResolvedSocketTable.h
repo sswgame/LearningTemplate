@@ -5,8 +5,8 @@
  *          바꿔도 `MainHand.Muzzle` 은 같은 번호이고 새 무기의 총구를 가리키므로, 붙어 있던 이펙트, 사운드, 게임 코드가 끊기지 않는다. 이번 해석에
  *          없는 이름은 번호를 지우지 않고 꺼 둔다(`isSocketActive`). 후보 목록(`SocketDef::_fallbacks`)은 `endResolve` 가 해석한다.
  *
- *          변환은 유닛 공간이다. 유닛(애니메이션 단위 하나 = GameObject 하나)의 본 배열로 계산하고, 월드가 필요하면 유닛의 월드 행렬을 곱한다
- *          (`tryGetSocketTransform` 이 `SocketPoseView` 로 한 번에 처리한다). 본 기준 소켓은 본 비율 보정이 옮긴 본을 그대로 따르고, 표면 기준 소켓
+ *          변환은 유닛 공간이다. 유닛(애니메이션 단위 하나 = GameObject 하나)의 본 배열로 계산하고, 월드가 필요하면 유닛의 월드 행렬을 곱한다.
+ *          본 기준 소켓은 본 비율 보정이 옮긴 본을 그대로 따르고, 표면 기준 소켓
  *          (`SocketAnchor::Surface`)은 `applyShapedGeometry` 가 계산한 체형 보정을 더합니다.
  */
 #pragma once
@@ -33,16 +33,6 @@ namespace sw
     /** @brief 없는 소켓 번호입니다. */
     inline constexpr SocketID kInvalidSocketID{};
 
-    /**
-     * @brief 유닛마다의 본 배열과 월드 행렬 모음입니다(유닛 번호로 찾습니다). 호출하는 동안만 쓰는 뷰입니다.
-     * @details 2D 유닛도 같다. 본이 Z 축으로만 돌 뿐이다.
-     */
-    struct SocketPoseView
-    {
-        vector_reference<const CharacterBoneArray* const> _unitBones{};
-        vector_reference<const float4x4>                  _unitWorlds{};
-    };
-
     /** @brief 해석된 외형 하나의 소켓 표입니다. */
     class SW_API ResolvedSocketTable
     {
@@ -54,7 +44,7 @@ namespace sw
         /**
          * @brief 유닛 하나의 (층을 합친) 소켓 에셋을 더합니다.
          * @param prefix 슬롯 이름(`MainHand`)입니다. 비면 몸(접두어 없음)이고, 있으면 `prefix.이름` 으로 나옵니다.
-         * @param unitIndex `SocketPoseView` 에서 이 유닛을 찾을 번호입니다.
+         * @param unitIndex 외형 안의 유닛 번호입니다.
          * @param bindBones 바인드(레퍼런스) 포즈의 본 배열입니다. 부모 본 이름을 여기에 대조합니다(없는 본은 오류, false).
          * @param pBindGeometry 있으면 표면 기준 소켓을 이 형상의 가장 가까운 삼각형에 묶습니다. 없으면 표면 기준도 본을 따릅니다.
          * @param outIssues 부모 본이 없으면 그 문제를 더합니다(유닛은 더하지 않고 false).

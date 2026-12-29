@@ -16,6 +16,7 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLoginStoreLogic )
@@ -208,13 +209,13 @@ SW_TEST_CASE( LoginStoreLogicTest, FailuresDoNotTouchTheAccount )
 {
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Dave_05", "correct horse" ) == LoginResult::Ok );
-    const uint64 commitsBefore = fixture.database.getCommitCount();
+    const uint64 commitsBefore = MemoryServiceDatabaseTestAccess::getCommitCount( fixture.database );
     LoginGrant   grant;
     for ( int32 attempt = 0; attempt < fixture.settings._maxFailedCount * 2; ++attempt )
     {
         SW_EXPECT_TRUE( fixture.login( "Dave_05", "wrong horse!", grant ) == LoginResult::WrongCredentials );
     }
-    SW_EXPECT_EQUAL( commitsBefore, fixture.database.getCommitCount() );
+    SW_EXPECT_EQUAL( commitsBefore, MemoryServiceDatabaseTestAccess::getCommitCount( fixture.database ) );
     SW_EXPECT_TRUE( fixture.login( "Dave_05", "correct horse", grant ) == LoginResult::Ok );
 }
 

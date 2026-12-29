@@ -4,12 +4,22 @@
 #include "Core/Time/IClock.h"
 
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
+#include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
 
 #include <initializer_list>
+
+namespace sw
+{
+    /** @struct StreamMessageEndpointTestAccess @brief `StreamMessageEndpoint` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamMessageEndpointTestAccess
+    {
+        static float64 getRoundTripSeconds( const StreamMessageEndpoint& self, StreamConnectionHandle handle ) { return self.getRoundTripSeconds( handle ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestStreamEndpoint )
 
@@ -192,7 +202,7 @@ SW_TEST_CASE( StreamEndpointTest, PingMeasuresRoundTripAndFailedConnectStillClos
     SW_EXPECT_TRUE( test::waitUntil( [&pair]()
     {
         pair.step( 1 );
-        return pair._client.getRoundTripSeconds( pair._clientHandle ) >= 0.0;
+        return StreamMessageEndpointTestAccess::getRoundTripSeconds( pair._client, pair._clientHandle ) >= 0.0;
     } ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( clientRecord._messages.size() ) ); // 핑 · 퐁은 리스너에 오지 않는다
 

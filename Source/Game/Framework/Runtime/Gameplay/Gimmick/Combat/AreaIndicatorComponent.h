@@ -90,12 +90,10 @@ namespace sw
         void showPreview( GameObjectManager& manager, const AreaShape& shape );
         /** @brief 미리보기를 끕니다. */
         void hidePreview( GameObjectManager& manager );
-        /**
-         * @brief 격자 점(`kPointCount` 개, 행 우선)으로 앞 @p rowCount 행을 삼각형 목록(양면, `kRowCount * kVerticesPerRow` 개)으로 만듭니다. 남는 행은 첫 점에 접습니다.
-         */
-        static void rebuildVertices( const vector<float3>& points, uint32 rowCount, vector<MeshVertex>& outVertices );
 
     private:
+        friend struct AreaIndicatorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 모양이 놓이는 자리와 오른쪽 · 위 · 앞 단위 축(월드)입니다. 주인의 배율은 빼므로 반지름 · 폭은 늘 m 입니다. 씬 컴포넌트가 없으면 false 입니다. */
         bool tryComputeShapeAxes( float3& outOrigin, float3& outRight, float3& outUp, float3& outAhead ) const;
         /** @brief 켠 자리의 격자 점(월드)을 구합니다.바닥을 아래로 광선으로 찾고, 없으면 오브젝트 높이를 씁니다. */
@@ -108,6 +106,10 @@ namespace sw
         void      showLayer( GameObjectManager& manager, GameObjectHandle handle, uint32 rowCount, float32 alphaScale );
         void      stepOnce();
         AreaShape makeShape() const;
+        /**
+         * @brief 격자 점(`kPointCount` 개, 행 우선)으로 앞 @p rowCount 행을 삼각형 목록(양면, `kRowCount * kVerticesPerRow` 개)으로 만듭니다. 남는 행은 첫 점에 접습니다.
+         */
+        static void rebuildVertices( const vector<float3>& points, uint32 rowCount, vector<MeshVertex>& outVertices );
 
     private:
         PROPERTY( Category = "Area", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )

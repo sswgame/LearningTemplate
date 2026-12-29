@@ -90,7 +90,7 @@ SW_TEST_CASE( GPUTimingRowTest, ClassifiesByGroupNotByName )
     SW_EXPECT_TRUE( pProfiler->findScopeGroup( slotCPU ) == nullptr );
     SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotPass ) == ProfileDevice::GPU );
     SW_EXPECT_TRUE( pProfiler->getScopeDevice( slotCPU ) == ProfileDevice::CPU );
-    SW_EXPECT_TRUE( NamedEntryRegistry<ProfileStatGroup>::isRegistered( &ProfileStatGroup::kGPUPass ) ); // 엔진 그룹은 등록 표에 오른다
+    SW_EXPECT_TRUE( NamedEntryRegistry<ProfileStatGroup>::getList().contains( &ProfileStatGroup::kGPUPass ) ); // 엔진 그룹은 등록 표에 오른다
     pProfiler->addSample( slotPass, 1'000'000 );
     pProfiler->addSample( slotCPU, 3'000'000 );
     pProfiler->addSample( slotSame, 5'000'000 );

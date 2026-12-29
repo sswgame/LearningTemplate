@@ -125,12 +125,6 @@ namespace sw
          */
         void notifyAccount( AccountID accountID, const PushNotificationMessage& message, UnixMilliseconds now );
         /**
-         * @brief 토픽을 구독한 모든 기기에 한 번에 보냅니다(전체 대상 알림 — 계정마다 보내지 않는다). 토픽 발송을 하는 제공자(`supportsTopics`)마다 한 번씩 맡기고 맡긴 수를 반환합니다.
-         * @details 0 이면 토픽을 보낼 제공자가 없다는 뜻이다(호출하는 쪽이 알 수 있게 숫자로 돌려준다). 같은 알림을 서버 여럿이 보내지 않게 하는 일은 호출하는 쪽의 몫이다.
-         *          재시도는 기기 배달과 같다. 계정 도배 제한은 적용하지 않는다(계정이 없다).
-         */
-        int32 notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
-        /**
          * @brief `notifyTopic` 을 같은 @p claimKey 로 한 번만 합니다 — 저장소의 `liveops_push` 에 "없어야 한다" 조건으로 표를 쓰고, 쓴 서버만 보냅니다.
          * @details 서버 여럿이 같은 이벤트 시작을 보고도 전체 대상 알림이 한 번만 나가게 한다. 키는 저장소 키 규칙(`[0-9a-z_./-]`)을 지켜야 한다. 저장소에 닿지 못하면 보내지 않고 센다
          *          (다음 시작 알림이 아니라 이번 알림을 놓치는 쪽이 중복보다 낫다). 표는 창이 끝난 뒤 TTL 규칙(`makeTopicClaimTTLRule`)이 지운다 —
@@ -146,8 +140,6 @@ namespace sw
         void takeCompletions( vector<LiveOpsCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
 
         static string makeAccountPrefix( AccountID accountID );
-        /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */
-        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         /**
          * @brief 라이브 운영 키트의 탈퇴 훅 몫입니다. 기기 목록을 지우고(`deleteAccount`) 그 계정에 걸린 배달을 다음 `update` 가 버리게 합니다. 저장소 스레드에서 부릅니다.
          * @details 기기 표를 지워도 이미 토큰을 든 배달은 메모리에 남아 재시도 백오프(`_pushMaxRetry`) 동안 지운 계정의 기기로 다시 나간다. 그 잔재를 끊는다.
@@ -160,6 +152,8 @@ namespace sw
         static ServiceTTLRule makeTopicClaimTTLRule( Duration expireAfter );
 
     private:
+        friend struct PushNotificationDispatcherTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 기기 등록(@p registration 이 있다)이나 해지(없다)를 기기 키 · 역색인 키로 저장 일에 맡깁니다.
          * @details 저장소가 없으면 `kUnavailable`, 키 모양에 들지 않는 제공자 id 는 `kInvalidRequest` 로 끝낸다. 완료는 모두 `applyWrite` 를 지난다.
@@ -173,6 +167,14 @@ namespace sw
 
         IPushNotificationProvider* findProvider( string_view providerID ) const;
         void                       sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds now );
+        /**
+         * @brief 토픽을 구독한 모든 기기에 한 번에 보냅니다(전체 대상 알림 — 계정마다 보내지 않는다). 토픽 발송을 하는 제공자(`supportsTopics`)마다 한 번씩 맡기고 맡긴 수를 반환합니다.
+         * @details 0 이면 토픽을 보낼 제공자가 없다는 뜻이다(호출하는 쪽이 알 수 있게 숫자로 돌려준다). 같은 알림을 서버 여럿이 보내지 않게 하는 일은 호출하는 쪽의 몫이다.
+         *          재시도는 기기 배달과 같다. 계정 도배 제한은 적용하지 않는다(계정이 없다).
+         */
+        int32 notifyTopic( string_view topic, const PushNotificationMessage& message, UnixMilliseconds now );
+        /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */
+        [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
 
     private:
         PROPERTY( Transient )

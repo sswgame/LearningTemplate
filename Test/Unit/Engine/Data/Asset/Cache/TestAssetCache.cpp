@@ -11,6 +11,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct AssetCacheBaseTestAccess @brief `AssetCacheBase` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetCacheBaseTestAccess
+    {
+        static bool isCounted( const AssetCacheBase& self ) { return self._pUncountedReason == nullptr; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAssetCache )
 
 using namespace sw;
@@ -74,7 +83,7 @@ SW_TEST_CASE( AssetCacheTest, BuiltCacheBuildsOncePerKey )
 {
     AssetCache<FakeBuiltPolicy> cache;
     SW_EXPECT_EQUAL( string( FakeBuiltPolicy::kAssetTypeName ), string( cache.getAssetTypeName() ) );
-    SW_EXPECT_TRUE( cache.isCounted() );
+    SW_EXPECT_TRUE( AssetCacheBaseTestAccess::isCounted( cache ) );
 
     uint32     buildCount = 0;
     const auto build      = [&buildCount]( int32 key )

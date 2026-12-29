@@ -10,6 +10,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct PrefabViewPoolTestAccess @brief `PrefabViewPool` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabViewPoolTestAccess
+    {
+        static uint32 getShownCount( const PrefabViewPool& self ) { return self._shownCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPrefabViewPool )
 
 using namespace sw;
@@ -27,7 +36,7 @@ SW_TEST_CASE( PrefabViewBatchTest, UnusablePrefabIsRefusedOnce )
         batch.begin();
         SW_EXPECT_FALSE( batch.show( manager, noPrefab, AbsolutePosition{}, unitScale, 0.0f, SRGBColor{} ) );
         batch.end( manager );
-        SW_EXPECT_EQUAL( 0u, batch.getShownCount() );
+        SW_EXPECT_EQUAL( 0u, PrefabViewPoolTestAccess::getShownCount( batch ) );
     }
     batch.destroyAll( manager );
     batch.begin();

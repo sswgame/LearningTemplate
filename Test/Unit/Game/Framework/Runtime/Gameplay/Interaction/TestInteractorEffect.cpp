@@ -1,12 +1,12 @@
 // InteractorEffectTest — 진행 동안만의 시작 효과: 대상이 진행 중에 사라져도 취소가 시작 효과를 지운다. 복원 전 누름은 복원한 판에서 쓰지 않는다(nogpu).
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
@@ -17,6 +17,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInteractorEffect )
 
@@ -30,7 +31,7 @@ SW_TEST_CASE( InteractorEffectTest, StartEffectEndsWhenTheTargetIsDestroyed )
     AbilityEffectDef  lock;
     lock._id             = hashed_string( "GE_Test_ChannelLock" );
     lock._durationPolicy = EffectDurationPolicy::Infinite;
-    SW_REQUIRE_TRUE( catalog.addEffect( lock ) );
+    SW_REQUIRE_TRUE( AbilityCatalogTestAccess::addEffect( catalog, lock ) );
 
     GameObject& hero = *manager.createGameObject( hashed_string( "Hero" ) );
     (void)hero.addComponent<SceneComponent>();

@@ -205,10 +205,8 @@ namespace sw
         /** @brief 등록 표입니다(`NamedEntryRegistry<OnlineProtocolEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
         static EntryList& getEntries();
 
-        /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
-        [[nodiscard]] static uint64 computeNameOrderHash( const vector<string>& methodNames, const vector<string>& pushNames );
-
     private:
+        friend struct OnlineProtocolEntryTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend struct OnlineProtocolRegistry;
 
         using SchemaHashFunction = uint64 ( * )();
@@ -230,6 +228,9 @@ namespace sw
             return computeNameOrderHash( collectEnumNames( typeFullyQualifiedName<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
                                          collectEnumNames( typeFullyQualifiedName<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
         }
+
+        /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
+        [[nodiscard]] static uint64 computeNameOrderHash( const vector<string>& methodNames, const vector<string>& pushNames );
 
     private:
         const utf8*                                    _pName;

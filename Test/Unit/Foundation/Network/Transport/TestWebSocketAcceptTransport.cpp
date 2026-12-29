@@ -11,6 +11,15 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
+namespace sw
+{
+    /** @struct WebSocketProtocolTestAccess @brief `WebSocketProtocol` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WebSocketProtocolTestAccess
+    {
+        static string makeAcceptKey( string_view clientKey ) { return WebSocketProtocol::makeAcceptKey( clientKey ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestWebSocketAcceptTransport )
 
 // WebSocket 수락 장식자 — 업그레이드 응답(RFC 6455 의 예시 키) · 가린 클라이언트 프레임의 몸만 위로 · 서버 보내기는 이진 프레임 · 원시 스트림은 그대로 · 잘못된 요청은 400.
@@ -71,7 +80,7 @@ namespace
 /** @brief [WebSocketProtocolTest] 수락 키는 RFC 6455 1.3 의 예시 값이다(SHA-1 · base64 를 함께 확인). 판 · Upgrade 가 빠진 요청은 거절한다. */
 SW_TEST_CASE( WebSocketProtocolTest, AcceptKeyAndUpgradeRequest )
 {
-    SW_EXPECT_TRUE( WebSocketProtocol::makeAcceptKey( "dGhlIHNhbXBsZSBub25jZQ==" ) == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" );
+    SW_EXPECT_TRUE( WebSocketProtocolTestAccess::makeAcceptKey( "dGhlIHNhbXBsZSBub25jZQ==" ) == "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=" );
     string clientKey;
     SW_EXPECT_TRUE( WebSocketProtocol::parseUpgradeRequest( kUpgradeRequest, clientKey ) );
     SW_EXPECT_TRUE( clientKey == "dGhlIHNhbXBsZSBub25jZQ==" );

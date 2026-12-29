@@ -72,8 +72,6 @@ namespace sw::editor
         const vector<Group>&  getGroups() const { return _groups; }
         /** @brief 모든 표의 행 수입니다. */
         uint32 countRows() const;
-        /** @brief 문서 루트 원소의 이름입니다. 훑지 못했으면 빈 문자열입니다. */
-        string getRootName() const;
         /** @brief 원소 하나의 속성 값입니다. 속성이 없으면 nullptr 입니다(포인터는 다음 편집까지 유효합니다). */
         const string* findCellValue( int32 elementIndex, string_view column ) const;
         /** @brief 부모 파일을 읽는 곳을 줍니다(`load` 전에). 없으면 상속을 보지 않고 원문만 봅니다. 소유하지 않습니다. */
@@ -158,6 +156,8 @@ namespace sw::editor
         void setUndoAppliedDelegate( Delegate<void()> onApplied ) { _onUndoApplied = std::move( onApplied ); }
 
     private:
+        friend struct CatalogDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 원문을 @p text 로 두고 다시 훑은 뒤 적용 콜백을 부릅니다. 저장 지점은 부르는 쪽이 정한다. */
         void assignText( string_view text );
         void rebuildFromText();
@@ -173,6 +173,8 @@ namespace sw::editor
         [[nodiscard]] bool failNotParsed();
         /** @brief 원문 고치기(`CatalogXMLText` 의 편집 함수)의 결과를 받습니다. 고치기가 실패했으면 그 이유를 상태 글로 남기고 false 입니다. */
         [[nodiscard]] bool applyEdit( const expected<string>& edited );
+        /** @brief 문서 루트 원소의 이름입니다. 훑지 못했으면 빈 문자열입니다. */
+        string getRootName() const;
 
     private:
         using CaptureDelegate = EditorDocumentState<string>::CaptureDelegate;

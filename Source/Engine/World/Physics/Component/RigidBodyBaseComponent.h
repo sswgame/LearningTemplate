@@ -72,7 +72,6 @@ namespace sw
 
         void addForce( const Vector& force );
         void addImpulse( const Vector& impulse );
-        void addTorque( const Angular& torque );
         void setLinearVelocity( const Vector& velocity );
         void setAngularVelocity( const Angular& velocity );
         void wake();
@@ -101,9 +100,9 @@ namespace sw
         void applyPendingCommand( Scene& scene, bool bKeepAwake );
         /** @brief 스텝 앞입니다. 키네마틱이면 이번 스텝 목표로 옮기고 nullptr 를, 동적 바디면 힘을 줄 씬(`applyDynamicForces`)을 돌려줍니다. */
         Scene* stepKinematic( const FixedStepContext& context );
-        /** @brief 이번 프레임의 힘 · 토크를 동적 바디에 줍니다. @p pExtraForce 가 있으면 그 힘을 더한다. */
+        /** @brief 이번 프레임의 힘을 동적 바디에 줍니다. @p pExtraForce 가 있으면 그 힘을 더한다. */
         void applyDynamicForces( Scene& scene, const Vector* pExtraForce );
-        /** @brief 물리 프레임 끝입니다. 힘 · 토크를 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
+        /** @brief 물리 프레임 끝입니다. 힘을 비우고, 동적 바디면 보간한 자세를 트랜스폼에 쓰게 넣습니다(`ScenePhysicsSubsystem::queuePoseWrite`). */
         void endFrame( const FixedStepContext& context );
         /** @brief 월드 원점 이동만 있었으면 보간하는 두 자세 · 키네마틱 목표 · 읽어 둔 월드 자리를 @p delta 만큼 옮깁니다. 바디는 물리 씬이 옮긴다(`ScenePhysicsSubsystem::onWorldOriginShifted`). */
         void applyWorldOffset( const float3& delta );

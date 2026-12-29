@@ -2,11 +2,13 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Dev/Tools/DebugDraw/VisualLoggerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/DebugDraw/VisualLoggerSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestVisualLoggerFile )
 
@@ -30,7 +32,7 @@ SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
     };
 
     VisualLoggerSubsystem logger;
-    SW_REQUIRE_TRUE( logger.loadFromFile( writeLog( "ordered.vlog.json", 5, 2, 4 ) ) );
+    SW_REQUIRE_TRUE( VisualLoggerSubsystemTestAccess::loadFromFile( logger, writeLog( "ordered.vlog.json", 5, 2, 4 ) ) );
     uint64 firstFrame = 0;
     uint64 lastFrame  = 0;
     SW_REQUIRE_TRUE( logger.tryGetFrameRange( firstFrame, lastFrame ) );
@@ -38,8 +40,8 @@ SW_TEST_CASE( VisualLoggerFileTest, OutOfOrderFramesAreRefused )
     SW_EXPECT_EQUAL( uint64( 4 ), lastFrame );
 
     SW_EXPECT_LOG( "VisualLoggerSubsystem.VisualLogEntryBroken" );
-    SW_EXPECT_FALSE( logger.loadFromFile( writeLog( "reversed.vlog.json", 5, 4, 2 ) ) );
-    SW_EXPECT_FALSE( logger.loadFromFile( writeLog( "ahead.vlog.json", 3, 2, 4 ) ) ); // 다음에 적을 프레임보다 뒤다
+    SW_EXPECT_FALSE( VisualLoggerSubsystemTestAccess::loadFromFile( logger, writeLog( "reversed.vlog.json", 5, 4, 2 ) ) );
+    SW_EXPECT_FALSE( VisualLoggerSubsystemTestAccess::loadFromFile( logger, writeLog( "ahead.vlog.json", 3, 2, 4 ) ) ); // 다음에 적을 프레임보다 뒤다
     SW_EXPECT_EQUAL( size_t( 2 ), logger.getEntryCount() );
     SW_REQUIRE_TRUE( logger.tryGetFrameRange( firstFrame, lastFrame ) );
     SW_EXPECT_EQUAL( uint64( 2 ), firstFrame );
@@ -53,21 +55,27 @@ SW_TEST_CASE( VisualLoggerFileTest, SavedEntriesReadBackTheSame )
     VisualLoggerSubsystem logger;
     logger.setEnabled( true );
     const float4 color{ 0.25f, 0.5f, 0.75f, 1.0f };
-    logger.logText( 7, hashed_string( "AI" ), AbsolutePosition{ float3{ 1.0f, 2.0f, 3.0f } }, "\"chase\"", color );
-    logger.endFrame();
-    logger.logSphere( 0, hashed_string( "Sense" ), AbsolutePosition{ float3{ -1.5f, 0.0f, 4.0f } }, 2.5f, color );
-    logger.logBox( 9, hashed_string( "Move" ), AbsolutePosition{ float3{} }, float3{ 0.5f, 1.0f, 2.0f }, color, "box" );
+    VisualLoggerSubsystemTestAccess::logText( logger, 7, hashed_string( "AI" ), AbsolutePosition{
+                                                                                    float3{ 1.0f, 2.0f, 3.0f }
+    },
+                                              "\"chase\"", color );
+    VisualLoggerSubsystemTestAccess::endFrame( logger );
+    VisualLoggerSubsystemTestAccess::logSphere( logger, 0, hashed_string( "Sense" ), AbsolutePosition{
+                                                                                         float3{ -1.5f, 0.0f, 4.0f }
+    },
+                                                2.5f, color );
+    VisualLoggerSubsystemTestAccess::logBox( logger, 9, hashed_string( "Move" ), AbsolutePosition{ float3{} }, float3{ 0.5f, 1.0f, 2.0f }, color, "box" );
     logger.setEnabled( false );
 
     const AbsolutePath path = test::makeScratchPath( "roundtrip.vlog.json" );
     SW_REQUIRE_TRUE( logger.saveToFile( path ) );
     VisualLoggerSubsystem reread;
-    SW_REQUIRE_TRUE( reread.loadFromFile( path ) );
+    SW_REQUIRE_TRUE( VisualLoggerSubsystemTestAccess::loadFromFile( reread, path ) );
     SW_EXPECT_EQUAL( logger.getFrame(), reread.getFrame() );
     vector<VisualLogEntry> writtenList;
     vector<VisualLogEntry> reads;
-    logger.collect( 0, 1, 0, hashed_string{}, writtenList );
-    reread.collect( 0, 1, 0, hashed_string{}, reads );
+    VisualLoggerSubsystemTestAccess::collect( logger, 0, 1, 0, hashed_string{}, writtenList );
+    VisualLoggerSubsystemTestAccess::collect( reread, 0, 1, 0, hashed_string{}, reads );
     SW_REQUIRE_EQUAL( size_t{ 3 }, writtenList.size() );
     SW_REQUIRE_EQUAL( writtenList.size(), reads.size() );
     for ( size_t index = 0; index < reads.size(); ++index )

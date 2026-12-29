@@ -1,10 +1,11 @@
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Log/DebugReplyLine.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/INetTransport.h"
@@ -21,6 +22,29 @@ namespace sw
         {
             ScopedLock<mutex> lock{ transport._mutex };
             return transport._linkMap.size();
+        }
+        static void clearConditions( NetEmulationTransport& self, const NetAddress& to )
+        {
+            ScopedLock<mutex>                       lock{ self._mutex };
+            NetEmulationTransport::LinkState* const pLink = self.findLink( to );
+            if ( pLink == nullptr )
+                return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
+            pLink->_conditions = self._defaultConditions;
+            pLink->_bOverride  = SW_FALSE;
+            self.removeIdleLinkLocked( to );
+        }
+
+        static NetEmulationConditions findConditions( const NetEmulationTransport& self, const NetAddress& to )
+        {
+            ScopedLock<mutex>                             lock{ self._mutex };
+            const NetEmulationTransport::LinkState* const pLink = self.findLink( to );
+            return pLink != nullptr ? pLink->_conditions : self._defaultConditions;
+        }
+
+        static size_t getQueuedCount( const NetEmulationTransport& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            return self._pendingList.size();
         }
     };
 } // namespace sw
@@ -104,7 +128,7 @@ SW_TEST_CASE( NetEmulationTest, LatencyHoldsPacketsUntilTheirTime )
     SW_EXPECT_TRUE( receivedList.empty() ); // 지연 − 흔들림 전에는 아무것도 없다
     link.advance( kStart + Duration::fromMilliseconds( 121 ), receivedList );
     SW_EXPECT_EQUAL( size_t( 20 ), receivedList.size() );
-    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getQueuedCount( link._sender ) );
 }
 
 /**
@@ -154,8 +178,8 @@ SW_TEST_CASE( NetEmulationTest, BandwidthQueuesPerLinkAndOverridesOneConnection 
     slow._bandwidthBytesPerSecond = 5000;
     slow._maxQueuedBytes          = 8000;
     link._sender.setConditions( NetAddress::makeLoopback( 7001 ), slow );
-    SW_EXPECT_EQUAL( 5000, link._sender.findConditions( NetAddress::makeLoopback( 7001 ) )._bandwidthBytesPerSecond );
-    SW_EXPECT_EQUAL( 0, link._sender.findConditions( NetAddress::makeLoopback( 7999 ) )._bandwidthBytesPerSecond );
+    SW_EXPECT_EQUAL( 5000, NetEmulationTransportTestAccess::findConditions( link._sender, NetAddress::makeLoopback( 7001 ) )._bandwidthBytesPerSecond );
+    SW_EXPECT_EQUAL( 0, NetEmulationTransportTestAccess::findConditions( link._sender, NetAddress::makeLoopback( 7999 ) )._bandwidthBytesPerSecond );
 
     for ( int32 number = 0; number < 10; ++number )
     {
@@ -170,8 +194,8 @@ SW_TEST_CASE( NetEmulationTest, BandwidthQueuesPerLinkAndOverridesOneConnection 
     SW_EXPECT_EQUAL( size_t( 8 ), receivedList.size() );
 
     // 덮어쓰기를 풀면 기본(꺼짐)이다.
-    link._sender.clearConditions( NetAddress::makeLoopback( 7001 ) );
-    SW_EXPECT_FALSE( link._sender.findConditions( NetAddress::makeLoopback( 7001 ) ).isActive() );
+    NetEmulationTransportTestAccess::clearConditions( link._sender, NetAddress::makeLoopback( 7001 ) );
+    SW_EXPECT_FALSE( NetEmulationTransportTestAccess::findConditions( link._sender, NetAddress::makeLoopback( 7001 ) ).isActive() );
 }
 
 /**
@@ -196,9 +220,9 @@ SW_TEST_CASE( NetEmulationTest, LinkStateIsKeptOnlyWhileADestinationNeedsIt )
         SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( port ), &byte, 1 ) );
     }
     SW_EXPECT_EQUAL( size_t( 100 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) ); // 줄 선 동안은 든다
-    SW_EXPECT_EQUAL( size_t( 100 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 100 ), NetEmulationTransportTestAccess::getQueuedCount( link._sender ) );
     link._sender.update( kStart + Duration::fromMilliseconds( 60 ) );
-    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getQueuedCount( link._sender ) );
     SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) ); // 줄이 비면 지운다
 
     // 덮어쓴 목적지는 줄이 비어도 남는다. 덮어쓰기를 풀면 기본 조건으로 돌아가고, 줄 선 패킷이 나간 뒤에 지운다.
@@ -208,14 +232,14 @@ SW_TEST_CASE( NetEmulationTest, LinkStateIsKeptOnlyWhileADestinationNeedsIt )
     link._sender.setConditions( slowAddress, slow );
     SW_EXPECT_EQUAL( size_t( 1 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
     SW_REQUIRE_TRUE( link._sender.send( slowAddress, &byte, 1 ) );
-    link._sender.clearConditions( slowAddress );
+    NetEmulationTransportTestAccess::clearConditions( link._sender, slowAddress );
     SW_EXPECT_EQUAL( size_t( 1 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
-    SW_EXPECT_TRUE( link._sender.findConditions( slowAddress )._latency == conditions._latency );
+    SW_EXPECT_TRUE( NetEmulationTransportTestAccess::findConditions( link._sender, slowAddress )._latency == conditions._latency );
     link._sender.update( kStart + Duration::fromMilliseconds( 300 ) );
-    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getQueuedCount( link._sender ) );
     SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
 
-    link._sender.clearConditions( NetAddress::makeLoopback( 8001 ) ); // 덮어쓴 적 없는 목적지를 풀어도 칸을 만들지 않는다
+    NetEmulationTransportTestAccess::clearConditions( link._sender, NetAddress::makeLoopback( 8001 ) ); // 덮어쓴 적 없는 목적지를 풀어도 칸을 만들지 않는다
     SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
 
     // 큐 상한이 패킷을 버리면 줄 선 것이 없다 — 칸도 남기지 않는다.
@@ -223,7 +247,7 @@ SW_TEST_CASE( NetEmulationTest, LinkStateIsKeptOnlyWhileADestinationNeedsIt )
     link._sender.setDefaultConditions( conditions );
     const uint8 twoBytes[2]{ 1, 2 };
     SW_REQUIRE_TRUE( link._sender.send( NetAddress::makeLoopback( 8002 ), twoBytes, 2 ) );
-    SW_EXPECT_EQUAL( size_t( 0 ), link._sender.getQueuedCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getQueuedCount( link._sender ) );
     SW_EXPECT_EQUAL( size_t( 0 ), NetEmulationTransportTestAccess::getLinkCount( link._sender ) );
 }
 

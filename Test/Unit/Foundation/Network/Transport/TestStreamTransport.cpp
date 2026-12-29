@@ -15,6 +15,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/Transport/ProxyProtocolHeaderTestAccess.h"
+#include "Unit/Foundation/Network/Transport/StreamSendQueueTestAccess.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
 SW_TEST_FILE_BEGIN( TestStreamTransport )
@@ -374,7 +376,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
     auto             connectAs     = [&]( const NetAddress& client )
     {
         vector<uint8> header;
-        ProxyProtocolHeader::appendIpv4( header, client, serverAddress );
+        ProxyProtocolHeaderTestAccess::appendIpv4( header, client, serverAddress );
         const StreamConnectionHandle handle = fixture._client->connect( serverAddress );
         (void)fixture._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
     };
@@ -503,7 +505,7 @@ SW_TEST_CASE( StreamTransportTest, SendQueueTracksWatermarksAcrossChunks )
     SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::Queued );
     SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::QueuedAboveHighWatermark );
     SW_EXPECT_TRUE( queue.append( bytes.data(), 70000 ) == StreamSendResult::QueueFull ); // 210 000 > 200 000 — 쌓지 않는다
-    SW_EXPECT_EQUAL( 140000, queue.getQueuedBytes() );
+    SW_EXPECT_EQUAL( 140000, StreamSendQueueTestAccess::getQueuedBytes( queue ) );
 
     StreamSendSpan spans[4];
     const int32    spanCount = queue.collectSpans( spans, 4, 1 << 30 );
@@ -545,7 +547,7 @@ SW_TEST_CASE( StreamTransportBenchTest, SendQueueChunkCost, ._pTags = "bench", .
     for ( int32 round = 0; round < kRoundCount; ++round )
     {
         (void)queue.append( chunk.data(), StreamSendQueue::kChunkBytes );
-        checksum += static_cast<uint64>( queue.getQueuedBytes() );
+        checksum += static_cast<uint64>( StreamSendQueueTestAccess::getQueuedBytes( queue ) );
         (void)queue.consume( StreamSendQueue::kChunkBytes );
     }
     SW_LOG_INFO_ID( "StreamTransportBenchTest.SendQueueChunkCost", "Stream send queue: append + consume of one %# B chunk %# ns (checksum %#)", StreamSendQueue::kChunkBytes,

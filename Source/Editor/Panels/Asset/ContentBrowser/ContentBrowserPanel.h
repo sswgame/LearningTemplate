@@ -62,31 +62,14 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1-1) 삭제와 테스트용 함수. 우클릭 Delete 는 requestDeleteAsset, 확인 모달, confirmDeleteAsset 순서로 진행한다. 자체 테스트도 같은 경로를 부른다
         // ------------------------------------------------------------------------------
-        /** @brief 폴더로 이동합니다. 그 폴더가 속한 콘텐츠 루트에서 브레드크럼 경로도 함께 만듭니다. */
-        void openFolder( const AbsolutePath& absolutePath ) { _model.openFolder( absolutePath ); }
         /** @brief 에셋 id @p assetID 의 폴더로 가서 그 애셋을 고르고 작업 공간 포커스(인스펙터)를 옮깁니다(`ContentBrowserViewModel::revealAsset`). 디스크에 없는 애셋이면 false 입니다. */
         [[nodiscard]] bool revealAsset( string_view assetID ) { return _model.revealAsset( assetID ); }
-        /** @brief 현재 폴더 목록의 항목 수를 반환합니다. 필터를 적용하기 전의 수입니다. */
-        uint32 getEntryCount() const { return static_cast<uint32>( _model.getEntries().size() ); }
-        /** @brief 폴더 목록을 다시 읽도록 예약했거나 읽는 중이면 true 입니다. */
-        bool isFolderRefreshPending() const { return _model.isFolderRefreshPending(); }
-        /** @brief 에셋 삭제 확인 모달을 엽니다. 실제 삭제는 사용자가 확인한 뒤 `confirmDeleteAsset` 이 합니다. */
-        void requestDeleteAsset( const AbsolutePath& absolutePath );
-        /**
-         * @brief 확인을 기다리던 에셋을 OS 휴지통으로 보냅니다. 성공하면 선택을 비우고 폴더 목록을 다시 읽게 합니다.
-         * @return 휴지통으로 보냈으면 true 입니다. 기다리던 에셋이 없거나 보내지 못했으면 false 이며, 실패는 `EditorAssetFileCommands::deleteAsset` 이 알립니다.
-         */
-        bool confirmDeleteAsset() { return _model.confirmDeleteAsset(); }
-        /** @brief 폴더 트리가 캐시한 하위 폴더를 비웁니다. 다음 그리기에서 디스크를 다시 읽으며, Refresh 와 같은 효과입니다. */
-        void clearFolderTreeCache() { _model.clearFolderTreeCache(); }
 
         // ------------------------------------------------------------------------------
         // 1-2) 게임 팩 루트와 참조 찾기. 우클릭 Find References, Show Dependencies 가 부르는 함수와 같다
         // ------------------------------------------------------------------------------
         /** @brief `game/` 아래 루트의 수를 반환합니다. 활성 게임이 있으면 그 게임이 싣는 팩(`ContentPackList`) 가운데 공용 팩 밖의 수입니다. */
         uint32 getGameRootCount() const { return _model.getGameRootCount(); }
-        /** @brief 루트 목록에 그 표시 이름(`game`, `engine`)을 가진 루트가 있으면 true 입니다. */
-        bool hasRoot( string_view displayName ) const { return _model.hasRoot( displayName ); }
         /**
          * @brief 참조 역색인이 에디터가 본 마지막 `Content/` 변경까지 반영했으면 true 입니다(`AssetReferenceTracker::isCurrent`).
          * @details 자동화 감시 값(`Editor.ReferenceIndexReady` · `Editor.ReferenceCount`)과 이름 바꾸기 · 옮기기가 본다. 한 번 만든 색인이 있어도 스캔이 돌면 false 다.
@@ -133,6 +116,8 @@ namespace sw::editor
         void onPanelClosed() override;
 
     private:
+        friend struct ContentBrowserPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // ------------------------------------------------------------------------------
         // 2) 필터, 뷰 모드, 항목
         // ------------------------------------------------------------------------------
@@ -231,6 +216,13 @@ namespace sw::editor
         void showReferences( const AbsolutePath& absolutePath, bool bDependencies );
         /** @brief 에셋 이름을 제자리에서 바꾸는 입력을 시작합니다. 입력란에는 확장자를 뺀 이름이 들어갑니다. 폴더는 받지 않습니다. */
         void beginRename( const AbsolutePath& absolutePath );
+        /** @brief 에셋 삭제 확인 모달을 엽니다. 실제 삭제는 사용자가 확인한 뒤 `confirmDeleteAsset` 이 합니다. */
+        void requestDeleteAsset( const AbsolutePath& absolutePath );
+        /**
+         * @brief 확인을 기다리던 에셋을 OS 휴지통으로 보냅니다. 성공하면 선택을 비우고 폴더 목록을 다시 읽게 합니다.
+         * @return 휴지통으로 보냈으면 true 입니다. 기다리던 에셋이 없거나 보내지 못했으면 false 이며, 실패는 `EditorAssetFileCommands::deleteAsset` 이 알립니다.
+         */
+        bool confirmDeleteAsset() { return _model.confirmDeleteAsset(); }
 
     private:
         ContentBrowserViewModel      _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */

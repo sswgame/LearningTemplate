@@ -184,8 +184,7 @@ namespace sw
     class SW_API InputMap
     {
     public:
-        using ActionCallbackDelegate   = Delegate<void()>;
-        using Vector2DCallbackDelegate = Delegate<void( float2 )>;
+        using ActionCallbackDelegate = Delegate<void()>;
 
         /** @brief 입력 맵 파일의 접미사입니다. 쿠킹하지 않고 팩에 그대로 담는다. */
         static constexpr AssetSuffix kAssetSuffixes[] = {
@@ -405,8 +404,6 @@ namespace sw
          * @return 상대에게 그 입력이 없거나 어느 쪽이든 바꿀 수 없으면 false 이고 아무것도 바뀌지 않습니다.
          */
         [[nodiscard]] bool swapKeyShortcut( const hashed_string& action, uint32 bindIndex, const hashed_string& otherAction, Key key, ModifierKey modifierMask );
-        /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
-        const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
         /**
          * @brief 액션의 바인딩 하나라도 기본 바인딩과 다르면(플레이어가 다시 묶었으면) true 입니다. 액션이 없으면 false 입니다.
          * @details 사용자 바인딩 저장(`InputRemapSerializer::save`)과 에디터의 "바뀐 단축키" 표시가 이 판정 하나를 쓴다.
@@ -464,9 +461,6 @@ namespace sw
         InputMapVirtualCursor getVirtualCursorStick() const;
         /** @brief 붙은 입력 서비스입니다. 판정 문턱은 맵이 아니라 그 서비스의 것이다(`InputSubsystem::getTriggerRules`). */
         InputSubsystem* getInputSubsystem() const { return _pInput; }
-
-        /** @brief 실시간 액션 평가 상태를 덤프합니다(HUD, 에디터 인스펙터용). */
-        void getDebugActionStates( vector<DebugActionState>& outStates ) const;
 
         // ------------------------------------------------------------------------------
         // 8) 조회와 프레임 상태(통합 쿼리와 O(1) ActionHandle 핫패스)
@@ -533,7 +527,6 @@ namespace sw
         bool wasActionTriggered( const hashed_string& action ) const;
 
         bool isActionDown( const hashed_string& action ) const;
-        bool isActionDown( ActionHandle handle ) const;
 
         bool wasActionPressed( const hashed_string& action ) const;
         /**
@@ -550,6 +543,8 @@ namespace sw
         ActionPhase getActionPhase( const hashed_string& action ) const;
 
     private:
+        friend struct InputMapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 입력을 읽는 눈입니다. 게임이 보는 값과 장치 값은 개발 콘솔 · 포커스 · 캡처가 가린 키에서 달라진다. */
         ENUM()
         enum class SlotRead : uint8
@@ -819,6 +814,9 @@ namespace sw
         float32     getActionHeldSeconds( ActionHandle handle ) const;
         float2      getVector2D( ActionHandle handle ) const;
         ActionPhase getActionPhase( ActionHandle handle ) const;
+        /** @brief 처음 등록한 기본 바인딩(`resetActionToDefault` 가 되돌리는 대상)입니다. 없으면 nullptr 입니다. */
+        const ActionBinding* getDefaultBinding( const hashed_string& action, uint32 bindIndex ) const;
+        bool                 isActionDown( ActionHandle handle ) const;
 
     private:
         /**

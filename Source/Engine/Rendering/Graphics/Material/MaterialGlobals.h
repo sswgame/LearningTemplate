@@ -66,8 +66,7 @@ namespace sw
         [[nodiscard]] static constexpr MaterialGlobal getGlobal( MaterialGlobalSlot slot ) { return static_cast<MaterialGlobal>( static_cast<uint32>( slot ) - 1u ); }
 
         /** @brief 식생을 눕히는 구 @p slot 번째(`kFoliageInfluencerCount` 미만) 칸입니다 — xyz 중심, w 반지름(0 이면 빈 칸, `FoliageInfluencerComponent::collectNearest`). */
-        [[nodiscard]] float4&       getFoliageInfluencer( uint32 slot ) { return _values[getFoliageInfluencerKey( slot )]; }
-        [[nodiscard]] const float4& getFoliageInfluencer( uint32 slot ) const { return _values[getFoliageInfluencerKey( slot )]; }
+        [[nodiscard]] float4& getFoliageInfluencer( uint32 slot ) { return _values[getFoliageInfluencerKey( slot )]; }
 
         /**
          * @brief 지난번 그린 값 @p previous 와 이번 값 @p current 로 화면 속도가 쓸 지난 환경 시간을 고릅니다(FrameCB `g_PreviousEnvironmentTime`).
@@ -82,6 +81,8 @@ namespace sw
         }
 
     private:
+        friend struct MaterialGlobalsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] static constexpr MaterialGlobal getFoliageInfluencerKey( uint32 slot )
         {
             SW_CHECK_INDEX( slot, kFoliageInfluencerCount );

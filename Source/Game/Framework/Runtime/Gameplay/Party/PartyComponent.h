@@ -168,10 +168,6 @@ namespace sw
         void orderAttack( const GameObjectHandle& target );
         /** @brief 따라와(핑): 모두 `Follow` 로 바꿉니다. */
         void orderFollow();
-        /** @brief @p id 를 내보냅니다. 일원이 아니면 false. */
-        [[nodiscard]] bool dismiss( const hashed_string& id );
-        /** @brief @p id 를 편성에 넣거나 뺍니다. 일원이 아니거나 칸이 차 넣지 못하면 false. */
-        [[nodiscard]] bool setMemberActive( const hashed_string& id, bool bActive );
         /** @brief 개발 명령 `party.activate <object> <id>` — 대기 중인 일원을 편성에 넣습니다. */
         FUNCTION( DevCommand = "party.activate", Tooltip = "Put a member into the active party" )
         bool activateByName( const hashed_string& id ) { return setMemberActive( id, true ); }
@@ -214,8 +210,6 @@ namespace sw
         bool recruitByName( const hashed_string& id );
         FUNCTION( DevCommand = "party.dismiss", Tooltip = "Dismiss a member by id" )
         bool dismissByName( const hashed_string& id ) { return dismiss( id ); }
-        /** @brief 이탈 조건이 참인 일원을 내보냅니다. 내보낸 수를 돌려줍니다. */
-        int32 evaluateLeave();
         /**
          * @brief 편성에 든 일원마다 일원 id 와 같은 세력의 `together` 활동을 @p day 날에 합니다(Dragon Age 의 동행 승인처럼 함께 다니면 쌓인다).
          * @details 평판 컴포넌트가 없거나 그 일원의 세력 · 활동이 데이터에 없으면 아무것도 하지 않습니다. 게임 스레드나, 이 오브젝트를 읽는 컴포넌트가 돌지 않는 틱 그룹의 디렉터가 부릅니다.
@@ -240,6 +234,8 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
     private:
+        friend struct PartyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 정의 하나의 컴파일한 조건입니다. */
         struct CompiledRule
         {
@@ -257,6 +253,12 @@ namespace sw
         bool  isLeaving( const PartyMember& member ) const;
         int32 countActiveType( PartyMemberType type ) const;
         bool  hasAuthority() const;
+        /** @brief @p id 를 내보냅니다. 일원이 아니면 false. */
+        [[nodiscard]] bool dismiss( const hashed_string& id );
+        /** @brief @p id 를 편성에 넣거나 뺍니다. 일원이 아니거나 칸이 차 넣지 못하면 false. */
+        [[nodiscard]] bool setMemberActive( const hashed_string& id, bool bActive );
+        /** @brief 이탈 조건이 참인 일원을 내보냅니다. 내보낸 수를 돌려줍니다. */
+        int32 evaluateLeave();
 
     private:
         PROPERTY( Category = "Party", DisplayName = "Members", Tooltip = "Companions and pets this player can recruit" )

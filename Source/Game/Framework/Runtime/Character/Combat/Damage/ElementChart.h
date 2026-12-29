@@ -108,14 +108,7 @@ namespace sw
 
         ElementChart();
 
-        void addElement( const hashed_string& element );
         bool hasElement( const hashed_string& element ) const;
-        /** @brief 쌍의 배율을 둡니다(같은 쌍이면 바꾼다). 음수이면 오류를 남기고 false 입니다(0 으로 자르지 않습니다). */
-        [[nodiscard]] bool setMultiplier( const hashed_string& attack, const hashed_string& defend, float32 multiplier );
-        /** @brief 상태이상 확률을 더합니다. 한 속성에 여럿을 둘 수 있고, 적은 순서대로 굴립니다. */
-        void addStatusChance( const ElementStatusChance& statusChance );
-        /** @brief 원소 반응을 더합니다. */
-        void addReaction( const ElementReactionParams& reaction ) { _reactions.push_back( reaction ); }
         /** @brief @p inoutAura 에 붙은 속성에 @p trigger 가 닿은 결과입니다. 반응하면 붙은 속성이 사라지고, 아니면 @p trigger 가 붙습니다. */
         ElementReactionResult applyElement( hashed_string& inoutAura, const hashed_string& trigger ) const;
 
@@ -130,6 +123,17 @@ namespace sw
         hashed_string rollStatus( const hashed_string& element, DeterministicRandom32& random ) const;
 
         const vector<ElementStatusChance>& getStatusChances() const { return _statusChances; }
+
+    private:
+        friend struct ElementChartTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        void addElement( const hashed_string& element );
+        /** @brief 쌍의 배율을 둡니다(같은 쌍이면 바꾼다). 음수이면 오류를 남기고 false 입니다(0 으로 자르지 않습니다). */
+        [[nodiscard]] bool setMultiplier( const hashed_string& attack, const hashed_string& defend, float32 multiplier );
+        /** @brief 상태이상 확률을 더합니다. 한 속성에 여럿을 둘 수 있고, 적은 순서대로 굴립니다. */
+        void addStatusChance( const ElementStatusChance& statusChance );
+        /** @brief 원소 반응을 더합니다. */
+        void addReaction( const ElementReactionParams& reaction ) { _reactions.push_back( reaction ); }
 
     private:
         static constexpr const utf8* kXMLRootName = "ElementChart"; ///< 루트 원소(`XMLCatalog`)

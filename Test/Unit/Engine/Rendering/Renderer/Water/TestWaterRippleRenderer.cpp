@@ -5,6 +5,7 @@
 #include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ComputeShaderParameters.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUCullShader.h"
@@ -15,6 +16,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+
+namespace sw
+{
+    /** @struct WaterRippleRendererTestAccess @brief `WaterRippleRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WaterRippleRendererTestAccess
+    {
+        static int32   computeOriginCell( float32 viewCoordinate ) { return WaterRippleRenderer::computeOriginCell( viewCoordinate ); }
+        static float32 computeSourceStrength( const WaterWakeDrawData& draw, const float3& lastPosition, float32 deltaTime ) { return WaterRippleRenderer::computeSourceStrength( draw, lastPosition, deltaTime ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestWaterRippleRenderer )
 using namespace sw;
@@ -219,22 +230,22 @@ SW_TEST_CASE( WaterRippleMathTest, PressDepthDoesNotDependOnFrameRate )
 SW_TEST_CASE( WaterRippleRendererTest, WindowSnapsToTexels )
 {
     const int32 half = static_cast<int32>( SW_WATER_RIPPLE_SIZE / 2u );
-    SW_EXPECT_EQUAL( -half, WaterRippleRenderer::computeOriginCell( 0.0f ) );
-    SW_EXPECT_EQUAL( 1 - half, WaterRippleRenderer::computeOriginCell( 0.3f ) );  // 0.3 / 0.25 = 1.2 → 텍셀 1
-    SW_EXPECT_EQUAL( -1 - half, WaterRippleRenderer::computeOriginCell( -0.1f ) ); // 음수도 내림이다
-    SW_EXPECT_EQUAL( WaterRippleRenderer::computeOriginCell( 0.26f ), WaterRippleRenderer::computeOriginCell( 0.49f ) );
+    SW_EXPECT_EQUAL( -half, WaterRippleRendererTestAccess::computeOriginCell( 0.0f ) );
+    SW_EXPECT_EQUAL( 1 - half, WaterRippleRendererTestAccess::computeOriginCell( 0.3f ) );   // 0.3 / 0.25 = 1.2 → 텍셀 1
+    SW_EXPECT_EQUAL( -1 - half, WaterRippleRendererTestAccess::computeOriginCell( -0.1f ) ); // 음수도 내림이다
+    SW_EXPECT_EQUAL( WaterRippleRendererTestAccess::computeOriginCell( 0.26f ), WaterRippleRendererTestAccess::computeOriginCell( 0.49f ) );
 }
 
 /** @brief [WaterRippleRendererTest] 원천 세기는 속력 / 다 차는 속력이고, 멈춘 프레임과 순간이동은 0 이다 */
 SW_TEST_CASE( WaterRippleRendererTest, SourceStrengthFollowsSpeed )
 {
     const WaterWakeDrawData draw = Util::makeSource( 0.5f );
-    SW_EXPECT_NEAR( 0.5f, WaterRippleRenderer::computeSourceStrength( draw, float3{ 0.0f, 0.0f, 0.0f }, 0.25f ), 1.0e-5f ); // 2 m/s ÷ 4 m/s
-    SW_EXPECT_NEAR( 1.0f, WaterRippleRenderer::computeSourceStrength( draw, float3{ 0.0f, 0.0f, 0.0f }, 0.05f ), 1.0e-5f ); // 10 m/s 는 1 에서 멈춘다
-    SW_EXPECT_NEAR( 0.0f, WaterRippleRenderer::computeSourceStrength( draw, float3{ 0.0f, 0.0f, 0.0f }, 0.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.0f, WaterRippleRenderer::computeSourceStrength( draw, float3{ 100.0f, 0.0f, 0.0f }, 0.25f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5f, WaterRippleRendererTestAccess::computeSourceStrength( draw, float3{ 0.0f, 0.0f, 0.0f }, 0.25f ), 1.0e-5f ); // 2 m/s ÷ 4 m/s
+    SW_EXPECT_NEAR( 1.0f, WaterRippleRendererTestAccess::computeSourceStrength( draw, float3{ 0.0f, 0.0f, 0.0f }, 0.05f ), 1.0e-5f ); // 10 m/s 는 1 에서 멈춘다
+    SW_EXPECT_NEAR( 0.0f, WaterRippleRendererTestAccess::computeSourceStrength( draw, float3{ 0.0f, 0.0f, 0.0f }, 0.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, WaterRippleRendererTestAccess::computeSourceStrength( draw, float3{ 100.0f, 0.0f, 0.0f }, 0.25f ), 1.0e-6f );
     // 높이 차는 속력에 들지 않는다(파도에 오르내리는 배).
-    SW_EXPECT_NEAR( 0.5f, WaterRippleRenderer::computeSourceStrength( draw, float3{ 0.0f, 3.0f, 0.0f }, 0.25f ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, WaterRippleRendererTestAccess::computeSourceStrength( draw, float3{ 0.0f, 3.0f, 0.0f }, 0.25f ), 1.0e-5f );
 }
 
 /** @brief [WaterRippleRendererTest] 처음 본 원천은 누르지 않고 움직인 프레임부터 누른다. 디스패치 전에는 층을 내지 않고, 지원하지 않는 장치는 걸음을 정하지 않는다 */

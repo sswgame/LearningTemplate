@@ -66,8 +66,6 @@ namespace sw
      */
     struct ModuleShadowCopy
     {
-        /** @brief 확장자 없는 복사본 이름을 만듭니다(예: `SWGame_3`). 경로를 짧게 두려고 원본 시각 같은 칸은 넣지 않는다 — Windows 복사본 경로가 실행 뿌리 아래라 길다. */
-        static string makeCopyName( string_view moduleName, uint32 serial );
 
         /**
          * @brief 이 프로세스의 섀도 복사본 폴더 `<실행 뿌리>/ModuleShadow/<pid>` 입니다. 쓰는 쪽이 처음 쓸 때 만듭니다.
@@ -99,13 +97,6 @@ namespace sw
         [[nodiscard]] static bool readModuleFile( const AbsolutePath& path, vector<uint8>& outBytes );
 
         /**
-         * @brief 모듈 라이브러리 바이트 @p bytes 에 지연 import 가 있으면 원인을 남기고 true 를 반환합니다 — 그런 라이브러리는 올리지 않습니다.
-         * @details 모듈 라이브러리는 모든 import 를 로드할 때 묶어야 한다. lld 20 의 x64 지연 로드 썽크(`__tailMerge_<dll>`)는 xmm0~3 을
-         *          `__delayLoadHelper2` 호출의 홈 공간에 저장해, 첫 호출이 묶으면 그 호출의 float 인자가 망가진다.
-         *          빌드는 `/DELAYLOAD` 를 쓰지 않는다. 산출물을 보는 테스트는 없어(옛 `ArchitectureTest` 검사는 사라졌다) 이것이 그 규칙을 어긴 라이브러리를 올리기 전에 거절하는 유일한 그물이다.
-         */
-        static bool shouldRejectDelayImports( string_view moduleName, string_view modulePath, const vector<uint8>& bytes );
-        /**
          * @brief 읽은 모듈 이미지 @p bytes 를 올려도 되는지 봅니다: 엔진 ABI 다이제스트가 지금 엔진과 같고, 지연 import 가 없다. 아니면 오류를 남기고 false 입니다.
          * @details 섀도 복사본(`writeShadowCopy`)과 복사 없이 여는 공용 모듈이 같은 검사를 부른다 — 검사를 하나 더하면 여기만 고친다. 다이제스트가 없는 모듈도
          *          거절한다(동적 모듈은 모두 `sw_register_dynamic_module` 이 다이제스트를 박는다). @p pMismatchHint 는 다이제스트가 다를 때 로그 끝에 붙는 할 일이다.
@@ -129,5 +120,18 @@ namespace sw
         static void removeArtifacts( const AbsolutePath& shadowPath ) { removeArtifacts( span<const AbsolutePath>( &shadowPath, 1 ) ); }
         /** @brief @p shadowPaths 의 복사본을 한 번에 지웁니다(파일은 목록째 작업 풀로 나눠 지우고, 비게 된 복사본 폴더는 이어서 지운다). 빈 경로는 건너뜁니다. */
         static void removeArtifacts( span<const AbsolutePath> shadowPaths );
+
+    private:
+        friend struct ModuleShadowCopyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 확장자 없는 복사본 이름을 만듭니다(예: `SWGame_3`). 경로를 짧게 두려고 원본 시각 같은 칸은 넣지 않는다 — Windows 복사본 경로가 실행 뿌리 아래라 길다. */
+        static string makeCopyName( string_view moduleName, uint32 serial );
+        /**
+         * @brief 모듈 라이브러리 바이트 @p bytes 에 지연 import 가 있으면 원인을 남기고 true 를 반환합니다 — 그런 라이브러리는 올리지 않습니다.
+         * @details 모듈 라이브러리는 모든 import 를 로드할 때 묶어야 한다. lld 20 의 x64 지연 로드 썽크(`__tailMerge_<dll>`)는 xmm0~3 을
+         *          `__delayLoadHelper2` 호출의 홈 공간에 저장해, 첫 호출이 묶으면 그 호출의 float 인자가 망가진다.
+         *          빌드는 `/DELAYLOAD` 를 쓰지 않는다. 산출물을 보는 테스트는 없어(옛 `ArchitectureTest` 검사는 사라졌다) 이것이 그 규칙을 어긴 라이브러리를 올리기 전에 거절하는 유일한 그물이다.
+         */
+        static bool shouldRejectDelayImports( string_view moduleName, string_view modulePath, const vector<uint8>& bytes );
     };
 } // namespace sw

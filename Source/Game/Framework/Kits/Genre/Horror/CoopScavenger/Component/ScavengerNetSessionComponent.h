@@ -29,13 +29,6 @@ namespace sw
         explicit ScavengerNetSessionComponent( GameObject& owner );
         ~ScavengerNetSessionComponent() override;
 
-        /**
-         * @brief 말이 들리는 세기([0, 1])입니다.
-         * @param areaSteps 말한 이의 곳에서 듣는 이의 곳까지의 걸음 수입니다. 길이 없으면 음수입니다.
-         * @param neighborGain 이웃한 곳(한 걸음)에서 들리는 세기입니다.
-         */
-        static float32 computeTalkGain( bool bSpeakerDead, bool bListenerDead, bool bRadio, int32 areaSteps, float32 neighborGain );
-
     protected:
         int32   getSeatCount() const override;
         void    updateServerGame( GameObjectManager& manager, SeatSessionServer& server ) override;
@@ -44,7 +37,15 @@ namespace sw
         float32 computeVoiceGain( int32 speaker, int32 listener ) const override;
 
     private:
+        friend struct ScavengerNetSessionComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ScavengerGameModeComponent* findDirector() const;
+        /**
+         * @brief 말이 들리는 세기([0, 1])입니다.
+         * @param areaSteps 말한 이의 곳에서 듣는 이의 곳까지의 걸음 수입니다. 길이 없으면 음수입니다.
+         * @param neighborGain 이웃한 곳(한 걸음)에서 들리는 세기입니다.
+         */
+        static float32 computeTalkGain( bool bSpeakerDead, bool bListenerDead, bool bRadio, int32 areaSteps, float32 neighborGain );
 
     private:
         PROPERTY( Category = "Voice", DisplayName = "Neighbor Voice Gain", Tooltip = "Loudness of talk heard one area away without a walkie-talkie", Min = 0.0, Max = 1.0 )

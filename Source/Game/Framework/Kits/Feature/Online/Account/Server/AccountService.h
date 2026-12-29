@@ -90,8 +90,6 @@ namespace sw
         /** @brief 다른 키트(운영 · 제재)에 거는 세션 끊기 창구입니다. 이 객체와 수명이 같습니다. */
         IAccountSessionControl& getSessionControl() { return _sessionControl; }
 
-        /** @brief 이 연결 계정의 현재 세션 id 입니다. 테스트와 진단에 씁니다. 없으면 0입니다. */
-        uint64 findSessionID( AccountID accountID ) const;
         /** @brief 접속 상태 관리자입니다. 거래와 채팅이 빌려 쓰며, 서버 한 대이면 찾기는 "없음" 으로 끝납니다. 이 객체와 수명이 같습니다. */
         AccountPresence* getPresence() { return &_presence; }
 
@@ -99,6 +97,8 @@ namespace sw
         uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context ) override;
 
     private:
+        friend struct AccountServiceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 세션 끊기 창구입니다. 바인딩의 `revokeAccountSessions` 로 넘깁니다. 바인딩이 멤버로 들어 수명이 같다. */
         class SessionControl final : public IAccountSessionControl
         {
@@ -158,6 +158,8 @@ namespace sw
         void publishRemoteRevocations( OnlineServiceHost& host );
         /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
         void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now );
+        /** @brief 이 연결 계정의 현재 세션 id 입니다. 테스트와 진단에 씁니다. 없으면 0입니다. */
+        uint64 findSessionID( AccountID accountID ) const;
 
     private:
         PendingRequestTable<uint64, LoginCompletion> _logins; ///< 로그인 서비스에 맡기고 완료를 기다리는 호출(호출 번호 → 연결)이다

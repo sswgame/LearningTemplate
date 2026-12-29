@@ -63,7 +63,6 @@ namespace sw
         PROPERTY()
         uint32 _seed{ 0 };
 
-        bool isPartial() const { return _categories.empty() == false; }
         /** @brief 카테고리를 담고 있으면 true 입니다. 전체 프리셋은 모든 카테고리를 담습니다. */
         bool includesCategory( const hashed_string& category ) const;
 
@@ -90,13 +89,6 @@ namespace sw
         static void previewSelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
                                       ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport );
 
-        // 선택을 비트로 씁니다. 네트워크 외형 동기화에 쓰며, 받는 쪽이 펼쳐서 해석하면 같은 해시가 나옵니다. 공유 코드와 세이브도 이것을 씁니다.
-        // 판을 넘어 뜻이 남게 쓴다. 슬라이더는 실제 값(32 비트, 스키마 범위가 바뀌어도 그대로), 선택이 담은 카테고리의 모든 매개변수를 적는다(정하지 않은 값은 지금 기본값 —
-        // 뒤 판이 기본값을 바꿔도 저장된 캐릭터는 그대로다). 색은 성분마다 8 비트, 피해는 8 비트(해석기의 정밀도와 같다). 값마다 종류를 2 비트로
-        static void writeSelection( BitWriter& writer, const AppearanceSelection& selection, const AppearanceDatabase& database );
-        /** @brief 읽습니다. 비트가 모자라거나 개수가 비정상이면 false 입니다. */
-        [[nodiscard]] static bool readSelection( BitReader& reader, const AppearanceDatabase& database, AppearanceSelection& outSelection );
-
         // 공유 코드입니다. 판 1 바이트, 선택 비트, CRC32 를 base64url(패딩 없음)로 쓴 짧은 문자열입니다. 체크섬이 틀리거나 이 빌드의 판이 아니면 거절합니다
         // (플레이어 프리셋 저장소가 이 문자열로 저장한다 — 판을 올리면 옛 판 읽기를 남기고 옛 판 코드 테스트를 더한다).
         // 담는 것: 슬라이더 실제 값 · 담은 카테고리의 모든 매개변수, 슬롯(플레이어 숨김 포함), 피부 층 목록(층 id 해시 · 색 · 불투명도 · 배치 · 대칭 · 숨김). 꾸미기 값 묶음(몸 · 슬롯마다)
@@ -106,6 +98,17 @@ namespace sw
         static string encode( const AppearanceSelection& selection, const AppearanceDatabase& database );
         /** @brief 공유 코드를 해석합니다. 코드가 망가졌거나(base64 오류, 체크섬 불일치) 이 빌드가 모르는 버전이거나 꾸미기 값이 이 콘텐츠보다 새 스키마 판이면 그 까닭입니다. 값은 지금 스키마 판으로 올려 담습니다. */
         [[nodiscard]] static expected<void> decode( string_view code, const AppearanceDatabase& database, AppearanceSelection& outSelection );
+
+    private:
+        friend struct AppearanceSelectionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool isPartial() const { return _categories.empty() == false; }
+        // 선택을 비트로 씁니다. 네트워크 외형 동기화에 쓰며, 받는 쪽이 펼쳐서 해석하면 같은 해시가 나옵니다. 공유 코드와 세이브도 이것을 씁니다.
+        // 판을 넘어 뜻이 남게 쓴다. 슬라이더는 실제 값(32 비트, 스키마 범위가 바뀌어도 그대로), 선택이 담은 카테고리의 모든 매개변수를 적는다(정하지 않은 값은 지금 기본값 —
+        // 뒤 판이 기본값을 바꿔도 저장된 캐릭터는 그대로다). 색은 성분마다 8 비트, 피해는 8 비트(해석기의 정밀도와 같다). 값마다 종류를 2 비트로
+        static void writeSelection( BitWriter& writer, const AppearanceSelection& selection, const AppearanceDatabase& database );
+        /** @brief 읽습니다. 비트가 모자라거나 개수가 비정상이면 false 입니다. */
+        [[nodiscard]] static bool readSelection( BitReader& reader, const AppearanceDatabase& database, AppearanceSelection& outSelection );
     };
 
     /** @brief 슬롯을 기본으로 되돌린 이유입니다. */

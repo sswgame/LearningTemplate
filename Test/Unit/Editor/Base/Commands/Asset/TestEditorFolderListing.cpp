@@ -18,6 +18,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+namespace sw::editor
+{
+    /** @struct EditorFolderListingTestAccess @brief `EditorFolderListing` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorFolderListingTestAccess
+    {
+        static void attachImportedOutputs( const AssetIdentityRules& rules, vector<EditorFolderListingEntry>& inoutList ) { EditorFolderListing::attachImportedOutputs( rules, inoutList ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorFolderListing )
 
 using namespace sw;
@@ -72,7 +81,7 @@ SW_TEST_CASE( EditorFolderListingTest, ImportOutputsBecomeSubAssetsOfTheirSource
         Util::makeEntry( "x/materials/crate/wood.material" ),
         Util::makeEntry( "x/models/barrel.mesh" ), // 원본(barrel.glb)이 이 목록에 없다
     };
-    EditorFolderListing::attachImportedOutputs( Util::makeRules(), entries );
+    EditorFolderListingTestAccess::attachImportedOutputs( Util::makeRules(), entries );
 
     SW_REQUIRE_EQUAL( size_t{ 5 }, entries.size() );
     SW_EXPECT_TRUE( Util::find( entries, "x/models/barrel.mesh" ) == nullptr );
@@ -100,7 +109,7 @@ SW_TEST_CASE( EditorFolderListingTest, OutputsOfOtherTypesDoNotAttach )
         Util::makeEntry( "x/textures/brick.dds" ),
         Util::makeEntry( "x/textures/brick.mesh" ), // textures 줄에서 나오지 않는 접미사다
     };
-    EditorFolderListing::attachImportedOutputs( Util::makeRules(), entries );
+    EditorFolderListingTestAccess::attachImportedOutputs( Util::makeRules(), entries );
 
     SW_REQUIRE_EQUAL( size_t{ 2 }, entries.size() );
     SW_EXPECT_EQUAL( 1u, Util::find( entries, "raw/x/textures/brick.png" )->_subAssetCount );

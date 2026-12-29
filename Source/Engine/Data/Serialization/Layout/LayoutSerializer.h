@@ -176,13 +176,6 @@ namespace sw
             return result;
         }
 
-        /** @brief 스키마와 같은 필드 집합을 선언 순서로 비교합니다. 실수는 비트 패턴으로 봅니다(`LayoutFieldCodec::isBitEqual`). */
-        template <typename T>
-        [[nodiscard]] static bool equals( const T& a, const T& b )
-        {
-            return equalsWithSchema( requireSchema<T>(), &a, &b );
-        }
-
         /**
          * @brief `PROPERTY( Step, Min, Max )` 실수 칸에 @p value 를 실으면 받는 쪽이 읽는 값입니다(범위 밖 값은 경계). 쓰기가 거절하는 값(NaN · 무한대) · 범위면 비어 있습니다.
          * @details 보내는 쪽의 예측이 받는 쪽과 같은 값으로 돌게 하거나, 두 값이 같은 바이트로 실리는지 견줄 때 씁니다. 식은 쓰기 · 읽기와 한 벌이라 손으로 다시 적지 않습니다.
@@ -217,6 +210,8 @@ namespace sw
         [[nodiscard]] static uint64 getSchemaHash( const LayoutSchema& schema );
 
     private:
+        friend struct LayoutSerializerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p T 를 이름으로 찾아 @p find 로 스키마를 고릅니다. 레이아웃 · 복제 스키마가 같은 찾기 규칙을 쓴다. */
         template <typename T>
         [[nodiscard]] static expected<const LayoutSchema*> findSchemaWith( const SchemaLookupFunction find )

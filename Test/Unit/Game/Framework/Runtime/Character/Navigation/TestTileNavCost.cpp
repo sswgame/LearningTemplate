@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Character/Navigation/NavGridTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTileNavCost )
 
@@ -45,7 +46,7 @@ SW_TEST_CASE( TileNavCostTest, NavCostsDriveTheGridPathfinder )
     {
         for ( int32 x = 0; x < 5; ++x )
         {
-            grid.setCost( x, y, costs[sw::MathUtil::multiplySize( y, 5 ) + static_cast<size_t>( x )] );
+            sw::NavGridTestAccess::setCost( grid, x, y, costs[sw::MathUtil::multiplySize( y, 5 ) + static_cast<size_t>( x )] );
         }
     }
     sw::GridPathfinder pathfinder;

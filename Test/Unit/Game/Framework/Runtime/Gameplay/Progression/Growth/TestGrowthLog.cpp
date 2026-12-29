@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct GrowthLogTestAccess @brief `GrowthLog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GrowthLogTestAccess
+    {
+        static uint32 getRecordedCount( const GrowthLog& self ) { return self._recordedCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGrowthLog )
 
 using namespace sw;
@@ -29,7 +38,7 @@ SW_TEST_CASE( GrowthLogTest, RingKeepsTheNewestEntries )
         log.record( GrowthEventType::Gained, "party", "gold", index, "chest" );
     }
     SW_EXPECT_EQUAL( GrowthLog::kCapacity, log.getCount() );
-    SW_EXPECT_EQUAL( GrowthLog::kCapacity + 3, log.getRecordedCount() );
+    SW_EXPECT_EQUAL( GrowthLog::kCapacity + 3, GrowthLogTestAccess::getRecordedCount( log ) );
     SW_EXPECT_EQUAL( int64{ 3 }, log.getEntry( 0 )._value );
     SW_EXPECT_EQUAL( static_cast<int64>( GrowthLog::kCapacity ) + 2, log.getEntry( GrowthLog::kCapacity - 1 )._value );
 

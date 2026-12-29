@@ -138,8 +138,6 @@ namespace sw
         void addWire( string_view from, string_view to, bool bInvert = false );
         void clearCircuit();
 
-        /** @brief 정의를 다시 검증하고 회로를 만든 뒤 오류를 로그로 냅니다. 회로를 만들었으면 true 입니다. 회로 상태는 처음으로 돌아갑니다. */
-        bool rebuild();
         /** @brief 트리거를 읽고, 한 스텝 진행하고, 액추에이터를 적용합니다. 테스트와 일시정지 중 한 스텝 진행에 씁니다. */
         void stepOnce();
         /** @brief 압력판 노드가 있는 회로면 겹친 무게 사본을 받습니다(`GimmickPlateSystem` 이 매 프레임 틱 뒤 게임 스레드에서 부른다). 스텝이 없는 틱에도 받아 사본이 한 프레임 넘게 묵지 않는다. */
@@ -166,7 +164,6 @@ namespace sw
         /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`Gimmick::populate`). */
         const vector<ValidationIssue>& getIssues() const { return _issues.getIssues(); }
         const GimmickState&            getCheckpoint() const { return _checkpoint; }
-        optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
         /**
          * @brief 저장 목록(노드 · 대상 · 배선 · 주석)의 판입니다. 만들 때와 목록을 바꿀 수 있는 자리(`rebuild` — 읽기 · 속성 알림이 지난다, `addNode` · `addWire` · `clearCircuit`)마다 새 토큰을 받는다.
          * @details 판은 번호가 아니라 `IdentityToken` 이다 — 비교하는 쪽이 토큰을 들고 있으니 되돌리기 · 다시 하기(`ObjectStateSerializer::restore`)가 새로 만든 컴포넌트의 판이 옛 판과 같아 보이지 않고,
@@ -175,6 +172,7 @@ namespace sw
         const IdentityToken& getContentRevision() const { return _contentRevision; }
 
     private:
+        friend struct GimmickComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend struct GimmickSceneOps;
 
         /** @brief 충격 트리거(피해 · 사용)를 읽은 몫만큼 비우는 `GimmickTriggerComponent` 함수입니다. */
@@ -243,6 +241,8 @@ namespace sw
         int32                   getBoundOutput( int32 node ) const { return _boundParams[static_cast<size_t>( node )]._outputPort; }
         /** @brief 저장된 목록으로 정의를 만듭니다. 매개변수 문자열이 깨졌으면 그 이유를 @p context 에 적습니다. */
         void makeDef( GimmickDef& outDef, ValidationContext& context ) const;
+        /** @brief 정의를 다시 검증하고 회로를 만든 뒤 오류를 로그로 냅니다. 회로를 만들었으면 true 입니다. 회로 상태는 처음으로 돌아갑니다. */
+        bool rebuild();
 
     private:
         PROPERTY( Category = "Circuit", DisplayName = "Nodes" )

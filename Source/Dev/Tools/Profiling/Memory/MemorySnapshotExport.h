@@ -36,10 +36,14 @@ namespace sw
         vector<string>         _headers{};
         vector<vector<string>> _rows{};
 
-        /** @brief 이 표의 CSV 글(BOM · 머리말 · 줄)입니다. */
-        string writeText() const;
         /** @brief 이 표를 @p path 에 씁니다(원자 쓰기 — `FileUtil::writeFile`). 경로는 UTF-8 이다(한글 폴더 · 이름). */
         [[nodiscard]] bool writeFile( const AbsolutePath& path ) const;
+
+    private:
+        friend struct CSVTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이 표의 CSV 글(BOM · 머리말 · 줄)입니다. */
+        string writeText() const;
     };
 
     /** @brief `Config/Dev/DevConfig.json:_memorySnapshot` 의 칸입니다. 칸이 하나라도 없거나 범위 밖이면 읽기가 오류다(기본값이 없다). */

@@ -8,6 +8,7 @@
 #include "Editor/Panels/Session/BugReport/Model/BugReportViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Capture/BugReportTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBugReportViewModel )
 
@@ -24,7 +25,7 @@ namespace
             SW_EXPECT_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
             BugReport report;
             report._note = string( note );
-            SW_EXPECT_TRUE( report.writeInfo( folder ) );
+            SW_EXPECT_TRUE( BugReportTestAccess::writeInfo( report, folder ) );
         }
     };
 } // namespace

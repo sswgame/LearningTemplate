@@ -2,12 +2,12 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/UI/Interface/IPlayerNotificationSink.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/UI/Interface/IPlayerNotificationSink.h"
-#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
@@ -15,7 +15,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTutorialHintVolume )
 
@@ -56,15 +58,15 @@ namespace
         /** @brief @p walkerX 는 활성자가 처음 놓이는 자리입니다. */
         explicit HintVolumeFixture( float32 walkerX )
         {
-            const bool bSchemaLoaded = _scope.emplaceSubsystem<UserSettingsSubsystem>().loadSchemaFromDetachedText(
-                "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"gameplay\"/><Setting id=\"gameplay.showTutorials\" category=\"gameplay\" type=\"Bool\" default=\"true\"/></UserSettingsSchema>", "test" );
+            const bool bSchemaLoaded = UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( _scope.emplaceSubsystem<UserSettingsSubsystem>(),
+                                                                                                    "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"gameplay\"/><Setting id=\"gameplay.showTutorials\" category=\"gameplay\" type=\"Bool\" default=\"true\"/></UserSettingsSchema>", "test" );
             SW_EXPECT_TRUE( bSchemaLoaded );
             SW_EXPECT_TRUE( _scope.registerBorrowed<IPlayerNotificationSink>( &_sink ) );
             _pVolumeObject = _manager.createGameObject( hashed_string( "HintVolume" ) );
             (void)_pVolumeObject->addComponent<SceneComponent>();
             _pVolume = _pVolumeObject->addComponent<TriggerComponent>();
             SW_EXPECT_TRUE( _pVolume->setEnterActions( "tutorial.hint(text=hint)" ) );
-            _pVolume->setOnce( false );
+            TriggerComponentTestAccess::setOnce( *_pVolume, false );
             _pWalker                    = _manager.createGameObject( hashed_string( "Walker" ) );
             SceneComponent* pWalkerRoot = _pWalker->addComponent<SceneComponent>();
             pWalkerRoot->setWorldPosition( float3{ walkerX, 0.0f, 0.0f } );
@@ -167,7 +169,7 @@ SW_TEST_CASE( TutorialHintVolumeTest, SuppressedHintIsNotSpent )
 {
     HintVolumeFixture         fixture( 50.0f );
     game::ScopedGameScope scopedScope( fixture._scope );
-    fixture._pVolume->setOnce( true );
+    TriggerComponentTestAccess::setOnce( *fixture._pVolume, true );
     UserSettingsSubsystem* const pSettings = fixture._scope.find<UserSettingsSubsystem>();
     SW_REQUIRE_NOT_NULL( pSettings );
     const hashed_string showTutorials( "gameplay.showTutorials" );

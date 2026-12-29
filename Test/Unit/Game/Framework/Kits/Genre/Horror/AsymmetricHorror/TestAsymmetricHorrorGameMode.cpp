@@ -22,6 +22,21 @@
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct AsymmetricHorrorGameModeComponentTestAccess @brief `AsymmetricHorrorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AsymmetricHorrorGameModeComponentTestAccess
+    {
+        static bool             isHuman( const AsymmetricHorrorGameModeComponent& self, int32 survivor ) { return self.isHuman( survivor ); }
+        static int32            getCompletedGenerators( const AsymmetricHorrorGameModeComponent& self ) { return self.getCompletedGenerators(); }
+        static int32            countOpenGates( const AsymmetricHorrorGameModeComponent& self ) { return self.countOpenGates(); }
+        static int32            countEscaped( const AsymmetricHorrorGameModeComponent& self ) { return self.countEscaped(); }
+        static int32            countSacrificed( const AsymmetricHorrorGameModeComponent& self ) { return self.countSacrificed(); }
+        static bool             isEveryGatePowered( const AsymmetricHorrorGameModeComponent& self ) { return self.isEveryGatePowered(); }
+        static SurvivorActivity getPlayerActivity( const AsymmetricHorrorGameModeComponent& self ) { return self.getPlayerActivity(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAsymmetricHorrorGameMode )
 
 using namespace sw;
@@ -152,18 +167,18 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, SurvivorRepairsOpensTheGateAndEscape
     SW_EXPECT_FALSE( pDirector->submitSurvivorInput( 1, AsymmetricHorrorCommand{} ) ); // 생존자는 하나다
 
     SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
-    SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pDirector->getPlayerActivity() );
+    SW_EXPECT_EQUAL( SurvivorActivity::Repairing, AsymmetricHorrorGameModeComponentTestAccess::getPlayerActivity( *pDirector ) );
     AsymmetricGameModeFixture::advance( manager, 1.5f );
-    SW_EXPECT_EQUAL( 1, pDirector->getCompletedGenerators() );
-    SW_EXPECT_TRUE( pDirector->isEveryGatePowered() );
+    SW_EXPECT_EQUAL( 1, AsymmetricHorrorGameModeComponentTestAccess::getCompletedGenerators( *pDirector ) );
+    SW_EXPECT_TRUE( AsymmetricHorrorGameModeComponentTestAccess::isEveryGatePowered( *pDirector ) );
 
     SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
-    SW_EXPECT_EQUAL( SurvivorActivity::OpeningGate, pDirector->getPlayerActivity() );
+    SW_EXPECT_EQUAL( SurvivorActivity::OpeningGate, AsymmetricHorrorGameModeComponentTestAccess::getPlayerActivity( *pDirector ) );
     AsymmetricGameModeFixture::advance( manager, 1.5f );
-    SW_EXPECT_EQUAL( 1, pDirector->countOpenGates() );
+    SW_EXPECT_EQUAL( 1, AsymmetricHorrorGameModeComponentTestAccess::countOpenGates( *pDirector ) );
 
     SW_EXPECT_TRUE( AsymmetricGameModeFixture::pressUse( manager, *pDirector ) );
-    SW_EXPECT_EQUAL( 1, pDirector->countEscaped() );
+    SW_EXPECT_EQUAL( 1, AsymmetricHorrorGameModeComponentTestAccess::countEscaped( *pDirector ) );
     SW_EXPECT_EQUAL( MatchResult::Win, pDirector->getMatchResult() );
     SW_EXPECT_FALSE( pDirector->isAcceptingInput() );
     vector<MinigameResultValue> values;
@@ -185,7 +200,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, KillerBotHooksAStandingSurvivor )
     manager.beginPlay();
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     AsymmetricGameModeFixture::advance( manager, 20.0f );
-    SW_EXPECT_EQUAL( 1, pDirector->countSacrificed() );
+    SW_EXPECT_EQUAL( 1, AsymmetricHorrorGameModeComponentTestAccess::countSacrificed( *pDirector ) );
     SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
     vector<MinigameResultValue> values;
     pDirector->collectMinigameResult( values );
@@ -215,7 +230,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTrips )
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
-    SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pRestored->getPlayerActivity() );
+    SW_EXPECT_EQUAL( SurvivorActivity::Repairing, AsymmetricHorrorGameModeComponentTestAccess::getPlayerActivity( *pRestored ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();
     manager.endPlay();
@@ -276,7 +291,7 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, StateRoundTripsPendingPressIntoTheNe
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     manager.update( GameSeconds{ kAsymmetricGameModeStep } );
     restoredManager.update( GameSeconds{ kAsymmetricGameModeStep } );
-    SW_EXPECT_EQUAL( SurvivorActivity::Repairing, pRestored->getPlayerActivity() );
+    SW_EXPECT_EQUAL( SurvivorActivity::Repairing, AsymmetricHorrorGameModeComponentTestAccess::getPlayerActivity( *pRestored ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();
     manager.endPlay();
@@ -299,20 +314,20 @@ SW_TEST_CASE( AsymmetricHorrorGameModeTest, ReleasedSurvivorIsPlayedByTheBot )
     away._move = float2{ 1.0f, 0.0f }; // 발전기(1,0,0)에서 멀어진다
     SW_REQUIRE_TRUE( pDirector->submitSurvivorInput( 1, away ) );
     AsymmetricGameModeFixture::advance( manager, 0.5f );
-    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_TRUE( AsymmetricHorrorGameModeComponentTestAccess::isHuman( *pDirector, 1 ) );
     const float32 leftX = pDirector->getMatch().findSurvivor( 1 )->_position._x;
     SW_EXPECT_TRUE( leftX > 10.0f );
 
     pDirector->releaseSurvivor( 1 );
     pDirector->releaseSurvivor( 0 );
     pDirector->releaseSurvivor( 2 ); // 없는 생존자는 아무 일도 없다
-    SW_EXPECT_FALSE( pDirector->isHuman( 1 ) );
-    SW_EXPECT_TRUE( pDirector->isHuman( 0 ) );
+    SW_EXPECT_FALSE( AsymmetricHorrorGameModeComponentTestAccess::isHuman( *pDirector, 1 ) );
+    SW_EXPECT_TRUE( AsymmetricHorrorGameModeComponentTestAccess::isHuman( *pDirector, 0 ) );
     AsymmetricGameModeFixture::advance( manager, 1.0f );
     SW_EXPECT_TRUE( pDirector->getMatch().findSurvivor( 1 )->_position._x < leftX );
 
     SW_EXPECT_TRUE( pDirector->submitSurvivorInput( 1, away ) );
-    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_TRUE( AsymmetricHorrorGameModeComponentTestAccess::isHuman( *pDirector, 1 ) );
     manager.endPlay();
 }
 

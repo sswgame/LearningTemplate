@@ -97,12 +97,6 @@ namespace sw
         const DevCounter& getBuildCount() const { return _buildCount; }       ///< 명령으로 깔거나 지은 수(성공만 — 감시 값만 읽는 개발 전용 칸)
         const DevCounter& getDemolishCount() const { return _demolishCount; } ///< 명령으로 허문 수(개발 전용 칸)
 
-        /**
-         * @brief 시계 알림 @p clockEvents 의 날 넘김마다 @p city 의 달을 결산합니다. 그 날 넘김 뒤, 다음 날 넘김 전에 해 넘김이 있으면 새 해 결산(범람)입니다.
-         * @details 시계는 날 넘김을 해 넘김보다 먼저 알린다. 두 디렉터(공유 시계 · 자기 달력)가 이 함수로 결산해야 한쪽만 해 넘김을 놓치는 일이 없다.
-         */
-        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& clockEvents );
-
     protected:
         /** @brief 씬이 적은 도시 카탈로그를 받습니다. 비었거나 읽지 못하면 오류를 남기고 false 입니다(판을 열지 않는다). */
         [[nodiscard]] bool loadGameCatalog();
@@ -120,8 +114,15 @@ namespace sw
         // 도시 배치(건물 · 도로)의 판은 베이스의 판 번호다(`getViewRevision` — 놓거나 허물거나 복원할 때마다 오른다). 뷰는 그 값이 바뀐 때만 맞춘다.
         /** @brief 이번 걸음의 도시 알림입니다(달 끝 · 집 진화 · 범람). 디렉터가 한 번 꺼내 두고 파생의 규칙이 같은 목록을 읽는다. 알림의 소리는 디렉터가 낸다. */
         const vector<CityEvent>& getStepEvents() const { return _stepEvents; }
+        /**
+         * @brief 시계 알림 @p clockEvents 의 날 넘김마다 @p city 의 달을 결산합니다. 그 날 넘김 뒤, 다음 날 넘김 전에 해 넘김이 있으면 새 해 결산(범람)입니다.
+         * @details 시계는 날 넘김을 해 넘김보다 먼저 알린다. 두 디렉터(공유 시계 · 자기 달력)가 이 함수로 결산해야 한쪽만 해 넘김을 놓치는 일이 없다.
+         */
+        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& clockEvents );
 
     private:
+        friend struct CityBuilderGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 열린 도시입니다. 열기 전이면 계약 위반으로 멈춥니다. */
         const CitySimulation& requireCity() const { return _city.value( SW_FUNCTION_SIGNATURE ); }
         CitySimulation&       requireCity() { return _city.value( SW_FUNCTION_SIGNATURE ); }

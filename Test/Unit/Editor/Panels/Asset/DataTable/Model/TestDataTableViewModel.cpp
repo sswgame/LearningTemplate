@@ -20,6 +20,32 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 실행 중 현지화가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct EditorLocalizationCommandsTestAccess @brief `EditorLocalizationCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorLocalizationCommandsTestAccess
+    {
+        static bool collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList ) { return EditorLocalizationCommands::collectGameDataFiles( dataFolder, outList ); }
+    };
+
+    /** @struct DataTableViewModelTestAccess @brief `DataTableViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DataTableViewModelTestAccess
+    {
+        static const string& getGameDataRawText( const DataTableViewModel& self ) { return self._selectedGameDataRawText; }
+
+        static void replaceGameDataRawText( DataTableViewModel& self, string_view text )
+        {
+            self._selectedGameDataRawText = text;
+            self.commitGameDataRawEdit();
+        }
+        static void                                         setLocalizationProjects( DataTableViewModel& self, vector<string> projects ) { self.setLocalizationProjects( std::move( projects ) ); }
+        static bool                                         acceptLoadedSheet( DataTableViewModel& self, int32 requestedProjectIndex, LocalizationSheet&& sheet ) { return self.acceptLoadedSheet( requestedProjectIndex, std::move( sheet ) ); }
+        static DataTableViewModel::LocalizationReloadResult computeReloadResult( DataTableViewModel::LocalizationTool tool, bool bDirty ) { return DataTableViewModel::computeReloadResult( tool, bDirty ); }
+        static void                                         setGameDataFiles( DataTableViewModel& self, vector<GameDataFileEntry> files ) { self.setGameDataFiles( std::move( files ) ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestDataTableViewModel )
 
@@ -104,14 +130,14 @@ namespace
         ScopedGameLocalization()
             : _localization{ engine::EngineScopeUtil::getSubsystem<LocalizationSubsystem>() }
             , _previousLanguage{ _localization.getCurrentLanguage() }
-            , _previousFallback{ _localization.getFallbackLanguage() }
+            , _previousFallback{ LocalizationSubsystemTestAccess::getFallbackLanguage( _localization ) }
         {
         }
         ~ScopedGameLocalization()
         {
             _localization.unmountProjects( LocalizationScope::Game );
-            _localization.clearMissingKeys();
-            _localization.setFallbackLanguage( _previousFallback );
+            LocalizationSubsystemTestAccess::clearMissingKeys( _localization );
+            LocalizationSubsystemTestAccess::setFallbackLanguage( _localization, _previousFallback );
             (void)_localization.setCurrentLanguage( _previousLanguage ); // 앞 언어는 이미 쓰던 것이다
         }
         ScopedGameLocalization( const ScopedGameLocalization& )            = delete;
@@ -129,7 +155,7 @@ SW_TEST_CASE( DataTableViewModelTest, OpeningLoadsTheFile )
     SW_EXPECT_TRUE( model.getGameDataPath().empty() );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath );
-    SW_EXPECT_TRUE( model.getGameDataRawText() == "<Second b=\"2\"/>" );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::getGameDataRawText( model ) == "<Second b=\"2\"/>" );
     SW_EXPECT_TRUE( model.getGameDataDocument().isParsed() );
     SW_EXPECT_FALSE( model.isGameDataDirty() );
 }
@@ -141,11 +167,11 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadedListKeepsTheOpenFile )
     const DataTableTestFiles files;
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.setGameDataFiles( { files._first, files._second } );
+    DataTableViewModelTestAccess::setGameDataFiles( model, { files._first, files._second } );
     SW_REQUIRE_TRUE( model.loadDocument( files._second._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
-    model.replaceGameDataRawText( "<Second b=\"9\"/>" );
+    DataTableViewModelTestAccess::replaceGameDataRawText( model, "<Second b=\"9\"/>" );
 
-    model.setGameDataFiles( { files._first } ); // 연 파일이 목록에서 빠졌다
+    DataTableViewModelTestAccess::setGameDataFiles( model, { files._first } ); // 연 파일이 목록에서 빠졌다
     SW_EXPECT_TRUE( model.getGameDataPath() == files._second._absolutePath );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( model.saveDocument( writer ) );
@@ -163,14 +189,14 @@ SW_TEST_CASE( DataTableViewModelTest, SaveWritesAndReopenRestores )
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     const uint32 loadCount = model.getGameDataLoadCount();
 
-    model.replaceGameDataRawText( "<First a=\"5\"/>" );
+    DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=\"5\"/>" );
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     SW_EXPECT_FALSE( model.isGameDataDirty() );
-    SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"1\"/>" );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::getGameDataRawText( model ) == "<First a=\"1\"/>" );
     SW_EXPECT_TRUE( *model.getGameDataDocument().findCellValue( 0, "a" ) == "1" );
     SW_EXPECT_TRUE( model.getGameDataLoadCount() > loadCount ); // 패널이 표를 다시 읽는다
 
-    model.replaceGameDataRawText( "<First a=\"6\"/>" );
+    DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=\"6\"/>" );
     SW_EXPECT_TRUE( model.saveDocument( writer ) );
     SW_EXPECT_FALSE( model.isAnyDirty() );
     SW_EXPECT_FALSE( model.getGameDataDocument().isUnsaved() );
@@ -189,7 +215,7 @@ SW_TEST_CASE( DataTableViewModelTest, TableEditUpdatesTheRawText )
     SW_REQUIRE_TRUE( model.editGameDataDocument().setCell( 0, "a", "3" ) );
     model.commitGameDataTableEdit();
     SW_EXPECT_TRUE( model.isGameDataDirty() );
-    SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"3\"/>" );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::getGameDataRawText( model ) == "<First a=\"3\"/>" );
 }
 
 // 읽지 못한 파일은 열지 않고 앞 파일의 경로 · 글이 그대로다. 저장은 앞 파일에 쓰고 못 읽은 자리에는 파일을 만들지 않는다.
@@ -203,10 +229,10 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
-    model.replaceGameDataRawText( "<First a=\"4\"/>" );
+    DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=\"4\"/>" );
     SW_EXPECT_TRUE( model.loadDocument( missingPath.str() ) == ToolAssetLoadResult::Malformed );
     SW_EXPECT_TRUE( model.getGameDataPath() == files._first._absolutePath );
-    SW_EXPECT_TRUE( model.getGameDataRawText() == "<First a=\"4\"/>" );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::getGameDataRawText( model ) == "<First a=\"4\"/>" );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
     SW_EXPECT_TRUE( model.saveGameDataFile( writer ) );
     SW_EXPECT_FALSE( FileUtil::exists( missingPath ) );
@@ -395,12 +421,12 @@ SW_TEST_CASE( DataTableViewModelTest, BrokenXMLIsNotSaved )
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
-    model.replaceGameDataRawText( "<First a=" );
+    DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=" );
     SW_EXPECT_FALSE( model.getGameDataDocument().isParsed() );
     SW_EXPECT_FALSE( model.saveDocument( writer ) );
     SW_EXPECT_TRUE( model.isGameDataDirty() ); // 고친 글은 남는다 — 글 상자에서 고쳐 다시 저장한다
     SW_EXPECT_TRUE( DataTableTestFiles::read( files._first ) == "<First a=\"1\"/>" );
-    model.replaceGameDataRawText( "<First a=\"2\"/>" );
+    DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=\"2\"/>" );
     SW_EXPECT_TRUE( model.saveDocument( writer ) );
     SW_EXPECT_TRUE( DataTableTestFiles::read( files._first ) == "<First a=\"2\"/>" );
 }
@@ -513,7 +539,7 @@ SW_TEST_CASE( DataTableViewModelTest, SavedProjectIsReloadedByTheRunningLocaliza
     SW_REQUIRE_TRUE( localization._localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) );
     SW_REQUIRE_TRUE( localization._localization.setCurrentLanguage( "en" ) );
     const hashed_string key{ "reload.probe" };
-    const utf8*         pBefore = localization._localization.findString( key );
+    const utf8*         pBefore = LocalizationSubsystemTestAccess::findString( localization._localization, key );
     SW_REQUIRE_NOT_NULL( pBefore );
     SW_REQUIRE_EQUAL( string( "Old" ), string( pBefore ) );
 
@@ -524,7 +550,7 @@ SW_TEST_CASE( DataTableViewModelTest, SavedProjectIsReloadedByTheRunningLocaliza
     sheet._records[0]._bModified = true;
     AssetWriter writer{ AssetWriteBaseline::Captured };
     SW_REQUIRE_TRUE( EditorLocalizationCommands::saveLocalizationProject( writer, sheet ) );
-    const utf8* pAfter = localization._localization.findString( key );
+    const utf8* pAfter = LocalizationSubsystemTestAccess::findString( localization._localization, key );
     SW_REQUIRE_NOT_NULL( pAfter );
     SW_EXPECT_EQUAL( string( "New" ), string( pAfter ) );
 }
@@ -669,12 +695,12 @@ SW_TEST_CASE( DataTableViewModelTest, ToolFinishWithUnsavedEditsIsAConflict )
 {
     using Tool   = DataTableViewModel::LocalizationTool;
     using Finish = DataTableViewModel::LocalizationReloadResult;
-    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::GatherText, false ) == Finish::Reload );
-    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::ImportPo, false ) == Finish::Reload );
-    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::GatherText, true ) == Finish::Conflict );
-    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::ImportPo, true ) == Finish::Conflict );
-    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::CheckText, true ) == Finish::Keep ); // 표를 고치지 않는 도구다
-    SW_EXPECT_TRUE( DataTableViewModel::computeReloadResult( Tool::ExportPo, false ) == Finish::Keep );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::computeReloadResult( Tool::GatherText, false ) == Finish::Reload );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::computeReloadResult( Tool::ImportPo, false ) == Finish::Reload );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::computeReloadResult( Tool::GatherText, true ) == Finish::Conflict );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::computeReloadResult( Tool::ImportPo, true ) == Finish::Conflict );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::computeReloadResult( Tool::CheckText, true ) == Finish::Keep ); // 표를 고치지 않는 도구다
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::computeReloadResult( Tool::ExportPo, false ) == Finish::Keep );
 }
 
 // 결함: 읽기가 도는 사이 다른 프로젝트를 고르면 앞 프로젝트의 표를 받아, 콤보와 표 · 저장 대상이 어긋났다.
@@ -682,22 +708,22 @@ SW_TEST_CASE( DataTableViewModelTest, SheetOfAnotherProjectIsDiscarded )
 {
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.setLocalizationProjects( { "a.locproject", "b.locproject" } );
+    DataTableViewModelTestAccess::setLocalizationProjects( model, { "a.locproject", "b.locproject" } );
     model.selectProject( 1 );
     SW_EXPECT_EQUAL( 1, model.getSelectedProjectIndex() );
 
     LocalizationSheet stale;
     stale._projectPath = test::makeScratchPath( "a.locproject" );
-    SW_EXPECT_FALSE( model.acceptLoadedSheet( 0, std::move( stale ) ) );
+    SW_EXPECT_FALSE( DataTableViewModelTestAccess::acceptLoadedSheet( model, 0, std::move( stale ) ) );
     SW_EXPECT_FALSE( model.isLocalizationLoaded() );
 
     LocalizationSheet current;
     current._projectPath = test::makeScratchPath( "b.locproject" );
-    SW_EXPECT_TRUE( model.acceptLoadedSheet( 1, std::move( current ) ) );
+    SW_EXPECT_TRUE( DataTableViewModelTestAccess::acceptLoadedSheet( model, 1, std::move( current ) ) );
     SW_EXPECT_TRUE( model.isLocalizationLoaded() );
     SW_EXPECT_TRUE( model.getSheet()._projectPath == test::makeScratchPath( "b.locproject" ) );
 
-    model.setLocalizationProjects( { "c.locproject" } ); // 고른 번호가 목록 밖이면 0 번이다
+    DataTableViewModelTestAccess::setLocalizationProjects( model, { "c.locproject" } ); // 고른 번호가 목록 밖이면 0 번이다
     SW_EXPECT_EQUAL( 0, model.getSelectedProjectIndex() );
 }
 
@@ -728,7 +754,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ToolAssetLoadResult::Loaded );
     const string before = model.captureGameDataText();
 
-    model.replaceGameDataRawText( "<First a=\"7\"/>" );
+    DataTableViewModelTestAccess::replaceGameDataRawText( model, "<First a=\"7\"/>" );
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( model.isGameDataDirty() );
 
@@ -750,7 +776,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dataFolder.join( "hub" ) ).has_value() );
         SW_REQUIRE_TRUE( FileUtil::writeFile( dataFolder.join( "hub/flags.xml" ), "<Flags/>" ).has_value() );
         vector<GameDataFileEntry> entries;
-        SW_REQUIRE_TRUE( EditorLocalizationCommands::collectGameDataFiles( GameDataFolder{ string{ pack }, dataFolder }, entries ) );
+        SW_REQUIRE_TRUE( EditorLocalizationCommandsTestAccess::collectGameDataFiles( GameDataFolder{ string{ pack }, dataFolder }, entries ) );
         SW_REQUIRE_EQUAL( size_t{ 1 }, entries.size() );
         labels.push_back( entries.front()._label );
     }

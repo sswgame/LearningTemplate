@@ -122,7 +122,6 @@ namespace sw
         /** @brief 이 판의 원정입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
         const ScavengerExpedition&     getExpedition() const { return requireExpedition(); }
         const vector<ScavengerThreat>& getThreats() const { return _threats; }
-        bool                           isHuman( int32 player ) const;
         /** @brief 이 화면의 첫 사용자가 잡는 승무원입니다. 클라이언트가 자리를 모르면 음수입니다. */
         int32 getLocalCrew() const;
         /** @brief 승무원 @p from 의 곳에서 @p to 의 곳까지 걸음 수입니다(잠긴 문은 지나지 못한다). 길이 없거나 없는 승무원이면 `kNoPath` 입니다. */
@@ -138,7 +137,6 @@ namespace sw
         /** @brief 곳 @p areaID 의 절대 자리입니다(지도 칸 × 간격). 지도에 없는 곳(착륙 전의 우주선)은 원점입니다. */
         AbsolutePosition computeAreaPosition( const hashed_string& areaID ) const;
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 `requireExpedition` 이 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
-        ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
         FUNCTION( Watch = "Scavenger.Phase", Tooltip = "ScavengerPhase name of the expedition" )
         optional<ScavengerPhase> findPhase() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPhase ); }
         int32                    getQuota() const { return requireExpedition().getQuota().getQuota(); }
@@ -156,13 +154,10 @@ namespace sw
         int32           getCredits() const { return static_cast<int32>( requireExpedition().getCredits() ); }
         FUNCTION( Watch = "Scavenger.Credits", Tooltip = "Credits of the crew" )
         optional<int32> findCredits() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getCredits ); }
-        int32           getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
         FUNCTION( Watch = "Scavenger.GroundScrap", Tooltip = "Scrap left on the moon" )
         optional<int32> findGroundScrapCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getGroundScrapCount ); }
         FUNCTION( Watch = "Scavenger.Threats", Tooltip = "Threats on the moon" )
         int32 getThreatCount() const { return static_cast<int32>( _threats.size() ); }
-        /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
-        bool isPlayerInShip() const;
         FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
         optional<bool> findPlayerInShip() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::isPlayerInShip ); }
         FUNCTION( Watch = "Scavenger.Carried", Tooltip = "Scrap in the hands of the crew" )
@@ -232,6 +227,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct ScavengerGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 씬 데이터가 가리키는 위성 · 가게 · 아이템이 카탈로그에 있는지 봅니다. 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateKeys() const;
         /** @brief 지갑 · 깃발 · 창고를 비우고 월드 상태의 시계 · 날씨로 원정을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 원정이 거절하면 이유를 남기고 false 입니다. */
@@ -273,10 +270,15 @@ namespace sw
         /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
         bool isPlayerLightOn() const;
         /** @brief 동료의 경고를 기억하는 산 승무원 수입니다. */
-        int32   countWarned() const;
-        float32 getPlayerHealth() const;
-        int32   getAliveCrew() const { return requireExpedition().countAlive(); }
-        float32 getPlayerSpeedScale() const;
+        int32          countWarned() const;
+        float32        getPlayerHealth() const;
+        int32          getAliveCrew() const { return requireExpedition().countAlive(); }
+        float32        getPlayerSpeedScale() const;
+        bool           isHuman( int32 player ) const;
+        ScavengerPhase getPhase() const { return requireExpedition().getPhase(); }
+        int32          getGroundScrapCount() const { return static_cast<int32>( requireExpedition().getFacility().getGroundScrap().size() ); }
+        /** @brief 승무원 0 이 우주선 안이면 true 입니다. */
+        bool isPlayerInShip() const;
 
     private:
         PROPERTY( Category = "Expedition", DisplayName = "Company Moon", Tooltip = "Moon id (catalog) the ship goes to on the deadline day" )

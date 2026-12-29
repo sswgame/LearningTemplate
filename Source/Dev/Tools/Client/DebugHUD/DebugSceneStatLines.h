@@ -71,15 +71,19 @@ namespace sw
          */
         static void writeTickCost( DebugHUDSectionWriter& writer, const FrameProfilerSubsystem& profiler, const vector<DebugSceneTypeCount>& types, size_t maxTypes );
 
-#if defined( SW_DO_CHECKS )
-        /** @brief 드로우 @p draws 를 레벨(`levels[i]` = i 번째 드로우의 레벨 번호)마다 셉니다(@p levelCount 칸). */
-        static void collectLevelDrawCosts( const vector<SceneDrawRecord>& draws, const vector<uint32>& levels, uint32 levelCount, vector<DebugLevelDrawCost>& outCosts );
-#endif
         /**
          * @brief 레벨(0 = 영속, 그 뒤 @p subLevelNames)마다 드로우 · 삼각형 · 메시 메모리(CPU 정점 + 인덱스) · 검증 오류를 적습니다.
          * @details 드로우 · 삼각형은 `GPUSceneBuilder::collectMainViewDraws` 의 값이라 검사 구성(SW_DO_CHECKS)에만 있습니다.
          * @param bMergeAcrossMaterials 렌더러가 머티리얼을 넘어 배치를 묶는가(네이티브 bindless 장치)
          */
         static void writeLevelCosts( DebugHUDSectionWriter& writer, Scene& scene, const vector<string>& subLevelNames, bool bMergeAcrossMaterials );
+
+    private:
+        friend struct DebugSceneStatLinesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+#if defined( SW_DO_CHECKS )
+        /** @brief 드로우 @p draws 를 레벨(`levels[i]` = i 번째 드로우의 레벨 번호)마다 셉니다(@p levelCount 칸). */
+        static void collectLevelDrawCosts( const vector<SceneDrawRecord>& draws, const vector<uint32>& levels, uint32 levelCount, vector<DebugLevelDrawCost>& outCosts );
+#endif
     };
 } // namespace sw

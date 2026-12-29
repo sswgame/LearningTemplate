@@ -106,6 +106,9 @@ namespace sw::editor
         }
         uint32 getDetachPass() const override { return TRegistration::kDetachPass; }
 
+    private:
+        friend struct EditorExtensionAutoRegisterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const TRegistration& getRegistration() const { return _registration; }
         /** @brief 등록이 받아들여져 올라 있으면 true 입니다. 같은 id 가 먼저 있었거나 아직 붙지 않았으면 false 입니다. */
         bool isRegistered() const { return _subscription.isActive(); }

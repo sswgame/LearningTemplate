@@ -122,18 +122,9 @@ namespace sw
             (void)_map.insertOrAssign( hash, Entry{ string( key.getText() ), key.getContextHash(), size } );
         }
 
-        /** @brief 모두 비우고 메모리를 놓습니다. 비우기 횟수를 하나 셉니다. */
-        void clear()
-        {
-            _stats.addItemCount( -static_cast<int64>( getCount() ) );
-            _map = LRUCache<uint64, Entry>{};
-            _stats.recordClear();
-        }
-
-        /** @brief 든 항목 수입니다. 언제나 `getCapacity` 이하입니다. */
-        size_t getCount() const { return _map.size(); }
-
     private:
+        friend struct TextMeasureCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 칸 하나입니다. 해시로 찾은 뒤 글 · 문맥 해시가 같을 때만 `_size` 가 답입니다. */
         struct Entry
         {
@@ -143,6 +134,8 @@ namespace sw
         };
 
         static bool isSameKey( const Entry& entry, const TextMeasureKey& key ) { return entry._contextHash == key.getContextHash() && string_view{ entry._text } == key.getText(); }
+        /** @brief 든 항목 수입니다. 언제나 `getCapacity` 이하입니다. */
+        size_t getCount() const { return _map.size(); }
 
     private:
         mutable LRUCache<uint64, Entry> _map;

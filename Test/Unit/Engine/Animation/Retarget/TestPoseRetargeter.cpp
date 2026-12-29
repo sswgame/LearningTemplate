@@ -15,6 +15,23 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 
+namespace sw
+{
+    /** @struct PoseRetargetComponentTestAccess @brief `PoseRetargetComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PoseRetargetComponentTestAccess
+    {
+        static void setSource( PoseRetargetComponent& self, SkeletalMeshComponent* pSource ) { self.setSource( pSource ); }
+        static void runAnimationPhase( PoseRetargetComponent& self, AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context ) { self.runAnimationPhase( phase, skeletalMesh, context ); }
+        static void finishAnimationFrame( PoseRetargetComponent& self, SkeletalMeshComponent& skeletalMesh ) { self.finishAnimationFrame( skeletalMesh ); }
+    };
+
+    /** @struct PoseRetargeterTestAccess @brief `PoseRetargeter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PoseRetargeterTestAccess
+    {
+        static const Pose& getTargetReference( const PoseRetargeter& self ) { return self._targetReference; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPoseRetargeter )
 
 using namespace sw;
@@ -97,14 +114,14 @@ SW_TEST_CASE( PoseRetargeterTest, BindFailureIsAppliedOnTheGameThreadFinish )
     SW_REQUIRE_NOT_NULL( pTarget );
     SW_REQUIRE_NOT_NULL( pRetarget );
     pRetarget->setProfile( std::move( pProfile ) );
-    pRetarget->setSource( pSource );
+    PoseRetargetComponentTestAccess::setSource( *pRetarget, pSource );
     SW_REQUIRE_TRUE( pRetarget->isRetargeting() );
 
     SW_EXPECT_LOG( "PoseRetargeter.RetargetSkeletonNoBone" ); // 암묵 스켈레톤(본 "root" 하나)에 "hips" 가 없다
-    pRetarget->runAnimationPhase( AnimationPhase::BasePose, *pTarget, AnimationFrameContext{} );
+    PoseRetargetComponentTestAccess::runAnimationPhase( *pRetarget, AnimationPhase::BasePose, *pTarget, AnimationFrameContext{} );
     SW_EXPECT_TRUE( pRetarget->isRetargeting() );
     SW_EXPECT_LOG( "PoseRetarget.RetargetProfileDoesNot" );
-    pRetarget->finishAnimationFrame( *pTarget );
+    PoseRetargetComponentTestAccess::finishAnimationFrame( *pRetarget, *pTarget );
     SW_EXPECT_FALSE( pRetarget->isRetargeting() );
 }
 
@@ -131,7 +148,7 @@ SW_TEST_CASE( PoseRetargeterTest, SourcePoseOfOtherBoneCountKeepsTheReference )
     retargeter.retarget( shortPose, targetPose );
     SW_REQUIRE_EQUAL( target.getBoneCount(), targetPose.getBoneCount() );
     const uint32 hand = *target.findBoneIndex( hashed_string( "t_hand" ) );
-    SW_EXPECT_NEAR( 0.0f, ( targetPose.getBoneTransform( hand )._translation - retargeter.getTargetReference().getBoneTransform( hand )._translation ).getLength(), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.0f, ( targetPose.getBoneTransform( hand )._translation - PoseRetargeterTestAccess::getTargetReference( retargeter ).getBoneTransform( hand )._translation ).getLength(), 1.0e-6f );
 }
 
 /**

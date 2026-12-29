@@ -18,6 +18,15 @@
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct HubCardTurnPolicyTestAccess @brief `HubCardTurnPolicy` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubCardTurnPolicyTestAccess
+    {
+        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return HubCardTurnPolicy::getTypeOfRoom( roomID ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHubCardTable )
 
 using namespace sw;
@@ -205,11 +214,11 @@ namespace
 SW_TEST_CASE( HubCardTableTest, RoomRangesPickTheGameType )
 {
     using Policy = HubCardTurnPolicy;
-    SW_EXPECT_TRUE( Policy::getTypeOfRoom( Policy::getFirstRoomID( HubCardGameType::Shedding ) ) == HubCardGameType::Shedding );
-    SW_EXPECT_TRUE( Policy::getTypeOfRoom( Policy::getLastRoomID( HubCardGameType::Shedding ) ) == HubCardGameType::Shedding );
-    SW_EXPECT_TRUE( Policy::getTypeOfRoom( Policy::getFirstRoomID( HubCardGameType::Matgo ) ) == HubCardGameType::Matgo );
-    SW_EXPECT_TRUE( Policy::getTypeOfRoom( Policy::getLastRoomID( HubCardGameType::Matgo ) ) == HubCardGameType::Matgo );
-    SW_EXPECT_TRUE( Policy::getTypeOfRoom( Policy::getFirstRoomID( HubCardGameType::Poker ) ) == HubCardGameType::Poker );
+    SW_EXPECT_TRUE( HubCardTurnPolicyTestAccess::getTypeOfRoom( Policy::getFirstRoomID( HubCardGameType::Shedding ) ) == HubCardGameType::Shedding );
+    SW_EXPECT_TRUE( HubCardTurnPolicyTestAccess::getTypeOfRoom( Policy::getLastRoomID( HubCardGameType::Shedding ) ) == HubCardGameType::Shedding );
+    SW_EXPECT_TRUE( HubCardTurnPolicyTestAccess::getTypeOfRoom( Policy::getFirstRoomID( HubCardGameType::Matgo ) ) == HubCardGameType::Matgo );
+    SW_EXPECT_TRUE( HubCardTurnPolicyTestAccess::getTypeOfRoom( Policy::getLastRoomID( HubCardGameType::Matgo ) ) == HubCardGameType::Matgo );
+    SW_EXPECT_TRUE( HubCardTurnPolicyTestAccess::getTypeOfRoom( Policy::getFirstRoomID( HubCardGameType::Poker ) ) == HubCardGameType::Poker );
     SW_EXPECT_EQUAL( Policy::kMaxRoomID, Policy::getLastRoomID( HubCardGameType::Poker ) );
 
     const Policy policy;

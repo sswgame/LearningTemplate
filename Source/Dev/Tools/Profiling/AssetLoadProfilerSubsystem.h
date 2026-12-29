@@ -64,10 +64,30 @@ namespace sw
 
         AssetLoadProfilerSubsystem();
 
-        /** @brief 기록이 켜졌는지입니다(게임 스레드가 뜬 사본 — 어느 스레드에서든 부른다). */
-        bool isEnabled() const;
         /** @brief 사본을 지금 변수 값으로 다시 뜹니다. 게임 스레드 전용(Debug 단언) — 기동 때와 프레임마다 개발 도구가 부른다(`DevToolsHostSubsystem::onFrameBegin`). */
         void refreshEnabled();
+        /** @brief 씬 갱신 안에서 일어난 동기 로드 수 · 시간 합입니다. */
+        struct SyncLoadTotal
+        {
+            uint32 _count{ 0 };
+            uint64 _nanoseconds{ 0 };
+        };
+        /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
+        void report( const utf8* pTitle ) const;
+        /** @brief 엔진 창구(`IAssetLoadListener`)로 이 기록부를 봅니다. 등록이 이것을 그 칸에 건다. */
+        IAssetLoadListener& getAssetLoadListener() { return _assetLoadListener; }
+
+    private:
+        friend struct AssetLoadProfilerSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
+        void submit( const AssetLoadRecord& record );
+        /** @brief 종류별 누적을 총 시간이 긴 것부터 담습니다. */
+        void collectSummaries( vector<AssetLoadTypeSummary>& outSummaries ) const;
+        /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
+        void collectSlowest( vector<AssetLoadRecord>& outRecords ) const;
+        /** @brief 기록이 켜졌는지입니다(게임 스레드가 뜬 사본 — 어느 스레드에서든 부른다). */
+        bool isEnabled() const;
         /**
          * @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 정합니다(게임 스레드 — `Engine::Frame::tickActiveScene`).
          * @details 그동안의 동기 로드는 그 프레임을 로드 시간만큼 멈춘다. 씬을 짓는 로드(로딩 화면 · 에디터 명령)는 이 밖이라 세지 않는다.
@@ -78,27 +98,8 @@ namespace sw
          *        `kSyncLoadLogNanoseconds` 이상 걸린 것을 로그(`AssetLoad.SyncInSceneUpdate`)로 알립니다.
          * @details 언리얼이 게임 스레드의 동기 로드(`FlushAsyncLoading`)를 로그로 알리는 자리다(기억). 정보 로그인 까닭은 씬의 첫 프레임(BeginPlay)이 늘 얼마쯤 동기로 읽기 때문이다.
          */
-        void recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds );
-        /** @brief 씬 갱신 안에서 일어난 동기 로드 수 · 시간 합입니다. */
-        struct SyncLoadTotal
-        {
-            uint32 _count{ 0 };
-            uint64 _nanoseconds{ 0 };
-        };
+        void          recordSyncLoad( const utf8* pType, string_view path, uint64 elapsedNanoseconds );
         SyncLoadTotal getSceneUpdateSyncLoads() const;
-        /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
-        void report( const utf8* pTitle ) const;
-        void reset();
-        /** @brief 엔진 창구(`IAssetLoadListener`)로 이 기록부를 봅니다. 등록이 이것을 그 칸에 건다. */
-        IAssetLoadListener& getAssetLoadListener() { return _assetLoadListener; }
-
-    private:
-        /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
-        void submit( const AssetLoadRecord& record );
-        /** @brief 종류별 누적을 총 시간이 긴 것부터 담습니다. */
-        void collectSummaries( vector<AssetLoadTypeSummary>& outSummaries ) const;
-        /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
-        void collectSlowest( vector<AssetLoadRecord>& outRecords ) const;
 
     private:
         /** @brief 종류 하나의 누적과 프레임 프로파일러 구간 번호(단계마다)입니다. */

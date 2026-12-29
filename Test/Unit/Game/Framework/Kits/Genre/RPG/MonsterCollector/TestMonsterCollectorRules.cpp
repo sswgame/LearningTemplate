@@ -10,6 +10,7 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/EvolutionDef.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
@@ -17,8 +18,32 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Character/Combat/Damage/ElementChartTestAccess.h"
 
 #include <algorithm>
+
+namespace sw
+{
+    /** @struct MonsterBattleTestAccess @brief `MonsterBattle` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterBattleTestAccess
+    {
+        static void    setWeather( MonsterBattle& self, const hashed_string& weatherID, int32 turns ) { self.setWeather( weatherID, turns ); }
+        static int32   computeDamage( const MonsterBattleRules& rules, const MonsterDamageInput& input ) { return MonsterBattle::computeDamage( rules, input ); }
+        static float32 computeStageMultiplier( const MonsterBattleRules& rules, int32 stage ) { return MonsterBattle::computeStageMultiplier( rules, stage ); }
+        static int32   computeCriticalDivisor( const MonsterBattleRules& rules, int32 critStage ) { return MonsterBattle::computeCriticalDivisor( rules, critStage ); }
+        static float32 computeTypeMultiplier( const MonsterBattle& self, const hashed_string& moveType, const MonsterInstance& defender ) { return self.computeTypeMultiplier( moveType, defender ); }
+        static float32 computeEffectiveSpeed( const MonsterBattle& self, int32 position ) { return self.computeEffectiveSpeed( position ); }
+    };
+
+    /** @struct MonsterInstanceTestAccess @brief `MonsterInstance` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterInstanceTestAccess
+    {
+        static bool          isStateConsistent( const MonsterInstance& self ) { return self.isStateConsistent(); }
+        static int32         computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent ) { return MonsterInstance::computeStat( stat, baseStat, iv, ev, level, naturePercent ); }
+        static void          computeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster ) { MonsterInstance::computeStats( catalog, inoutMonster ); }
+        static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context ) { return MonsterInstance::findEvolution( catalog, monster, context ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMonsterCollectorRules )
 
@@ -162,13 +187,13 @@ namespace
         MonsterCollectorRulesTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterXML, "MonsterTest" ) );
-            _chart.addElement( "Normal" );
-            _chart.addElement( "Fire" );
-            _chart.addElement( "Water" );
-            _chart.addElement( "Ghost" );
-            _chart.addElement( "Rock" );
-            SW_REQUIRE_TRUE( _chart.setMultiplier( "Water", "Fire", 2.0f ) );
-            SW_REQUIRE_TRUE( _chart.setMultiplier( "Ghost", "Normal", 0.0f ) );
+            sw::ElementChartTestAccess::addElement( _chart, "Normal" );
+            sw::ElementChartTestAccess::addElement( _chart, "Fire" );
+            sw::ElementChartTestAccess::addElement( _chart, "Water" );
+            sw::ElementChartTestAccess::addElement( _chart, "Ghost" );
+            sw::ElementChartTestAccess::addElement( _chart, "Rock" );
+            SW_REQUIRE_TRUE( sw::ElementChartTestAccess::setMultiplier( _chart, "Water", "Fire", 2.0f ) );
+            SW_REQUIRE_TRUE( sw::ElementChartTestAccess::setMultiplier( _chart, "Ghost", "Normal", 0.0f ) );
         }
 
         /** @brief 개체값 0 · 성격 없음인 개체를 만듭니다(HP 가득). 기술은 적은 순서대로 슬롯에 들어갑니다. */
@@ -183,7 +208,7 @@ namespace
 
             monster._nickname = pSpecies != nullptr ? pSpecies->_name : sw::string{};
             monster._exp      = pSpecies != nullptr ? _catalog.getXPCurve( pSpecies->_expGroup ).computeTotalXP( level ) : 0;
-            sw::MonsterInstance::computeStats( _catalog, monster );
+            sw::MonsterInstanceTestAccess::computeStats( _catalog, monster );
             if ( moveA.empty() == false )
                 SW_EXPECT_TRUE( sw::MonsterInstance::learnMove( _catalog, monster, moveA ) );
             if ( moveB.empty() == false )
@@ -270,14 +295,13 @@ namespace
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, StatFormula )
 {
-    using Rules = sw::MonsterInstance;
-    SW_EXPECT_EQUAL( 110, Rules::computeStat( sw::MonsterStat::HP, 50, 0, 0, 50, 100 ) );
-    SW_EXPECT_EQUAL( 55, Rules::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 50, 100 ) );
-    SW_EXPECT_EQUAL( 60, Rules::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 50, 110 ) );
-    SW_EXPECT_EQUAL( 49, Rules::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 50, 90 ) );
-    SW_EXPECT_EQUAL( 70, Rules::computeStat( sw::MonsterStat::Attack, 50, 99, 0, 50, 100 ) );  // 개체값 31 까지: 131 × 50 / 100 + 5
-    SW_EXPECT_EQUAL( 86, Rules::computeStat( sw::MonsterStat::Attack, 50, 0, 999, 50, 100 ) ); // 노력치 252 까지: 163 × 50 / 100 + 5
-    SW_EXPECT_EQUAL( 6, Rules::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 0, 100 ) );     // 레벨 1 까지
+    SW_EXPECT_EQUAL( 110, sw::MonsterInstanceTestAccess::computeStat( sw::MonsterStat::HP, 50, 0, 0, 50, 100 ) );
+    SW_EXPECT_EQUAL( 55, sw::MonsterInstanceTestAccess::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 50, 100 ) );
+    SW_EXPECT_EQUAL( 60, sw::MonsterInstanceTestAccess::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 50, 110 ) );
+    SW_EXPECT_EQUAL( 49, sw::MonsterInstanceTestAccess::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 50, 90 ) );
+    SW_EXPECT_EQUAL( 70, sw::MonsterInstanceTestAccess::computeStat( sw::MonsterStat::Attack, 50, 99, 0, 50, 100 ) );  // 개체값 31 까지: 131 × 50 / 100 + 5
+    SW_EXPECT_EQUAL( 86, sw::MonsterInstanceTestAccess::computeStat( sw::MonsterStat::Attack, 50, 0, 999, 50, 100 ) ); // 노력치 252 까지: 163 × 50 / 100 + 5
+    SW_EXPECT_EQUAL( 6, sw::MonsterInstanceTestAccess::computeStat( sw::MonsterStat::Attack, 50, 0, 0, 0, 100 ) );     // 레벨 1 까지
 
     const sw::MonsterNatureDef* pAdamant = _catalog.findNature( "Adamant" );
     SW_REQUIRE_TRUE( pAdamant != nullptr );
@@ -294,7 +318,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, StatFormula )
 
     sw::MonsterInstance strong = make( "normie", 50 );
     strong._natureID           = "Adamant";
-    sw::MonsterInstance::computeStats( _catalog, strong );
+    sw::MonsterInstanceTestAccess::computeStats( _catalog, strong );
     SW_EXPECT_EQUAL( 60, strong.getStat( sw::MonsterStat::Attack ) );
     SW_EXPECT_EQUAL( 49, strong.getStat( sw::MonsterStat::SpecialAttack ) );
     SW_EXPECT_EQUAL( 110, strong.getMaxHP() );
@@ -492,7 +516,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, EggHatchesAfterWalking )
     const sw::optional<sw::MonsterInstance> egg = sw::MonsterInstance::breed( _catalog, parent, make( "flamor", 20 ), random );
     SW_REQUIRE_TRUE( egg.has_value() && egg->isEgg() );
     SW_EXPECT_EQUAL( 0, egg->_hp );
-    SW_EXPECT_TRUE( egg->isStateConsistent() );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::isStateConsistent( *egg ) );
     SW_EXPECT_TRUE( storage->add( *egg ) == sw::MonsterStoragePlace::Party );
     SW_EXPECT_FALSE( storage->swapPartyOrder( 0, 1 ) );
     SW_EXPECT_FALSE( storage->depositToBox( 0 ) );
@@ -532,10 +556,10 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, EvolutionBlockerKeepsSpeciesAndPasses
 {
     sw::MonsterInstance monster = make( "flamo", 3 );
     monster._heldItemID         = sw::hashed_string( "keepsake" );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ).empty() );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, monster, {} ).empty() );
     sw::EvolutionContext used{};
     used._itemID = sw::hashed_string( "stone" );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, used ) == sw::hashed_string( "flamox" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, monster, used ) == sw::hashed_string( "flamox" ) );
 
     sw::DeterministicRandom32 random{};
     random.setSeed( 11 );
@@ -578,19 +602,19 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, EffortValueCaps )
 SW_TEST_CASE_F( MonsterCollectorRulesTest, Evolution )
 {
     sw::MonsterInstance monster = make( "flamo", 2 );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ).empty() );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, monster, {} ).empty() );
     monster._level = 3;
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, {} ) == sw::hashed_string( "flamor" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, monster, {} ) == sw::hashed_string( "flamor" ) );
     sw::EvolutionContext used{};
     used._itemID = sw::hashed_string( "stone" );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, used ) == sw::hashed_string( "flamox" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, monster, used ) == sw::hashed_string( "flamox" ) );
     used._itemID = sw::hashed_string( "moon" );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, monster, used ).empty() );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, monster, used ).empty() );
 
     sw::MonsterInstance pal = make( "pal", 5 );
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, {} ).empty() );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, pal, {} ).empty() );
     pal._friendship._value = 220;
-    SW_EXPECT_TRUE( sw::MonsterInstance::findEvolution( _catalog, pal, {} ) == sw::hashed_string( "flamor" ) );
+    SW_EXPECT_TRUE( sw::MonsterInstanceTestAccess::findEvolution( _catalog, pal, {} ) == sw::hashed_string( "flamor" ) );
 
     sw::MonsterInstance adult = make( "flamo", 50 );
     SW_EXPECT_FALSE( sw::MonsterInstance::evolve( _catalog, adult, "nope", _growths ) );
@@ -823,13 +847,13 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, DamageFormula )
     input._power   = 40;
     input._attack  = 55;
     input._defense = 55;
-    SW_EXPECT_EQUAL( 19, sw::MonsterBattle::computeDamage( sw::MonsterBattleRules{}, input ) ); // (22 × 40 × 55 / 55) / 50 + 2
+    SW_EXPECT_EQUAL( 19, sw::MonsterBattleTestAccess::computeDamage( sw::MonsterBattleRules{}, input ) ); // (22 × 40 × 55 / 55) / 50 + 2
 
     const auto with = [input]( auto mutate )
     {
         sw::MonsterDamageInput changed = input;
         mutate( changed );
-        return sw::MonsterBattle::computeDamage( sw::MonsterBattleRules{}, changed );
+        return sw::MonsterBattleTestAccess::computeDamage( sw::MonsterBattleRules{}, changed );
     };
     SW_EXPECT_EQUAL( 28, with( []( sw::MonsterDamageInput& value )
     { value._bCritical = true; } ) );
@@ -862,9 +886,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, DamageFormula )
     sw::MonsterCollectorCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<MonsterCollectorCatalog><Rules critPercent="200" damageBase="10" critDivisor="4"/></MonsterCollectorCatalog>)", "MonsterCollectorRulesTest" ) );
     input._bCritical = true;
-    SW_EXPECT_EQUAL( 54, sw::MonsterBattle::computeDamage( catalog.getBattleRules(), input ) ); // (17 + 10) × 2
-    SW_EXPECT_EQUAL( 4, sw::MonsterBattle::computeCriticalDivisor( catalog.getBattleRules(), 0 ) );
-    SW_EXPECT_EQUAL( 1, sw::MonsterBattle::computeCriticalDivisor( catalog.getBattleRules(), 1 ) );
+    SW_EXPECT_EQUAL( 54, sw::MonsterBattleTestAccess::computeDamage( catalog.getBattleRules(), input ) ); // (17 + 10) × 2
+    SW_EXPECT_EQUAL( 4, sw::MonsterBattleTestAccess::computeCriticalDivisor( catalog.getBattleRules(), 0 ) );
+    SW_EXPECT_EQUAL( 1, sw::MonsterBattleTestAccess::computeCriticalDivisor( catalog.getBattleRules(), 1 ) );
 }
 
 /**
@@ -872,27 +896,27 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, DamageFormula )
  */
 SW_TEST_CASE_F( MonsterCollectorRulesTest, StagesAndTypes )
 {
-    SW_EXPECT_NEAR( 1.0, sw::MonsterBattle::computeStageMultiplier( sw::MonsterBattleRules{}, 0 ), 1.0e-5 );
-    SW_EXPECT_NEAR( 2.0, sw::MonsterBattle::computeStageMultiplier( sw::MonsterBattleRules{}, 2 ), 1.0e-5 );
-    SW_EXPECT_NEAR( 0.5, sw::MonsterBattle::computeStageMultiplier( sw::MonsterBattleRules{}, -2 ), 1.0e-5 );
-    SW_EXPECT_NEAR( 4.0, sw::MonsterBattle::computeStageMultiplier( sw::MonsterBattleRules{}, 99 ), 1.0e-5 );
-    SW_EXPECT_NEAR( 0.25, sw::MonsterBattle::computeStageMultiplier( sw::MonsterBattleRules{}, -99 ), 1.0e-5 );
-    SW_EXPECT_EQUAL( 24, sw::MonsterBattle::computeCriticalDivisor( sw::MonsterBattleRules{}, 0 ) );
-    SW_EXPECT_EQUAL( 8, sw::MonsterBattle::computeCriticalDivisor( sw::MonsterBattleRules{}, 1 ) );
-    SW_EXPECT_EQUAL( 2, sw::MonsterBattle::computeCriticalDivisor( sw::MonsterBattleRules{}, 2 ) );
-    SW_EXPECT_EQUAL( 1, sw::MonsterBattle::computeCriticalDivisor( sw::MonsterBattleRules{}, 9 ) );
+    SW_EXPECT_NEAR( 1.0, sw::MonsterBattleTestAccess::computeStageMultiplier( sw::MonsterBattleRules{}, 0 ), 1.0e-5 );
+    SW_EXPECT_NEAR( 2.0, sw::MonsterBattleTestAccess::computeStageMultiplier( sw::MonsterBattleRules{}, 2 ), 1.0e-5 );
+    SW_EXPECT_NEAR( 0.5, sw::MonsterBattleTestAccess::computeStageMultiplier( sw::MonsterBattleRules{}, -2 ), 1.0e-5 );
+    SW_EXPECT_NEAR( 4.0, sw::MonsterBattleTestAccess::computeStageMultiplier( sw::MonsterBattleRules{}, 99 ), 1.0e-5 );
+    SW_EXPECT_NEAR( 0.25, sw::MonsterBattleTestAccess::computeStageMultiplier( sw::MonsterBattleRules{}, -99 ), 1.0e-5 );
+    SW_EXPECT_EQUAL( 24, sw::MonsterBattleTestAccess::computeCriticalDivisor( sw::MonsterBattleRules{}, 0 ) );
+    SW_EXPECT_EQUAL( 8, sw::MonsterBattleTestAccess::computeCriticalDivisor( sw::MonsterBattleRules{}, 1 ) );
+    SW_EXPECT_EQUAL( 2, sw::MonsterBattleTestAccess::computeCriticalDivisor( sw::MonsterBattleRules{}, 2 ) );
+    SW_EXPECT_EQUAL( 1, sw::MonsterBattleTestAccess::computeCriticalDivisor( sw::MonsterBattleRules{}, 9 ) );
 
     const sw::MonsterInstance fire = make( "flamo", 50 );
-    SW_EXPECT_NEAR( 2.0, _battle.computeTypeMultiplier( "Water", fire ), 1.0e-5 );
-    SW_EXPECT_NEAR( 1.0, _battle.computeTypeMultiplier( "Normal", fire ), 1.0e-5 );
-    SW_EXPECT_NEAR( 1.0, _battle.computeTypeMultiplier( sw::hashed_string{}, fire ), 1.0e-5 );
-    SW_EXPECT_NEAR( 0.0, _battle.computeTypeMultiplier( "Ghost", make( "normie", 50 ) ), 1.0e-5 );
+    SW_EXPECT_NEAR( 2.0, sw::MonsterBattleTestAccess::computeTypeMultiplier( _battle, "Water", fire ), 1.0e-5 );
+    SW_EXPECT_NEAR( 1.0, sw::MonsterBattleTestAccess::computeTypeMultiplier( _battle, "Normal", fire ), 1.0e-5 );
+    SW_EXPECT_NEAR( 1.0, sw::MonsterBattleTestAccess::computeTypeMultiplier( _battle, sw::hashed_string{}, fire ), 1.0e-5 );
+    SW_EXPECT_NEAR( 0.0, sw::MonsterBattleTestAccess::computeTypeMultiplier( _battle, "Ghost", make( "normie", 50 ) ), 1.0e-5 );
 
     sw::MonsterInstance slow = make( "normie", 50 );
     slow._status             = sw::MonsterStatus::Paralysis;
     open( slow, make( "swift", 50 ) );
-    SW_EXPECT_NEAR( 27.5, _battle.computeEffectiveSpeed( sw::kPlayerTeam ), 1.0e-3 );
-    SW_EXPECT_NEAR( 205.0, _battle.computeEffectiveSpeed( sw::kEnemyTeam ), 1.0e-3 );
+    SW_EXPECT_NEAR( 27.5, sw::MonsterBattleTestAccess::computeEffectiveSpeed( _battle, sw::kPlayerTeam ), 1.0e-3 );
+    SW_EXPECT_NEAR( 205.0, sw::MonsterBattleTestAccess::computeEffectiveSpeed( _battle, sw::kEnemyTeam ), 1.0e-3 );
 }
 
 /**
@@ -908,12 +932,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ExpectedDamage )
     SW_EXPECT_NEAR( 0.0, _battle.computeExpectedDamage( -1, fire, "growl", -1, plain ), 1.0e-5 );
     SW_EXPECT_NEAR( 0.0, _battle.computeExpectedDamage( -1, fire, "nope", -1, plain ), 1.0e-5 );
 
-    _battle.setWeather( "Rain", 0 );                                                                 // Fire 약화
+    sw::MonsterBattleTestAccess::setWeather( _battle, "Rain", 0 );                                   // Fire 약화
     SW_EXPECT_NEAR( 12.025, _battle.computeExpectedDamage( -1, fire, "ember", -1, plain ), 1.0e-2 ); // 9 × 3 / 2 = 13, × 0.925
 
     sw::MonsterInstance burned = make( "flamo", 50 );
     burned._status             = sw::MonsterStatus::Burn;
-    _battle.setWeather( sw::hashed_string{}, 0 );
+    sw::MonsterBattleTestAccess::setWeather( _battle, sw::hashed_string{}, 0 );
     SW_EXPECT_NEAR( 8.325, _battle.computeExpectedDamage( -1, burned, "strike", -1, plain ), 1.0e-2 ); // 물리는 절반: 9
     SW_EXPECT_NEAR( 25.9, _battle.computeExpectedDamage( -1, burned, "ember", -1, plain ), 1.0e-2 );   // 특수는 그대로
 }
@@ -1378,7 +1402,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Weather )
     SW_EXPECT_EQUAL( 0, getWeatherTurns( _battle ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::WeatherEnded ) );
 
-    _battle.setWeather( "Sand", 0 );
+    sw::MonsterBattleTestAccess::setWeather( _battle, "Sand", 0 );
     SW_EXPECT_EQUAL( -1, getWeatherTurns( _battle ) );
     _battle.resolveRound();
     _battle.resolveRound();
@@ -1387,12 +1411,12 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Weather )
     SW_EXPECT_EQUAL( 110, _battle.getActive( foe )._hp );         // 바위는 면역
 
     SW_EXPECT_LOG( "MonsterBattle.UnknownWeather" );
-    _battle.setWeather( "nope", 3 );
+    sw::MonsterBattleTestAccess::setWeather( _battle, "nope", 3 );
     SW_EXPECT_TRUE( getWeather( _battle ) == sw::hashed_string( "Sand" ) );
     SW_EXPECT_EQUAL( -1, getWeatherTurns( _battle ) );
 
     _events.clear();
-    _battle.setWeather( sw::hashed_string{}, 3 );
+    sw::MonsterBattleTestAccess::setWeather( _battle, sw::hashed_string{}, 3 );
     SW_EXPECT_TRUE( getWeather( _battle ).empty() );
     SW_EXPECT_EQUAL( 0, getWeatherTurns( _battle ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Type::WeatherEnded ) );
@@ -1406,7 +1430,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRoundTrip )
     const int32 player = sw::kPlayerTeam;
     const int32 foe    = sw::kEnemyTeam;
     open( make( "normie", 50, "growl", "swords" ), make( "rocky", 50, "strike" ), true ); // 피해를 주지 않아 세 라운드 뒤에도 전투가 이어진다
-    _battle.setWeather( "Sand", 4 );
+    sw::MonsterBattleTestAccess::setWeather( _battle, "Sand", 4 );
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 1 ) ) );
     _battle.resolveRound();
     SW_EXPECT_TRUE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
@@ -1736,9 +1760,9 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleDeterminism )
                 (void)battle.switchFainted( team, 1 - battle.getActiveIndex( team ) );
         }
         if ( stepIndex == 10 )
-            battle.setWeather( "Rain", 2 );
+            sw::MonsterBattleTestAccess::setWeather( battle, "Rain", 2 );
         if ( stepIndex == 30 )
-            battle.setWeather( "Sand", 4 );
+            sw::MonsterBattleTestAccess::setWeather( battle, "Sand", 4 );
         (void)battle.setAction( player, stepIndex % 13 == 6 ? sw::MonsterAction::makeSwitch( 1 - battle.getActiveIndex( player ) ) : sw::MonsterAction::makeMove( stepIndex % 2 ) );
         (void)battle.setAction( foe, sw::MonsterAction::makeMove( ( stepIndex / 2 ) % 2 ) );
         battle.resolveRound();

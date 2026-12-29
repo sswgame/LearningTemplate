@@ -8,8 +8,18 @@
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
 
 #include <type_traits>
+
+namespace sw::editor
+{
+    /** @struct ScopedSceneEditLockTestAccess @brief `ScopedSceneEditLock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScopedSceneEditLockTestAccess
+    {
+        static bool isHeld( const ScopedSceneEditLock& self ) { return self._bHeld == SW_TRUE; }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorPlaySessionWriteKey )
 
@@ -44,7 +54,7 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, BodiesTouchOnlyGivenData )
     SW_EXPECT_TRUE( data._bStartAtPosition == SW_FALSE );
     ScopedSceneEditLock empty; // 쥐지 않은 막기는 놓아도 아무 일이 없다
     empty.release();
-    SW_EXPECT_FALSE( empty.isHeld() );
+    SW_EXPECT_FALSE( ScopedSceneEditLockTestAccess::isHeld( empty ) );
 }
 
 /**
@@ -78,10 +88,10 @@ SW_TEST_CASE( EditorPlaySessionWriteKeyTest, UIStateRules )
  */
 SW_TEST_CASE( EditorPlaySessionWriteKeyTest, HeldEditsAreRefusedNotApplied )
 {
-    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( true, false ) == EditorSceneEditRoute::Record );
-    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( true, true ) == EditorSceneEditRoute::Refused );
-    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( false, false ) == EditorSceneEditRoute::PlayCopy );
-    SW_EXPECT_TRUE( EditorPlaySessionSubsystem::chooseSceneEditRoute( false, true ) == EditorSceneEditRoute::PlayCopy );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::chooseSceneEditRoute( true, false ) == EditorSceneEditRoute::Record );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::chooseSceneEditRoute( true, true ) == EditorSceneEditRoute::Refused );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::chooseSceneEditRoute( false, false ) == EditorSceneEditRoute::PlayCopy );
+    SW_EXPECT_TRUE( EditorPlaySessionSubsystemTestAccess::chooseSceneEditRoute( false, true ) == EditorSceneEditRoute::PlayCopy );
     SW_EXPECT_TRUE( EditorPlaySessionSubsystem::routeSceneEdit( "Test edit" ) == EditorSceneEditRoute::Record ); // 에디터 범위가 없으면 "정지"
 }
 

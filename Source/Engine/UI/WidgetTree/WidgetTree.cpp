@@ -166,11 +166,6 @@ namespace sw
         _layoutDirtyRoots.push_back( widget._id );
     }
 
-    bool WidgetTree::hasPendingJobs() const
-    {
-        return _layoutDirtyRoots.empty() == false || _paintDirtyList.empty() == false || _styleDirtyList.empty() == false;
-    }
-
     void WidgetTree::clearAllDirty()
     {
         for ( const auto& [id, pWidget] : _idToWidget )

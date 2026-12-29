@@ -1,5 +1,5 @@
 // 자료 구조 — DynamicBitset(연산 · 시프트 · 크기 다른 연산 거절 · parse · 블록 경계 모델 비교), ConcurrentQueue(단일 생산자 · 다중 생산자 동시성), sw::array · map · set ·
-// unordered_map · unordered_set(이종 조회 · 충돌 체인 지우기 · reserve · shrink_to_fit · try_emplace) · deque · list, SpinLock, WorkStealingDeque, pair(EBO), vector 의 resize 성장, 예약 뒤 무할당 삽입 · 범위 구축(감사 C-9).
+// unordered_map · unordered_set(이종 조회 · 충돌 체인 지우기 · reserve · try_emplace) · deque · list, SpinLock, WorkStealingDeque, pair(EBO), vector 의 resize 성장, 예약 뒤 무할당 삽입 · 범위 구축(감사 C-9).
 #include "pch.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
@@ -1455,13 +1455,10 @@ SW_TEST_CASE( DataStructureTest, HashMapOddReserveGrowAndEraseStaysConsistent )
     SW_EXPECT_EQUAL( 0u, wrongCount );
 }
 
-#if !defined( SW_ENABLE_STL_CONTAINER ) // shrink_to_fit 은 자체 밀집 해시 표에만 있다
 /**
- * @brief [DataStructureTest] 해시맵 `shrink_to_fit` 은 버킷을 줄여도 모든 키를 찾고, `clear()` 뒤에 부르면 처음 상태로 돌아가 다시 쓸 수 있다
- * @details 버킷을 줄이면 체인을 새 버킷 수로 다시 이어야 한다 — 하나라도 빠지면 그 키를 못 찾는다. 빈 맵은 버킷 표까지 놓으므로
- *          다음 삽입이 빈 표에서 다시 자라는 경로를 탄다.
+ * @brief [DataStructureTest] 해시맵은 많이 지운 뒤에도 남은 키만 찾고, `clear()` 뒤에 다시 채워 쓸 수 있다
  */
-SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty )
+SW_TEST_CASE( DataStructureTest, HashMapKeepsKeysAcrossEraseClearAndRefill )
 {
     auto mixKey = []( uint64 value )
     {
@@ -1479,7 +1476,6 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     {
         map.erase( mixKey( index ) );
     }
-    ContainerUtil::shrinkToFit( map );
     SW_REQUIRE_EQUAL( size_t( 100 ), map.size() );
 
     uint32 wrongCount = 0;
@@ -1493,7 +1489,6 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     SW_EXPECT_EQUAL( 0u, wrongCount );
 
     map.clear();
-    ContainerUtil::shrinkToFit( map );
     SW_EXPECT_TRUE( map.empty() );
     SW_EXPECT_FALSE( ContainerUtil::contains( map, mixKey( 0 ) ) );
 
@@ -1509,7 +1504,6 @@ SW_TEST_CASE( DataStructureTest, HashMapShrinkToFitKeepsKeysAndReleasesWhenEmpty
     }
     SW_EXPECT_EQUAL( 0u, wrongCount );
 }
-#endif
 
 /**
  * @brief [DataStructureTest] 문자열 키 해시는 `string` · `string_view` · C 문자열에서 같은 값이고, 서로 다른 키는 갈린다
@@ -1647,7 +1641,7 @@ SW_TEST_CASE( UnorderedMapTest, ReservedInsertsDoNotAllocate )
         SW_EXPECT_EQUAL( uint64{ 0 }, allocationCount );
 }
 
-#if !defined( SW_ENABLE_STL_CONTAINER ) // 해시 횟수 · shrink_to_fit 은 자체 밀집 해시 표의 계약이다(std 구성은 std::unordered_map 그 자체)
+#if !defined( SW_ENABLE_STL_CONTAINER ) // 해시 횟수는 자체 밀집 해시 표의 계약이다(std 구성은 std::unordered_map 그 자체)
 /**
  * @brief [UnorderedMapTest] 찾고 없으면 넣는 연산(`try_emplace` · `operator[]` · `insert` · `insert_or_assign`)은 키를 한 번만 해시한다 — 키가 있든 없든.
  * @details `try_emplace` 가 `find` 뒤 `emplace` 로 가면 키를 두 번 해시한다(문자열 키에서 크다). 몸통(`internal::DenseHashTable::getOrCreateNode`)이
@@ -1737,9 +1731,9 @@ SW_TEST_CASE( UnorderedMapTest, EraseByIteratorDoesNotHashTheKey )
 }
 
 /**
- * @brief [UnorderedSetTest] `unordered_set` 도 `shrink_to_fit` 으로 버퍼를 놓는다(`unordered_map` 과 같은 몸통) — 비운 뒤 놓고 다시 채워도 조회가 맞는다.
+ * @brief [UnorderedSetTest] `unordered_set` 도 지우고 비운 뒤 다시 채워도 조회가 맞는다(`unordered_map` 과 같은 몸통).
  */
-SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
+SW_TEST_CASE( UnorderedSetTest, EraseClearAndRefillKeepLookupsCorrect )
 {
     sw::unordered_set<int32> valueSet;
     for ( int32 value = 0; value < 100; ++value )
@@ -1750,7 +1744,6 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
     {
         valueSet.erase( value );
     }
-    ContainerUtil::shrinkToFit( valueSet );
     SW_EXPECT_EQUAL( size_t( 10 ), valueSet.size() );
     for ( int32 value = 0; value < 10; ++value )
     {
@@ -1759,7 +1752,6 @@ SW_TEST_CASE( UnorderedSetTest, ShrinkToFitKeepsLookupsCorrect )
     SW_EXPECT_FALSE( ContainerUtil::contains( valueSet, 50 ) );
 
     valueSet.clear();
-    ContainerUtil::shrinkToFit( valueSet );
     SW_EXPECT_TRUE( valueSet.empty() );
     SW_EXPECT_TRUE( valueSet.insert( 5 ).second );
     SW_EXPECT_TRUE( ContainerUtil::contains( valueSet, 5 ) );

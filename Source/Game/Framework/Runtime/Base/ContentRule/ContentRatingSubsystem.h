@@ -91,13 +91,13 @@ namespace sw
         void addPlaySeconds( int32 seconds );
         /** @brief 욕설 규칙이 꺼져 있으면 @p inoutText 의 가릴 말을 `*` 로 바꿉니다. 바꿨으면 true 입니다. */
         bool maskProfanity( string& inoutText );
-        /** @brief @p inoutText 안의 @p words 를 글자(코드 포인트)마다 `*` 로 바꿉니다. ASCII 낱말은 낱말 경계에서만 맞습니다. 바꿨으면 true 입니다. */
-        static bool maskWords( string& inoutText, const vector<ContentProfanityWord>& words );
         /** @brief 기기 기록을 지웁니다. 개발 · 자동화의 되돌리기 전용이며 화면에서는 부르지 않습니다. */
         FUNCTION( DevCommand = "rating.reset", Tooltip = "Clear the age profile of this device (development only)" )
         void resetProfile();
 
     private:
+        friend struct ContentRatingSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const ContentRuleCatalog* findCatalog() const;
         void                      refreshPlayTime();
         void                      sendVoiceMute();
@@ -105,6 +105,8 @@ namespace sw
         void                      save();
         void                      onLoaded( const LocalStoreCompletion& completion );
         void                      onSaved( const LocalStoreCompletion& completion );
+        /** @brief @p inoutText 안의 @p words 를 글자(코드 포인트)마다 `*` 로 바꿉니다. ASCII 낱말은 낱말 경계에서만 맞습니다. 바꿨으면 true 입니다. */
+        static bool maskWords( string& inoutText, const vector<ContentProfanityWord>& words );
 
     private:
         LocalStoreSubsystem&               _localStore;

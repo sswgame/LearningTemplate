@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Client/Marker/HealthBarComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRuleHealthView )
 
@@ -51,7 +52,7 @@ SW_TEST_CASE( RuleHealthViewTest, SnapshotDrivesHealthBar )
 {
     RuleHealthViewFixture fixture;
     SW_REQUIRE_TRUE( fixture._pView != nullptr && fixture._pBar != nullptr );
-    fixture._pBar->resetRatio( 1.0f );
+    HealthBarComponentTestAccess::resetRatio( *fixture._pBar, 1.0f );
 
     fixture._pView->applySnapshot( 80.0f, 100.0f );
     SW_EXPECT_TRUE( test::ReflectedFieldRead::read<bool>( *fixture._pView, kHasSnapshotField ) );
@@ -70,7 +71,7 @@ SW_TEST_CASE( RuleHealthViewTest, SameSnapshotDoesNotNotify )
     RuleHealthViewFixture fixture;
     SW_REQUIRE_TRUE( fixture._pView != nullptr && fixture._pBar != nullptr );
     fixture._pView->applySnapshot( 50.0f, 100.0f );
-    fixture._pBar->setTargetRatio( 0.9f ); // 알림이 오면 0.5 로 돌아간다
+    HealthBarComponentTestAccess::setTargetRatio( *fixture._pBar, 0.9f ); // 알림이 오면 0.5 로 돌아간다
     fixture._pView->applySnapshot( 50.0f, 100.0f );
     SW_EXPECT_NEAR( 0.9f, fixture._pBar->getTargetRatio(), 1.0e-6f );
 }

@@ -27,6 +27,14 @@ namespace sw
         explicit BombMissionGameModeComponent( GameObject& owner );
         ~BombMissionGameModeComponent() override = default;
 
+    protected:
+        [[nodiscard]] bool startGame() override;
+        void               updateMatch( GameSeconds frameTime ) override;
+        void               serializeGameState( StateIO& io ) override;
+
+    private:
+        friend struct BombMissionGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 매치 승자 @p matchWinner 를 @p playerTeam 의 결과로 옮깁니다. 승자가 없으면 `Ongoing` 입니다. */
         static MatchResult toTeamResult( int32 matchWinner, int32 playerTeam )
         {
@@ -34,11 +42,6 @@ namespace sw
                 return MatchResult::Ongoing;
             return matchWinner == playerTeam ? MatchResult::Win : MatchResult::Lose;
         }
-
-    protected:
-        [[nodiscard]] bool startGame() override;
-        void               updateMatch( GameSeconds frameTime ) override;
-        void               serializeGameState( StateIO& io ) override;
 
     private:
         PROPERTY( Category = "Bomb Mission", DisplayName = "Player Team", Tooltip = "Team of the person playing (0 attacks first)", Min = 0, Max = 1 )

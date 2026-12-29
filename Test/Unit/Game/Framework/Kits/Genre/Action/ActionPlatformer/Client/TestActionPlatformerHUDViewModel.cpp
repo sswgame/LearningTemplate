@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ActionPlatformerHUDViewModelTestAccess @brief `ActionPlatformerHUDViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ActionPlatformerHUDViewModelTestAccess
+    {
+        static string makeMaskLine( string_view name, optional<int32> rank ) { return ActionPlatformerHUDViewModel::makeMaskLine( name, std::move( rank ) ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestActionPlatformerHUDViewModel )
 
 using namespace sw;
@@ -20,9 +29,9 @@ SW_TEST_CASE( ActionPlatformerHUDViewModelTest, MaskLineCarriesNameAndRank )
     localization.setString( "ko", hashed_string( "Fox" ), "여우" );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "ko" ) );
 
-    const string line = ActionPlatformerHUDViewModel::makeMaskLine( "Fox", 2 );
+    const string line = ActionPlatformerHUDViewModelTestAccess::makeMaskLine( "Fox", 2 );
     SW_EXPECT_EQUAL( string( "여우  랭크 2" ), LocalizedText::resolve( &localization, line ) );
-    SW_EXPECT_TRUE( ActionPlatformerHUDViewModel::makeMaskLine( "", nullopt ).empty() );
+    SW_EXPECT_TRUE( ActionPlatformerHUDViewModelTestAccess::makeMaskLine( "", nullopt ).empty() );
 }
 
 SW_TEST_FILE_END()

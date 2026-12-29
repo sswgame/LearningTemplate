@@ -2,16 +2,26 @@
 
 #include "Core/Container/string.h"
 
-#include "Engine/Rendering/Graphics/Material/Material.h"
-#include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
-#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialParameterCollection.h"
+#include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialXMLTestAccess.h"
+
+namespace sw
+{
+    /** @struct MaterialParameterCollectionTestAccess @brief `MaterialParameterCollection` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialParameterCollectionTestAccess
+    {
+        static void replaceValues( MaterialParameterCollection& self, const MaterialParameterCollectionDef& desc ) { self.replaceValues( desc ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMaterialParameterCollection )
 
@@ -68,7 +78,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ReplaceValuesFollowsTheReloadedFi
     wind._name  = "Wind";
     wind._value = float4{ 3.0f, 0.0f, 0.0f, 0.0f };
     reloaded._parameters.push_back( wind );
-    collection.replaceValues( reloaded );
+    MaterialParameterCollectionTestAccess::replaceValues( collection, reloaded );
 
     SW_EXPECT_TRUE( collection.getGeneration() != before );
     SW_EXPECT_TRUE( collection.findValue( tint ) == nullptr );
@@ -78,7 +88,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ReplaceValuesFollowsTheReloadedFi
 
     // 같은 파일을 다시 읽어도 세대는 오른다 — 쥔 머티리얼이 한 번 더 패킹할 뿐 틀린 값이 남지 않는다.
     const uint32 second = collection.getGeneration();
-    collection.replaceValues( reloaded );
+    MaterialParameterCollectionTestAccess::replaceValues( collection, reloaded );
     SW_EXPECT_TRUE( collection.getGeneration() != second );
 }
 
@@ -102,7 +112,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, RestoreFileValuesUndoesRuntimeEdi
 
     MaterialParameterCollectionDef reloaded = Util::makeDesc();
     reloaded._parameters[0]._value       = float4{ 0.0f, 1.0f, 0.0f, 1.0f };
-    collection.replaceValues( reloaded );
+    MaterialParameterCollectionTestAccess::replaceValues( collection, reloaded );
     SW_REQUIRE_TRUE( collection.setValue( tint, float4{ 1.0f, 1.0f, 1.0f, 1.0f } ) );
     SW_EXPECT_EQUAL( 1u, collection.restoreFileValues() );
     SW_EXPECT_NEAR( 0.0f, collection.findValue( tint )->_x, 0.0f );
@@ -201,7 +211,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, MaterialPropertyReadsTheBinding )
     XMLDocument doc;
     SW_REQUIRE_TRUE( doc.parse( R"(<item name="_color" type="Color" defaultValue="1 1 1 1" collection="game/x.matparams.xml" collectionParameter="Tint" />)" ) );
     MaterialProperty property;
-    SW_REQUIRE_TRUE( MaterialXML::parsePropertyNode( doc.getRoot(), property ) );
+    SW_REQUIRE_TRUE( MaterialXMLTestAccess::parsePropertyNode( doc.getRoot(), property ) );
     SW_EXPECT_EQUAL( string( "game/x.matparams.xml" ), property._collectionPath );
     SW_EXPECT_EQUAL( string( "Tint" ), property._collectionParameter );
 }

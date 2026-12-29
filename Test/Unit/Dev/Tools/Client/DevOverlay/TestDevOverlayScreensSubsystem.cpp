@@ -4,14 +4,16 @@
 #include "Dev/Tools/Client/DevOverlay/DevOverlayScreensSubsystem.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
 #include "Engine/Rendering/Graphics/Canvas/CanvasOverlays.h"
-#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/UISubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDevOverlayScreensSubsystem )
 
@@ -59,10 +61,10 @@ struct DevOverlayFixture
 
     bool start()
     {
-        _bInputUp = _input.initialize( sw::test::InputTestUtil::makeSettings() );
+        _bInputUp = InputSubsystemTestAccess::initialize( _input, sw::test::InputTestUtil::makeSettings() );
         if ( _bInputUp == false )
             return false;
-        _bUIUp = _ui.initialize( _input, nullptr, AssetID{} );
+        _bUIUp = UISubsystemTestAccess::initialize( _ui, _input, nullptr, AssetID{} );
         if ( _bUIUp == false )
             return false;
         _bOverlayUp = _overlay.initializeSubsystem() == SubsystemInitResult::Succeeded;
@@ -74,9 +76,9 @@ struct DevOverlayFixture
         if ( _bOverlayUp )
             _overlay.shutdownSubsystem();
         if ( _bUIUp )
-            _ui.shutdown();
+            UISubsystemTestAccess::shutdown( _ui );
         if ( _bInputUp )
-            _input.shutdown();
+            InputSubsystemTestAccess::shutdown( _input );
     }
 
     /** @brief UI 갱신의 화면 틱 뒤 칸을 한 번 부릅니다(`UISubsystem::update` 가 하는 일 — 서브시스템이 건 구독을 지난다). */
@@ -131,14 +133,14 @@ SW_TEST_CASE( DevOverlayScreensSubsystemTest, SuppressedPaintsNothing )
     DevOverlayOwnedScreen owned = harness._overlay.open( sw::make_unique<TrackedDevScreen>( tickCount, bDestroyed ) );
     SW_REQUIRE_TRUE( owned.isHeld() );
 
-    harness._ui.setOnScreenSuppressed( true );
+    UISubsystemTestAccess::setOnScreenSuppressed( harness._ui, true );
     harness.tickFrame();
     SW_EXPECT_EQUAL( uint32( 1 ), tickCount );
     CanvasFrameData suppressed{};
     harness.paintFrame( suppressed );
     SW_EXPECT_TRUE( suppressed._pDevOverlay == nullptr );
 
-    harness._ui.setOnScreenSuppressed( false );
+    UISubsystemTestAccess::setOnScreenSuppressed( harness._ui, false );
     CanvasFrameData resumed{};
     harness.paintFrame( resumed );
     SW_EXPECT_TRUE( resumed._pDevOverlay != nullptr );

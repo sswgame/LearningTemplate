@@ -67,6 +67,9 @@ namespace sw
         /** @brief 표를 비웁니다. 내준 참조는 `invalidateByShaderPath` 처럼 캐시 수명 동안 남습니다. */
         void clear();
 
+    private:
+        friend struct ShaderBindingLayoutCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 캐시 키입니다(셰이더 경로 · 진입점 · 형식 · 정렬한 define 을 경로 · 식별자에 올 수 없는 줄바꿈으로 잇는다). 상태를 읽지 않는다. */
         [[nodiscard]] static hashed_string makeCacheKey( const RHIPipelineStateDesc& desc, RHIBackend targetFormat );
 

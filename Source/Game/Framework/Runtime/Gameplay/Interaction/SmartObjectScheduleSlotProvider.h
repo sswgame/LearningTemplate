@@ -54,10 +54,11 @@ namespace sw
          */
         void fillState( vector<ScheduleReservationSaveState>& outReservations ) const override;
         /** @brief 지운 오브젝트의 예약은 버리고, 내려간 오브젝트(`GameObjectResolveResult::ObjectNotLoaded`)의 예약은 파일 id 로 든 채 둡니다 — 그 오브젝트가 오르면 같은 예약이 이어진다. */
-        void   restoreState( const vector<ScheduleReservationSaveState>& reservations ) override;
-        size_t getReservationCount() const { return _reservationList.getCount(); }
+        void restoreState( const vector<ScheduleReservationSaveState>& reservations ) override;
 
     private:
+        friend struct SmartObjectScheduleSlotProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 예약을 모두 지웁니다(점유는 건드리지 않습니다). */
         void clear();
 

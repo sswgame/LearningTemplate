@@ -26,16 +26,6 @@ namespace sw::editor
         /** @brief 팝업이 열려 있는지 여부를 반환합니다. */
         bool isOpen() const { return _bOpen == SW_TRUE; }
 
-        /** @brief 팝업을 엽니다. */
-        void open()
-        {
-            if ( _bOpen == SW_FALSE )
-            {
-                _bOpen = SW_TRUE;
-                onOpen();
-            }
-        }
-
         /** @brief 팝업을 닫습니다. */
         void close()
         {
@@ -69,7 +59,19 @@ namespace sw::editor
         /** @brief 팝업이 열릴 때 불립니다. */
         virtual void onOpen() {}
 
+        /** @brief 팝업을 엽니다. */
+        void open()
+        {
+            if ( _bOpen == SW_FALSE )
+            {
+                _bOpen = SW_TRUE;
+                onOpen();
+            }
+        }
+
     private:
+        friend struct EditorPopupTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         uint8 _bOpen : 1; ///< `open()` · `close()` 로만 바꾼다(`onOpen` 이 열 때 돈다)
     };
 } // namespace sw::editor

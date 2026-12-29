@@ -10,6 +10,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
 
+namespace sw
+{
+    /** @struct VFXParticleRendererTestAccess @brief `VFXParticleRenderer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXParticleRendererTestAccess
+    {
+        static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return VFXParticleRenderer::computeCPUInstanceCount( bRibbon, particleCount ); }
+        static void   copyCPUParticles( const vector<GPUParticleBatch>& batches, const vector<uint32>& batchBases, GPUParticle* pDestination ) { VFXParticleRenderer::copyCPUParticles( batches, batchBases, pDestination ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestVFXParticleRenderer )
 
 // 입자 그리기의 셰이더 계약(PS-2) — 순서 목록 슬롯이 띠(t4..)와 겹치지 않고, 플래그 칸의 순서 구간 비트가 C++ 과 particle.hlsl 에서 같다.
@@ -53,11 +63,11 @@ SW_TEST_CASE( VFXParticleRendererTest, GPUSortLimitMatchesShader )
 /** @brief [VFXParticleRendererTest] 입자가 둘 못 되는 띠는 인스턴스 0 이다(`count - 1` 언더플로로 2^32 - 1 인스턴스를 그리지 않는다). */
 SW_TEST_CASE( VFXParticleRendererTest, RibbonWithFewParticlesDrawsNothing )
 {
-    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 0u ), 0u );
-    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 1u ), 0u );
-    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( true, 5u ), 4u );
-    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 0u ), 0u );
-    SW_EXPECT_EQUAL( VFXParticleRenderer::computeCPUInstanceCount( false, 5u ), 5u );
+    SW_EXPECT_EQUAL( VFXParticleRendererTestAccess::computeCPUInstanceCount( true, 0u ), 0u );
+    SW_EXPECT_EQUAL( VFXParticleRendererTestAccess::computeCPUInstanceCount( true, 1u ), 0u );
+    SW_EXPECT_EQUAL( VFXParticleRendererTestAccess::computeCPUInstanceCount( true, 5u ), 4u );
+    SW_EXPECT_EQUAL( VFXParticleRendererTestAccess::computeCPUInstanceCount( false, 0u ), 0u );
+    SW_EXPECT_EQUAL( VFXParticleRendererTestAccess::computeCPUInstanceCount( false, 5u ), 5u );
 }
 
 /**
@@ -93,7 +103,7 @@ SW_TEST_CASE( VFXParticleRendererTest, CPUParticlesAreCopiedToTheirBatchBase )
     batchBases.push_back( 3u );
     batchBases.push_back( constant::invalid_index::kUint32 );
     batchBases.push_back( 0u );
-    VFXParticleRenderer::copyCPUParticles( batches, batchBases, copiedList.data() );
+    VFXParticleRendererTestAccess::copyCPUParticles( batches, batchBases, copiedList.data() );
     const uint32 expectedArray[kParticleCount] = { 2u, 3u, 4u, 0u, 1u };
     for ( uint32 index = 0; index < kParticleCount; ++index )
     {

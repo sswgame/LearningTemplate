@@ -38,8 +38,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         SW_DECLARE_STATE_IO_OR_REVERT();
 
-        /** @brief 지금 로프 길이(m, 양쪽의 합)입니다. */
-        float32 getRopeLength() const { return _startLength + _paidOut; }
         /** @brief 갈고리에 걸린 물건이 있으면 true 입니다. */
         FUNCTION( Watch = "Winch.Hooked", Tooltip = "1 while a body hangs on the hook" )
         bool isHooked() const { return _hookedObjectID != 0; }
@@ -51,8 +49,12 @@ namespace sw
         bool toggleHook();
 
     private:
+        friend struct WinchComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool releaseHook();
         bool throwHook( const GameObjectManager& manager );
+        /** @brief 지금 로프 길이(m, 양쪽의 합)입니다. */
+        float32 getRopeLength() const { return _startLength + _paidOut; }
 
     private:
         PROPERTY( Category = "Winch", DisplayName = "Reel Speed", Units = "m/s", Tooltip = "Positive pays out, negative winds in" )

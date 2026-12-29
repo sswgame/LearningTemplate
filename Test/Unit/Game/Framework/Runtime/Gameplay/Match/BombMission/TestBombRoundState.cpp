@@ -1,9 +1,20 @@
 #include "pch.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
 #include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombMissionGameModeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/BombMission/BombRoundState.h"
 #include "Game/Framework/Runtime/Gameplay/Match/RoundSeries.h"
+
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct BombMissionGameModeComponentTestAccess @brief `BombMissionGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BombMissionGameModeComponentTestAccess
+    {
+        static MatchResult toTeamResult( int32 matchWinner, int32 playerTeam ) { return BombMissionGameModeComponent::toTeamResult( matchWinner, playerTeam ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBombRoundState )
 
@@ -90,9 +101,9 @@ SW_TEST_CASE( BombRoundTest, SeriesSettingsReappliedWithoutReset )
 SW_TEST_CASE( BombMissionTest, TurnsTheMatchWinnerIntoThePlayerResult )
 {
     using sw::BombMissionGameModeComponent;
-    SW_EXPECT_TRUE( BombMissionGameModeComponent::toTeamResult( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
-    SW_EXPECT_TRUE( BombMissionGameModeComponent::toTeamResult( 0, 0 ) == sw::MatchResult::Win );
-    SW_EXPECT_TRUE( BombMissionGameModeComponent::toTeamResult( 1, 0 ) == sw::MatchResult::Lose );
+    SW_EXPECT_TRUE( sw::BombMissionGameModeComponentTestAccess::toTeamResult( sw::kNoTeam, 0 ) == sw::MatchResult::Ongoing );
+    SW_EXPECT_TRUE( sw::BombMissionGameModeComponentTestAccess::toTeamResult( 0, 0 ) == sw::MatchResult::Win );
+    SW_EXPECT_TRUE( sw::BombMissionGameModeComponentTestAccess::toTeamResult( 1, 0 ) == sw::MatchResult::Lose );
 }
 
 SW_TEST_FILE_END()

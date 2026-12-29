@@ -37,11 +37,6 @@ namespace sw
         explicit CampSupplyComponent( GameObject& owner );
         ~CampSupplyComponent() override = default;
 
-        /** @brief @p day 에 남은 물자입니다. */
-        static int32 computeSupply( int32 stored, int32 storedDay, int32 day, int32 dailyUse );
-        /** @brief 남은 물자 @p supply 의 사기입니다. @p goodDays 일치 이상이면 좋음입니다. */
-        static CampMorale computeMorale( int32 supply, int32 dailyUse, int32 goodDays );
-
         FUNCTION( Watch = "Camp.Supply", Tooltip = "Supplies left in the camp today" )
         int32 getSupply() const;
         FUNCTION( Watch = "Camp.Morale", Tooltip = "0 no supply, 1 low, 2 good" )
@@ -49,6 +44,14 @@ namespace sw
 
     protected:
         [[nodiscard]] bool onVolumeActivated( const GameObject& activator ) override;
+
+    private:
+        friend struct CampSupplyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p day 에 남은 물자입니다. */
+        static int32 computeSupply( int32 stored, int32 storedDay, int32 day, int32 dailyUse );
+        /** @brief 남은 물자 @p supply 의 사기입니다. @p goodDays 일치 이상이면 좋음입니다. */
+        static CampMorale computeMorale( int32 supply, int32 dailyUse, int32 goodDays );
 
     private:
         PROPERTY( Category = "Camp", DisplayName = "Item", Tooltip = "Bag item the camp takes" )

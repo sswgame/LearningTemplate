@@ -53,17 +53,18 @@ namespace sw
         [[nodiscard]] FUNCTION( DevCommand = "taming.devolve", Tooltip = "Revert the stored creature at the given index to its previous species" )
         bool devolve( int32 index );
 
-        /** @brief 보관으로 지운 생물을 되감기가 되살릴 때 그 기록을 뺍니다. 소환했거나 다른 종으로 진화시켰으면 false 입니다. */
-        [[nodiscard]] bool takeBackStored( uint64 receipt, const hashed_string& speciesID );
-
         FUNCTION( Watch = "Taming.StoredCount", Tooltip = "Number of creatures stored on target" )
         int32 getStoredCount() const { return static_cast<int32>( _records.size() ); }
 
     private:
+        friend struct TamingRosterComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이 월드가 상태를 정하는 쪽(혼자 하는 판 · 서버)이면 true 입니다. */
         bool hasAuthority() const;
         /** @brief 보관으로 지운 생물을 되감기가 되살릴 때 @p record 를 도로 빼는 일입니다. */
         [[nodiscard]] DestroyUndo makeStoreUndo( const TamedCreatureRecord& record ) const;
+        /** @brief 보관으로 지운 생물을 되감기가 되살릴 때 그 기록을 뺍니다. 소환했거나 다른 종으로 진화시켰으면 false 입니다. */
+        [[nodiscard]] bool takeBackStored( uint64 receipt, const hashed_string& speciesID );
 
     private:
         PROPERTY( Category = "Taming", DisplayName = "Catalog", Tooltip = "Taming rules (*.taming.xml)" )

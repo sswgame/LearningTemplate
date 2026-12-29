@@ -101,10 +101,10 @@ namespace sw
         /** @brief 대상 @p target 의 기록입니다. 안에 없으면 nullptr 입니다. */
         const OccupantRecord*         findOccupancy( GameObjectHandle target ) const;
         const vector<OccupantRecord>& getOccupants() const { return _occupancies; }
-        /** @brief 최근 진입 · 이탈 기록(오래된 것부터)을 @p outEntries 에 붙입니다. */
-        void collectEventLog( vector<ZoneLogEntry>& outEntries ) const;
 
     private:
+        friend struct ZoneTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 사건 종류입니다. */
         ENUM()
         enum class Event : uint8

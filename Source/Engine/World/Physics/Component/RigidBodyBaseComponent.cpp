@@ -86,8 +86,6 @@ namespace sw
 
             static bool isAngularAtRest( const float3& angular ) { return angular.getLengthSquared() == 0.0f; }
             static bool isAngularAtRest( float32 angular ) { return angular == 0.0f; }
-            static bool hasTorque( const float3& torque ) { return torque.getLengthSquared() > 0.0f; }
-            static bool hasTorque( float32 torque ) { return torque != 0.0f; }
 
             /** @brief 바디 회전 칸입니다. 성분 넷을 그대로 싣는다(`Archive` 가 바이트 그대로 받는 형식에 쿼터니언이 없다). 스텝 상태를 싣는 차원(3D)의 것만 있다. */
             static void serializeRotation( StateIO& io, quaternion& inoutRotation )
@@ -176,7 +174,7 @@ namespace sw
     void RigidBodyMotion<TDimension>::addForce( const Vector& force )
     {
         if ( _owner.getOwner().isSteppedOut() )
-            return; // 힘 · 토크 · 표면 속도는 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
+            return; // 힘 · 표면 속도는 물리 프레임마다 쌓는 값이다 — 배속 걸음이 곱하지 않는다
         _pPosePage->editCommand( getPoseIndex(), [&force]( PhysicsBodyCommand<TDimension>& command )
         { command._force += force; } );
     }
@@ -186,15 +184,6 @@ namespace sw
     {
         _pPosePage->editCommand( getPoseIndex(), [&impulse]( PhysicsBodyCommand<TDimension>& command )
         { command._impulse += impulse; } );
-    }
-
-    template <typename TDimension>
-    void RigidBodyMotion<TDimension>::addTorque( const Angular& torque )
-    {
-        if ( _owner.getOwner().isSteppedOut() )
-            return;
-        _pPosePage->editCommand( getPoseIndex(), [&torque]( PhysicsBodyCommand<TDimension>& command )
-        { command._torque += torque; } );
     }
 
     template <typename TDimension>
@@ -452,11 +441,9 @@ namespace sw
         const uint32            index = getPoseIndex();
         const PhysicsBodyHandle body  = _pPosePage->_bodies[index];
         Vector                  force{};
-        Angular                 torque{};
         {
             ScopedLock<SpinLock> lock{ _pPosePage->_commandLocks[index] };
-            force  = _pPosePage->_commands[index]._force;
-            torque = _pPosePage->_commands[index]._torque;
+            force = _pPosePage->_commands[index]._force;
         }
         if ( pExtraForce != nullptr )
             force = force + *pExtraForce;
@@ -466,12 +453,9 @@ namespace sw
             // shortcut: 감쇠 · 마찰 · 접촉 해소는 세계 시간이다. 슬로 안의 적재물이 눈에 띄게 다르면 물리 씬을 나눈다.
             const float32 squared = _timeScale * _timeScale;
             force                 = force * squared + scene.getGravity() * ( getBodyMass() * _owner._gravityFactor * ( squared - 1.0f ) );
-            torque                = torque * squared;
         }
         if ( force.getLengthSquared() > 0.0f )
             scene.addForce( body, force );
-        if ( RigidBodyBaseComponentInternal::hasTorque( torque ) )
-            scene.addTorque( body, torque );
     }
 
     template <typename TDimension>
@@ -520,11 +504,10 @@ namespace sw
         ScenePhysicsSubsystem&       physics = context.getPhysics();
         PhysicsBodyPage<TDimension>& page    = *_pPosePage;
         const uint32                 index   = getPoseIndex();
-        // 힘 · 토크 · 면 속도는 한 프레임짜리다.
+        // 힘 · 면 속도는 한 프레임짜리다.
         page.editCommand( index, []( PhysicsBodyCommand<TDimension>& command )
         {
             command._force           = Vector{};
-            command._torque          = Angular{};
             command._surfaceVelocity = Vector{};
         } );
         if ( page._bodies[index].isValid() == false || _owner._bodyType != PhysicsBodyType::Dynamic )

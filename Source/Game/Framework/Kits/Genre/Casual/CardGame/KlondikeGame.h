@@ -67,8 +67,6 @@ namespace sw
 
         /** @brief 섞은 덱으로 새 판을 엽니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 판은 그대로입니다. 아래 두 함수도 같습니다. */
         [[nodiscard]] bool initialize( const KlondikeRules& settings, uint32 seed );
-        /** @brief 판 상태를 그대로 설정합니다(테스트와 이어 하기용). */
-        [[nodiscard]] bool initializeFromState( const KlondikeRules& settings, const KlondikeState& state );
 
         /** @brief 스톡에서 뒤집습니다. 스톡이 비었으면 웨이스트를 스톡으로 되돌립니다. 둘 다 비었거나 되돌리기 횟수를 다 썼으면 false 를 반환합니다. */
         [[nodiscard]] bool drawStock();
@@ -101,6 +99,8 @@ namespace sw
         uint32 getRevision() const { return _revision; }
 
     private:
+        friend struct KlondikeGameTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool isColumnValid( int32 column ) const;
         void pushHistory();
         void revealColumnTop( int32 column );
@@ -108,6 +108,8 @@ namespace sw
         /** @brief 주어진 덱(맨 위부터)을 한 줄씩 나눕니다. 열 c 에 c + 1 장을 놓고 맨 위만 앞면으로 하며, 나머지는 스톡이 됩니다. */
         [[nodiscard]] bool initializeWithDeck( const KlondikeRules& settings, const CardPile& deck );
         bool               canPlaceOnFoundation( const Card& card ) const;
+        /** @brief 판 상태를 그대로 설정합니다(테스트와 이어 하기용). */
+        [[nodiscard]] bool initializeFromState( const KlondikeRules& settings, const KlondikeState& state );
 
     private:
         vector<KlondikeState> _histories;

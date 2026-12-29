@@ -165,8 +165,6 @@ namespace sw
          * @return 그사이 다른 서버가 가져갔으면 Conflict 이고 @p outNotifications 는 비어 있습니다. 읽을 수 없는 알림은 오류 로그를 남기고 보내지 않은 채 함께 지웁니다.
          */
         [[nodiscard]] static ServiceStoreResult claimNotifications( IServiceStoreConnection& connection, UnixMilliseconds now, int32 maxCount, vector<ServiceMailNotification>& outNotifications );
-        /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */
-        static ServiceMailExpiryAction getDefaultExpiryAction( const LedgerHolder& fundingHolder );
         /** @brief 재원을 발행하는 우편(운영 · 보상)의 틀입니다. 받는 계정 · 멱등 키 · 만든 시각과 기본 보관 기간(`ServiceMailConstant::kDefaultRetention`) · 기본 만료 처리를 채우고 첨부 · 글은 부르는 쪽이 채운다. */
         [[nodiscard]] static ServiceMailMessage makeMintMessage( uint64 recipientAccountID, string idempotencyKey, UnixMilliseconds now );
         /** @brief 우편의 맡김 보유자 `esc/mail/<토큰>` 을 반환합니다. 토큰은 우편 키의 `/` 를 `.` 로 바꾼 값입니다. */
@@ -177,8 +175,6 @@ namespace sw
          */
         [[nodiscard]] static bool addAttachmentLegs( const vector<LedgerAssetAmount>& attachments, const LedgerHolder& from, const LedgerHolder& to,
                                                      LedgerTransferRequest& inoutRequest );
-        /** @brief 보낸 기록(`mail_sent`)의 값인 우편 키에서 보낸 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 이고 그 기록은 지우지 않습니다. */
-        [[nodiscard]] static bool readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
         /** @brief 우편 키 앞의 받는 계정을 구합니다. 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool parseRecipient( string_view mailKey, uint64& outAccountID );
         /** @brief 받는 계정 @p accountID 의 우편 키 접두입니다. 계정의 우편함을 열거할 때 넘긴다. */
@@ -187,8 +183,6 @@ namespace sw
         static ServiceMailStoreRecord encodeRecord( const ServiceMailRecord& record );
         /** @brief 받은 레코드를 읽습니다. 깨졌거나 보유자 · 열거가 규칙 밖이면 false 입니다. @p outRecord 의 `_mailKey` 와 `_version` 은 부르는 쪽이 채웁니다. */
         [[nodiscard]] static bool decodeRecord( const ServiceRecord& raw, ServiceMailRecord& outRecord );
-        /** @brief 보낼 수 있는 우편이면 true 입니다. 글자, 개수, 길이, 재원 규칙을 봅니다. */
-        static bool isValidMessage( const ServiceMailMessage& message );
         /**
          * @brief 제목 · 본문 · 보낸이 길이와 첨부(수 상한 · 빈 자산 · 양)가 규칙 안이면 true 입니다. 우편(`isValidMessage`)과 캠페인(`ServiceMailCampaign::stageCreate`)이 같은 규칙을 쓴다.
          * @details 재원 @p fundingHolder 가 발행이면 장비 개체(`LedgerAssetType::ItemInstance`) 첨부는 false 다. 개체는 상태를 적는 발행(`LedgerTransferRequest::_mintItems`)으로만
@@ -198,6 +192,14 @@ namespace sw
                                                   const LedgerHolder& fundingHolder );
 
     private:
+        friend struct ServiceMailStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static const ServiceIndexTable& getSentExpiryTable(); ///< "mail_sent_expiry" — 보낸 기록의 TTL 색인(`<만든 시각>/<보낸 키>`)
+        /** @brief 재원에 맞는 기본 만료 처리를 반환합니다. 계정이 낸 첨부(플레이어 우편)는 반환하고, 그 밖(운영, 보상, 거래 반환)은 버립니다. */
+        static ServiceMailExpiryAction getDefaultExpiryAction( const LedgerHolder& fundingHolder );
+        /** @brief 보낸 기록(`mail_sent`)의 값인 우편 키에서 보낸 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 이고 그 기록은 지우지 않습니다. */
+        [[nodiscard]] static bool readSentTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
+        /** @brief 보낼 수 있는 우편이면 true 입니다. 글자, 개수, 길이, 재원 규칙을 봅니다. */
+        static bool isValidMessage( const ServiceMailMessage& message );
     };
 } // namespace sw

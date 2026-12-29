@@ -65,10 +65,4 @@ namespace sw::editor
             releaseDelegate();
         }
     }
-
-    uint32 EditorDrawReleaseQueue::getPendingCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<uint32>( _entries.size() );
-    }
 } // namespace sw::editor

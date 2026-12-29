@@ -10,6 +10,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct AutomationScratchWorkspaceTestAccess @brief `AutomationScratchWorkspace` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationScratchWorkspaceTestAccess
+    {
+        static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& guidMap ) { return AutomationScratchWorkspace::rebaseIdentities( text, guidMap ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAutomationScratchWorkspace )
 
 using namespace sw;
@@ -22,10 +31,10 @@ SW_TEST_CASE( AutomationScratchWorkspaceTest, OnlyKnownGUIDTextsAreRebased )
     unordered_map<AssetGUID, AssetGUID> guidMap;
     guidMap.emplace( original, copy );
     SW_EXPECT_EQUAL( string( "<AssetMeta _guid=\"fedcba9876543210fedcba9876543210\"/><S _prefab=\"guid:fedcba9876543210fedcba9876543210\" _base=\"guid:fedcba9876543210fedcba9876543210#a\"/>" ),
-                     AutomationScratchWorkspace::rebaseIdentities( "<AssetMeta _guid=\"0123456789abcdef0123456789abcdef\"/><S _prefab=\"guid:0123456789abcdef0123456789abcdef\" _base=\"guid:0123456789abcdef0123456789abcdef#a\"/>", guidMap ) );
+                     AutomationScratchWorkspaceTestAccess::rebaseIdentities( "<AssetMeta _guid=\"0123456789abcdef0123456789abcdef\"/><S _prefab=\"guid:0123456789abcdef0123456789abcdef\" _base=\"guid:0123456789abcdef0123456789abcdef#a\"/>", guidMap ) );
     const string_view kept = "<S _a=\"guid:00000000000000000000000000000001\" _b=\"x0123456789abcdef0123456789abcdef\" _c=\"game/x/0123456789abcdef.xml\"/>";
-    SW_EXPECT_EQUAL( string( kept ), AutomationScratchWorkspace::rebaseIdentities( kept, guidMap ) );
-    SW_EXPECT_EQUAL( string( "fedcba9876543210fedcba9876543210" ), AutomationScratchWorkspace::rebaseIdentities( "0123456789abcdef0123456789abcdef", guidMap ) ); // 글의 처음 · 끝
+    SW_EXPECT_EQUAL( string( kept ), AutomationScratchWorkspaceTestAccess::rebaseIdentities( kept, guidMap ) );
+    SW_EXPECT_EQUAL( string( "fedcba9876543210fedcba9876543210" ), AutomationScratchWorkspaceTestAccess::rebaseIdentities( "0123456789abcdef0123456789abcdef", guidMap ) ); // 글의 처음 · 끝
 }
 
 /**

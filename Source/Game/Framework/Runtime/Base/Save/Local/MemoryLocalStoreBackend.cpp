@@ -63,10 +63,4 @@ namespace sw
         }
         return LocalStoreResult::Ok;
     }
-
-    void MemoryLocalStoreBackend::failNextWrite()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        _bFailNextWrite = SW_TRUE;
-    }
 } // namespace sw

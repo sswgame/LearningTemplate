@@ -436,11 +436,6 @@ namespace sw
         return pValue != nullptr && pValue->is_number_integer(); // 부호 없는 정수도 참이다
     }
 
-    bool JSONValue::readSecret( string_view key, SecretText& outSecret ) const
-    {
-        return get( key ).readSecret( outSecret );
-    }
-
     bool JSONValue::readSecret( SecretText& outSecret ) const
     {
         outSecret.secureZero();
@@ -486,28 +481,6 @@ namespace sw
     ReadResult JSONValue::parseMember( string_view key, T& outValue ) const
     {
         return get( key ).readNode( key, outValue );
-    }
-
-    bool JSONValue::readMember( string_view key, const Requirement requirement, const int64 unitNanoseconds, Duration& inoutValue ) const
-    {
-        // 실수로 읽는다(0.5 초가 있다). 범위는 나노초 곱으로 본다.
-        float64          number{ 0.0 };
-        const ReadResult read = parseMember( key, number );
-        if ( read == ReadResult::Missing && requirement == Requirement::Required )
-        {
-            reportMissing( key );
-            return false;
-        }
-        if ( read != ReadResult::Read )
-            return read != ReadResult::Invalid;
-        Duration value;
-        if ( Duration::fromKeyUnit( number, unitNanoseconds, value ) == false )
-        {
-            SW_LOG_ERROR_ID( "JSON.DurationOutOfRange", "JSON 멤버 '%#' 의 길이가 int64 나노초에 들지 않는다", key );
-            return false;
-        }
-        inoutValue = value;
-        return true;
     }
 
 #define SW_JSON_INSTANTIATE_READ( Type )                                              \

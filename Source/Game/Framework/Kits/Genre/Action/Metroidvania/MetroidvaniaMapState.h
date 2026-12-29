@@ -75,7 +75,6 @@ namespace sw
 
         /** @brief 지점을 엽니다. 그 방을 방문한 적이 있어야 하며, 새로 열었으면 true 를 반환합니다. */
         bool activateSite( const hashed_string& siteID );
-        bool isSiteActive( const hashed_string& siteID ) const;
         /** @brief 빠른 이동을 합니다. 두 지점 모두 빠른 이동 정거장이고 열려 있어야 하며, 서로 달라야 합니다. */
         bool canFastTravel( const hashed_string& fromSiteID, const hashed_string& toSiteID ) const;
 
@@ -91,6 +90,11 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다(지도를 산 지역은 그래프에 다시 드러냅니다). 카탈로그에 없는 id 이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.
          */
         SW_DECLARE_STATE_IO();
+
+    private:
+        friend struct MetroidvaniaMapStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool isSiteActive( const hashed_string& siteID ) const;
 
     private:
         const MetroidvaniaCatalog* _pCatalog;

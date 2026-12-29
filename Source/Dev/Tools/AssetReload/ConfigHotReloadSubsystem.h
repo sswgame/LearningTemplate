@@ -59,14 +59,9 @@ namespace sw
          */
         [[nodiscard]] ReloadResult reloadChangedFile( const DiskPath& filePath );
 
-        /**
-         * @brief `Config/` 감시의 사건 묶음을 처리합니다. 감시 대리자가 부른다(게임 스레드의 프레임 끝).
-         * @details 지운 사건은 건너뛴다. 저장한 쪽이 이미 반영한 그대로인 파일(`reloadChangedFile`)도 건너뛴다 — 저장 한 번에 설정을 두 번 읽고 두 번 알리지 않는다.
-         *          바깥 도구의 저장은 내용이 같아도 다시 읽는다 — 쓰기 시각이 다르다. 다른 파일(덮어쓰기 · 품질 표)을 고친 뒤 같은 내용으로 다시 저장하면 앞선 실패가 풀린다.
-         */
-        void onConfigFileChanged( const vector<FileChangeEvent>& events );
-
     private:
+        friend struct ConfigHotReloadSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 저장한 쪽이 반영한 파일입니다. 쓰기 시각은 같은 내용의 바깥 저장을, 내용 해시는 같은 틱 · 같은 크기의 바깥 다시 쓰기를 가른다.
          */
@@ -83,6 +78,12 @@ namespace sw
         [[nodiscard]] ReloadResult reloadAndRecord( const DiskPath& filePath );
         /** @brief @p filePath 가 저장한 쪽이 반영한 그대로면 true 입니다. 달라졌을 때 기억을 지우는 것은 부르는 쪽(`onConfigFileChanged`)이다. */
         [[nodiscard]] bool isSavedFile( const DiskPath& filePath ) const;
+        /**
+         * @brief `Config/` 감시의 사건 묶음을 처리합니다. 감시 대리자가 부른다(게임 스레드의 프레임 끝).
+         * @details 지운 사건은 건너뛴다. 저장한 쪽이 이미 반영한 그대로인 파일(`reloadChangedFile`)도 건너뛴다 — 저장 한 번에 설정을 두 번 읽고 두 번 알리지 않는다.
+         *          바깥 도구의 저장은 내용이 같아도 다시 읽는다 — 쓰기 시각이 다르다. 다른 파일(덮어쓰기 · 품질 표)을 고친 뒤 같은 내용으로 다시 저장하면 앞선 실패가 풀린다.
+         */
+        void onConfigFileChanged( const vector<FileChangeEvent>& events );
 
     private:
         ConfigSubsystem&   _configManager;

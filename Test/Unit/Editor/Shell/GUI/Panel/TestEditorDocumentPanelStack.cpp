@@ -22,6 +22,15 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
+namespace sw::editor
+{
+    /** @struct EditorPanelCollectionSubsystemTestAccess @brief `EditorPanelCollectionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorPanelCollectionSubsystemTestAccess
+    {
+        static EditorPanel* choosePanelForDocument( const vector<EditorPanel*>& panels, string_view assetPath ) { return EditorPanelCollectionSubsystem::choosePanelForDocument( panels, assetPath ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorDocumentPanelStack )
 
 using namespace sw;
@@ -362,7 +371,7 @@ SW_TEST_CASE( EditorDocumentPanelStackTest, TheNarrowestPanelOpensADataFile )
     const vector<EditorPanel*> panelList{ &table, &catalog, &dedicated };
 
     const auto choose = [&panelList]( string_view path )
-    { return EditorPanelCollectionSubsystem::choosePanelForDocument( panelList, path ); };
+    { return EditorPanelCollectionSubsystemTestAccess::choosePanelForDocument( panelList, path ); };
 
     SW_EXPECT_TRUE( choose( "game/a.boards.xml" ) == &dedicated );
     SW_EXPECT_TRUE( choose( "game/a.items.xml" ) == &catalog );

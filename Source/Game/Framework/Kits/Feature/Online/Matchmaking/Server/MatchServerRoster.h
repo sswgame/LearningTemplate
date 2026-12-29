@@ -96,8 +96,7 @@ namespace sw
         /** @brief 접속 예정자이면 true 입니다. 접속 인증기가 네트워크 스레드에서 부릅니다. 아니면 다음 `update` 가 주기를 기다리지 않고 목록을 읽는다 — Found 는 기록이 남은 뒤에 가므로 막 배정받은 사람의 재시도가 1 초 주기에 막히지 않는다. */
         bool isAccepted( AccountID accountID ) const override;
         /** @brief 클라이언트는 배정(`MatchAssignment::_serverID`)만 알고 오므로 티켓 이름이 서버 id 여야 합니다. */
-        bool  needsServerIDTicketName() const override { return true; }
-        int32 getExpectedCount() const;
+        bool needsServerIDTicketName() const override { return true; }
         /** @brief 경기 @p matchID 에 남은(꺼내지 않은) 자리 수입니다. 서버 루프에서 부릅니다. */
         int32 getSeatCount( uint64 matchID ) const;
         /** @brief 계정 @p accountID 의 자리를 꺼냅니다(한 번만 — 같은 사람이 두 번 나가도 자리 하나). 꺼낸 뒤에는 그 계정을 받지 않습니다. 명단에 없거나 이미 꺼냈으면 false 입니다. 서버 루프에서 부릅니다. */
@@ -108,6 +107,8 @@ namespace sw
         const MatchPlayerSlot* findSeat( AccountID accountID ) const;
 
     private:
+        friend struct MatchServerRosterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void onListReply( const CacheReply& reply );
         void onRecordReply( const string& recordName, const CacheReply& reply );
         /** @brief 명단의 계정을 @p expires 까지 받습니다. 이미 더 늦게까지 받는 계정은 그대로 둡니다. */

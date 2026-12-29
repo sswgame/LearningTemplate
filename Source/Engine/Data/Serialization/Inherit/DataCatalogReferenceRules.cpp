@@ -445,21 +445,9 @@ namespace sw
         return issues.report(); // 깨진 표는 옮기지 않는다(`loadFromDetachedText`). 반만 읽은 표로 검사하지 않게
     }
 
-    const DataCatalogKeyStruct* DataCatalogReferenceRules::findKeyStruct( string_view owner, string_view field ) const
-    {
-        return VectorUtil::findIf( _keyStructs, [owner, field]( const DataCatalogKeyStruct& row )
-        { return row._owner == owner && row._field == field; } );
-    }
-
     const DataCatalogKeyDerived* DataCatalogReferenceRules::findKeyDerived( string_view type ) const
     {
         return VectorUtil::findIf( _keyDerivedList, [type]( const DataCatalogKeyDerived& row )
-        { return row._type == type; } );
-    }
-
-    const DataCatalogKeyElement* DataCatalogReferenceRules::findKeyElement( string_view type ) const
-    {
-        return VectorUtil::findIf( _keyElements, [type]( const DataCatalogKeyElement& row )
         { return row._type == type; } );
     }
 
@@ -499,12 +487,6 @@ namespace sw
     {
         return VectorUtil::findIf( _keyTargets, [tag]( const DataCatalogKeyTarget& target )
         { return target._tag == tag; } );
-    }
-
-    const DataCatalogKeyField* DataCatalogReferenceRules::findKeyField( string_view owner, string_view field ) const
-    {
-        return VectorUtil::findIf( _keyRows, [owner, field]( const DataCatalogKeyField& row )
-        { return row._owner == owner && row._field == field; } );
     }
 
     bool DataCatalogReferenceRules::hasRulesFor( string_view rootName ) const

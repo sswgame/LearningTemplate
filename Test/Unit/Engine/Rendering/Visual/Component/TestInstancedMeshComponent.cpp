@@ -1,18 +1,18 @@
 // InstancedMeshComponentTest — 배치를 다시 짓게 하는 칸(리플렉션 등록)과 배치 항목에 적는 값. 디바이스 없이 돈다(nogpu).
 #include "pch.h"
 
-#include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 #include "Engine/Rendering/Visual/MeshInstanceBatch.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Visual/Component/InstancedMeshComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInstancedMeshComponent )
 
@@ -29,15 +29,15 @@ SW_TEST_CASE( InstancedMeshComponentTest, OnlyBatchPropertiesRebuild )
     GameObject*                   pObject   = manager.createGameObject( hashed_string( "Batch" ) );
     const InstancedMeshComponent* pInstance = pObject->addComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pInstance );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_instances" ) ) ) );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_renderFlags" ) ) ) );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_parts" ) ) ) );
-    SW_EXPECT_TRUE( pInstance->isBatchProperty( PropertyName::fromData( hashed_string( "_meshID" ) ) ) );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::isBatchProperty( *pInstance, PropertyName::fromData( hashed_string( "_instances" ) ) ) );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::isBatchProperty( *pInstance, PropertyName::fromData( hashed_string( "_renderFlags" ) ) ) );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::isBatchProperty( *pInstance, PropertyName::fromData( hashed_string( "_parts" ) ) ) );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::isBatchProperty( *pInstance, PropertyName::fromData( hashed_string( "_meshID" ) ) ) );
     uint32 baseCount = 0;
     SceneComponent::StaticType()->forEachProperty( [&]( const PropertyInfo& property )
     {
         ++baseCount;
-        SW_EXPECT_FALSE( pInstance->isBatchProperty( property.getPropertyName() ) );
+        SW_EXPECT_FALSE( InstancedMeshComponentTestAccess::isBatchProperty( *pInstance, property.getPropertyName() ) );
     } );
     SW_EXPECT_TRUE( baseCount > 0 );
 }
@@ -79,13 +79,13 @@ SW_TEST_CASE( InstancedMeshComponentTest, PaddedMoveKeepsTheInstanceCount )
     shown._position = float3{ 1.0f, 2.0f, 3.0f };
     pInstance->setInstances( "Cube", "", hashed_string{}, vector<InstancedMeshTransform>{} ); // 메시가 있어야 배치를 짓는다
     pInstance->moveInstancesPadded( vector<InstancedMeshTransform>{ shown }, 3 );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, pInstance->getInstances().size() );
-    SW_EXPECT_TRUE( pInstance->getInstances()[0]._scale == float3( 1.0f, 1.0f, 1.0f ) );
-    SW_EXPECT_TRUE( pInstance->getInstances()[1]._scale == float3( 0.0f, 0.0f, 0.0f ) );
-    SW_EXPECT_TRUE( pInstance->getInstances()[2]._scale == float3( 0.0f, 0.0f, 0.0f ) );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, InstancedMeshComponentTestAccess::getInstances( *pInstance ).size() );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::getInstances( *pInstance )[0]._scale == float3( 1.0f, 1.0f, 1.0f ) );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::getInstances( *pInstance )[1]._scale == float3( 0.0f, 0.0f, 0.0f ) );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::getInstances( *pInstance )[2]._scale == float3( 0.0f, 0.0f, 0.0f ) );
 
     pInstance->moveInstancesPadded( vector<InstancedMeshTransform>{ shown, shown, shown, shown }, 3 );
-    SW_EXPECT_EQUAL( size_t{ 3 }, pInstance->getInstances().size() );
+    SW_EXPECT_EQUAL( size_t{ 3 }, InstancedMeshComponentTestAccess::getInstances( *pInstance ).size() );
 }
 
 SW_TEST_FILE_END()

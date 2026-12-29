@@ -43,13 +43,11 @@ namespace sw
         /** @brief GET 만 받는다(그 밖은 전송 실패). URL 은 `http://<호스트>[:<포트>][/<경로>[?<질의>]]` 이다. */
         HTTPClientResponse send( const HTTPClientRequest& request ) override;
 
-        /**
-         * @brief URL 을 연결 대상(`호스트[:포트]`)과 요청 대상(`/경로?질의`)으로 나눕니다.
-         * @return `http://` 가 아니거나, 출력 가능한 ASCII(0x21 ~ 0x7E) 밖 글자 · 사용자 정보(`@`) · 조각(`#`)이 있거나 호스트가 비면 false 입니다 — 요청 줄에 CR · LF · 공백이 들어가지 않는다.
-         */
-        [[nodiscard]] static bool splitURL( string_view url, string& outHostAndPort, string& outTarget );
         /** @brief 서버 뿌리 주소(`http://<호스트>[:<포트>]` — 경로 · 질의 · 끝 `/` 없음)이면 true 입니다. 끝점 경로(`/stat` …)를 이 뒤에 붙인다(`-fileserve`). */
         [[nodiscard]] static bool isServerRootURL( string_view url );
+
+    private:
+        friend struct PlainHTTPClientTestAccess; ///< 테스트만 비공개 멤버를 본다
 
         /**
          * @brief 받은 바이트 @p bytes 전부로 응답 하나를 풉니다(`send` 와 같은 파서를 한 번에 먹인다 — 테스트 입구).
@@ -58,6 +56,11 @@ namespace sw
          * @param maxBodyBytes 본문 상한이다. 원시 바이트(머리말 + chunked 틀 포함)는 `maxHeaderBytes + 2 × maxBodyBytes` 까지다.
          */
         [[nodiscard]] static HTTPResponseParseStatus parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse );
+        /**
+         * @brief URL 을 연결 대상(`호스트[:포트]`)과 요청 대상(`/경로?질의`)으로 나눕니다.
+         * @return `http://` 가 아니거나, 출력 가능한 ASCII(0x21 ~ 0x7E) 밖 글자 · 사용자 정보(`@`) · 조각(`#`)이 있거나 호스트가 비면 false 입니다 — 요청 줄에 CR · LF · 공백이 들어가지 않는다.
+         */
+        [[nodiscard]] static bool splitURL( string_view url, string& outHostAndPort, string& outTarget );
 
     private:
         FileServeSettings _settings;

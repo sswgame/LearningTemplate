@@ -67,8 +67,6 @@ namespace sw
         static uint32 getCount() { return TEntry::getEntries().getCount(); }
         /** @brief 순서대로 index 번째 줄입니다(잠금 없는 목록만). */
         static const TEntry& getAt( uint32 index ) { return static_cast<const TEntry&>( *TEntry::getEntries().getAt( index ) ); }
-        /** @brief @p pEntry 가 지금 등록되어 있는지입니다(훑기 — 세대가 바뀐 뒤에만 부른다). */
-        static bool isRegistered( const TEntry* pEntry ) { return TEntry::getEntries().contains( pEntry ); }
         /**
          * @brief 등록 줄이 빠질 때마다 오르는 세대입니다(모듈을 내리거나 바꿔 올릴 때). 컴파일한 호출은 읽을 때의 값을 들고, 다르면 부르기 전에 줄이 아직 있는지 본다.
          * @details 배포 빌드는 등록을 빼지 않아 늘 0 이다. 부르기는 원자 읽기 하나로 끝난다.

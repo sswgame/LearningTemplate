@@ -4,6 +4,8 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/MatrixMath.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Rendering/Graphics/Mesh/LatticeDeform.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshDeformProgram.h"
@@ -15,6 +17,22 @@
 #include "shared/mesh/mesh_modifier_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct LatticeDeformComponentTestAccess @brief `LatticeDeformComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LatticeDeformComponentTestAccess
+    {
+        static float32 getPeakOffset( const LatticeDeformComponent& self ) { return self._peakOffset; }
+        static void    step( LatticeDeformComponent& self, float32 deltaSeconds, const vector<float3>& accelerations ) { self.step( deltaSeconds, accelerations ); }
+        static void    rebuildControlPoints( const LatticeDeformComponent& self, vector<float3>& outPoints ) { self.rebuildControlPoints( outPoints ); }
+        static void    resetLattice( LatticeDeformComponent& self ) { self.resetLattice(); }
+        static float32 computeMaxOffset( const LatticeDeformComponent& self ) { return self.computeMaxOffset(); }
+        static bool    isAtRest( const LatticeDeformComponent& self ) { return self.isAtRest(); }
+        static float3  toBoxRatio( const float3& worldVector, const float4x4& world, const float3& boxSize ) { return LatticeDeformComponent::toBoxRatio( worldVector, world, boxSize ); }
+        static void    rebuildProgram( const AABB& box, int32 countX, int32 countY, int32 countZ, const vector<float3>& points, vector<float4>& outPrograms ) { LatticeDeformComponent::rebuildProgram( box, countX, countY, countZ, points, outPrograms ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLatticeDeform )
 
@@ -58,7 +76,7 @@ SW_TEST_CASE( LatticeDeformTest, ProgramPutsEveryFieldAtTheShaderOffset )
     sw::LatticeDeform::populateIdentity( 2, 3, 2, points );
     const sw::AABB         box{ sw::float3{ -1.0f, -2.0f, -3.0f }, sw::float3{ 1.0f, 2.0f, 3.0f } };
     sw::vector<sw::float4> programs;
-    sw::LatticeDeformComponent::rebuildProgram( box, 2, 3, 2, points, programs );
+    sw::LatticeDeformComponentTestAccess::rebuildProgram( box, 2, 3, 2, points, programs );
 
     const size_t paramBase = 1 + SW_MODIFIER_RECORD_FLOAT4;
     const size_t pointBase = paramBase + 6;
@@ -80,29 +98,29 @@ SW_TEST_CASE( LatticeDeformTest, SpringReturnsToRestAndTheBaseStays )
     sw::LatticeDeformComponent* pLattice = pObject->addComponent<sw::LatticeDeformComponent>();
     SW_REQUIRE_TRUE( pLattice != nullptr );
 
-    pLattice->resetLattice();
+    sw::LatticeDeformComponentTestAccess::resetLattice( *pLattice );
     const sw::vector<sw::float3> pushes( 27, sw::float3{ 10.0f, 0.0f, 0.0f } );
-    pLattice->step( kStepSeconds, pushes );
-    SW_EXPECT_TRUE( pLattice->computeMaxOffset() > 0.0f );
+    sw::LatticeDeformComponentTestAccess::step( *pLattice, kStepSeconds, pushes );
+    SW_EXPECT_TRUE( sw::LatticeDeformComponentTestAccess::computeMaxOffset( *pLattice ) > 0.0f );
 
     sw::vector<sw::float3> points;
-    pLattice->rebuildControlPoints( points );
+    sw::LatticeDeformComponentTestAccess::rebuildControlPoints( *pLattice, points );
     SW_EXPECT_NEAR( points[0]._x, 0.0f, kTolerance ); // 맨 아래 층은 고정
 
     for ( uint32 frame = 0; frame < 600; ++frame )
     {
-        pLattice->step( kStepSeconds, {} );
+        sw::LatticeDeformComponentTestAccess::step( *pLattice, kStepSeconds, {} );
     }
-    SW_EXPECT_TRUE( pLattice->isAtRest() );
-    SW_EXPECT_NEAR( pLattice->computeMaxOffset(), 0.0f, kTolerance );
-    SW_EXPECT_TRUE( pLattice->getPeakOffset() > 0.0f );
+    SW_EXPECT_TRUE( sw::LatticeDeformComponentTestAccess::isAtRest( *pLattice ) );
+    SW_EXPECT_NEAR( sw::LatticeDeformComponentTestAccess::computeMaxOffset( *pLattice ), 0.0f, kTolerance );
+    SW_EXPECT_TRUE( sw::LatticeDeformComponentTestAccess::getPeakOffset( *pLattice ) > 0.0f );
 }
 
 SW_TEST_CASE( LatticeDeformTest, WorldVectorBecomesBoxRatioThroughRotationAndScale )
 {
     // 로컬 X 를 2 배 늘리고 Y 축으로 90 도 돌리면 로컬 +X 는 월드 -Z 다
     const sw::float4x4 world = sw::float4x4::makeScale( sw::float3{ 2.0f, 1.0f, 1.0f } ) * sw::float4x4::makeRotationY( sw::MathUtil::kHalfPi );
-    const sw::float3   ratio = sw::LatticeDeformComponent::toBoxRatio( sw::float3{ 0.0f, 0.0f, -4.0f }, world, sw::float3{ 4.0f, 1.0f, 1.0f } );
+    const sw::float3   ratio = sw::LatticeDeformComponentTestAccess::toBoxRatio( sw::float3{ 0.0f, 0.0f, -4.0f }, world, sw::float3{ 4.0f, 1.0f, 1.0f } );
     SW_EXPECT_NEAR( ratio._x, 0.5f, kTolerance );
     SW_EXPECT_NEAR( ratio._y, 0.0f, kTolerance );
     SW_EXPECT_NEAR( ratio._z, 0.0f, kTolerance );

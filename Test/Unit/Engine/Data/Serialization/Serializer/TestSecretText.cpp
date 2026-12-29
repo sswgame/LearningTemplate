@@ -13,8 +13,10 @@
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Compression/CompressionCodecType.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Format/SerializeWriteParamsTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Serializer/Secret32TestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/SerializerSample.h"
 
 #include <type_traits>
@@ -146,7 +148,7 @@ SW_TEST_CASE( SecretValueTest, JSONLeavesByteSecretsUntouched )
     vector<SchemaOrphanValue> orphans;
     (void)JSONSerializer::deserialize( &read, *SecretValueSample::StaticType(), R"({"_digest":"plain-digest-text-longer-than-a-small-buffer","_ticket":"plain-ticket"})",
                                        SerializeReadParams::soft( orphans ) );
-    SW_EXPECT_TRUE( read._digest.isEqual( sample._digest ) );
+    SW_EXPECT_TRUE( Secret32TestAccess::isEqual( read._digest, sample._digest ) );
     SW_EXPECT_TRUE( read._ticket.isEqual( sample._ticket ) );
     SW_EXPECT_TRUE( orphans.size() == 2 );
 }
@@ -159,7 +161,7 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     SW_REQUIRE_TRUE( BinarySerializer::serialize( &sample, *SecretValueSample::StaticType(), bytes ) );
     SecretValueSample fromBinary;
     SW_REQUIRE_TRUE( BinarySerializer::deserialize( &fromBinary, *SecretValueSample::StaticType(), bytes.data(), bytes.size() ).isRead() );
-    SW_EXPECT_TRUE( fromBinary._digest.isEqual( sample._digest ) );
+    SW_EXPECT_TRUE( Secret32TestAccess::isEqual( fromBinary._digest, sample._digest ) );
     SW_EXPECT_TRUE( fromBinary._password.reveal() == "hunter2-plain" );
     SW_EXPECT_TRUE( fromBinary._ticket.reveal() == sample._ticket.reveal() );
 
@@ -169,7 +171,7 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
     BitReader            reader( fixedBytes.data(), static_cast<int32>( fixedBytes.size() ) );
     SecretValueSample    fromFixed;
     SW_REQUIRE_TRUE( LayoutSerializer::read( reader, fromFixed ) == LayoutReadResult::Ok );
-    SW_EXPECT_TRUE( fromFixed._digest.isEqual( sample._digest ) );
+    SW_EXPECT_TRUE( Secret32TestAccess::isEqual( fromFixed._digest, sample._digest ) );
     SW_EXPECT_TRUE( fromFixed._password.reveal() == "hunter2-plain" );
     SW_EXPECT_TRUE( fromFixed._ticket.reveal() == sample._ticket.reveal() );
 }
@@ -183,16 +185,16 @@ SW_TEST_CASE( SecretValueTest, SecretArchiveWritesObjectsUncompressed )
     const SecretValueSample sample  = makeSample();
     const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
     Archive                 archive = Archive::makeSecret();
-    SW_REQUIRE_TRUE( archive.serializeObject( sample, SerializeFormat::Binary, SerializeWriteParams{}, context ) );
+    SW_REQUIRE_TRUE( ArchiveTestAccess::serializeObject( archive, sample, SerializeFormat::Binary, SerializeWriteParams{}, context ) );
     Archive           reader( archive.getData(), archive.getSize() );
     SecretValueSample read;
-    SW_REQUIRE_TRUE( reader.deserializeObject( read, SerializeFormat::Binary, SerializeReadParams{}, context ) );
+    SW_REQUIRE_TRUE( ArchiveTestAccess::deserializeObject( reader, read, SerializeFormat::Binary, SerializeReadParams{}, context ) );
     SW_EXPECT_TRUE( read._password.reveal() == "hunter2-plain" );
-    SW_EXPECT_TRUE( read._digest.isEqual( sample._digest ) );
+    SW_EXPECT_TRUE( Secret32TestAccess::isEqual( read._digest, sample._digest ) );
 
     Archive compressed = Archive::makeSecret();
     SW_EXPECT_LOG( "Archive.SecretCompression" );
-    SW_EXPECT_FALSE( compressed.serializeObject( sample, SerializeFormat::Binary, SerializeWriteParams{}.withCompression( CompressionCodecType::LZ4 ), context ) );
+    SW_EXPECT_FALSE( ArchiveTestAccess::serializeObject( compressed, sample, SerializeFormat::Binary, SerializeWriteParamsTestAccess::withCompression( SerializeWriteParams{}, CompressionCodecType::LZ4 ), context ) );
 }
 
 /** @brief [SecretValueTest] 지우면 값이 없고, 짧은 글로 덮어도 앞 글을 잇지 않으며, 한 바이트만 달라도 같지 않다 */
@@ -200,16 +202,16 @@ SW_TEST_CASE( SecretValueTest, WipeAndCompare )
 {
     SecretValueSample left  = makeSample();
     SecretValueSample right = left;
-    SW_EXPECT_TRUE( left._digest.isEqual( right._digest ) );
+    SW_EXPECT_TRUE( Secret32TestAccess::isEqual( left._digest, right._digest ) );
     right._digest.reveal()[31] ^= 1;
-    SW_EXPECT_FALSE( left._digest.isEqual( right._digest ) );
+    SW_EXPECT_FALSE( Secret32TestAccess::isEqual( left._digest, right._digest ) );
 
     left._password = "x";
     SW_EXPECT_TRUE( left._password.reveal() == "x" );
     left._password.secureZero();
     left._digest.secureZero();
     SW_EXPECT_TRUE( left._password.empty() );
-    SW_EXPECT_TRUE( left._digest.isEqual( Secret32{} ) );
+    SW_EXPECT_TRUE( Secret32TestAccess::isEqual( left._digest, Secret32{} ) );
 
     // 바이트 비밀을 글로 보는 길은 사본 없이 같은 바이트를 가리킨다(외부 로그인 제공자가 티켓 글을 읽는다)
     SW_EXPECT_TRUE( right._ticket.revealText() == "test-ticket" );

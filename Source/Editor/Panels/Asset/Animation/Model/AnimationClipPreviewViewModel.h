@@ -63,8 +63,6 @@ namespace sw::editor
         [[nodiscard]] bool gatherClipInfo( Scene* pScene, string_view clipPath, AnimationClipPreviewInfo& outInfo ) const;
         /** @brief 몸의 재생 시각(초, `wrapPlayTime` 으로 접는다)입니다. 몸이 없거나 재생을 걸지 못했으면 false 입니다. */
         [[nodiscard]] bool tryGetPlayTime( Scene* pScene, float32& outSeconds ) const;
-        /** @brief 애니메이터의 상태 시간 @p stateTime 을 클립 안 시각으로 접습니다. `Once` 는 [0, @p length] 로 자르고 반복은 [0, @p length) 로 감습니다. @p length 는 0 보다 크다. */
-        [[nodiscard]] static float32 wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode );
         /** @brief 몸의 재생 시각을 @p seconds 로 옮깁니다(0 ~ 길이로 자른다). 몸이 없으면 아무것도 하지 않습니다. 미리보기 씬이라 되돌리기에 남지 않는다. */
         void seek( Scene* pScene, float32 seconds ) const;
 
@@ -78,6 +76,8 @@ namespace sw::editor
         void setLoopMode( LoopMode loopMode );
 
     private:
+        friend struct AnimationClipPreviewViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
 
@@ -85,6 +85,8 @@ namespace sw::editor
         void playClip( SkeletalAnimatorComponent& animator, string_view clipPath );
         /** @brief @p pScene 에 놓은 몸의 애니메이터입니다. 몸이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
         [[nodiscard]] SkeletalAnimatorComponent* findAnimator( Scene* pScene ) const;
+        /** @brief 애니메이터의 상태 시간 @p stateTime 을 클립 안 시각으로 접습니다. `Once` 는 [0, @p length] 로 자르고 반복은 [0, @p length) 로 감습니다. @p length 는 0 보다 크다. */
+        [[nodiscard]] static float32 wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode );
 
     private:
         EditorPreviewPrefabSlot _body;           ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸)

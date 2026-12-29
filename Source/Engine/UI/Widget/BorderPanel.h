@@ -32,8 +32,7 @@ namespace sw
         void           setBackground( const UIBrush& brush );
         const UIBrush& getBackground() const { return _background; }
         /** @brief 안쪽 여백(왼쪽, 위, 오른쪽, 아래, UI 단위)을 바꿉니다. Layout 입니다. */
-        void          setContentPadding( const float4& padding );
-        const float4& getContentPadding() const { return _contentPadding; }
+        void setContentPadding( const float4& padding );
         /** @brief 그림자(색, 흐림, 밀림)를 바꿉니다. 알파가 0 이면 그리지 않습니다. Paint 입니다. */
         void setShadow( const float4& color, float32 blur, const float2& offset );
 
@@ -50,6 +49,8 @@ namespace sw
         virtual const UIBrush& selectBackgroundBrush( [[maybe_unused]] UIStyleState styleStates ) const { return _background; }
 
     private:
+        friend struct BorderPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지금 쓰는 안쪽 여백입니다(`computeEffectiveStyle` 의 `_padding` — 스타일이 정했으면 그 값, 아니면 자기 필드 값). */
         float4 computeEffectivePadding() const;
 

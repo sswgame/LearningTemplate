@@ -9,6 +9,7 @@
 #include "Engine/Data/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/AssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestUndoAssetRef )
@@ -59,7 +60,7 @@ SW_TEST_CASE( UndoAssetRefTest, ResolvesToTheCurrentPathAfterMove )
     SW_REQUIRE_TRUE( none.has_value() );
     SW_EXPECT_TRUE( none->empty() );
 
-    (void)AssetIndex::install( AssetIndex{} ); // 에셋을 지웠다
+    (void)AssetIndexTestAccess::install( AssetIndex{} ); // 에셋을 지웠다
     SW_EXPECT_LOG( "UndoAssetRef.NotResolved" );
     SW_EXPECT_FALSE( captured.resolve().has_value() );
 }

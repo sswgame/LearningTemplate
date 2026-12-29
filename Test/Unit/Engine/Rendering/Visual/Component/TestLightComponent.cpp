@@ -3,16 +3,17 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Rendering/Visual/Component/LightComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/Rendering/Visual/Component/RectLightComponent.h"
 #include "Engine/Rendering/Visual/LightShadowSettings.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLightComponent )
 
@@ -25,7 +26,7 @@ using namespace sw;
 SW_TEST_CASE( LightComponentTest, ShadowSettingsMatchTheContactShadowAbility )
 {
     const TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
-    const TypeInfo*     pBase    = registry.findType<LightComponent>();
+    const TypeInfo*     pBase    = TypeRegistryTestAccess::findType<LightComponent>( registry );
     SW_REQUIRE_NOT_NULL( pBase );
 
     GameObjectManager            manager;

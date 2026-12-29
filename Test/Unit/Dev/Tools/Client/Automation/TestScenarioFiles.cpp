@@ -15,7 +15,18 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/Diagnostics/Automation/AutomationTestParamsTestAccess.h"
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
+
+namespace sw
+{
+    /** @struct AutomationScenarioTestAccess @brief `AutomationScenario` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationScenarioTestAccess
+    {
+        static bool isAdvanceSimulationFrame( const AutomationScenario& self, uint32 frameIndex ) { return self.isAdvanceSimulationFrame( frameIndex ); }
+        static bool hasDrawnResultReaderFrom( const AutomationScenario& self, size_t firstStepIndex ) { return self.hasDrawnResultReaderFrom( firstStepIndex ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestScenarioFiles )
 
@@ -201,10 +212,10 @@ SW_TEST_CASE( ScenarioFilesTest, AdvanceSimulationNeedsAFixedFrameTime )
     SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getSteps().size() );
     SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 3u, scenario.getSteps()[1]._frameIndex );
     // 진행 구간은 단계가 도는 프레임을 빼고 그 사이다 - 판정 · 사진 프레임은 늘 보통 프레임이다.
-    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 0 ) );
-    SW_EXPECT_TRUE( scenario.isAdvanceSimulationFrame( 1 ) );
-    SW_EXPECT_TRUE( scenario.isAdvanceSimulationFrame( 2 ) );
-    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 3 ) );
+    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 0 ) );
+    SW_EXPECT_TRUE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 1 ) );
+    SW_EXPECT_TRUE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 2 ) );
+    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 3 ) );
 }
 
 // 진행 프레임 · 누름 길이의 합이 프레임 번호 끝을 넘으면 읽기 오류다 - uint32 덧셈이 감기면 뒤 단계가 앞 프레임에 섰다(변이: 맨 덧셈으로 되돌리면 두 줄 다 읽힌다).
@@ -237,8 +248,8 @@ SW_TEST_CASE( ScenarioFilesTest, RenderedAdvanceKeepsEveryFrameAndWaitIsGone )
                          .has_value() );
     SW_REQUIRE_EQUAL( size_t{ 3 }, scenario.getSteps().size() );
     SW_EXPECT_EQUAL( scenario.getSteps()[0]._frameIndex + 3u, scenario.getSteps()[1]._frameIndex );
-    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 1 ) );
-    SW_EXPECT_FALSE( scenario.isAdvanceSimulationFrame( 2 ) );
+    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 1 ) );
+    SW_EXPECT_FALSE( AutomationScenarioTestAccess::isAdvanceSimulationFrame( scenario, 2 ) );
     // 재지 않는 부하 실행이 걸음을 묶는 구간은 단계 프레임(0 · 3)을 빼고 따로 나온다.
     SW_EXPECT_EQUAL( 0u, scenario.findAdvanceSimulationFramesStartingAt( 1 ) );
     SW_EXPECT_EQUAL( 2u, scenario.findRenderedAdvanceFramesStartingAt( 1 ) );
@@ -268,8 +279,8 @@ SW_TEST_CASE( ScenarioFilesTest, SkippedFramesFollowTheLaterRenderReaders )
     // `render="true"` 읽기 검사는 정착 사진도 그린 결과를 읽는 단계로 센다.
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( scenario.parse( "<Scenario name=\"test.drawn\"><Screenshot file=\"a.ppm\"/><Pass/></Scenario>", "test.scenario.xml" ).has_value() );
-    SW_EXPECT_TRUE( scenario.hasDrawnResultReaderFrom( 0 ) );
-    SW_EXPECT_FALSE( scenario.hasDrawnResultReaderFrom( 1 ) );
+    SW_EXPECT_TRUE( AutomationScenarioTestAccess::hasDrawnResultReaderFrom( scenario, 0 ) );
+    SW_EXPECT_FALSE( AutomationScenarioTestAccess::hasDrawnResultReaderFrom( scenario, 1 ) );
 }
 
 // 진행 구간의 끝 프레임은 그린 결과를 읽는 단계 바로 앞 구간만 그린다 - 뒤에 읽는 단계가 하나라도 있으면 구간마다 그리던 때는 발자국 서른두 자리가 자리마다 16 프레임을 그렸다.
@@ -529,7 +540,7 @@ SW_TEST_CASE( ScenarioFilesTest, ScaleTokensExpandInEveryValue )
     using namespace ScenarioFilesTestUtil;
     AutomationScenario scenario;
     SW_REQUIRE_TRUE( parseLoadScenario( scenario, kLoad, "<Launch variable=\"gv_a\" value=\"{scale}\"/><Variable name=\"gv_b\" value=\"n{scale*20}-{scale}\"/><BeginLoadWindow/>", AutomationLoadRequest{ 200 } ).has_value() );
-    SW_EXPECT_EQUAL( string( "-gv_a=200" ), scenario.getTestParams().makeLaunchArguments() );
+    SW_EXPECT_EQUAL( string( "-gv_a=200" ), AutomationTestParamsTestAccess::makeLaunchArguments( scenario.getTestParams() ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, scenario.getSteps().size() );
     SW_EXPECT_TRUE( scenario.getSteps()[0].hasValueContaining( "n4000-200" ) );
     for ( const utf8* pValue : { "{scale*0}", "{scale+1}", "{scale*}", "{scale", "{scaled}", "{scale*99999999}" } )
@@ -578,7 +589,7 @@ SW_TEST_CASE( ScenarioFilesTest, DeclarationElementsReadTheirSchema )
     SW_EXPECT_FALSE( scenario.getTestParams()._load.has_value() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, scenario.getTestParams()._allowedLogs.size() );
     SW_EXPECT_EQUAL( string( "r" ), scenario.getTestParams()._allowedLogs[0]._value );
-    SW_EXPECT_EQUAL( string( "-gv_a=1" ), scenario.getTestParams().makeLaunchArguments() );
+    SW_EXPECT_EQUAL( string( "-gv_a=1" ), AutomationTestParamsTestAccess::makeLaunchArguments( scenario.getTestParams() ) );
 }
 
 // 루트 `needsModule` 은 쉼표로 나눈 모듈 이름이다 - 적고 비우면 거절이고, 적지 않으면 목록이 비어 있다.

@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlightTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGPUInstanceHighlight )
 
@@ -16,9 +17,9 @@ SW_TEST_CASE( GPUInstanceHighlightTest, StyleAndOpacityRoundTripWithoutTouchingT
     const float3 color{ 1.0f, 0.5f, 0.0f };
     for ( const InstanceHighlightStyle style : { InstanceHighlightStyle::Outline, InstanceHighlightStyle::Sense, InstanceHighlightStyle::OccludedFill, InstanceHighlightStyle::OccludedOutline } )
     {
-        const uint32 packed = GPUInstanceHighlight::pack( style, color, 0.5f );
+        const uint32 packed = GPUInstanceHighlightTestAccess::pack( style, color, 0.5f );
         SW_EXPECT_EQUAL( static_cast<uint32>( style ), static_cast<uint32>( GPUInstanceHighlight::getStyle( packed ) ) );
-        SW_EXPECT_NEAR( 0.5f, GPUInstanceHighlight::getOpacity( packed ), 0.5f / static_cast<float32>( GPUInstanceHighlight::kOpacityMax ) );
+        SW_EXPECT_NEAR( 0.5f, GPUInstanceHighlightTestAccess::getOpacity( packed ), 0.5f / static_cast<float32>( GPUInstanceHighlight::kOpacityMax ) );
         SW_EXPECT_EQUAL( 0xFFu, packed & 0xFFu );        // r
         SW_EXPECT_EQUAL( 0u, ( packed >> 16 ) & 0xFFu ); // b
     }
@@ -28,15 +29,15 @@ SW_TEST_CASE( GPUInstanceHighlightTest, StyleAndOpacityRoundTripWithoutTouchingT
 SW_TEST_CASE( GPUInstanceHighlightTest, OpacityClampsAndNoneIsZero )
 {
     const float3 white{ 1.0f, 1.0f, 1.0f };
-    SW_EXPECT_NEAR( 1.0f, GPUInstanceHighlight::getOpacity( GPUInstanceHighlight::pack( InstanceHighlightStyle::OccludedFill, white ) ), 0.0f );
-    SW_EXPECT_NEAR( 1.0f, GPUInstanceHighlight::getOpacity( GPUInstanceHighlight::pack( InstanceHighlightStyle::OccludedFill, white, 4.0f ) ), 0.0f );
-    SW_EXPECT_NEAR( 0.0f, GPUInstanceHighlight::getOpacity( GPUInstanceHighlight::pack( InstanceHighlightStyle::OccludedFill, white, -1.0f ) ), 0.0f );
-    SW_EXPECT_NEAR( 0.0f, GPUInstanceHighlight::getOpacity( GPUInstanceHighlight::pack( InstanceHighlightStyle::OccludedFill, white, std::numeric_limits<float32>::quiet_NaN() ) ), 0.0f );
-    SW_EXPECT_EQUAL( 0u, GPUInstanceHighlight::pack( InstanceHighlightStyle::None, white, 1.0f ) );
+    SW_EXPECT_NEAR( 1.0f, GPUInstanceHighlightTestAccess::getOpacity( GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::OccludedFill, white ) ), 0.0f );
+    SW_EXPECT_NEAR( 1.0f, GPUInstanceHighlightTestAccess::getOpacity( GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::OccludedFill, white, 4.0f ) ), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, GPUInstanceHighlightTestAccess::getOpacity( GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::OccludedFill, white, -1.0f ) ), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, GPUInstanceHighlightTestAccess::getOpacity( GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::OccludedFill, white, std::numeric_limits<float32>::quiet_NaN() ) ), 0.0f );
+    SW_EXPECT_EQUAL( 0u, GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::None, white, 1.0f ) );
 
     InstanceHighlight highlight{ InstanceHighlightStyle::OccludedOutline, white };
     highlight._opacity = 0.25f;
-    SW_EXPECT_EQUAL( GPUInstanceHighlight::pack( InstanceHighlightStyle::OccludedOutline, white, 0.25f ), GPUInstanceHighlight::pack( highlight ) );
+    SW_EXPECT_EQUAL( GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::OccludedOutline, white, 0.25f ), GPUInstanceHighlight::pack( highlight ) );
     const InstanceHighlight opaque{ InstanceHighlightStyle::OccludedOutline, white };
     SW_EXPECT_TRUE( highlight != opaque ); // 불투명도만 달라도 다시 올린다
 }

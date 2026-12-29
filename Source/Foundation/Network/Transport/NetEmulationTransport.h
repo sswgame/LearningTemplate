@@ -123,9 +123,6 @@ namespace sw
         NetEmulationConditions getDefaultConditions() const;
         /** @brief 목적지 하나의 조건을 둡니다(기본값 대신). */
         void setConditions( const NetAddress& to, const NetEmulationConditions& conditions );
-        void clearConditions( const NetAddress& to );
-        /** @brief 목적지에 적용하는 조건을 반환합니다. */
-        NetEmulationConditions findConditions( const NetAddress& to ) const;
         /**
          * @brief 받는 쪽(내려받기) 조건을 둡니다. 지연 · 흔들림 · 손실 · 순서 바꿈만 씁니다(대역폭 · 중복 · 깨짐은 보내는 쪽 조건이 담당).
          * @details 한 프로세스가 올림과 내림을 따로 나쁘게 하는 길입니다(언리얼 `PktIncomingLagMin` · `PktIncomingLoss`). 받은 패킷을 큐에 두고 때가 되면 `receive` 가 넘깁니다.
@@ -146,8 +143,6 @@ namespace sw
         void markHandshakeComplete( const NetAddress& remote ) override;
 
         NetEmulationStats getStats() const;
-        /** @brief 아직 넘기지 않은 패킷 수를 반환합니다. */
-        size_t getQueuedCount() const;
 
     private:
         friend struct NetEmulationTransportTestAccess; ///< 테스트만 회선 상태 칸 수를 본다

@@ -61,10 +61,10 @@ namespace sw
          * @details 사본은 다른 오브젝트라 틱 안이 아니라 틱 뒤 `ApplyPostPhysics` 단계의 씬 서브시스템(`PoseAfterimageSubsystem`)이 켜진 컴포넌트마다 한 번에 부릅니다 — 이번 프레임의 포즈가 나온 뒤다.
          */
         void advanceGhosts( GameObjectManager& manager );
-        /** @brief 수명 비율 @p ageRatio(0..1)의 투명도입니다 — 곡선 × @p baseAlpha, 0..1 로 자른다. 곡선에 키가 없으면 0 입니다(읽기가 막는다). */
-        static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha );
 
     private:
+        friend struct PoseAfterimageComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 사본 하나입니다. */
         struct Ghost
         {
@@ -78,6 +78,8 @@ namespace sw
         /** @brief 사본 @p ghost 의 스켈레탈 메시입니다(풀은 시작할 때 만든다). 사본 오브젝트가 사라졌으면 nullptr 입니다. */
         SkeletalMeshComponent* findGhostMesh( Ghost& ghost );
         SkeletalMeshComponent* findSourceMesh() const;
+        /** @brief 수명 비율 @p ageRatio(0..1)의 투명도입니다 — 곡선 × @p baseAlpha, 0..1 로 자른다. 곡선에 키가 없으면 0 입니다(읽기가 막는다). */
+        static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha );
 
     private:
         PROPERTY( Category = "Afterimage", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )

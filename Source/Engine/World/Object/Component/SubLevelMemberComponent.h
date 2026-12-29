@@ -47,7 +47,11 @@ namespace sw
 
         /** @brief 든 세계(하위 레벨 이름)입니다. 비면 바탕 씬입니다. */
         const string& getWorldName() const { return _worldName; }
-        void          setWorldName( string_view worldName ) { _worldName = string( worldName ); }
+
+    private:
+        friend struct SubLevelMemberComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        void setWorldName( string_view worldName ) { _worldName = string( worldName ); }
 
     private:
         friend class SceneLinkSubsystem; ///< 든 세계의 배속을 적는다

@@ -17,6 +17,7 @@
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Asset/ModelImport/ModelMaterialExtractTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestModelMaterialExtract )
 
@@ -103,7 +104,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, ExtractWritesHandMaterialsAndRemap )
     SW_EXPECT_EQUAL( string( "body" ), ( *before )[0]._slot );
     SW_EXPECT_TRUE( ( *before )[0]._material.empty() );
 
-    const AbsolutePath target = ModelMaterialExtract::makeExtractPath( model._sourcePath, "body" );
+    const AbsolutePath target = ModelMaterialExtractTestAccess::makeExtractPath( model._sourcePath, "body" );
     SW_EXPECT_TRUE( target == AssetPaths::getScratchFolderPath().join( "extractmat/materials/crate_body.material" ) );
     const expected<uint32> extracted = ModelMaterialExtract::extract( model._sourcePath );
     SW_REQUIRE_TRUE( extracted.has_value() );
@@ -156,12 +157,12 @@ SW_TEST_CASE( ModelMaterialExtractTest, RemappedSlotsAreSkippedAndTakenTargetsRe
     SW_REQUIRE_TRUE( model.writeSlot( "metal", "0.75" ) );
 
     // 대상이 있으면 거절 — 다른 슬롯(metal)의 파일도 만들지 않고 서술도 그대로다.
-    const AbsolutePath taken = ModelMaterialExtract::makeExtractPath( model._sourcePath, "trim" );
+    const AbsolutePath taken = ModelMaterialExtractTestAccess::makeExtractPath( model._sourcePath, "trim" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( taken, "hand" ).has_value() );
     const expected<uint32> refused = ModelMaterialExtract::extract( model._sourcePath );
     SW_REQUIRE_FALSE( refused.has_value() );
     SW_EXPECT_TRUE( refused.error().type() == ErrorType::AlreadyExists );
-    SW_EXPECT_FALSE( FileUtil::exists( ModelMaterialExtract::makeExtractPath( model._sourcePath, "metal" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( ModelMaterialExtractTestAccess::makeExtractPath( model._sourcePath, "metal" ) ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, model.readMeta()._materialRemaps.size() );
     string handText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( taken, handText ).has_value() );
@@ -172,7 +173,7 @@ SW_TEST_CASE( ModelMaterialExtractTest, RemappedSlotsAreSkippedAndTakenTargetsRe
     const expected<uint32> extracted = ModelMaterialExtract::extract( model._sourcePath );
     SW_REQUIRE_TRUE( extracted.has_value() );
     SW_EXPECT_EQUAL( uint32{ 2 }, *extracted );
-    SW_EXPECT_FALSE( FileUtil::exists( ModelMaterialExtract::makeExtractPath( model._sourcePath, "body" ) ) );
+    SW_EXPECT_FALSE( FileUtil::exists( ModelMaterialExtractTestAccess::makeExtractPath( model._sourcePath, "body" ) ) );
     const AssetMeta meta = model.readMeta();
     SW_REQUIRE_EQUAL( size_t{ 3 }, meta._materialRemaps.size() );
     SW_EXPECT_EQUAL( remap._material, meta._materialRemaps[0]._material );

@@ -395,27 +395,6 @@ namespace sw
         }
     }
 
-    void MaterialInstance::clearOverrides()
-    {
-        // 지운 값은 하나씩 적지 않고 덮어쓰기 수로 적는다.
-        const ScopedMaterialChange change( MaterialChangeType::Parameter, this, getParentName(), hashed_string( "(all overrides)" ), [this]
-        {
-            StringBuilder<constant::buffer::kMax32> text;
-            text.appendFormat( "%# overrides", static_cast<uint32>( _valueOverrides.size() + _keywordOverrides.size() ) );
-            return text.toString();
-        } );
-        _valueOverrides.clear();
-        // 텍스처는 돌려준 뒤 뺀다(syncTextureOverrides) — 여기서 지우면 빌린 참조를 잃는다.
-        for ( TextureOverride& texture : _textureOverrides )
-        {
-            texture._assetPath.clear();
-        }
-        _keywordOverrides.clear();
-        _bRebuildAll = SW_TRUE;
-        _defineCache.markChanged( this );
-        markRenderDirty();
-    }
-
     bool MaterialInstance::enableKeyword( const hashed_string& keyword )
     {
         return setRuntimeSwitch( keyword, true );
@@ -647,16 +626,6 @@ namespace sw
         return text;
     }
 
-    bool MaterialInstance::isKeywordEnabled( string_view keyword ) const
-    {
-        return MaterialPermutation::hasDefineName( getCachedShaderDefines(), keyword );
-    }
-
-    bool MaterialInstance::isDrawnByPass( const MaterialPassFilter& filter ) const
-    {
-        return filter.shouldDraw( &getCachedShaderDefines() );
-    }
-
     const vector<string>& MaterialInstance::getCachedShaderDefines() const
     {
         refreshCachedDefines();
@@ -712,5 +681,4 @@ namespace sw
         return bTextureSet || ContainerUtil::containsIf( _keywordOverrides, [&name]( const pair<hashed_string, bool>& entry )
         { return entry.first == name; } );
     }
-
 } // namespace sw

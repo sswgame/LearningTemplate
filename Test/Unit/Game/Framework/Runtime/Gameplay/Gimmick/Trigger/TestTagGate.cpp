@@ -13,6 +13,15 @@
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct TagGateComponentTestAccess @brief `TagGateComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TagGateComponentTestAccess
+    {
+        static void stepOnce( TagGateComponent& self ) { self.stepOnce(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTagGate )
 
 using namespace sw;
@@ -31,10 +40,10 @@ SW_TEST_CASE( TagGateTest, InactiveObjectDoesNotOpenTheGate )
     manager.beginPlay();
 
     pKey->setActive( false );
-    pGate->stepOnce();
+    TagGateComponentTestAccess::stepOnce( *pGate );
     SW_EXPECT_FALSE( pGate->isOpen() );
     pKey->setActive( true );
-    pGate->stepOnce();
+    TagGateComponentTestAccess::stepOnce( *pGate );
     SW_EXPECT_TRUE( pGate->isOpen() );
 }
 

@@ -119,18 +119,20 @@ namespace sw
          *          도로 길어지므로 여기는 대상(뷰 모델)을 당긴다.
          */
         void setViewModelReach( float32 reach );
-        /** @brief 뷰 모델의 카메라 로컬 자리입니다 — 팔 길이 비 @p reach 를 곱한 오프셋 @p offset 에 반동 @p kick(0 ~ 1)만큼의 @p kickOffset 을 더합니다. */
-        [[nodiscard]] static float3 computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick );
         /** @brief 화면 확대 배율(1 = 그대로, 쌍안경 · 조준경)입니다. 1 보다 크면 뷰 모델을 숨기고 카메라를 바로 다시 둡니다. */
         void setMagnification( float32 magnification );
-        /** @brief 세로 화각 @p fieldOfView 를 @p magnification 배로 본 화각입니다(화면 높이의 탄젠트가 1/배율). */
-        [[nodiscard]] static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification );
 
     private:
+        friend struct FirstPersonCameraComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         PawnComponent* findPawn() const;
         MeshComponent* findViewModel() const;
         /** @brief 지금 값으로 같은 오브젝트의 카메라와 뷰 모델을 둡니다. 틱 밖에서 부르면 바로 보입니다. */
         void applyToCamera();
+        /** @brief 뷰 모델의 카메라 로컬 자리입니다 — 팔 길이 비 @p reach 를 곱한 오프셋 @p offset 에 반동 @p kick(0 ~ 1)만큼의 @p kickOffset 을 더합니다. */
+        [[nodiscard]] static float3 computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick );
+        /** @brief 세로 화각 @p fieldOfView 를 @p magnification 배로 본 화각입니다(화면 높이의 탄젠트가 1/배율). */
+        [[nodiscard]] static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification );
 
     private:
         PROPERTY( Category = "Look", DisplayName = "Yaw", Tooltip = "Starting yaw from +Z towards +X" )

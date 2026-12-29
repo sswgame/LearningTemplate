@@ -4,9 +4,29 @@
  */
 #include "pch.h"
 
+#include "Core/Base/expected.h"
+
 #include "Engine/Rendering/Renderer/Graph/RenderGraphSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Graph/RenderGraphTestAccess.h"
+
+namespace sw
+{
+    /** @struct RenderGraphSnapshotTestAccess @brief `RenderGraphSnapshot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderGraphSnapshotTestAccess
+    {
+        static optional<uint32> findResource( const RenderGraphSnapshot& self, string_view name )
+        {
+            for ( uint32 index = 0; index < static_cast<uint32>( self._resources.size() ); ++index )
+            {
+                if ( string_view{ self._resources[index]._name } == name )
+                    return index;
+            }
+            return nullopt;
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRenderGraphSnapshot )
 
@@ -31,14 +51,14 @@ SW_TEST_CASE( RenderGraphSnapshotTest, PassesLevelsAndTransitionsMatchExecution 
     SW_EXPECT_EQUAL( 4u, snapshot._transitionCount );
     SW_EXPECT_EQUAL( 1u, snapshot._passes[0]._transitionCount );
 
-    const optional<uint32> colorIndex = snapshot.findResource( "ColorBuffer" );
+    const optional<uint32> colorIndex = RenderGraphSnapshotTestAccess::findResource( snapshot, "ColorBuffer" );
     SW_REQUIRE_TRUE( colorIndex.has_value() );
     const RenderGraphSnapshotResource& color = snapshot._resources[*colorIndex];
     SW_EXPECT_EQUAL( 0u, color._firstPass );
     SW_EXPECT_EQUAL( 2u, color._lastPass );
     SW_EXPECT_EQUAL( size_t( 1 ), snapshot._passes[0]._accesses.size() );
     SW_EXPECT_TRUE( snapshot._passes[0]._accesses[0]._access == RenderGraphAccess::RenderTarget );
-    SW_EXPECT_FALSE( snapshot.findResource( "Missing" ).has_value() );
+    SW_EXPECT_FALSE( RenderGraphSnapshotTestAccess::findResource( snapshot, "Missing" ).has_value() );
 }
 
 SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
@@ -46,7 +66,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     RenderGraph         graph;
     const hashed_string tiles( "Tiles" );
     // 들인 자원도 앞서 쓰는 패스 없는 읽기는 이번 프레임의 첫 쓰기를 읽는다(지난 값을 읽는 것은 Persistent 뿐, collectDependencyEdges). 그래서 Build 가 먼저 돈다.
-    graph.importResource( tiles, RenderGraphViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
+    RenderGraphTestAccess::importResource( graph, tiles, RenderGraphViewableType::Buffer, RenderGraphAccess::UnorderedAccess );
     graph.addPass( hashed_string( "Build" ), { RenderGraphBufferUAV{ tiles } } );
     graph.addPass( hashed_string( "Cull" ), { RenderGraphBufferSRV{ tiles } } );
     SW_REQUIRE_TRUE( graph.compile() );
@@ -56,7 +76,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, ImportedFirstAccessIsNotATransition )
     SW_EXPECT_EQUAL( string( "Build" ), snapshot._passes[0]._name );
     SW_EXPECT_EQUAL( 0u, snapshot._passes[0]._transitionCount ); // 들인 처음 접근(UAV)과 같다
     SW_EXPECT_EQUAL( 1u, snapshot._passes[1]._transitionCount ); // UAV → SRV
-    const optional<uint32> tilesIndex = snapshot.findResource( "Tiles" );
+    const optional<uint32> tilesIndex = RenderGraphSnapshotTestAccess::findResource( snapshot, "Tiles" );
     SW_REQUIRE_TRUE( tilesIndex.has_value() );
     SW_EXPECT_TRUE( snapshot._resources[*tilesIndex]._bImported != SW_FALSE );
     SW_EXPECT_TRUE( snapshot._resources[*tilesIndex]._viewable == RenderGraphViewableType::Buffer );
@@ -87,7 +107,7 @@ SW_TEST_CASE( RenderGraphSnapshotTest, TransitionsFollowTheSelectedPlan )
     // 장면 색 쓰기, 톤맵의 장면 색 읽기(블룸 대신) · 스왑체인 쓰기
     SW_EXPECT_EQUAL( 3u, snapshot._transitionCount );
     SW_EXPECT_EQUAL( 2u, snapshot._passes[2]._transitionCount );
-    const optional<uint32> colorIndex = snapshot.findResource( "SceneColor" );
+    const optional<uint32> colorIndex = RenderGraphSnapshotTestAccess::findResource( snapshot, "SceneColor" );
     SW_REQUIRE_TRUE( colorIndex.has_value() );
     bool bReadsSource = false; // 원본 이름으로 바뀐 읽기
     for ( const RenderGraphSnapshotAccess& access : snapshot._passes[2]._accesses )

@@ -3,15 +3,53 @@
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/OverlayPanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
+#include "Engine/UI/Widget/ButtonWidget.h"
+#include "Engine/UI/Widget/SliderWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
-#include "Engine/UI/Widget/ButtonWidget.h"
-#include "Engine/UI/Widget/SliderWidget.h"
+#include "Engine/UI/WidgetTree/Widget.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/UI/WidgetTree/PanelWidgetTestAccess.h"
+#include "Unit/Engine/UI/WidgetTree/UIPointerStateTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
+#include "Unit/Engine/UI/WidgetTree/WidgetTestAccess.h"
+
+namespace sw
+{
+    /** @struct UINavigationSolverTestAccess @brief `UINavigationSolver` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UINavigationSolverTestAccess
+    {
+        static WidgetID findFirstFocusable( const Widget& scope ) { return UINavigationSolver::findFirstFocusable( scope ); }
+    };
+
+    /** @struct ButtonWidgetTestAccess @brief `ButtonWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ButtonWidgetTestAccess
+    {
+        static bool isPressed( const ButtonWidget& self ) { return self.isPressed(); }
+    };
+
+    /** @struct WidgetTreeTestAccess @brief `WidgetTree` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WidgetTreeTestAccess
+    {
+        static uint32 getWidgetCount( const WidgetTree& self ) { return static_cast<uint32>( self._idToWidget.size() ); }
+
+        static bool hasPendingJobs( const WidgetTree& self )
+        {
+            return self._layoutDirtyRoots.empty() == false || self._paintDirtyList.empty() == false || self._styleDirtyList.empty() == false;
+        }
+        static const vector<WidgetID>& getPaintDirtyWidgets( const WidgetTree& self ) { return self._paintDirtyList; }
+        static void                    clearAllDirty( WidgetTree& self ) { self.clearAllDirty(); }
+    };
+
+    /** @struct DetachedWidgetTestAccess @brief `DetachedWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DetachedWidgetTestAccess
+    {
+        static Widget* get( const DetachedWidget& self ) { return self._widget.get(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestUIFocusAndEvents )
 
@@ -256,7 +294,7 @@ SW_TEST_CASE( UINavigationTest, SkipsWhatCannotTakeFocus )
     grid._pCanvas->setEnabled( false );
     SW_EXPECT_FALSE( UINavigationSolver::canReceiveFocus( *grid._pA ) );
     grid._pCanvas->setEnabled( true );
-    SW_EXPECT_TRUE( UINavigationSolver::findFirstFocusable( *grid._pCanvas ) == grid._pA->getID() );
+    SW_EXPECT_TRUE( UINavigationSolverTestAccess::findFirstFocusable( *grid._pCanvas ) == grid._pA->getID() );
 }
 
 /** @brief [UINavigationTest] 다시 활성이 될 때 기억한 위젯이 꺼졌으면 같은 컨테이너의 가까운 켜진 이웃(뒤 먼저, 그다음 앞)으로 간다 */
@@ -312,7 +350,7 @@ SW_TEST_CASE( UINavigationTest, ClippedOutWidgetsAreNotCandidates )
     CanvasPanel& canvas  = UITestUtil::setRoot<CanvasPanel>( tree );
     UITestLeaf&  from    = UITestUtil::addFocusable( canvas, "from", 0.0f, 0.0f );
     CanvasPanel& clipped = UITestUtil::addPanel<CanvasPanel>( canvas, UITestUtil::makeCanvasSlot( 100.0f, 0.0f, 50.0f, 50.0f ) );
-    clipped.setClipChildren( true );
+    PanelWidgetTestAccess::setClipChildren( clipped, true );
     UITestLeaf& hidden = UITestUtil::addFocusable( clipped, "hidden", 200.0f, 0.0f );
     (void)UITestUtil::layout( tree, float2{ 500.0f, 200.0f } );
     SW_EXPECT_TRUE( UINavigationSolver::findNextWidget( tree, from.getID(), UINavigationDirection::Right ) == kInvalidWidgetID );
@@ -348,7 +386,7 @@ SW_TEST_CASE( UIFocusManagerTest, SetFocusNotifiesBothSides )
     UIFocusGrid    grid;
     UIFocusManager manager;
     SW_EXPECT_TRUE( manager.setFocus( grid._tree, grid._pA->getID() ) );
-    SW_EXPECT_TRUE( grid._pA->hasFocus() );
+    SW_EXPECT_TRUE( WidgetTestAccess::hasFocus( *grid._pA ) );
     SW_EXPECT_EQUAL( 1u, grid._pA->getFocusGainedCount() );
 
     SW_EXPECT_TRUE( manager.setFocus( grid._tree, grid._pA->getID() ) ); // 같으면 알리지 않는다
@@ -416,7 +454,7 @@ SW_TEST_CASE( UIFocusManagerTest, RemovingTheFocusedWidgetReleasesFocus )
     SW_EXPECT_TRUE( grid._tree.getFocusedWidget() == kInvalidWidgetID );
     SW_EXPECT_TRUE( manager.getFocusedWidget() == kInvalidWidgetID );
     SW_EXPECT_TRUE( manager.setFocus( grid._tree, grid._pB->getID() ) );
-    SW_EXPECT_TRUE( grid._pB->hasFocus() );
+    SW_EXPECT_TRUE( WidgetTestAccess::hasFocus( *grid._pB ) );
 }
 
 SW_TEST_CASE( UIFocusManagerTest, MovingBetweenTreesLeavesTheOldOne )
@@ -530,7 +568,7 @@ SW_TEST_CASE( UIEventRouterTest, ClippedChildIsNotHitOutsideItsPanel )
     UIWidgetPath path;
     SW_REQUIRE_TRUE( UIWidgetPath::hitTest( tree, float2{ 80.0f, 80.0f }, path ) );
     SW_EXPECT_TRUE( path.getLeaf() == leaf.getID() ); // 자르지 않으면 받는다
-    clipped.setClipChildren( true );
+    PanelWidgetTestAccess::setClipChildren( clipped, true );
     SW_REQUIRE_TRUE( UIWidgetPath::hitTest( tree, float2{ 80.0f, 80.0f }, path ) );
     SW_EXPECT_TRUE( path.getLeaf() == root.getID() );
 }
@@ -609,7 +647,7 @@ SW_TEST_CASE( UIPointerStateTest, CaptureKeepsEventsOnTheWidgetUntilReleased )
     SW_EXPECT_TRUE( down._bHandled == SW_TRUE );
     SW_EXPECT_TRUE( down._handler == scene._pLeaf->getID() );
     SW_EXPECT_TRUE( down._focusRequest == scene._pLeaf->getID() );
-    SW_EXPECT_TRUE( pointer.getCapturedWidget() == scene._pLeaf->getID() );
+    SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == scene._pLeaf->getID() );
 
     // 위젯 밖이어도 잡은 위젯으로 간다.
     const UIPointerResult move = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 500.0f, 500.0f ) );
@@ -617,7 +655,7 @@ SW_TEST_CASE( UIPointerStateTest, CaptureKeepsEventsOnTheWidgetUntilReleased )
     SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pLeaf->getID() );
 
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Up, 500.0f, 500.0f ) );
-    SW_EXPECT_TRUE( pointer.getCapturedWidget() == kInvalidWidgetID );
+    SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
     const UIPointerResult after = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 500.0f, 500.0f ) );
     SW_EXPECT_TRUE( after._bHitWidget == SW_FALSE );
 }
@@ -630,7 +668,7 @@ SW_TEST_CASE( UIPointerStateTest, CaptureEndsWhenTheWidgetIsRemoved )
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
     DetachedWidget        removed = scene._pRoot->removeChild( scene._pLeaf );
     const UIPointerResult result  = pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
-    SW_EXPECT_TRUE( pointer.getCapturedWidget() == kInvalidWidgetID );
+    SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
     SW_EXPECT_TRUE( result._bHitWidget == SW_TRUE );
     SW_EXPECT_TRUE( pointer.getHoveredWidget() == scene._pRoot->getID() );
 }
@@ -647,7 +685,7 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureTellsTheWidgetOnce )
 
     pointer.cancelCapture();
     SW_EXPECT_TRUE( scene._log.take() == "leaf:lost" );
-    SW_EXPECT_TRUE( pointer.getCapturedWidget() == kInvalidWidgetID );
+    SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
     SW_EXPECT_TRUE( pointer.getCaptureTree() == nullptr );
     pointer.cancelCapture();
     SW_EXPECT_TRUE( scene._log.take().empty() );
@@ -660,7 +698,7 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureTellsTheWidgetOnce )
     DetachedWidget removed = scene._pRoot->removeChild( scene._pLeaf );
     pointer.cancelCapture(); // 이미 떨어진 위젯에는 알리지 않는다
     SW_EXPECT_TRUE( scene._log.take().empty() );
-    SW_EXPECT_TRUE( pointer.getCapturedWidget() == kInvalidWidgetID );
+    SW_EXPECT_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == kInvalidWidgetID );
 }
 
 /** @brief [UIPointerStateTest] 잡기 취소: 누른 버튼은 눌림이 풀리고 뒤늦은 뗌에도 클릭이 없다 */
@@ -677,9 +715,9 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureEndsButtonPress )
 
     UIPointerState pointer;
     (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
-    SW_REQUIRE_TRUE( pButton->isPressed() );
+    SW_REQUIRE_TRUE( ButtonWidgetTestAccess::isPressed( *pButton ) );
     pointer.cancelCapture();
-    SW_EXPECT_FALSE( pButton->isPressed() );
+    SW_EXPECT_FALSE( ButtonWidgetTestAccess::isPressed( *pButton ) );
     (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Up, 10.0f, 10.0f ) );
     SW_EXPECT_EQUAL( 0u, clickCount );
 }
@@ -695,7 +733,7 @@ SW_TEST_CASE( UIPointerStateTest, CancelCaptureEndsSliderDrag )
 
     UIPointerState pointer;
     (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Down, 20.0f, 10.0f ) );
-    SW_REQUIRE_TRUE( pointer.getCapturedWidget() == pSlider->getID() );
+    SW_REQUIRE_TRUE( UIPointerStateTestAccess::getCapturedWidget( pointer ) == pSlider->getID() );
     const float32 valueAtCancel = pSlider->getValue();
     pointer.cancelCapture();
     (void)pointer.process( tree, UIEventScene::makeEvent( UIPointerEventType::Move, 90.0f, 10.0f ) );
@@ -712,20 +750,20 @@ SW_TEST_CASE( UIPointerStateTest, CaptureFlagFollowsEveryEnd )
     scene._pLeaf->setCaptureOnDown();
     UIPointerState pointer;
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
-    SW_EXPECT_TRUE( scene._pLeaf->hasPointerCapture() );
-    SW_EXPECT_FALSE( scene._pRoot->hasPointerCapture() );
+    SW_EXPECT_TRUE( WidgetTestAccess::hasPointerCapture( *scene._pLeaf ) );
+    SW_EXPECT_FALSE( WidgetTestAccess::hasPointerCapture( *scene._pRoot ) );
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Up, 10.0f, 10.0f ) );
-    SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 뗌
+    SW_EXPECT_FALSE( WidgetTestAccess::hasPointerCapture( *scene._pLeaf ) ); // 뗌
 
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
-    SW_REQUIRE_TRUE( scene._pLeaf->hasPointerCapture() );
+    SW_REQUIRE_TRUE( WidgetTestAccess::hasPointerCapture( *scene._pLeaf ) );
     pointer.cancelCapture();
-    SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 취소(마우스 잠금)
+    SW_EXPECT_FALSE( WidgetTestAccess::hasPointerCapture( *scene._pLeaf ) ); // 취소(마우스 잠금)
 
     (void)pointer.process( scene._tree, UIEventScene::makeEvent( UIPointerEventType::Down, 10.0f, 10.0f ) );
-    SW_REQUIRE_TRUE( scene._pLeaf->hasPointerCapture() );
+    SW_REQUIRE_TRUE( WidgetTestAccess::hasPointerCapture( *scene._pLeaf ) );
     pointer.removeTree( scene._tree );
-    SW_EXPECT_FALSE( scene._pLeaf->hasPointerCapture() ); // 트리를 버림
+    SW_EXPECT_FALSE( WidgetTestAccess::hasPointerCapture( *scene._pLeaf ) ); // 트리를 버림
 }
 
 /** @brief [UIFocusAndEventsTest] 클릭 리스너가 버튼이 든 패널을 비워도 버튼은 전달이 끝난 뒤 지워진다(해제 후 사용이 없다 — ASan 구성이 지킨다) */
@@ -752,7 +790,7 @@ SW_TEST_CASE( UIFocusAndEventsTest, ButtonMayClearItsParentOnClick )
     SW_EXPECT_TRUE( bAliveInListener );
     SW_EXPECT_TRUE( bDestroyed );
     SW_EXPECT_FALSE( tree.isDispatching() );
-    SW_EXPECT_EQUAL( 1u, tree.getWidgetCount() );
+    SW_EXPECT_EQUAL( 1u, WidgetTreeTestAccess::getWidgetCount( tree ) );
 }
 
 SW_TEST_CASE( UIPointerStateTest, ClearHoverAndForgetTree )
@@ -801,7 +839,7 @@ SW_TEST_CASE( WidgetTreeTest, NamesAndIdsFollowTheWidgets )
     UIFocusGrid grid;
     SW_EXPECT_TRUE( grid._tree.findWidgetByName( hashed_string( "a" ) ) == grid._pA );
     SW_EXPECT_TRUE( grid._tree.findWidgetByID( grid._pA->getID() ) == grid._pA );
-    SW_EXPECT_EQUAL( 5u, grid._tree.getWidgetCount() );
+    SW_EXPECT_EQUAL( 5u, WidgetTreeTestAccess::getWidgetCount( grid._tree ) );
 
     grid._pA->setName( hashed_string( "renamed" ) );
     SW_EXPECT_TRUE( grid._tree.findWidgetByName( hashed_string( "a" ) ) == nullptr );
@@ -811,8 +849,8 @@ SW_TEST_CASE( WidgetTreeTest, NamesAndIdsFollowTheWidgets )
     DetachedWidget removed = grid._pCanvas->removeChild( grid._pB );
     SW_EXPECT_TRUE( grid._tree.findWidgetByID( id ) == nullptr );
     SW_EXPECT_TRUE( grid._tree.findWidgetByName( hashed_string( "b" ) ) == nullptr );
-    SW_EXPECT_EQUAL( 4u, grid._tree.getWidgetCount() );
-    SW_EXPECT_TRUE( removed.get()->getTree() == nullptr );
+    SW_EXPECT_EQUAL( 4u, WidgetTreeTestAccess::getWidgetCount( grid._tree ) );
+    SW_EXPECT_TRUE( DetachedWidgetTestAccess::get( removed )->getTree() == nullptr );
 }
 
 SW_TEST_CASE( WidgetTreeTest, StructureGenerationOnlyMovesWithStructure )
@@ -829,18 +867,18 @@ SW_TEST_CASE( WidgetTreeTest, StructureGenerationOnlyMovesWithStructure )
 SW_TEST_CASE( WidgetTreeTest, InvalidationCollectsJobsUntilCleared )
 {
     UIFocusGrid grid;
-    grid._tree.clearAllDirty();
-    SW_EXPECT_FALSE( grid._tree.hasPendingJobs() );
+    WidgetTreeTestAccess::clearAllDirty( grid._tree );
+    SW_EXPECT_FALSE( WidgetTreeTestAccess::hasPendingJobs( grid._tree ) );
 
     grid._pA->invalidate( WidgetDirty::Paint );
-    SW_EXPECT_TRUE( grid._tree.hasPendingJobs() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, grid._tree.getPaintDirtyWidgets().size() );
+    SW_EXPECT_TRUE( WidgetTreeTestAccess::hasPendingJobs( grid._tree ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, WidgetTreeTestAccess::getPaintDirtyWidgets( grid._tree ).size() );
     grid._pA->invalidate( WidgetDirty::Paint );
-    SW_EXPECT_EQUAL( size_t{ 1 }, grid._tree.getPaintDirtyWidgets().size() ); // 같은 위젯은 한 번이다
+    SW_EXPECT_EQUAL( size_t{ 1 }, WidgetTreeTestAccess::getPaintDirtyWidgets( grid._tree ).size() ); // 같은 위젯은 한 번이다
 
-    grid._tree.clearAllDirty();
-    SW_EXPECT_FALSE( grid._tree.hasPendingJobs() );
-    SW_EXPECT_TRUE( grid._pA->getDirtyFlags() == WidgetDirty::None );
+    WidgetTreeTestAccess::clearAllDirty( grid._tree );
+    SW_EXPECT_FALSE( WidgetTreeTestAccess::hasPendingJobs( grid._tree ) );
+    SW_EXPECT_TRUE( WidgetTestAccess::getDirtyFlags( *grid._pA ) == WidgetDirty::None );
 }
 
 SW_TEST_CASE( WidgetTreeTest, HierarchyEnabledLooksAtAncestors )

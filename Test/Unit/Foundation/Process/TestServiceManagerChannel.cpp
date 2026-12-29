@@ -5,6 +5,15 @@
 #include "Framework/ScopedEnvironmentVariable.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ServiceManagerChannelTestAccess @brief `ServiceManagerChannel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServiceManagerChannelTestAccess
+    {
+        static Duration getWatchdogInterval( const ServiceManagerChannel& self ) { return self._watchdogInterval; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestServiceManagerChannel )
 
 using namespace sw;
@@ -34,7 +43,7 @@ SW_TEST_CASE( ServiceManagerChannelTest, WithoutASocketNothingIsSent )
     ServiceManagerChannel   channel;
     SW_REQUIRE_TRUE( channel.initialize() );
     SW_EXPECT_TRUE( channel.notifyReady() );
-    SW_EXPECT_TRUE( channel.getWatchdogInterval() == Duration::zero() );
+    SW_EXPECT_TRUE( ServiceManagerChannelTestAccess::getWatchdogInterval( channel ) == Duration::zero() );
     channel.updateWatchdog( MonotonicNanoseconds{ 1 } );
     channel.notifyStopping();
 }
@@ -46,12 +55,12 @@ SW_TEST_CASE( ServiceManagerChannelTest, WatchdogIntervalFollowsTheTimeout )
         const ServiceEnvironment environment{ "/run/systemd/notify", "20000000", to_string( Process::getCurrentProcessID() ) };
         ServiceManagerChannel   channel;
         SW_REQUIRE_TRUE( channel.initialize() );
-        SW_EXPECT_TRUE( channel.getWatchdogInterval() == Duration::fromSeconds( 5 ) );
+        SW_EXPECT_TRUE( ServiceManagerChannelTestAccess::getWatchdogInterval( channel ) == Duration::fromSeconds( 5 ) );
     }
     const ServiceEnvironment environment{ "@sw/notify", "20000000", to_string( Process::getCurrentProcessID() + 1 ) };
     ServiceManagerChannel   channel;
     SW_REQUIRE_TRUE( channel.initialize() );
-    SW_EXPECT_TRUE( channel.getWatchdogInterval() == Duration::zero() );
+    SW_EXPECT_TRUE( ServiceManagerChannelTestAccess::getWatchdogInterval( channel ) == Duration::zero() );
 }
 
 /** @brief 보낼 수 없는 주소는 기동을 멈춘다: 상대 경로 · 이름 없는 추상 주소 · `vsock:` · `sun_path` 를 넘는 길이. */

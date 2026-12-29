@@ -57,8 +57,24 @@ namespace sw
         /** @brief 서버와 전송을 내립니다. 두 번 불러도 됩니다. */
         void shutdown();
         /** @brief 마감이 지난 요청에 408 로 답하고 닫습니다. 서버 루프가 주기적으로 부른다(답은 I/O 스레드가 한다). */
-        void   update() { _server.update(); }
-        uint16 getListenPort() const;
+        void update() { _server.update(); }
+
+        /** @brief 토큰 없이 열어도 되는 바인드(루프백 · 사설)면 true 입니다. 모든 인터페이스 · 공용 주소는 토큰이 있어야 한다. */
+        [[nodiscard]] static bool isBindAllowedWithoutToken( const NetAddress& bindAddress ) { return bindAddress.isLoopbackOrPrivate(); }
+
+    private:
+        friend struct OpsHTTPEndpointTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 서버 처리기입니다. I/O 스레드에서 불린다. */
+        void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse );
+
+        /**
+         * @brief 요청 머리(빈 줄 앞까지) 하나를 서버와 같은 파서 · 상한으로 읽어 응답 전체를 @p outResponse 에 씁니다. 전송 없이 테스트한다.
+         * @details 바인드는 기본값(루프백)이라 `Host` 는 이 기계 이름이어야 한다.
+         * @return HTTP 상태 코드
+         */
+        static int32 makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
+                                   const SecretText& bearerToken, string& outResponse );
 
         /**
          * @brief 받은 요청 하나에 답을 채웁니다(서버 처리기의 몸).
@@ -70,19 +86,6 @@ namespace sw
          */
         static void respond( const HTTPServerRequest& request, const NetAddress& bindAddress, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry,
                              MonotonicNanoseconds now, const SecretText& bearerToken, HTTPServerResponse& outResponse );
-        /**
-         * @brief 요청 머리(빈 줄 앞까지) 하나를 서버와 같은 파서 · 상한으로 읽어 응답 전체를 @p outResponse 에 씁니다. 전송 없이 테스트한다.
-         * @details 바인드는 기본값(루프백)이라 `Host` 는 이 기계 이름이어야 한다.
-         * @return HTTP 상태 코드
-         */
-        static int32 makeResponse( string_view requestHead, const MetricRegistry& metricRegistry, const ServiceHealthRegistry* pHealthRegistry, MonotonicNanoseconds now,
-                                   const SecretText& bearerToken, string& outResponse );
-        /** @brief 토큰 없이 열어도 되는 바인드(루프백 · 사설)면 true 입니다. 모든 인터페이스 · 공용 주소는 토큰이 있어야 한다. */
-        [[nodiscard]] static bool isBindAllowedWithoutToken( const NetAddress& bindAddress ) { return bindAddress.isLoopbackOrPrivate(); }
-
-    private:
-        /** @brief 서버 처리기입니다. I/O 스레드에서 불린다. */
-        void onRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse );
 
     private:
         HTTPServer                             _server;

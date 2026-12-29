@@ -61,8 +61,6 @@ namespace sw
         static void request( ShutdownCause cause );
         /** @brief 요청된 까닭입니다. 없으면 `None` 입니다. */
         static ShutdownCause getRequestedCause();
-        /** @brief 요청이 있으면 true 입니다. */
-        static bool isRequested() { return getRequestedCause() != ShutdownCause::None; }
         /** @brief 정리를 다 마쳤다고 알립니다 — Windows 창 닫기 · 시스템 종료 처리기의 기다림을 풉니다(POSIX 는 아무것도 하지 않는다). */
         static void notifyShutdownComplete();
         /** @brief 서비스로 돈다고 알립니다(Windows) — 로그오프 이벤트를 무시합니다. POSIX 는 아무것도 하지 않습니다. */
@@ -85,6 +83,8 @@ namespace sw
         static uint32 recordInterrupt();
 
     private:
+        friend struct ShutdownSignalTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 플랫폼 `install` 이 설치 차례를 얻습니다. 처음 부른 스레드만 true 이고, 그때 인터럽트 수를 0 으로 되돌립니다.
          * @details 교환이라 두 스레드가 동시에 불러도 처리기는 한 번만 걸린다. 수를 되돌리지 않으면 앞 설치에서 받은 인터럽트가 남아 다시 건 뒤의 첫 인터럽트가 둘째로 세어진다.

@@ -7,10 +7,11 @@
  */
 #include "pch.h"
 
+#include "Core/Base/atomic.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
-#include "Core/Base/atomic.h"
+#include "Core/Concurrency/thread.h"
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
@@ -20,10 +21,10 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Task/LockFreeObjectPool.h"
 #include "Core/Time/MonotonicClock.h"
-#include "Core/Concurrency/thread.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Task/LockFreeObjectPoolTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestConcurrencyBench )
 using namespace sw;
@@ -116,7 +117,7 @@ SW_TEST_CASE( ConcurrencyBenchTest, ObjectPoolCost, ._pTags = "bench", ._pDisabl
             }
         } );
         SW_EXPECT_EQUAL( 0, missCount.load() );
-        SW_EXPECT_EQUAL( 0u, pool.getActiveCount() );
+        SW_EXPECT_EQUAL( 0u, LockFreeObjectPoolTestAccess::getActiveCount( pool ) );
         SW_LOG_INFO_ID( "ConcurrencyBenchTest.ObjectPoolCost", "%# threads: %# ns per allocate + free", threadCount, nanos / Internal::kTotalCount );
     }
 }

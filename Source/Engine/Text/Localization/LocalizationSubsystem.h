@@ -102,10 +102,6 @@ namespace sw
         LocalizationSubsystem& operator=( const LocalizationSubsystem& ) = delete;
 
         // ------------------------------------------------------------------------------
-        // 1) 초기화와 해제
-        // ------------------------------------------------------------------------------
-
-        // ------------------------------------------------------------------------------
         // 2) 데이터: 문화권 테이블, 프로젝트, 낱개 테이블
         // ------------------------------------------------------------------------------
         /** @brief 문화권 테이블(`*.cultures.xml`)을 읽습니다. 의사 문화권의 테이블도 다시 만듭니다. */
@@ -178,24 +174,16 @@ namespace sw
         bool setCurrentLanguage( string_view languageCode );
         /** @brief 현재 활성 언어 코드를 값으로 반환합니다(락을 놓은 뒤의 참조는 사라진 버퍼를 가리킬 수 있다). */
         string getCurrentLanguage() const;
-        /** @brief 폴백 언어를 설정합니다. */
-        void setFallbackLanguage( string_view languageCode );
-        /** @brief 폴백 언어 코드를 값으로 반환합니다. */
-        string getFallbackLanguage() const;
         /**
          * @brief 게임 기본 언어 — `initialize` 가 고른 언어(명령줄 `-language`, 게임 기본, 폴백 순)입니다. 고르지 않았으면 빈 글입니다.
          * @details 사용자 설정 `language.text` 의 빈 값("게임 기본")이 이 언어로 돌아간다. 다른 언어를 골랐다가 빈 값을 고르면 원래 언어로 돌아와야 한다.
          *          사용자가 고른 언어(`setCurrentLanguage`)는 이 값을 바꾸지 않는다 — 고른 언어가 기본으로 굳으면 "게임 기본" 이 그 언어로 남는다.
          */
         string getStartupLanguage() const;
-        /** @brief 게임 기본 언어를 적습니다. `initialize` 가 고른 언어로 부르고, 프로젝트 없이 언어 표만 올린 테스트가 직접 부릅니다. */
-        void setStartupLanguage( string_view languageCode );
         /** @brief 그 언어의 텍스트(원문, 번역, 낱개 테이블, 의사 문화권)가 있는지 확인합니다. */
         bool hasLanguage( string_view languageCode ) const;
         /** @brief 고를 수 있는 언어 코드입니다(사전 순). 의사 문화권은 Dev 빌드에서만 들어 있습니다. */
         vector<string> getAvailableLanguages() const;
-        /** @brief 지금의 조회 사슬입니다(앞이 먼저). */
-        vector<string> getLookupChain() const;
         /** @brief 지금 문화권의 쓰기 방향입니다(오른쪽에서 왼쪽이면 UI 배치를 뒤집는다). */
         TextDirection getTextDirection() const;
         /** @brief 그 문화권(빈 값이면 지금 문화권)의 폰트 대체 목록입니다. 적힌 것이 없으면 폴백 문화권의 것입니다. */
@@ -212,8 +200,6 @@ namespace sw
          *          없음을 스스로 다룰 곳은 `findString` 을 쓴다.
          */
         const utf8* getString( const hashed_string& key ) const;
-        /** @brief 조회 사슬에서 키를 찾습니다. 없으면 nullptr 이고 빠진 키로 알리지 않습니다. */
-        [[nodiscard]] const utf8* findString( const hashed_string& key ) const;
         /**
          * @brief 키를 intern 하지 않고 찾습니다. 없으면 nullptr 이고 빠진 키로 알리지 않습니다.
          * @details 물어보는 텍스트가 키가 아닐 수도 있는 곳(대사 원문 등)에서 쓴다. `hashed_string` 을 만들면 그 텍스트가 intern 아레나에 영구히 남는다.
@@ -230,8 +216,6 @@ namespace sw
         void reportMissingKey( string_view key ) const;
         /** @brief 지금까지 빠진 키입니다(사전 순). */
         vector<string> getMissingKeys() const;
-        /** @brief 빠진 키 기록을 비웁니다. */
-        void clearMissingKeys();
 
         // ------------------------------------------------------------------------------
         // 5) 언어 변경 이벤트 알림
@@ -258,6 +242,8 @@ namespace sw
         };
 
     private:
+        friend struct LocalizationSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 프로젝트 파일 하나를 읽어 @p outProject 의 프로젝트 · 경로를 채웁니다(두 읽기 길의 머리). 읽지 못하면 오류를 남기고 false 입니다.
          * @details 프로젝트 · 표는 id 없이 글로 읽는다(`AssetComposer` 의 덮어쓰기 층을 얹지 않는다). 글의 덮어쓰기는 키 단위로 프로젝트 차례와 낱개 표(`rebuildTablesLocked`)가,
@@ -309,6 +295,16 @@ namespace sw
         void syncLocaleTag() const;
         /** @brief `syncModuleProjects` 의 몸통입니다(등록 목록과 탑재를 맞춥니다). */
         [[nodiscard]] bool syncModuleProjectsInternal();
+        /** @brief 폴백 언어를 설정합니다. */
+        void setFallbackLanguage( string_view languageCode );
+        /** @brief 폴백 언어 코드를 값으로 반환합니다. */
+        string getFallbackLanguage() const;
+        /** @brief 게임 기본 언어를 적습니다. `initialize` 가 고른 언어로 부르고, 프로젝트 없이 언어 표만 올린 테스트가 직접 부릅니다. */
+        void setStartupLanguage( string_view languageCode );
+        /** @brief 조회 사슬에서 키를 찾습니다. 없으면 nullptr 이고 빠진 키로 알리지 않습니다. */
+        [[nodiscard]] const utf8* findString( const hashed_string& key ) const;
+        /** @brief 빠진 키 기록을 비웁니다. */
+        void clearMissingKeys();
 
     private:
         PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)

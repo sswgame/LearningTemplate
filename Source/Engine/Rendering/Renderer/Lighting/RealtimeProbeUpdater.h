@@ -161,26 +161,6 @@ namespace sw
         static constexpr uint32 kSkySampleCount = 64;                               ///< 하늘 SH 투영의 방향 수
         static constexpr uint32 kSkyRowCount    = 7;                                ///< 하늘 SH 원시 계수 27 개가 float4 일곱(28 칸)에 들어간다
 
-        /** @brief 요청들의 버퍼 배치를 계산합니다. 기록 구간은 @p history(이번 프레임에 `assign` 한 것)가 매긴 자리다. */
-        static void planLayout( const vector<RealtimeProbeRequest>& requests, const RealtimeProbeHistoryAllocator& history, RealtimeProbeLayout& outLayout );
-        /**
-         * @brief 하늘을 SH9 로 투영합니다(균일 구 방향 @p kSkySampleCount 개, 결정적). @p bHasSky 가 false 면 0 입니다 - 하늘이 없는 씬의 빈 방향은 어둡다(폴백 없음).
-         */
-        [[nodiscard]] static SH9Color projectSky( const SkyGradient& sky, bool bHasSky );
-        /**
-         * @brief 컴퓨트 입력 행을 짭니다(배치는 `probe_update.hlsl` 머리 주석).
-         * @param warmups 볼륨마다 프로브당 지금까지 갱신된 횟수(섞는 비율의 초기 가속에 쓴다)
-         * @param lightCount 직접광으로 읽을 CPU 라이트 수(라이트 버퍼의 앞쪽)
-         */
-        static void makeParamRows( const vector<RealtimeProbeRequest>& requests, const RealtimeProbeLayout& layout, const vector<uint32>& warmups, const SH9Color& sky, uint32 frameIndex,
-                                   uint32 lightCount, vector<float4>& outRows );
-
-        /**
-         * @brief 광선이 읽는 입력(하늘 SH · 볼륨의 격자와 배율 · 닿은 면을 비추는 앞쪽 빛)을 행으로 폅니다 — 앞 프레임의 행과 다르면 입력이 바뀐 것이다(복셀과 발광 목록은 칠할 일이 알린다).
-         * @details 셰이더가 읽지 않는 값(버퍼 안의 자리 · 그림자 칸 · 2D 빛)과 프레임 번호는 싣지 않는다 — 그 변화는 기록이 향하는 값을 바꾸지 않는다.
-         */
-        static void makeInputRows( const vector<RealtimeProbeRequest>& requests, const SH9Color& sky, vector_reference<const GPULight> lights, vector<float4>& outRows );
-
         /**
          * @brief 기록 전에 부릅니다 - 버퍼를 갖추고 이번 프레임의 입력을 올립니다. 요청이 없거나 프로브 버퍼를 쓸 수 없으면 `isActive` 가 false 입니다.
          * @details 못 켜는 이유(컴퓨트 PSO 없음 · 프로브 버퍼 UAV 없음 · 버퍼 할당 실패)는 한 번만 오류로 남긴다 - 실시간 볼륨은 그동안 검게 남는다(베이크로 대신하지 않는다).
@@ -214,11 +194,6 @@ namespace sw
         [[nodiscard]] uint32 getAccumulatedFrames() const { return _bActive == SW_TRUE ? _accumulation.getAccumulatedFrames() : 0u; }
         /** @brief 기록에 남은 옛 값의 몫입니다(`computeError`, 이번 프레임까지). 이번 프레임에 돌지 않으면 0 입니다. 감시 값 `Render.GIError`. */
         [[nodiscard]] float32 getError() const { return _bActive == SW_TRUE ? _error : 0.0f; }
-        /**
-         * @brief 입력이 바뀐 뒤 @p accumulatedFrames 프레임을 갱신했을 때 기록에 남은 옛 값의 몫입니다 — 볼륨마다 (1 − 섞는 비율)^(갱신 횟수), 그 가운데 가장 큰 값. 요청이 없으면 0 입니다.
-         * @details 갱신 횟수는 프레임 수 ÷ 갱신 주기(내림)다. 새로 시작한 볼륨은 실제로 더 빨리 채워지므로(섞는 비율의 초기 가속) 상한이다.
-         */
-        [[nodiscard]] static float32 computeError( const vector<RealtimeProbeRequest>& requests, uint32 accumulatedFrames );
         /** @brief 컴퓨트를 기록합니다(라이트 업로드 뒤 · 조명 패스 앞). @p placeholderSRV 는 라이트가 없는 프레임에 t0 에 거는 자리표입니다. */
         void dispatch( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const GPULightBuffer& lightBuffer, RHIBufferSRVIndex placeholderSRV ) const;
         /**
@@ -231,6 +206,8 @@ namespace sw
         void release( IRHIDevice* pDevice );
 
     private:
+        friend struct RealtimeProbeUpdaterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 복셀 버퍼의 볼륨 자리 하나와 거기 칠한 장면입니다(포인터 비교가 믿을 수 있도록 장면을 붙들고 있는다). */
         struct PaintedVolume
         {
@@ -253,6 +230,31 @@ namespace sw
         [[nodiscard]] bool prepareVoxelize( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& requests, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& bOutChanged );
         /** @brief 칠할 일의 입력 행 · 인덱스를 올리고 위치 복사를 쌓습니다. 버퍼를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool uploadVoxelize( const RHIUploadPhase& phase, const SceneVoxelizePlan& plan, bool bCreateMissingMeshes );
+        /** @brief 요청들의 버퍼 배치를 계산합니다. 기록 구간은 @p history(이번 프레임에 `assign` 한 것)가 매긴 자리다. */
+        static void planLayout( const vector<RealtimeProbeRequest>& requests, const RealtimeProbeHistoryAllocator& history, RealtimeProbeLayout& outLayout );
+        /**
+         * @brief 하늘을 SH9 로 투영합니다(균일 구 방향 @p kSkySampleCount 개, 결정적). @p bHasSky 가 false 면 0 입니다 - 하늘이 없는 씬의 빈 방향은 어둡다(폴백 없음).
+         */
+        [[nodiscard]] static SH9Color projectSky( const SkyGradient& sky, bool bHasSky );
+
+        /**
+         * @brief 컴퓨트 입력 행을 짭니다(배치는 `probe_update.hlsl` 머리 주석).
+         * @param warmups 볼륨마다 프로브당 지금까지 갱신된 횟수(섞는 비율의 초기 가속에 쓴다)
+         * @param lightCount 직접광으로 읽을 CPU 라이트 수(라이트 버퍼의 앞쪽)
+         */
+        static void makeParamRows( const vector<RealtimeProbeRequest>& requests, const RealtimeProbeLayout& layout, const vector<uint32>& warmups, const SH9Color& sky, uint32 frameIndex,
+                                   uint32 lightCount, vector<float4>& outRows );
+
+        /**
+         * @brief 광선이 읽는 입력(하늘 SH · 볼륨의 격자와 배율 · 닿은 면을 비추는 앞쪽 빛)을 행으로 폅니다 — 앞 프레임의 행과 다르면 입력이 바뀐 것이다(복셀과 발광 목록은 칠할 일이 알린다).
+         * @details 셰이더가 읽지 않는 값(버퍼 안의 자리 · 그림자 칸 · 2D 빛)과 프레임 번호는 싣지 않는다 — 그 변화는 기록이 향하는 값을 바꾸지 않는다.
+         */
+        static void makeInputRows( const vector<RealtimeProbeRequest>& requests, const SH9Color& sky, vector_reference<const GPULight> lights, vector<float4>& outRows );
+        /**
+         * @brief 입력이 바뀐 뒤 @p accumulatedFrames 프레임을 갱신했을 때 기록에 남은 옛 값의 몫입니다 — 볼륨마다 (1 − 섞는 비율)^(갱신 횟수), 그 가운데 가장 큰 값. 요청이 없으면 0 입니다.
+         * @details 갱신 횟수는 프레임 수 ÷ 갱신 주기(내림)다. 새로 시작한 볼륨은 실제로 더 빨리 채워지므로(섞는 비율의 초기 가속) 상한이다.
+         */
+        [[nodiscard]] static float32 computeError( const vector<RealtimeProbeRequest>& requests, uint32 accumulatedFrames );
 
     private:
         RHIStructuredBuffer           _voxelBuffer;                          ///< 볼륨들의 점유 비트 · 발광 순위 단어(uint, 프로브 갱신 t2, 칠하기 u0, 프레임을 넘어 남는다)

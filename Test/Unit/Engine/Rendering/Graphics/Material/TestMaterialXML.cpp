@@ -4,17 +4,18 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Serialization/Format/AssetXMLFormat.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/MaterialXML.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialXMLTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialXML )
 
@@ -36,7 +37,7 @@ namespace
         for ( const sw::XMLNode item : doc.getRoot( "MaterialDef" ).findChild( "_properties" ).children( "item" ) )
         {
             sw::MaterialProperty prop{};
-            if ( sw::MaterialXML::parsePropertyNode( item, prop ) == false )
+            if ( sw::MaterialXMLTestAccess::parsePropertyNode( item, prop ) == false )
                 return false;
             if ( prop._name == pName )
             {
@@ -87,7 +88,7 @@ SW_TEST_CASE( MaterialXMLTest, RejectsMisspelledPropertyAttribute )
     SW_REQUIRE_TRUE( doc.parse( "<item name=\"_albedoMap\" type=\"Texture2D\" bSrbg=\"0\"/>" ) );
     sw::MaterialProperty prop{};
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
-    SW_EXPECT_FALSE( sw::MaterialXML::parsePropertyNode( doc.getRoot( "item" ), prop ) );
+    SW_EXPECT_FALSE( sw::MaterialXMLTestAccess::parsePropertyNode( doc.getRoot( "item" ), prop ) );
 }
 
 /**
@@ -99,11 +100,11 @@ SW_TEST_CASE( MaterialXMLTest, ShaderTypeIsNotAFileField )
     SW_REQUIRE_TRUE( written.parse( "<item name=\"_color\" type=\"Color\" shaderType=\"Float4\" defaultValue=\"1 1 1 1\"/>" ) );
     sw::MaterialProperty prop{};
     SW_EXPECT_LOG( "XMLFields.UnknownField" );
-    SW_EXPECT_FALSE( sw::MaterialXML::parsePropertyNode( written.getRoot( "item" ), prop ) );
+    SW_EXPECT_FALSE( sw::MaterialXMLTestAccess::parsePropertyNode( written.getRoot( "item" ), prop ) );
 
     sw::XMLDocument plain;
     SW_REQUIRE_TRUE( plain.parse( "<item name=\"_color\" type=\"Color\" defaultValue=\"1 1 1 1\"/>" ) );
-    SW_REQUIRE_TRUE( sw::MaterialXML::parsePropertyNode( plain.getRoot( "item" ), prop ) );
+    SW_REQUIRE_TRUE( sw::MaterialXMLTestAccess::parsePropertyNode( plain.getRoot( "item" ), prop ) );
     SW_EXPECT_TRUE( prop._shaderType == sw::MaterialPropertyType::Unknown ); // 패킹 · 리플렉션이 채운다(`getDefaultShaderTypeFor` · `matchPropertiesToSchema`)
 }
 

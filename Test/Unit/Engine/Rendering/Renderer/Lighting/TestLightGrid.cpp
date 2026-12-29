@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/MatrixMath.h"
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -9,6 +10,54 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
+
+namespace sw
+{
+    /** @struct GPULightBufferTestAccess @brief `GPULightBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPULightBufferTestAccess
+    {
+        static uint32 cullLightsToLimit( vector<GPULight>& inoutLights, uint32 limit, const vector<float4x4>& viewProjs, vector<uint32>& outSourceToKept, GPULightBuffer::LightCullScratch& inoutScratch ) { return GPULightBuffer::cullLightsToLimit( inoutLights, limit, viewProjs, outSourceToKept, inoutScratch ); }
+    };
+
+    /** @struct LightGridTestAccess @brief `LightGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightGridTestAccess
+    {
+        static void collectLights( const LightGrid& self, const float3& worldPosition, vector<uint32>& outLightIndices )
+        {
+            namespace grid = shaderslot::lightgrid;
+            outLightIndices.clear();
+            if ( self._words.empty() )
+                return;
+            const uint32 indexBase   = self._words[grid::kWordIndexBase];
+            const uint32 globalCount = self._words[grid::kWordGlobalCount];
+            for ( uint32 entry = 0; entry < globalCount; ++entry )
+            {
+                outLightIndices.push_back( self._words[indexBase + entry] );
+            }
+            const uint32 clusterWord = self._words[grid::kWordClusterBase] + self.computeClusterIndex( worldPosition ) * grid::kWordsPerCluster;
+            const uint32 first       = self._words[clusterWord];
+            const uint32 count       = self._words[clusterWord + 1u];
+            for ( uint32 entry = 0; entry < count; ++entry )
+            {
+                outLightIndices.push_back( self._words[indexBase + first + entry] );
+            }
+        }
+
+        static uint32 getGlobalLightCount( const LightGrid& self )
+        {
+            return self._words.empty() ? 0u : self._words[shaderslot::lightgrid::kWordGlobalCount];
+        }
+
+        static uint32 getClusterLightCount( const LightGrid& self, uint32 clusterIndex )
+        {
+            namespace grid = shaderslot::lightgrid;
+            if ( self._words.empty() || clusterIndex >= shaderslot::lightgrid::kClusterCount )
+                return 0u;
+            return self._words[self._words[grid::kWordClusterBase] + clusterIndex * grid::kWordsPerCluster + 1u];
+        }
+        static uint32 computeClusterIndex( const LightGrid& self, const float3& worldPosition ) { return self.computeClusterIndex( worldPosition ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLightGrid )
 using namespace sw;
@@ -74,7 +123,7 @@ SW_TEST_CASE( LightGridTest, PointsInsideALightSphereSeeThatLight )
 
     sw::LightGrid grid;
     SW_REQUIRE_TRUE( grid.populate( viewProj, lights.data(), static_cast<uint32>( lights.size() ) ) );
-    SW_EXPECT_EQUAL( grid.getGlobalLightCount(), 1u );
+    SW_EXPECT_EQUAL( LightGridTestAccess::getGlobalLightCount( grid ), 1u );
     // 단어 수는 목록 시작 + 담은 항목 수다(헤더의 항목 수 단어가 그 수다 — GPU 생산자도 같은 단어를 쓴다).
     const uint32 entryCount = grid.getWords()[sw::shaderslot::lightgrid::kWordEntryCount];
     SW_EXPECT_EQUAL( grid.getWords().size(), static_cast<size_t>( sw::shaderslot::lightgrid::kIndexBase + entryCount ) );
@@ -94,9 +143,9 @@ SW_TEST_CASE( LightGridTest, PointsInsideALightSphereSeeThatLight )
                     if ( scaled.getLength() >= sphere._w )
                         continue;
                     const sw::float3 point = sw::float3{ sphere._x, sphere._y, sphere._z } + scaled;
-                    grid.collectLights( point, foundList );
+                    LightGridTestAccess::collectLights( grid, point, foundList );
                     sw::fixed_string<sw::constant::buffer::kMax128> message;
-                    formatstring( message, "light %# missing at cluster %#", lightIndex, grid.computeClusterIndex( point ) );
+                    formatstring( message, "light %# missing at cluster %#", lightIndex, LightGridTestAccess::computeClusterIndex( grid, point ) );
                     SW_EXPECT_TRUE_MSG( Internal::containsLight( foundList, lightIndex ), message );
                     SW_EXPECT_TRUE( Internal::containsLight( foundList, 0u ) );
                 }
@@ -118,16 +167,16 @@ SW_TEST_CASE( LightGridTest, FarClustersAndHiddenLightsAreCulled )
     lights.push_back( sw::test::GPUTestLight::makePoint( sw::float3{ 200.0f, 2.0f, 5.0f }, 2.0f ) ); // 화면 밖
     sw::LightGrid grid;
     SW_REQUIRE_TRUE( grid.populate( viewProj, lights.data(), static_cast<uint32>( lights.size() ) ) );
-    SW_EXPECT_EQUAL( grid.getGlobalLightCount(), 0u );
+    SW_EXPECT_EQUAL( LightGridTestAccess::getGlobalLightCount( grid ), 0u );
 
     sw::vector<uint32> foundList;
-    grid.collectLights( sw::float3{ 5.0f, 1.0f, 60.0f }, foundList );
+    LightGridTestAccess::collectLights( grid, sw::float3{ 5.0f, 1.0f, 60.0f }, foundList );
     SW_EXPECT_FALSE( Internal::containsLight( foundList, 0u ) );
 
     uint32 entryCount = 0;
     for ( uint32 cluster = 0; cluster < sw::shaderslot::lightgrid::kClusterCount; ++cluster )
     {
-        entryCount += grid.getClusterLightCount( cluster );
+        entryCount += LightGridTestAccess::getClusterLightCount( grid, cluster );
     }
     SW_EXPECT_TRUE( entryCount > 0u );
     sw::fixed_string<sw::constant::buffer::kMax128> message;
@@ -161,10 +210,10 @@ SW_TEST_CASE( LightGridTest, OrthographicViewUsesLinearSlices )
               sw::float3{0.0f, 0.0f, -1.5f}
     } )
     {
-        grid.collectLights( sw::float3{ 3.0f, 0.0f, 2.0f } + offset, foundList );
+        LightGridTestAccess::collectLights( grid, sw::float3{ 3.0f, 0.0f, 2.0f } + offset, foundList );
         SW_EXPECT_TRUE( Internal::containsLight( foundList, 0u ) );
     }
-    grid.collectLights( sw::float3{ -15.0f, 0.0f, -8.0f }, foundList );
+    LightGridTestAccess::collectLights( grid, sw::float3{ -15.0f, 0.0f, -8.0f }, foundList );
     SW_EXPECT_FALSE( Internal::containsLight( foundList, 0u ) );
 }
 
@@ -178,7 +227,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsListWithinLimit )
     sw::vector<uint32>             maps{ 9u };
     sw::GPULightBuffer::LightCullScratch scratch;
     const sw::vector<sw::float4x4> viewProjs{ LightGridTestInternal::makePerspectiveViewProj( sw::float3{ 0.0f, 2.0f, 0.0f }, sw::float3{ 0.0f, 2.0f, 10.0f } ) };
-    SW_EXPECT_EQUAL( sw::GPULightBuffer::cullLightsToLimit( lights, 7u, viewProjs, maps, scratch ), 7u );
+    SW_EXPECT_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( lights, 7u, viewProjs, maps, scratch ), 7u );
     SW_EXPECT_EQUAL( lights.size(), static_cast<size_t>( 7 ) );
     SW_EXPECT_TRUE( maps.empty() );
 }
@@ -197,7 +246,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
     sw::vector<sw::GPULight> lights = Internal::makeList();
     sw::vector<uint32>       maps;
     sw::GPULightBuffer::LightCullScratch scratch;
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( lights, 5u, viewProjs, maps, scratch ), 5u );
+    SW_REQUIRE_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( lights, 5u, viewProjs, maps, scratch ), 5u );
     SW_REQUIRE_EQUAL( maps.size(), static_cast<size_t>( 7 ) );
     SW_EXPECT_EQUAL( maps[0], 0u );
     SW_EXPECT_EQUAL( maps[1], 1u );
@@ -210,7 +259,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullDropsOutsideViewAndLeastImportant )
     SW_EXPECT_NEAR( lights[4]._directionType._w, static_cast<float32>( sw::shaderslot::kLightTypeFreeform2DEdge ), 1e-6f );
 
     sw::vector<sw::GPULight> smallList = Internal::makeList();
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( smallList, 4u, viewProjs, maps, scratch ), 3u );
+    SW_REQUIRE_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( smallList, 4u, viewProjs, maps, scratch ), 3u );
     SW_EXPECT_EQUAL( maps[3], 2u ); // 먼 점광이 든다
     SW_EXPECT_EQUAL( maps[4], kNone );
     SW_EXPECT_EQUAL( maps[5], kNone );
@@ -237,7 +286,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
 
     sw::vector<uint32> maps;
     sw::GPULightBuffer::LightCullScratch scratch;
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( lights, 3u, sw::vector<sw::float4x4>{}, maps, scratch ), 3u );
+    SW_REQUIRE_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( lights, 3u, sw::vector<sw::float4x4>{}, maps, scratch ), 3u );
     SW_EXPECT_EQUAL( maps[0], sw::constant::invalid_index::kUint32 );
     SW_EXPECT_EQUAL( maps[1], 0u );
     SW_EXPECT_EQUAL( maps[2], 1u );
@@ -250,7 +299,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullKeepsExtensionWithItsLightAndRelinks 
     tightList.push_back( spot );
     tightList.push_back( extension.makeElement() );
     tightList.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 0.1f ) );
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( tightList, 1u, sw::vector<sw::float4x4>{}, maps, scratch ), 1u );
+    SW_REQUIRE_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( tightList, 1u, sw::vector<sw::float4x4>{}, maps, scratch ), 1u );
     SW_EXPECT_NEAR( tightList[0]._directionType._w, static_cast<float32>( sw::shaderslot::kLightTypePoint ), 0.0f );
 }
 
@@ -265,7 +314,7 @@ SW_TEST_CASE( LightGridTest, FrameLightCullWithoutViewsUsesPowerTimesRadius )
     lights.push_back( test::GPUTestLight::makePoint( sw::float3{ 0.0f, 0.0f, 9.0f }, 4.0f ) );
     sw::vector<uint32> maps;
     sw::GPULightBuffer::LightCullScratch scratch;
-    SW_REQUIRE_EQUAL( sw::GPULightBuffer::cullLightsToLimit( lights, 2u, sw::vector<sw::float4x4>{}, maps, scratch ), 2u );
+    SW_REQUIRE_EQUAL( GPULightBufferTestAccess::cullLightsToLimit( lights, 2u, sw::vector<sw::float4x4>{}, maps, scratch ), 2u );
     SW_EXPECT_EQUAL( maps[0], sw::constant::invalid_index::kUint32 );
     SW_EXPECT_EQUAL( maps[1], 0u );
     SW_EXPECT_EQUAL( maps[2], 1u );

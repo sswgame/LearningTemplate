@@ -10,14 +10,11 @@
 #include "Engine/Audio/Voice/AudioVoicePool.h"
 
 #include "Framework/TestCaseRegistration.h"
-
+#include "Unit/Core/Serialization/ByteWriterTestAccess.h"
+#include "Unit/Engine/Audio/Asset/AudioStreamWindowTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-SW_TEST_FILE_BEGIN( TestAudioVoice )
-
-using namespace sw;
-
-namespace
+namespace sw
 {
     /** @brief 보이스의 스트림 창을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
     struct AudioVoiceTestAccess
@@ -25,8 +22,18 @@ namespace
         static constexpr const utf8* kStreamField = "_stream";
 
         static const AudioStreamWindow& getStreamWindow( const AudioVoice& voice ) { return test::ReflectedFieldRead::readReference<AudioStreamWindow>( voice, kStreamField ); }
+        static float32                  getLowPassHz( const AudioVoice& self ) { return self._lowPassHz; }
+        static float32                  getFadeGain( const AudioVoice& self ) { return self._fadeGain; }
+        static bool                     isActive( const AudioVoice& self ) { return self.isActive(); }
     };
+} // namespace sw
 
+SW_TEST_FILE_BEGIN( TestAudioVoice )
+
+using namespace sw;
+
+namespace
+{
     struct AudioVoiceTestUtil
     {
         static constexpr float32 kTolerance = MathUtil::kLooseEpsilon;
@@ -83,12 +90,12 @@ namespace
             writer.writeBytes( reinterpret_cast<const uint8*>( "WAVE" ), 4 );
             writer.writeBytes( reinterpret_cast<const uint8*>( "fmt " ), 4 );
             writer.writeUint32( 16 );
-            writer.writeUint16( 3 );
-            writer.writeUint16( 2 );
+            ByteWriterTestAccess::writeUint16( writer, 3 );
+            ByteWriterTestAccess::writeUint16( writer, 2 );
             writer.writeUint32( AudioBlockView::kSampleRate );
             writer.writeUint32( AudioBlockView::kSampleRate * 8u );
-            writer.writeUint16( 8 );
-            writer.writeUint16( 32 );
+            ByteWriterTestAccess::writeUint16( writer, 8 );
+            ByteWriterTestAccess::writeUint16( writer, 32 );
             writer.writeBytes( reinterpret_cast<const uint8*>( "data" ), 4 );
             writer.writeUint32( dataBytes );
             for ( const float32 sample : samples )
@@ -111,16 +118,16 @@ namespace
 SW_TEST_CASE( AudioVoiceTest, MissingOrEmptyClipFinishesAtStart )
 {
     AudioVoice voice;
-    SW_EXPECT_FALSE( voice.isActive() );
+    SW_EXPECT_FALSE( AudioVoiceTestAccess::isActive( voice ) );
     SW_EXPECT_FALSE( voice.isFinished() );
 
     voice.start( shared_ptr<const AudioClipData>{}, LoopMode::Once, 0, true, 0 );
     SW_EXPECT_TRUE( voice.isFinished() );
-    SW_EXPECT_FALSE( voice.isActive() );
+    SW_EXPECT_FALSE( AudioVoiceTestAccess::isActive( voice ) );
 
     voice.start( Util::makeClip( vector<float32>{}, 2 ), LoopMode::Loop, 0, true, 0 );
     SW_EXPECT_TRUE( voice.isFinished() );
-    SW_EXPECT_FALSE( voice.isActive() );
+    SW_EXPECT_FALSE( AudioVoiceTestAccess::isActive( voice ) );
 }
 
 /** @brief [AudioVoiceTest] 첫 블록은 0 에서 목표로 램프하고(클릭 없음), 다음 블록은 목표 게인 그대로다 */
@@ -276,13 +283,13 @@ SW_TEST_CASE( AudioVoiceTest, NonLoopingVoiceEndsAtTheLastFrame )
     buffer.allocate( AudioChannelLayout::Stereo );
     AudioVoice voice;
     voice.start( Util::makeConstantStereo( 10, 1.0f ), LoopMode::Once, 0, false, 0 );
-    SW_EXPECT_TRUE( voice.isActive() );
+    SW_EXPECT_TRUE( AudioVoiceTestAccess::isActive( voice ) );
     Util::mixCenter( voice, buffer );
     const float32* pLeft = Util::getLeft( buffer );
     SW_EXPECT_NEAR( 1.0f, pLeft[9], Util::kTolerance );
     SW_EXPECT_NEAR( 0.0f, pLeft[10], 0.0f );
     SW_EXPECT_TRUE( voice.isFinished() );
-    SW_EXPECT_FALSE( voice.isActive() );
+    SW_EXPECT_FALSE( AudioVoiceTestAccess::isActive( voice ) );
 
     Util::mixCenter( voice, buffer );
     SW_EXPECT_NEAR( 0.0f, pLeft[0], 0.0f );
@@ -405,10 +412,10 @@ SW_TEST_CASE( AudioVoiceTest, ZeroLengthFadeIsImmediate )
     voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     voice.setFade( 0.5f, 0, 0, false );
     SW_EXPECT_NEAR( 0.5f, voice.getFadeTarget(), 0.0f );
-    SW_EXPECT_NEAR( 0.5f, voice.getFadeGain(), 0.0f ); // 지연 없는 즉시 변경은 게인도 바로 바꾼다 — 뒤이은 페이드인이 여기서 출발한다
+    SW_EXPECT_NEAR( 0.5f, AudioVoiceTestAccess::getFadeGain( voice ), 0.0f ); // 지연 없는 즉시 변경은 게인도 바로 바꾼다 — 뒤이은 페이드인이 여기서 출발한다
     Util::mixCenter( voice, buffer );
     SW_EXPECT_NEAR( 0.5f, Util::getLeft( buffer )[0], Util::kTolerance );
-    SW_EXPECT_NEAR( 0.5f, voice.getFadeGain(), 0.0f );
+    SW_EXPECT_NEAR( 0.5f, AudioVoiceTestAccess::getFadeGain( voice ), 0.0f );
     SW_EXPECT_FALSE( voice.isFinished() );
 
     voice.setFade( -2.0f, 0, 0, false );
@@ -434,7 +441,7 @@ SW_TEST_CASE( AudioVoiceTest, FadeIsLinearAfterItsDelay )
     SW_EXPECT_NEAR( 0.99f, pLeft[5], Util::kTolerance );
     SW_EXPECT_NEAR( 0.5f, pLeft[54], Util::kTolerance );
     SW_EXPECT_NEAR( 0.0f, pLeft[200], 0.0f );
-    SW_EXPECT_NEAR( 0.0f, voice.getFadeGain(), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, AudioVoiceTestAccess::getFadeGain( voice ), 0.0f );
     SW_EXPECT_FALSE( voice.isFinished() );
 
     voice.setFade( 1.0f, 100, 0, false );
@@ -522,7 +529,7 @@ SW_TEST_CASE( AudioVoiceTest, VirtualAdvanceRunsTheFade )
     voice.setFade( 0.0f, 10, 0, true );
     voice.advanceVirtual( 5 );
     SW_EXPECT_NEAR( 5.0, voice.getPosition(), 0.0 );
-    SW_EXPECT_NEAR( 0.5f, voice.getFadeGain(), Util::kTolerance );
+    SW_EXPECT_NEAR( 0.5f, AudioVoiceTestAccess::getFadeGain( voice ), Util::kTolerance );
     SW_EXPECT_FALSE( voice.isFinished() );
     voice.advanceVirtual( 500 );
     SW_EXPECT_TRUE( voice.isFinished() );
@@ -533,7 +540,7 @@ SW_TEST_CASE( AudioVoiceTest, VirtualAdvanceRunsTheFade )
     instant.setFade( 0.0f, 0, 0, false );
     instant.advanceVirtual( 100 ); // 페이드가 닿은 뒤로는 나머지를 한 번에 나아간다 — 합이 같아야 한다
     SW_EXPECT_NEAR( 100.0, instant.getPosition(), 0.0 );
-    SW_EXPECT_NEAR( 0.0f, instant.getFadeGain(), 0.0f );
+    SW_EXPECT_NEAR( 0.0f, AudioVoiceTestAccess::getFadeGain( instant ), 0.0f );
 }
 
 /** @brief [AudioVoiceTest] 가상에서 돌아오면 램프를 꺼 두었어도 0 에서 오른다 — 들리지 않던 소리가 튀어나오지 않는다 */
@@ -555,17 +562,17 @@ SW_TEST_CASE( AudioVoiceTest, ReturningFromVirtualRampsFromZero )
 SW_TEST_CASE( AudioVoiceTest, LowPassCutoffRules )
 {
     AudioVoice voice;
-    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, AudioVoiceTestAccess::getLowPassHz( voice ), 0.0f );
     voice.setLowPass( 1000.0f );
-    SW_EXPECT_NEAR( 1000.0f, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( 1000.0f, AudioVoiceTestAccess::getLowPassHz( voice ), 0.0f );
     voice.setLowPass( 1004.0f );
-    SW_EXPECT_NEAR( 1000.0f, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( 1000.0f, AudioVoiceTestAccess::getLowPassHz( voice ), 0.0f );
     voice.setLowPass( 1010.0f );
-    SW_EXPECT_NEAR( 1010.0f, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( 1010.0f, AudioVoiceTestAccess::getLowPassHz( voice ), 0.0f );
     voice.setLowPass( 1.0f );
-    SW_EXPECT_NEAR( 20.0f, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( 20.0f, AudioVoiceTestAccess::getLowPassHz( voice ), 0.0f );
     voice.setLowPass( 99999.0f );
-    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, AudioVoiceTestAccess::getLowPassHz( voice ), 0.0f );
 }
 
 /** @brief [AudioVoiceTest] 로우패스는 소스에 걸린다 — 가장 높은 주파수(+1 · -1 교대)는 막고, 열어 두면 그대로 지난다 */
@@ -616,12 +623,12 @@ SW_TEST_CASE( AudioVoiceTest, ResetReleasesTheClip )
     voice.reset();
     SW_EXPECT_NULL( voice.getClip() );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( pClip.use_count() ) );
-    SW_EXPECT_FALSE( voice.isActive() );
+    SW_EXPECT_FALSE( AudioVoiceTestAccess::isActive( voice ) );
     SW_EXPECT_FALSE( voice.isFinished() );
     SW_EXPECT_FALSE( voice.isPaused() );
     SW_EXPECT_NEAR( 0.0, voice.getPosition(), 0.0 );
     SW_EXPECT_NEAR( 1.0f, voice.getFadeTarget(), 0.0f );
-    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, voice.getLowPassHz(), 0.0f );
+    SW_EXPECT_NEAR( AudioMath::kFilterOpenHz, AudioVoiceTestAccess::getLowPassHz( voice ), 0.0f );
 }
 
 /** @brief [AudioVoiceTest] 스트리밍 클립은 같은 샘플의 메모리 클립과 샘플까지 같다 — 소수 속도 · 루프 이음매 포함. 메모리 클립은 창을 열지 않는다 */
@@ -639,12 +646,12 @@ SW_TEST_CASE( AudioVoiceTest, StreamedClipMatchesMemoryClip )
     AudioVoice memoryVoice;
     memoryVoice.start( Util::makeClip( samples, 2 ), LoopMode::Loop, 0, false, 0 );
     memoryVoice.setPlaybackRate( 0.75 );
-    SW_EXPECT_FALSE( AudioVoiceTestAccess::getStreamWindow( memoryVoice ).isOpen() );
+    SW_EXPECT_FALSE( AudioStreamWindowTestAccess::isOpen( AudioVoiceTestAccess::getStreamWindow( memoryVoice ) ) );
 
     AudioVoice streamVoice;
     streamVoice.start( pStreamed, LoopMode::Loop, 0, false, 0 );
     streamVoice.setPlaybackRate( 0.75 );
-    SW_REQUIRE_TRUE( AudioVoiceTestAccess::getStreamWindow( streamVoice ).isOpen() );
+    SW_REQUIRE_TRUE( AudioStreamWindowTestAccess::isOpen( AudioVoiceTestAccess::getStreamWindow( streamVoice ) ) );
 
     AudioBlockBuffer memoryBuffer;
     memoryBuffer.allocate( AudioChannelLayout::Stereo );
@@ -815,7 +822,7 @@ SW_TEST_CASE( AudioVoiceTest, SilencedTargetRampsToZeroAcrossTheBlock )
     const float32* pLeft = Util::getLeft( buffer );
     SW_EXPECT_TRUE( pLeft[0] > 0.5f );                                     // 블록 처음은 아직 크다
     SW_EXPECT_TRUE( pLeft[AudioBlockView::kBlockFrameCount - 1] < 0.05f ); // 끝에서 0 에 닿는다
-    SW_EXPECT_NEAR( 1.0f, voice.getFadeGain(), Util::kTolerance );         // 페이드 상태는 그대로다
+    SW_EXPECT_NEAR( 1.0f, AudioVoiceTestAccess::getFadeGain( voice ), Util::kTolerance ); // 페이드 상태는 그대로다
     SW_EXPECT_FALSE( voice.isFinished() );
 }
 

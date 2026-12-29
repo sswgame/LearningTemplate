@@ -1872,29 +1872,6 @@ namespace sw
         return pEntry != nullptr ? pEntry->_state._currentPhase : ActionPhase::None;
     }
 
-    void InputMap::getDebugActionStates( vector<DebugActionState>& outStates ) const
-    {
-        outStates.clear();
-        outStates.reserve( _def._actionMap.size() );
-        for ( const hashed_string& actName : _def._actionNames ) // 디버그 표가 프레임마다 같은 순서로 보이게 저장 순서로
-        {
-            const ActionEntry* pEntry = findAction( actName );
-            if ( pEntry == nullptr )
-                continue;
-            const ActionEntry& entry = *pEntry;
-            DebugActionState   state{};
-            state._action      = actName;
-            state._layer       = entry._bindings.empty() ? hashed_string{} : entry._bindings[0]._binding._layer;
-            state._valueType   = entry._definition._valueType;
-            state._phase       = entry._state._currentPhase;
-            state._value       = entry._state._currentValue;
-            state._heldSeconds = entry._state._heldSeconds;
-            state._bTriggered  = entry._state._bTriggered == SW_TRUE;
-            state._bDown       = entry._state._bDown == SW_TRUE;
-            outStates.push_back( state );
-        }
-    }
-
     void InputMap::update( float32 deltaSeconds )
     {
         _lastDeltaSeconds = deltaSeconds;

@@ -177,11 +177,12 @@ namespace sw
         void handleFrame( StreamFrameType type, const uint8* pBody, int32 bodySize );
         void handleClosed( StreamCloseReason reason );
 
-        bool                   isFinished() const { return _bFinished == SW_TRUE; }
         bool                   isConnectionOpen() const { return _bConnectionOpen == SW_TRUE; }
         StreamConnectionHandle getConnection() const { return _connection; }
 
     private:
+        friend struct LoadBotTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Frame
         {
             const vector<LoadBotStep>* _pSteps{ nullptr };

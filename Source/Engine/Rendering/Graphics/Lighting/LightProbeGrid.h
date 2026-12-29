@@ -41,8 +41,6 @@ namespace sw
 
         /** @brief 프로브 수입니다. 빈 축이 있거나 `kMaxProbeCount` 를 넘는 격자는 쓸 수 없는 격자라 0 이다. */
         uint32 getProbeCount() const;
-        /** @brief 격자 칸 (x, y, z) 의 프로브 번호입니다. */
-        uint32 computeProbeIndex( uint32 cellX, uint32 cellY, uint32 cellZ ) const { return ( cellZ * _countY + cellY ) * _countX + cellX; }
         /** @brief 프로브 번호의 월드 위치입니다. @p probeIndex 는 `getProbeCount` 보다 작아야 한다. */
         float3 computeProbePosition( uint32 probeIndex ) const;
         /** @brief 모양이 같은지 봅니다(위치 · 간격은 @p tolerance 안에서). 다르면 다른 볼륨의 베이크입니다. */
@@ -68,13 +66,17 @@ namespace sw
         /** @brief 비웁니다. */
         void clear();
 
-        /** @brief 바이트로 만듭니다(리틀 엔디언). */
-        void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 그 까닭이고 내용은 부르기 전 그대로입니다(새 값에 읽어 다 읽었을 때만 옮긴다). */
-        [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
         /** @brief 파일로 씁니다. 부모 폴더가 없으면 만듭니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 에셋 경로(또는 절대 경로)에서 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromAsset( const AssetID& assetID );
+
+    private:
+        friend struct LightProbeGridTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 바이트로 만듭니다(리틀 엔디언). */
+        void makeBytes( vector<uint8>& outBytes ) const;
+        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 그 까닭이고 내용은 부르기 전 그대로입니다(새 값에 읽어 다 읽었을 때만 옮긴다). */
+        [[nodiscard]] expected<void> readFromBytes( const uint8* pData, size_t size );
     };
 } // namespace sw

@@ -17,6 +17,7 @@
 #include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Scene/ScenePhysicsSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -177,18 +178,18 @@ SW_TEST_CASE( StreamingFloorHoldTest, FloorIsAskedOnlyForMovedBodies )
 
     // 움직이는 것은 떨어지는 상자 하나다 — 선 바디는 묻지 않는다.
     constexpr uint32 kFrameCount = 8;
-    const uint64     askedBefore = physics.getFloorCheckCount().get();
+    const uint64     askedBefore = ScenePhysicsSubsystemTestAccess::getFloorCheckCount( physics ).get();
     Util::advance( objects, kFrameCount );
-    SW_EXPECT_TRUE( physics.getFloorCheckCount().get() - askedBefore <= kFrameCount );
+    SW_EXPECT_TRUE( ScenePhysicsSubsystemTestAccess::getFloorCheckCount( physics ).get() - askedBefore <= kFrameCount );
     SW_EXPECT_FALSE( Util::isHeld( pCrate ) );
 
     pCrate->teleportTo( float3{ 5.0f, 5.0f, 5.0f }, TeleportType::ResetPhysics ); // 내려간 셀 위
     Util::advance( objects, 2 );
     SW_EXPECT_TRUE( Util::isHeld( pCrate ) );
     // 쥔 동안에는 움직이지 않는다 — 셀이 오르내리지 않으면 자리를 다시 묻지 않는다.
-    const uint64 heldBefore = physics.getFloorCheckCount().get();
+    const uint64 heldBefore = ScenePhysicsSubsystemTestAccess::getFloorCheckCount( physics ).get();
     Util::advance( objects, kFrameCount );
-    SW_EXPECT_EQUAL( heldBefore, physics.getFloorCheckCount().get() );
+    SW_EXPECT_EQUAL( heldBefore, ScenePhysicsSubsystemTestAccess::getFloorCheckCount( physics ).get() );
     SW_EXPECT_TRUE( Util::isHeld( pCrate ) );
 
     pCrate->teleportTo( float3{ 5.0f, 5.0f, 105.0f }, TeleportType::ResetPhysics );

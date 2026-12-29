@@ -12,6 +12,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct ActionTerrainGridTestAccess @brief `ActionTerrainGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ActionTerrainGridTestAccess
+    {
+        static bool isDirt( const ActionTerrainGrid& self, int32 x, int32 y ) { return self.isDirt( x, y ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestActionPlatformerMotor )
 
 // ActionPlatformerBodyTest — 이동 모드: 격자 읽기(흙 · 갈고리 지점), 갈고리 거리 경계와 늘어나지 않는 줄, 활공 낙하 상한과 설정 되돌림, 드릴 진입 · 튀어나옴 · 그만둠 · 바위, 상태 왕복.
@@ -141,11 +150,11 @@ SW_TEST_CASE( ActionTerrainGridTest, LoadsDirtAndGrapplePointsFromText )
     SW_EXPECT_EQUAL( 3, ActionPlatformerBodyTestUtil::getTopology( grid )._width );
     SW_EXPECT_EQUAL( 2, ActionPlatformerBodyTestUtil::getTopology( grid )._height );
 
-    SW_EXPECT_TRUE( grid.isDirt( 0, 1 ) );
-    SW_EXPECT_FALSE( grid.isDirt( 0, 0 ) );
-    SW_EXPECT_FALSE( grid.isDirt( -1, 1 ) );
-    SW_EXPECT_FALSE( grid.isDirt( 3, 1 ) );
-    SW_EXPECT_FALSE( grid.isDirt( 0, 2 ) );
+    SW_EXPECT_TRUE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 1 ) );
+    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
+    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, -1, 1 ) );
+    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 3, 1 ) );
+    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 2 ) );
     SW_EXPECT_TRUE( grid.isDirtAt( sw::float2{ 11.0f, 23.0f } ) );
     SW_EXPECT_FALSE( grid.isDirtAt( sw::float2{ 9.9f, 23.0f } ) ); // 원점 왼쪽
     SW_EXPECT_FALSE( grid.isDirtAt( sw::float2{ 11.0f, 21.0f } ) );
@@ -160,7 +169,7 @@ SW_TEST_CASE( ActionTerrainGridTest, LoadsDirtAndGrapplePointsFromText )
 
     SW_REQUIRE_TRUE( grid.loadFromDetachedText( "   \n", 1.0f, sw::float2{}, map ) ); // 다시 읽으면 앞 내용이 남지 않는다
     SW_EXPECT_TRUE( grid.getGrapplePoints().empty() );
-    SW_EXPECT_FALSE( grid.isDirt( 0, 0 ) );
+    SW_EXPECT_FALSE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
 }
 
 /**
@@ -174,7 +183,7 @@ SW_TEST_CASE( ActionTerrainGridTest, RejectsNonPositiveTileSize )
     SW_REQUIRE_TRUE( grid.loadFromDetachedText( "D\n", 1.0f, sw::float2{}, map ) );
     SW_EXPECT_FALSE( grid.loadFromDetachedText( "  \n", 0.0f, sw::float2{}, map ) );
     SW_EXPECT_FALSE( grid.loadFromDetachedText( "  \n", -1.0f, sw::float2{}, map ) );
-    SW_EXPECT_TRUE( grid.isDirt( 0, 0 ) );
+    SW_EXPECT_TRUE( sw::ActionTerrainGridTestAccess::isDirt( grid, 0, 0 ) );
 }
 
 /**

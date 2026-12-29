@@ -1,6 +1,7 @@
 // 지표 레지스트리 — 같은 시리즈 한 포인터, 모양이 다른 재등록 거절, 텍스트 형식(HELP · TYPE · 라벨 이스케이프 · 누적 칸 · +Inf), 동시 증가, NaN 버리기.
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/thread.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
@@ -9,6 +10,30 @@
 #include "Framework/ThreadTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct MetricRegistryTestAccess @brief `MetricRegistry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MetricRegistryTestAccess
+    {
+        static int32 getSeriesCount( const MetricRegistry& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            int32             seriesCount = 0;
+            for ( const unique_ptr<MetricRegistry::Family>& family : self._families )
+            {
+                seriesCount += static_cast<int32>( family->_seriesList.size() );
+            }
+            return seriesCount;
+        }
+    };
+
+    /** @struct MetricHistogramTestAccess @brief `MetricHistogram` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MetricHistogramTestAccess
+    {
+        static uint64 getCount( const MetricHistogram& self ) { return self._count.load( std::memory_order_relaxed ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMetricRegistry )
 
@@ -43,7 +68,7 @@ SW_TEST_CASE( MetricRegistryTest, SameSeriesReturnsSamePointer )
     SW_REQUIRE_TRUE( pFirst != nullptr );
     SW_EXPECT_TRUE( pFirst == pSecond );
     SW_EXPECT_TRUE( pOther != nullptr && pOther != pFirst );
-    SW_EXPECT_EQUAL( registry.getSeriesCount(), 2 );
+    SW_EXPECT_EQUAL( MetricRegistryTestAccess::getSeriesCount( registry ), 2 );
 }
 
 SW_TEST_CASE( MetricRegistryTest, MismatchedRegistrationsAreRefused )
@@ -64,7 +89,7 @@ SW_TEST_CASE( MetricRegistryTest, MismatchedRegistrationsAreRefused )
     SW_EXPECT_TRUE( registry.registerHistogram( "h", "H", { 0.5, 0.5 } ) == nullptr );                  // 같은 경계 둘
     SW_REQUIRE_TRUE( registry.registerHistogram( "h", "H", { 0.5, 1.0 } ) != nullptr );
     SW_EXPECT_TRUE( registry.registerHistogram( "h", "H", { 0.5, 2.0 } ) == nullptr ); // 같은 이름 · 다른 경계
-    SW_EXPECT_EQUAL( registry.getSeriesCount(), 2 );
+    SW_EXPECT_EQUAL( MetricRegistryTestAccess::getSeriesCount( registry ), 2 );
 }
 
 SW_TEST_CASE( MetricRegistryTest, WritesPrometheusTextFormat )
@@ -100,7 +125,7 @@ SW_TEST_CASE( MetricRegistryTest, HistogramBucketsAreCumulativeWithInf )
     SW_EXPECT_TRUE( text.find( "latency_seconds_bucket{method=\"buy\",le=\"+Inf\"} 4\n" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "latency_seconds_sum{method=\"buy\"} 8.875\n" ) != string::npos );
     SW_EXPECT_TRUE( text.find( "latency_seconds_count{method=\"buy\"} 4\n" ) != string::npos );
-    SW_EXPECT_EQUAL( pHistogram->getCount(), uint64( 4 ) );
+    SW_EXPECT_EQUAL( MetricHistogramTestAccess::getCount( *pHistogram ), uint64( 4 ) );
 }
 
 SW_TEST_CASE( MetricRegistryTest, ConcurrentUpdatesAreNotLost )
@@ -120,7 +145,7 @@ SW_TEST_CASE( MetricRegistryTest, ConcurrentUpdatesAreNotLost )
     }
     SW_EXPECT_EQUAL( pCounter->getValue(), uint64( 40000 ) );
     SW_EXPECT_EQUAL( pGauge->getValue(), 40000.0 );
-    SW_EXPECT_EQUAL( pHistogram->getCount(), uint64( 40000 ) );
+    SW_EXPECT_EQUAL( MetricHistogramTestAccess::getCount( *pHistogram ), uint64( 40000 ) );
     SW_EXPECT_EQUAL( pHistogram->getSum(), 20000.0 );
 }
 

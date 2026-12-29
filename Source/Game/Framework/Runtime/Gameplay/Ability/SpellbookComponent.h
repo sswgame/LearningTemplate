@@ -112,9 +112,6 @@ namespace sw
         void onTick( TickContext& context ) override;
         SW_DECLARE_STATE_IO_OR_REVERT();
 
-        /** @brief 효과 하나의 마나 비용입니다. */
-        static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration );
-
         /** @brief 재료 목록에 하나 더합니다(코드 · 테스트). 데이터는 `_ingredients` 에 적습니다. */
         void addIngredient( const SpellIngredient& ingredient ) { _ingredients.push_back( ingredient ); }
         /** @brief 초안에 효과를 더합니다. 모르는 재료, 이미 든 재료, `_maxParts` 초과, 0 이하 크기, 음수 시간은 false 입니다. 시간은 지속 효과만 씁니다. */
@@ -123,8 +120,6 @@ namespace sw
         bool commitDraft();
         /** @brief 초안을 버립니다. */
         void discard() { _drafts.clear(); }
-        /** @brief 새긴 주문을 씁니다. 주문이 없거나 마나가 모자라거나 맞힐 상대가 없으면 false 이고 마나를 쓰지 않습니다. */
-        bool cast();
 
         FUNCTION( Watch = "Spell.DraftCount", Tooltip = "Effects in the draft" )
         float32 getDraftCount() const { return static_cast<float32>( _drafts.size() ); }
@@ -136,8 +131,6 @@ namespace sw
         bool learnWord( const hashed_string& shoutID );
         /** @brief 고른 외침을 배운 단어 수만큼 외칩니다. 배운 것이 없거나 재사용 대기 중이거나 맞힐 상대가 없으면 false 입니다. */
         bool shout();
-        /** @brief 재사용 대기를 흘립니다(틱). */
-        void advanceShoutCooldown( GameSeconds deltaTime ) { (void)_shoutCooldown.update( deltaTime ); }
         FUNCTION( Watch = "Spell.WordCount", Tooltip = "Words learned of the chosen shout" )
         float32 getWordCount() const { return static_cast<float32>( countWords( _chosenShout ) ); }
         FUNCTION( Watch = "Spell.ShoutResting", Tooltip = "1 while no shout can be used again yet" )
@@ -148,9 +141,17 @@ namespace sw
         float32 getSpellCost() const;
 
     private:
+        friend struct SpellbookComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const SpellIngredient*  findIngredient( const hashed_string& ingredientID ) const;
         AbilitySystemComponent* findNearestOther() const;
         int32                   countWords( const hashed_string& shoutID ) const;
+        /** @brief 효과 하나의 마나 비용입니다. */
+        static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration );
+        /** @brief 새긴 주문을 씁니다. 주문이 없거나 마나가 모자라거나 맞힐 상대가 없으면 false 이고 마나를 쓰지 않습니다. */
+        bool cast();
+        /** @brief 재사용 대기를 흘립니다(틱). */
+        void advanceShoutCooldown( GameSeconds deltaTime ) { (void)_shoutCooldown.update( deltaTime ); }
 
     private:
         PROPERTY( Category = "Spell", DisplayName = "Ingredients", Tooltip = "Effects this caster can combine" )

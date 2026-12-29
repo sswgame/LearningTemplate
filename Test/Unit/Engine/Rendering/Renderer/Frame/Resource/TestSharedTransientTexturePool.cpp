@@ -12,6 +12,23 @@
 #include "Engine/Rendering/Graphics/RHI/Command/RHIRenderPassInfo.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHITextureDesc.h"
 
+namespace sw
+{
+    /** @struct SharedTransientTexturePoolTestAccess @brief `SharedTransientTexturePool` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SharedTransientTexturePoolTestAccess
+    {
+        static uint32 getLiveCount( const SharedTransientTexturePool& self )
+        {
+            uint32 count{ 0 };
+            for ( const SharedTransientTexturePool::Entry& entry : self._entries )
+            {
+                count += entry._holders.empty() ? 0u : 1u;
+            }
+            return count;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSharedTransientTexturePool )
 
 using namespace sw;
@@ -36,13 +53,13 @@ SW_TEST_CASE( TransientTextureLeasesTest, ViewsShareButOneViewDoesNotAlias )
     RHITextureDesc other = desc;
     other._height        = 64;
     SW_EXPECT_TRUE( sharedPool.allocate( device, other, &viewB, "B1" ) != second );
-    SW_EXPECT_EQUAL( 3u, sharedPool.getLiveCount() );
+    SW_EXPECT_EQUAL( 3u, SharedTransientTexturePoolTestAccess::getLiveCount( sharedPool ) );
 
     sharedPool.release( &device, first, &viewA );
     SW_EXPECT_TRUE( sharedPool.get( first ).isValid() ); // 뷰 B 가 아직 쓴다
     sharedPool.release( &device, first, &viewB );
     SW_EXPECT_FALSE( sharedPool.get( first ).isValid() );
-    SW_EXPECT_EQUAL( 2u, sharedPool.getLiveCount() );
+    SW_EXPECT_EQUAL( 2u, SharedTransientTexturePoolTestAccess::getLiveCount( sharedPool ) );
 }
 
 /**

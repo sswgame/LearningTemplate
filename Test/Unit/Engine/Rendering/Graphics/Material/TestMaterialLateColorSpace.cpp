@@ -2,10 +2,9 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Data/Asset/AssetManager.h"
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Frame/FrameTimeBudget.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialCache.h"
@@ -17,9 +16,12 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
+#include "Unit/Engine/Rendering/Graphics/Texture/TextureCacheTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialLateColorSpace )
 
@@ -70,14 +72,14 @@ namespace
 
             ScopedCacheDevice( TextureCache& textures, IRHIDevice& device )
                 : _textures{ textures }
-                , _pPreviousDevice{ textures.getBoundDevice() }
+                , _pPreviousDevice{ TextureCacheTestAccess::getBoundDevice( textures ) }
             {
                 _textures.linkDevice( &device );
             }
             ~ScopedCacheDevice()
             {
                 _textures.removeRenderTargetDeclaration( kTargetPath );
-                _textures.releasePlaceholderTextures();
+                TextureCacheTestAccess::releasePlaceholderTextures( _textures );
                 _textures.linkDevice( _pPreviousDevice );
             }
             ScopedCacheDevice( const ScopedCacheDevice& )            = delete;
@@ -123,7 +125,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
     {
         shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE( material->loadFromDetachedText( Util::kMaterial ) );
-        SW_REQUIRE_TRUE( material->resolveTextureAssets( &device ) );
+        SW_REQUIRE_TRUE( MaterialTestAccess::resolveTextureAssets( *material, &device ) );
         shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
         const hashed_string          albedoName( "_albedoMap" );
         const MaterialProperty*      pAlbedo = material->findProperty( albedoName );
@@ -131,7 +133,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
         const uint32 plainIndex = pAlbedo->_textureIndex;
         SW_REQUIRE_TRUE( plainIndex != static_cast<uint32>( kInvalidDescriptorIndex ) );
         SW_EXPECT_EQUAL( 0u, plainIndex & shaderslot::kMaterialTextureDisplaySignalBit );
-        SW_EXPECT_TRUE( material->hasTextureAwaitingColorSpace() );
+        SW_EXPECT_TRUE( MaterialTestAccess::hasTextureAwaitingColorSpace( *material ) );
         const MaterialRenderBinding before = instance->updateRenderBinding( MaterialRenderInputs::capture() );
         SW_REQUIRE_TRUE( before._data != nullptr );
 
@@ -142,7 +144,7 @@ SW_TEST_CASE( MaterialLateColorSpaceTest, LateDeclarationRetagsParentAndInstance
         SW_EXPECT_FALSE( Util::wasRecordedSince( log, pendingSince, material.get() ) );
 
         textures.getRenderTargetDeclarationSink().declareRenderTarget( Util::kTargetPath, Util::kExtent, Util::kExtent, RenderTargetColorSpace::DisplaySignal );
-        SW_EXPECT_FALSE( material->hasTextureAwaitingColorSpace() );
+        SW_EXPECT_FALSE( MaterialTestAccess::hasTextureAwaitingColorSpace( *material ) );
         const uint64 declaredSince = log.getGeneration();
         (void)pCache->getCompletionWatch().pollAll( log );
         SW_EXPECT_TRUE( Util::wasRecordedSince( log, declaredSince, material.get() ) ); // 장면 빌더가 이 부모와 그 인스턴스 원소를 다시 맞춘다

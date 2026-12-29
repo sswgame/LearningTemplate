@@ -74,7 +74,7 @@ SW_TEST_CASE( AdventureVitalsTest, RefusesOutOfRangeSettingsInsteadOfClamping )
     sw::AdventureVitalsRules valid;
     valid._startHeartCount = 5;
     SW_REQUIRE_TRUE( vitals.initialize( valid ) );
-    SW_EXPECT_EQUAL( 20, vitals.getMaxHealthQuarters() );
+    SW_EXPECT_EQUAL( 20, sw::AdventureVitalsTestAccess::getMaxHealthQuarters( vitals ) );
     SW_EXPECT_EQUAL( 20, vitals.computeHealthQuarters() );
 }
 
@@ -297,7 +297,7 @@ SW_TEST_CASE( AdventureVitalsTest, StateRoundTripKeepsEverything )
     SW_EXPECT_EQUAL( 4, restored.getHeartCount() );
     SW_EXPECT_EQUAL( 1, AdventureVitalsTestUtil::getHeartPieceCount( restored ) );
     SW_EXPECT_EQUAL( 11, restored.computeHealthQuarters() );
-    SW_EXPECT_EQUAL( 16, restored.getMaxHealthQuarters() );
+    SW_EXPECT_EQUAL( 16, sw::AdventureVitalsTestAccess::getMaxHealthQuarters( restored ) );
     SW_EXPECT_NEAR( 16.0f, sw::AdventureVitalsTestAccess::getHealth( restored ).getSettings()._maxHealth, kVitalsTolerance );
     SW_EXPECT_TRUE( AdventureVitalsTestUtil::isMagicUpgraded( restored ) );
     SW_EXPECT_NEAR( 86.0f, sw::AdventureVitalsTestAccess::getMagic( restored ), kVitalsTolerance );

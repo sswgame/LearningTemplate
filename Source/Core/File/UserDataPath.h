@@ -65,7 +65,6 @@ namespace sw
             Absolute,      ///< 엄격한 절대 경로
         };
 
-        [[nodiscard]] static LocalStoreLocation memory();
         /** @brief 사용자 데이터 폴더 아래 상대 경로 @p relativePath 입니다. 빈 글 · 절대 꼴(드라이브 상대 `C:foo` · 드라이브 없는 루트 포함) · `..` 마디는 빈 값입니다(데이터 오류 - 부르는 쪽이 알린다). */
         [[nodiscard]] static optional<LocalStoreLocation> tryUnderUserData( string_view relativePath );
         [[nodiscard]] static LocalStoreLocation           absolute( const AbsolutePath& path );
@@ -75,6 +74,8 @@ namespace sw
         [[nodiscard]] AbsolutePath resolveDiskPath( string_view gameName ) const;
 
     private:
+        friend struct LocalStoreLocationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         LocalStoreLocation( Type type, string path );
 
     private:

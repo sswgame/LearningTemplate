@@ -14,6 +14,7 @@
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Asset/Image/DDSFormatTestAccess.h"
 #include "Unit/Engine/Data/Asset/Image/DDSTestFormat.h"
 
 SW_TEST_FILE_BEGIN( TestTexture2DMipLayout )
@@ -61,7 +62,7 @@ SW_TEST_CASE( Texture2DMipLayoutTest, ImageLayoutMatchesHeaderLayout )
  */
 SW_TEST_CASE( Texture2DMipLayoutTest, DDSRowBlocksMatchTheirFormat )
 {
-    for ( const auto& row : DDSFormat::getFormatTable() )
+    for ( const auto& row : DDSFormatTestAccess::getFormatTable() )
     {
         const DDSFormatRow& value = row.second;
         if ( value._format == RHIFormat::Unknown )

@@ -8,6 +8,7 @@
 #include "Core/Math/Noise.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/NoiseTestAccess.h"
 
 #include <cmath>
 #include <limits>
@@ -193,7 +194,7 @@ SW_TEST_CASE( DeterministicMathTest, QuaternionProductMatchesRecordedBits )
  */
 SW_TEST_CASE( DeterministicMathTest, ValueNoiseMatchesRecordedBits )
 {
-    SW_EXPECT_EQUAL( 0x3ec5ad92u, BitUtil::floatToBits( Noise::sampleValue( 0.37f, -1.73f, 42u ) ) );
+    SW_EXPECT_EQUAL( 0x3ec5ad92u, BitUtil::floatToBits( NoiseTestAccess::sampleValue( 0.37f, -1.73f, 42u ) ) );
     SW_EXPECT_EQUAL( 0x3ed34c1fu, BitUtil::floatToBits( Noise::sampleFractal( 0.37f, -1.73f, 42u, 4 ) ) );
     SW_EXPECT_EQUAL( 0x3f0bab0fu, BitUtil::floatToBits( Noise::sampleFractal( 12.625f, 3.1f, 7u, 5 ) ) );
     SW_EXPECT_EQUAL( 0x3edd02b0u, BitUtil::floatToBits( Noise::sampleFractal( -5.55f, 8.125f, 123456u, 3 ) ) );

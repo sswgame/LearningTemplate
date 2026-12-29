@@ -2,11 +2,12 @@
 // App 이 GameHost 를 통째로 링크해 이 등록이 남는다(`Source/Host/App/CMakeLists.txt` 의 `sw_link_whole_archive_internal`) — Server 는 이 스위트를 돌리지 않는다.
 #include "pch.h"
 
-#include "Engine/System/Module/ModuleCatalog.h"
-
 #include "Dev/Tools/Module/ModuleCatalogLoader.h"
 
+#include "Engine/System/Module/ModuleCatalog.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/System/Module/ModuleCatalogTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestModuleCatalogLoader )
 
@@ -21,7 +22,7 @@ SW_TEST_CASE( ModuleCatalogLoaderTest, LoadsTheTableBesideTheExecutable )
     ModuleCatalog    catalog;
     ModuleResolution resolution;
     SW_REQUIRE_TRUE( ModuleCatalogLoader::loadAndResolve( static_cast<uint8>( ModuleTarget::Client ), catalog, resolution ) );
-    SW_EXPECT_TRUE( catalog.getManifestCount() > 0 );
+    SW_EXPECT_TRUE( ModuleCatalogTestAccess::getManifestCount( catalog ) > 0 );
     SW_EXPECT_FALSE( resolution._loadOrders.empty() );
     for ( const string& name : resolution._loadOrders )
     {

@@ -269,15 +269,6 @@ namespace sw
         return bLoaded;
     }
 
-    bool TelemetrySubsystem::loadSchemaText( string_view xmlText, string_view sourceName )
-    {
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _mutex };
-        const bool              bLoaded = _schema.loadFromDetachedText( xmlText, sourceName );
-        _eventOccurrences.resize( _schema.getEvents().size(), 0u );
-        return bLoaded;
-    }
-
     void TelemetrySubsystem::setConsent( bool bEnabled )
     {
         const ScopedDeferredLog deferredLog;

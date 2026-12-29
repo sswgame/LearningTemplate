@@ -72,9 +72,6 @@ namespace sw
         /** @brief 설정과 세계를 받아 비운 채 시작합니다. 설정이 범위 밖이면 오류를 남기고 false 이며 이전 상태 그대로입니다. 세계는 세션보다 오래 살아야 합니다. */
         [[nodiscard]] bool initialize( const IntentRewindDesc& config, IIntentRewindTarget* pWorld );
 
-        /** @brief 지금 틱이 키를 찍을 차례이고 그 틱의 키가 아직 없으면 찍습니다. 틱 하나를 돌리기 전에 부릅니다. 찍지 못하면 false(오류는 남긴다)입니다. */
-        [[nodiscard]] bool captureIfDue();
-
         /**
          * @brief 틱 @p targetTick 으로 가는 되감기를 시작합니다.
          * @details 목표가 지금 틱보다 앞이면 키로 되돌리고 그 뒤의 키를 버립니다. 키가 없거나(목표가 가장 오래된 키보다 앞) 되돌리지 못하면 오류를 남기고 false 이며
@@ -89,11 +86,17 @@ namespace sw
 
         /** @brief 세계의 지금 틱입니다. 세계가 없으면 0 입니다. */
         uint32                    getWorldTick() const { return _pWorld != nullptr ? _pWorld->getTick() : 0; }
-        bool                      isSeeking() const { return _bSeeking != SW_FALSE; }
-        uint32                    getRemainingTickCount() const;
         const IntentRewindBuffer& getBuffer() const { return _buffer; }
         /** @brief 되감을 수 있는 가장 이른 틱(가장 오래된 키)입니다. 키가 없으면 false 입니다. */
         [[nodiscard]] bool tryGetEarliestSeekableTick( uint32& outTick ) const;
+
+    private:
+        friend struct IntentRewindSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 틱이 키를 찍을 차례이고 그 틱의 키가 아직 없으면 찍습니다. 틱 하나를 돌리기 전에 부릅니다. 찍지 못하면 false(오류는 남긴다)입니다. */
+        [[nodiscard]] bool captureIfDue();
+        bool               isSeeking() const { return _bSeeking != SW_FALSE; }
+        uint32             getRemainingTickCount() const;
 
     private:
         IntentRewindBuffer   _buffer;

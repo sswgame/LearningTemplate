@@ -14,6 +14,7 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestSinkOffset )
@@ -34,7 +35,7 @@ SW_TEST_CASE( SinkOffsetTest, ReplacedMeshSinksToo )
     const PropertyInfo* const pAttribute = pSink->getTypeInfo()->findProperty( hashed_string( "_attribute" ) );
     SW_REQUIRE_NOT_NULL( pAttribute );
     pAttribute->setValue<hashed_string>( pSink, CombatAttributes::health() ); // 어느 속성이든 값을 깊이로 읽는다
-    SW_REQUIRE_NOT_NULL( pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
+    SW_REQUIRE_NOT_NULL( AbilitySystemComponentTestAccess::addAttributeSet( *pAbility, test::CombatAttributeTestUtil::makeCombatAttributeSet() ) );
     manager.beginPlay();
     manager.update( GameSeconds{ kFrame } );
     SW_REQUIRE_TRUE( pFirst->getLocalPosition()._y < -1.0f );

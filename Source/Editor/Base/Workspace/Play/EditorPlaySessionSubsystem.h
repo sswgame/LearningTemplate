@@ -195,9 +195,9 @@ namespace sw::editor
 
         /** @brief 쥐고 있으면 막기를 풉니다. 이미 놓았으면 아무것도 하지 않습니다. */
         void release();
-        bool isHeld() const { return _bHeld == SW_TRUE; }
 
     private:
+        friend struct ScopedSceneEditLockTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class EditorPlaySessionSubsystem;
         explicit ScopedSceneEditLock( bool bHeld )
             : _bHeld{ static_cast<uint8>( bHeld ? SW_TRUE : SW_FALSE ) }
@@ -267,13 +267,6 @@ namespace sw::editor
         [[nodiscard]] static bool validateSceneEdit( const utf8* pAction );
         /** @brief 지금 세션에서 씬 편집 @p pAction 이 갈 길입니다(`chooseSceneEditRoute`). 거절이면 `validateSceneEdit` 와 같이 이유를 남긴다. 확장 모듈의 인스펙터(`PropertyGridObjectEdit` 인라인)가 부르므로 내보낸다. */
         [[nodiscard]] SW_EDITOR_API static EditorSceneEditRoute routeSceneEdit( const utf8* pAction );
-        /** @brief `routeSceneEdit` 의 본체입니다. 플레이 중이면 잠금과 상관없이 사본 편집이다(Stop 이 되돌린다). */
-        static EditorSceneEditRoute chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld )
-        {
-            if ( bPlayStopped == false )
-                return EditorSceneEditRoute::PlayCopy;
-            return bEditsHeld ? EditorSceneEditRoute::Refused : EditorSceneEditRoute::Record;
-        }
         /** @brief 끝에서 길을 물은 편집(인스펙터 끌기 · 모양 손잡이)이 길 @p route 때문에 기록되지 않았을 때 잃은 편집 오류에 적는 까닭입니다. `Record` 는 길 탓이 아니라 빈 글이다. */
         static const utf8* describeUnrecordedRoute( EditorSceneEditRoute route )
         {
@@ -341,6 +334,24 @@ namespace sw::editor
         static PlaySessionData* findData( const EditorPlaySessionWriteKey& key );
 
         /**
+         * @brief @p pObject 의 현재(플레이 중) 상태를 Stop 이후에도 남도록 저장합니다. 같은 오브젝트를 다시 저장하면 새 상태로 바꿉니다. 정지 상태이면 false 입니다.
+         * @details Stop 은 스냅샷으로 씬을 되돌린 뒤 저장한 상태를 그 오브젝트(같은 id)에 적용하고, 되돌리기 한 번("Keep Simulation Changes")으로 기록한다.
+         *          플레이 중에 생긴 오브젝트는 되돌리기가 지우므로 남지 않는다.
+         */
+        static bool keepObjectState( PlaySessionData& data, const GameObject* pObject );
+
+    private:
+        friend struct EditorPlaySessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `routeSceneEdit` 의 본체입니다. 플레이 중이면 잠금과 상관없이 사본 편집이다(Stop 이 되돌린다). */
+        static EditorSceneEditRoute chooseSceneEditRoute( bool bPlayStopped, bool bEditsHeld )
+        {
+            if ( bPlayStopped == false )
+                return EditorSceneEditRoute::PlayCopy;
+            return bEditsHeld ? EditorSceneEditRoute::Refused : EditorSceneEditRoute::Record;
+        }
+
+        /**
          * @brief Play 를 시작할 때 활성 씬을 스냅샷으로 찍습니다. 활성 씬의 세대, 이름, 소스 경로와 오브젝트의 프리팹 연결도 함께 저장합니다.
          * @details `setState` 가 정지 상태를 벗어날 때 부른다. 상태(`PlaySessionData`)를 인자로 받으므로 에디터 범위 없이도 테스트할 수 있다.
          *          시작 때 있던 오브젝트 id 는 직렬화와 따로 든다(`ScenePlaySnapshot::_startObjectIDs`).
@@ -353,13 +364,6 @@ namespace sw::editor
          *          현재 씬에 그대로 되돌리면 두 씬이 섞이고, 저장할 때 플레이 중에 연 씬 파일을 덮어쓴다.
          */
         static void restoreSnapshot( PlaySessionData& data );
-        /**
-         * @brief @p pObject 의 현재(플레이 중) 상태를 Stop 이후에도 남도록 저장합니다. 같은 오브젝트를 다시 저장하면 새 상태로 바꿉니다. 정지 상태이면 false 입니다.
-         * @details Stop 은 스냅샷으로 씬을 되돌린 뒤 저장한 상태를 그 오브젝트(같은 id)에 적용하고, 되돌리기 한 번("Keep Simulation Changes")으로 기록한다.
-         *          플레이 중에 생긴 오브젝트는 되돌리기가 지우므로 남지 않는다.
-         */
-        static bool keepObjectState( PlaySessionData& data, const GameObject* pObject );
-
         /**
          * @brief 인스턴스가 내려갈 때 세션을 하나의 값으로 맡깁니다. 롤백 스냅샷에 상태 · 플래그 · Step · 시작 위치를 바이트로 함께 담아 돌려준다(부르는 쪽이 씬 관리자에 맡긴다).
          * @details 스냅샷의 조립 기록은 바이트로 옮기기에 커서 엔진 형 그대로 넘긴다(`ScenePlaySnapshot.h`). 상태와 스냅샷이 한 값이라 하나만 넘어가는 경우가 없다.

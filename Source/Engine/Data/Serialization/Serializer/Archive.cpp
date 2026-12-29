@@ -614,24 +614,6 @@ namespace sw
         return bRead;
     }
 
-    void Archive::writeVarUint( uint64 value )
-    {
-        copyBorrowedBytes();
-        reserveBytes( _bytes.size() + VarIntUtil::kMaxVarUint64Bytes );
-        VarIntUtil::encodeVarUint64( value, _bytes );
-        _dataSize = _bytes.size();
-        _offset   = _dataSize;
-    }
-
-    void Archive::writeVarInt( int64 value )
-    {
-        copyBorrowedBytes();
-        reserveBytes( _bytes.size() + VarIntUtil::kMaxVarUint64Bytes );
-        VarIntUtil::encodeVarInt64( value, _bytes );
-        _dataSize = _bytes.size();
-        _offset   = _dataSize;
-    }
-
     template <>
     uint64 Archive::readVarUint<uint64>()
     {

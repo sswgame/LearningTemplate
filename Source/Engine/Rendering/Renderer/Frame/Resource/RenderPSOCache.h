@@ -121,8 +121,6 @@ namespace sw
         [[nodiscard]] bool tryGetDesc( RHIPipelineStateHandle pso, RHIPipelineStateDesc& outDesc ) const;
         /** @brief PSO 의 깊이 형식만 돌려줍니다(모르는 PSO · 깊이 없는 PSO 는 `Unknown`). 프레임마다 묻는 자리가 서술 전체(글 여럿)를 복사하지 않게 한다. */
         RHIFormat findDepthStencilFormat( RHIPipelineStateHandle pso ) const;
-        /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `invalidatePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
-        void registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc );
         /**
          * @brief 컴퓨트 PSO 의 @p slot(@p bUAV 면 u 슬롯, 아니면 t 슬롯)이 선언한 구조 버퍼 슬롯입니다. 모르는 PSO · 구조 버퍼가 아닌 슬롯이면 nullptr 입니다(버퍼 보기가 원소 형식을 읽는다).
          */
@@ -238,8 +236,6 @@ namespace sw
          * @return 이번에 `Ready` 로 합친 항목 수입니다. 저장소를 함께 쓰는 다른 렌더러의 호출이 먼저 합쳤으면 0 일 수 있다.
          */
         uint32 pollMaterialPSOBuilds( IRHIDevice* pDevice, TaskExecutionThread placement, uint32 budgetMicroseconds );
-        /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */
-        [[nodiscard]] uint32 getPendingMaterialPSOBuilds() const;
 
         // ------------------------------------------------------------------------------
         // 4) 수명
@@ -267,10 +263,16 @@ namespace sw
         uint32 releaseMaterialPSOs( IRHIDevice* pDevice );
 
     private:
+        friend struct RenderPSOCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 그 키의 항목이 어떤 상태로든(`Building` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
         bool hasMaterialPSO( const MaterialPSOKey& key ) const;
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
         void clearAll();
+        /** @brief 레이아웃 없이 desc 만 핸들에 적습니다 — 어느 셰이더로 만들었는지 `invalidatePSOsUsingShader` 가 알게 한다(레이아웃이 필요 없는 테스트 장치). 0 핸들은 무시합니다. */
+        void registerDesc( RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc );
+        /** @brief 빌더 줄에 있거나 만드는 중인 작업 수입니다(계측). */
+        [[nodiscard]] uint32 getPendingMaterialPSOBuilds() const;
 
     private:
         struct Impl;

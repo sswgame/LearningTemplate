@@ -8,11 +8,11 @@
 #include "Core/Container/string.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Audio/Mix/AudioMixerDef.h"
-#include "Engine/Audio/Mix/AudioSnapshotMixer.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
+#include "Engine/Audio/Mix/AudioSnapshotMixer.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -21,7 +21,9 @@
 #include "Engine/World/Object/GameObject/Tick/SceneTimeClocks.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Audio/Mix/AudioSnapshotMixerTestAccess.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Engine/Audio/Scene/SceneAudioSubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSceneAudioRelease )
@@ -55,7 +57,7 @@ namespace
         }
         static float32 getSnapshotIntensity( const AudioEngine& audioEngine, const hashed_string& snapshot )
         {
-            return test::ReflectedFieldRead::readReference<AudioSnapshotMixer>( audioEngine, kSnapshotMixerField ).getSnapshotIntensity( snapshot );
+            return AudioSnapshotMixerTestAccess::getSnapshotIntensity( test::ReflectedFieldRead::readReference<AudioSnapshotMixer>( audioEngine, kSnapshotMixerField ), snapshot );
         }
     };
 } // namespace
@@ -77,7 +79,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
 
     GameObjectManager    manager;
     SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
     GameObject* const pObject = manager.createGameObject( hashed_string( "Cave" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     AudioReverbZoneComponent* const pZone = pObject->addComponent<AudioReverbZoneComponent>();
@@ -88,14 +90,14 @@ SW_TEST_CASE( SceneAudioReleaseTest, ReverbSnapshotLeavesWithTheScene )
     manager.beginPlay();
     manager.flushSceneTransforms(); // `update` 를 직접 부르면 프레임의 펼치기가 없다
 
-    sceneAudio.update( 0.016f, nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_REQUIRE_TRUE( AudioEngineTestAccess::getSnapshotIntensity( offline.getEngine(), snapshot ) > 0.0f );
 
     sceneAudio.onSceneCleared();
     offline.renderBlocks( 1 );
     SW_EXPECT_EQUAL( 0.0f, AudioEngineTestAccess::getSnapshotIntensity( offline.getEngine(), snapshot ) );
-    sceneAudio.setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 /**
@@ -107,7 +109,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, OriginShiftMovesPositionsHeldByTheEngine )
     test::OfflineAudioEngine offline;
     GameObjectManager        manager;
     SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
     constexpr AudioEmitterID kEmitter{ 7 };
     offline.getEngine().setEmitter( kEmitter, float3{ 1.0f, 2.0f, 3.0f }, float3{} );
     AudioListenerState listener{};
@@ -118,7 +120,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, OriginShiftMovesPositionsHeldByTheEngine )
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getEmitterPosition( offline.getEngine(), kEmitter ) == float3{ -999.0f, 2.0f, 503.0f } ) );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 0 ) == float3{ -1000.0f, 0.0f, 500.0f } ) );
-    sceneAudio.setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 /**
@@ -130,7 +132,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, EmitterReachesTheEngineInTheSameUpdate )
     test::OfflineAudioEngine offline;
     GameObjectManager        manager;
     SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
     GameObject* const pObject = manager.createGameObject( hashed_string( "Emitter" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     AudioEmitterComponent* const pEmitter = pObject->addComponent<AudioEmitterComponent>();
@@ -141,15 +143,15 @@ SW_TEST_CASE( SceneAudioReleaseTest, EmitterReachesTheEngineInTheSameUpdate )
     manager.flushSceneTransforms();
     const AudioEmitterID emitterID = pEmitter->getEmitterID();
 
-    sceneAudio.update( 0.016f, nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getEmitterPosition( offline.getEngine(), emitterID ) == float3{ 1.0f, 2.0f, 3.0f } ) );
 
     SW_REQUIRE_TRUE( pObject->removeComponent( pEmitter ) );
-    sceneAudio.update( 0.016f, nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getEmitterPosition( offline.getEngine(), emitterID ) == float3{} ) );
-    sceneAudio.setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 /**
@@ -168,7 +170,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, DisablingAudioLowersTheReverbSnapshot )
 
     GameObjectManager    manager;
     SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
     GameObject* const pObject = manager.createGameObject( hashed_string( "Cave" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     AudioReverbZoneComponent* const pZone = pObject->addComponent<AudioReverbZoneComponent>();
@@ -179,13 +181,13 @@ SW_TEST_CASE( SceneAudioReleaseTest, DisablingAudioLowersTheReverbSnapshot )
     manager.beginPlay();
     manager.flushSceneTransforms();
 
-    sceneAudio.update( 0.016f, nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
     ScenePreviewPolicy policy{};
     policy._bAudio = false;
     sceneAudio.applyPreviewPolicy( policy );
     offline.renderBlocks( 1 );
     SW_EXPECT_EQUAL( 0.0f, AudioEngineTestAccess::getSnapshotIntensity( offline.getEngine(), snapshot ) );
-    sceneAudio.setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 /**
@@ -197,7 +199,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
     test::OfflineAudioEngine offline;
     GameObjectManager        manager;
     SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
     CameraComponent* cameras[2] = {};
     for ( uint32 index = 0; index < 2; ++index )
     {
@@ -214,7 +216,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
     manager.flushSceneTransforms();
     manager.collectFrameViews( cameras[0] );
 
-    sceneAudio.update( 0.016f, cameras[0], nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, cameras[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 0 ) == float3{ 0.0f, 1.0f, 0.0f } ) );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 1 ) == float3{ 10.0f, 1.0f, 0.0f } ) );
@@ -222,10 +224,10 @@ SW_TEST_CASE( SceneAudioReleaseTest, ListenersFollowTheFrameViews )
     screenRect._target = CameraOutputTarget::MainView;
     cameras[1]->setRenderOutput( screenRect );
     manager.collectFrameViews( cameras[0] );
-    sceneAudio.update( 0.016f, cameras[0], nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, cameras[0], nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_TRUE( ( AudioEngineTestAccess::getListenerPosition( offline.getEngine(), 1 ) == float3{} ) );
-    sceneAudio.setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 /**
@@ -237,7 +239,7 @@ SW_TEST_CASE( SceneAudioReleaseTest, FollowedOneShotTakesTheSourceClock )
     test::OfflineAudioEngine offline;
     GameObjectManager        manager;
     SceneAudioSubsystem&     sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
     GameObject* const pObject = manager.createGameObject( hashed_string( "Walker" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     const uint16 clock = manager.getTimeClocks().addClock( pObject->getTimeClock() );
@@ -253,10 +255,10 @@ SW_TEST_CASE( SceneAudioReleaseTest, FollowedOneShotTakesTheSourceClock )
 
     SW_EXPECT_TRUE( manager.getTimeClocks().setScale( clock, -1.0f ) );
     manager.update( GameSeconds{ 0.016f } );
-    sceneAudio.update( 0.016f, nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
     offline.renderBlocks( 1 );
     SW_EXPECT_EQUAL( -1.0f, AudioEngineTestAccess::getEmitterRate( offline.getEngine(), kEmitter ) );
-    sceneAudio.setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 SW_TEST_FILE_END()

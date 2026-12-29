@@ -8,6 +8,16 @@
 #include "Dev/Tools/Console/DevConsoleHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Capture/BugReportTestAccess.h"
+
+namespace sw
+{
+    /** @struct DevConsoleHostTestAccess @brief `DevConsoleHost` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DevConsoleHostTestAccess
+    {
+        static vector<string_view> splitStartupCommands( string_view commandText ) { return DevConsoleHost::splitStartupCommands( commandText ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBugReport )
 
@@ -33,7 +43,7 @@ SW_TEST_CASE( BugReportTest, EnvironmentAndInputPropertiesRoundTrip )
     written._configHash      = HexUtil::encodeUint64( 42 );
     written._inputFrameCount = 120;
     written._inputSeconds    = 2.0f;
-    SW_REQUIRE_TRUE( written.writeInfo( folder ) );
+    SW_REQUIRE_TRUE( BugReportTestAccess::writeInfo( written, folder ) );
 
     BugReport read;
     SW_REQUIRE_TRUE( BugReport::readInfo( folder, read ) );
@@ -56,7 +66,7 @@ SW_TEST_CASE( BugReportTest, MultiLineNoteStaysOneProperty )
     BugReport written;
     written._note      = "first\r\nscene = fake";
     written._scenePath = "maps/real.scene";
-    SW_REQUIRE_TRUE( written.writeInfo( folder ) );
+    SW_REQUIRE_TRUE( BugReportTestAccess::writeInfo( written, folder ) );
 
     BugReport read;
     SW_REQUIRE_TRUE( BugReport::readInfo( folder, read ) );
@@ -105,7 +115,7 @@ SW_TEST_CASE( BugReportTest, ReproCommandPassesTheFolderAsOneWord )
     SW_REQUIRE_TRUE( begin != string_view::npos && end > begin + kPrefix.size() );
     const string value = StringUtil::replace( text.substr( begin + kPrefix.size(), end - begin - kPrefix.size() ), "\\\"", "\"" );
 
-    const vector<string_view> commands = DevConsoleHost::splitStartupCommands( value );
+    const vector<string_view> commands = DevConsoleHostTestAccess::splitStartupCommands( value );
     SW_REQUIRE_EQUAL( size_t( 1 ), commands.size() );
     const vector<string> words = StringUtil::splitQuotedTokens( commands[0] );
     SW_REQUIRE_EQUAL( size_t( 2 ), words.size() );

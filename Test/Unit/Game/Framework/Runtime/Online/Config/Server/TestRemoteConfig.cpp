@@ -9,6 +9,21 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( Transient )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
+    struct RemoteConfigTestAccess
+    {
+        static constexpr const utf8* kStoreField = "_store";
+
+        static int32 getPendingJobCount( const RemoteConfig& config ) { return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( config, kStoreField ).getOpenCount(); }
+        static ServiceStoreResult getLastReloadResult( const RemoteConfig& self ) { return self._lastReloadResult; }
+        static ServiceStoreResult getLastSetResult( const RemoteConfig& self ) { return self._lastSetResult; }
+        static int32              getValueCount( const RemoteConfig& self ) { return static_cast<int32>( self._entryMap.size() ); }
+        static bool               isValidKey( string_view key ) { return RemoteConfig::isValidKey( key ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRemoteConfig )
 
 // RemoteConfigTest — 원격 설정: 다시 읽기 뒤 값 · 해시, 출시 비율(0 · 10000 · 5000)과 계정마다 늘 같은 쪽, 보이는 키만 해시에 듦,
@@ -18,14 +33,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( Transient )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
-    struct RemoteConfigTestAccess
-    {
-        static constexpr const utf8* kStoreField = "_store";
-
-        static int32 getPendingJobCount( const RemoteConfig& config ) { return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( config, kStoreField ).getOpenCount(); }
-    };
-
     ServiceAuditEntry makeAudit( int64 timeMs )
     {
         ServiceAuditEntry audit;
@@ -79,7 +86,7 @@ SW_TEST_CASE( RemoteConfigTest, ReloadReadsValuesAndTheSnapshotHash )
     text._text = "maintenance at 10:00";
     writer.submitSet( front, "notice.banner", text, makeAudit( 2 ) );
     (void)front.pollCompletions();
-    SW_EXPECT_TRUE( writer.getLastSetResult() == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( writer ) == ServiceStoreResult::Ok );
     SW_EXPECT_NOT_EQUAL( emptyHash, writer.getSnapshotHash() );
     SW_EXPECT_EQUAL( 2, database.countRecords( ServiceAuditLog::getTable() ) );
 
@@ -146,7 +153,7 @@ SW_TEST_CASE( RemoteConfigTest, ExperimentValuesFollowTheVariantRules )
     SW_EXPECT_LOG( "RemoteConfig.ChangeRejected" ); // 틀린 실험 값은 쓰기 전에 거절된다
     server.submitSet( front, "exp.broken", broken, makeAudit( 2 ) );
     (void)front.pollCompletions();
-    SW_EXPECT_EQUAL( 1, server.getValueCount() ); // 맞는 실험만 들어갔다
+    SW_EXPECT_EQUAL( 1, RemoteConfigTestAccess::getValueCount( server ) ); // 맞는 실험만 들어갔다
     SW_EXPECT_EQUAL( 1, database.countRecords( RemoteConfig::getTable() ) );
     front.shutdown();
 }
@@ -162,7 +169,7 @@ SW_TEST_CASE( RemoteConfigTest, SnapshotHashCoversOnlyVisibleKeys )
     const uint64 visibleHash = server.getSnapshotHash();
     server.submitSet( front, "server.secret_rate", makeInteger( 99, false ), makeAudit( 2 ) );
     (void)front.pollCompletions();
-    SW_REQUIRE_EQUAL( 2, server.getValueCount() );
+    SW_REQUIRE_EQUAL( 2, RemoteConfigTestAccess::getValueCount( server ) );
     SW_EXPECT_EQUAL( visibleHash, server.getSnapshotHash() );
     server.submitSet( front, "client.max_party", makeInteger( 5, true ), makeAudit( 3 ) );
     (void)front.pollCompletions();
@@ -184,10 +191,10 @@ SW_TEST_CASE( RemoteConfigTest, StaleSetConflictsAndOnlyTheWinnerIsWritten )
 
     configA.submitSet( frontA, "feature.trade_enabled", makeFlag( 10000 ), makeAudit( 1 ) );
     (void)frontA.pollCompletions();
-    SW_EXPECT_TRUE( configA.getLastSetResult() == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( configA ) == ServiceStoreResult::Ok );
     configB.submitSet( frontB, "feature.trade_enabled", makeFlag( 0 ), makeAudit( 2 ) ); // B 는 그새 바뀐 것을 모른다
     (void)frontB.pollCompletions();
-    SW_EXPECT_TRUE( configB.getLastSetResult() == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( configB ) == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 1, database.countRecords( ServiceAuditLog::getTable() ) ); // 진 쪽은 감사 줄도 없다
 
     configB.requestReload( frontB ); // 다시 읽으면(서버는 주기로 다시 읽는다) 이긴 값이 보이고, 다시 바꿀 수 있다
@@ -195,7 +202,7 @@ SW_TEST_CASE( RemoteConfigTest, StaleSetConflictsAndOnlyTheWinnerIsWritten )
     SW_EXPECT_TRUE( configB.isFeatureEnabled( "feature.trade_enabled", 7 ) );
     configB.submitSet( frontB, "feature.trade_enabled", makeFlag( 0 ), makeAudit( 3 ) );
     (void)frontB.pollCompletions();
-    SW_EXPECT_TRUE( configB.getLastSetResult() == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastSetResult( configB ) == ServiceStoreResult::Ok );
     SW_EXPECT_FALSE( configB.isFeatureEnabled( "feature.trade_enabled", 7 ) );
     frontA.shutdown();
     frontB.shutdown();
@@ -216,19 +223,19 @@ SW_TEST_CASE( RemoteConfigTest, ReloadIsNotQueuedWhileOneIsInFlight )
     config.requestReload( front ); // 끝난 뒤에는 다시 맡긴다
     SW_EXPECT_EQUAL( 1, RemoteConfigTestAccess::getPendingJobCount( config ) );
     (void)front.pollCompletions();
-    SW_EXPECT_TRUE( config.getLastReloadResult() == ServiceStoreResult::Ok );
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::getLastReloadResult( config ) == ServiceStoreResult::Ok );
     front.shutdown();
 }
 
 /** @brief [RemoteConfigTest] 키는 `[0-9a-z_.]` 1 자 이상이다. 틀린 키 · 범위 밖 출시 비율 · 상한을 넘는 글은 쓰기 전에 거절되고 아무것도 바뀌지 않는다 */
 SW_TEST_CASE( RemoteConfigTest, InvalidKeysAndValuesAreRejectedBeforeTheWrite )
 {
-    SW_EXPECT_TRUE( RemoteConfig::isValidKey( "feature.trade_enabled" ) );
-    SW_EXPECT_TRUE( RemoteConfig::isValidKey( "a" ) );
-    SW_EXPECT_FALSE( RemoteConfig::isValidKey( "" ) );
-    SW_EXPECT_FALSE( RemoteConfig::isValidKey( "Feature.Trade" ) );
-    SW_EXPECT_FALSE( RemoteConfig::isValidKey( "feature trade" ) );
-    SW_EXPECT_FALSE( RemoteConfig::isValidKey( "feature-trade" ) );
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::isValidKey( "feature.trade_enabled" ) );
+    SW_EXPECT_TRUE( RemoteConfigTestAccess::isValidKey( "a" ) );
+    SW_EXPECT_FALSE( RemoteConfigTestAccess::isValidKey( "" ) );
+    SW_EXPECT_FALSE( RemoteConfigTestAccess::isValidKey( "Feature.Trade" ) );
+    SW_EXPECT_FALSE( RemoteConfigTestAccess::isValidKey( "feature trade" ) );
+    SW_EXPECT_FALSE( RemoteConfigTestAccess::isValidKey( "feature-trade" ) );
 
     MemoryServiceDatabase database;
     MemoryServiceStore    front{ &database };
@@ -245,7 +252,7 @@ SW_TEST_CASE( RemoteConfigTest, InvalidKeysAndValuesAreRejectedBeforeTheWrite )
     notANumber._real = std::numeric_limits<float64>::quiet_NaN();
     config.submitSet( front, "rate.nan", notANumber, makeAudit( 4 ) );
     (void)front.pollCompletions();
-    SW_EXPECT_EQUAL( 0, config.getValueCount() );
+    SW_EXPECT_EQUAL( 0, RemoteConfigTestAccess::getValueCount( config ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( RemoteConfig::getTable() ) );
     SW_EXPECT_EQUAL( 0, database.countRecords( ServiceAuditLog::getTable() ) );
     front.shutdown();

@@ -6,6 +6,25 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ToolStateTestAccess @brief `ToolState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ToolStateTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) isOverridden( Object& self, Args&&... args )
+        {
+            return self.isOverridden( std::forward<Args>( args )... );
+        }
+    };
+
+    /** @struct ToolStateSlotTestAccess @brief `ToolStateSlot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ToolStateSlotTestAccess
+    {
+        static bool isRegistered( const ToolStateSlot& self ) { return self.isRegistered(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestToolState )
 
 using namespace sw;
@@ -36,14 +55,14 @@ SW_TEST_CASE( ToolStateTest, ResetRestoresEveryStartValue )
         subsystem._stopPass.set( string{ "GBuffer" } );
     }
     SW_EXPECT_TRUE( subsystem._bEnabled.get() );
-    SW_EXPECT_TRUE( subsystem._stopPass.isOverridden() );
+    SW_EXPECT_TRUE( ToolStateTestAccess::isOverridden( subsystem._stopPass ) );
 
     subsystem.resetToolState();
     SW_EXPECT_FALSE( subsystem._bEnabled.get() );
     SW_EXPECT_NEAR( 1.0f, subsystem._volume.get(), 1.0e-6f );
     ScopedLock<mutex> lock{ subsystem._mutex };
     SW_EXPECT_TRUE( subsystem._stopPass.get().empty() );
-    SW_EXPECT_FALSE( subsystem._stopPass.isOverridden() );
+    SW_EXPECT_FALSE( ToolStateTestAccess::isOverridden( subsystem._stopPass ) );
 }
 
 /** @brief [ToolStateTest] 시작 층(사용자 설정 · 기동 인자)은 되돌리기에 남고, 도구 층이 있는 동안은 가려진다 */
@@ -67,7 +86,7 @@ SW_TEST_CASE( ToolStateTest, LateRegisteredSlotIsReset )
 {
     ToolState<int32>       lateSlot{ 3 };
     ToolStateTestSubsystem subsystem;
-    SW_EXPECT_FALSE( lateSlot.isRegistered() );
+    SW_EXPECT_FALSE( ToolStateSlotTestAccess::isRegistered( lateSlot ) );
     lateSlot.registerOwner( subsystem );
     lateSlot.set( 7 );
     subsystem.resetToolState();

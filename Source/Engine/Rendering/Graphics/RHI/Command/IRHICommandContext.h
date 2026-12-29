@@ -114,11 +114,6 @@ namespace sw
          * @details 복사를 프레임 스트림에 넣는 백엔드(DX12 · Vulkan 의 렌더 스레드 갱신, WebGPU 의 큐 쓰기 앞 제출)만 부른다. DX11 · GL 의 즉시 갱신은 네이티브 패스와 상관없어 패스 묶음이 이어진다.
          */
         void endRenderPassForCopy();
-        /**
-         * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인이고, 저장 동작이 같거나 @p next 가 버리며(DontCare), @p next 의 로드가 모두 Load · DontCare 다.
-         * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 열 때 버리기로 정한 첨부를 뒤 패스가 저장하려 하면 끝 동작이 뒤 패스의 뜻과 어긋난다.
-         */
-        [[nodiscard]] static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next );
 
         // ------------------------------------------------------------------------------
         // 패스 안의 일 — 열린 패스가 없으면 버린다
@@ -262,6 +257,8 @@ namespace sw
         void markBindingsDirty();
 
     private:
+        friend struct IRHICommandContextTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 컴퓨트 레지스터 번호 걸기 — 기반(`IRHIPassCommandList`)에서도 private 이다(`ComputeShaderBindings` 만 부른다)
         void bindComputeConstantBuffer( RHIBufferSRVIndex constantBufferIndex, uint32 slot ) final;
         void bindComputeStructuredBuffer( RHIBufferSRVIndex index, uint32 slot ) final;
@@ -331,6 +328,11 @@ namespace sw
         bool isNativeBindless() const;
         /** @brief `bindTextureParameter` · `bindComputeTextureParameter` 의 몸통입니다(단계 @p point 만 다르다). */
         RHIShaderTextureRef bindTextureAt( RHIBindPoint point, RHITextureParameter parameter, RHITextureSRVIndex srv, const utf8* pOperation );
+        /**
+         * @brief @p next 가 열린 채 남은 @p open 을 이어 그릴 수 있으면 true 입니다 — 같은 첨부(밉 · 면) · 크기 · 스왑체인이고, 저장 동작이 같거나 @p next 가 버리며(DontCare), @p next 의 로드가 모두 Load · DontCare 다.
+         * @details Clear 는 패스를 새로 열어야 한다(패스 안 지우기는 백엔드마다 다르다). 열 때 버리기로 정한 첨부를 뒤 패스가 저장하려 하면 끝 동작이 뒤 패스의 뜻과 어긋난다.
+         */
+        [[nodiscard]] static bool canResumeRenderPass( const RHIRenderPassInfo& open, const RHIRenderPassInfo& next );
 
     protected:
         /** @brief 이어 그리려고 열어 둔 네이티브 패스를 닫은 뒤 기록을 닫습니다(`endCommandListNative`). 열린 네이티브 패스를 안고 닫힌 리스트는 낼 수 없다. */

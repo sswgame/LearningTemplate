@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Engine/Rendering/Graphics/Lighting/ReflectionProbeAssetTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRealtimeReflectionCapture )
 
@@ -123,7 +124,7 @@ SW_TEST_CASE( RealtimeReflectionCaptureTest, SixFacesReplaceTheProbeData )
     SW_EXPECT_EQUAL( fixture._capture.getUpdateCount(), 1u );
     const ReflectionProbeAsset* pData = pProbe->findProbeData();
     SW_REQUIRE_NOT_NULL( pData );
-    SW_EXPECT_NEAR( pData->sampleLevel( 0u, float3{ 0.0f, 1.0f, 0.0f } )._x, 2.0f, 0.01f );
+    SW_EXPECT_NEAR( ReflectionProbeAssetTestAccess::sampleLevel( *pData, 0u, float3{ 0.0f, 1.0f, 0.0f } )._x, 2.0f, 0.01f );
     SW_EXPECT_NEAR( ( pData->_capturePosition - position ).getLength(), 0.0f, 1.0e-3f );
 
     const uint32 revision = pProbe->getProbeDataRevision();
@@ -132,7 +133,7 @@ SW_TEST_CASE( RealtimeReflectionCaptureTest, SixFacesReplaceTheProbeData )
     SW_EXPECT_NOT_EQUAL( pProbe->getProbeDataRevision(), revision ); // 프로브 버퍼가 다시 올린다
     pData = pProbe->findProbeData();
     SW_REQUIRE_NOT_NULL( pData );
-    SW_EXPECT_NEAR( pData->sampleLevel( 0u, float3{ 0.0f, 1.0f, 0.0f } )._x, 5.0f, 0.01f );
+    SW_EXPECT_NEAR( ReflectionProbeAssetTestAccess::sampleLevel( *pData, 0u, float3{ 0.0f, 1.0f, 0.0f } )._x, 5.0f, 0.01f );
 }
 
 /** @brief [RealtimeReflectionCaptureTest] 프로브가 여럿이면 한 바퀴씩 돌아가며 찍는다. 찍던 프로브가 꺼지면 늦게 온 그 그림을 다음 프로브의 면으로 받지 않는다 */
@@ -158,7 +159,7 @@ SW_TEST_CASE( RealtimeReflectionCaptureTest, ProbesTakeTurnsAndStaleFacesAreDrop
     fixture.runCycle( 3.0f );
     const ReflectionProbeAsset* const pData = pFirst->findProbeData();
     SW_REQUIRE_NOT_NULL( pData );
-    SW_EXPECT_NEAR( pData->sampleLevel( 0u, float3{ 1.0f, 0.0f, 0.0f } )._x, 3.0f, 0.01f );
+    SW_EXPECT_NEAR( ReflectionProbeAssetTestAccess::sampleLevel( *pData, 0u, float3{ 1.0f, 0.0f, 0.0f } )._x, 3.0f, 0.01f );
 }
 
 /** @brief [RealtimeReflectionCaptureTest] 실시간 데이터는 프로브가 움직여도 다음 바퀴까지 쓴다(찍은 자리로 시차 보정한다). 끄면 비워지고 구운 데이터로 돌아간다 */

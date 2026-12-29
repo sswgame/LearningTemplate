@@ -5,11 +5,12 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Engine/Data/Content/AssetTypeAutoRegister.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
+#include "Unit/Engine/Data/Content/AssetTypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAssetTypeRegistry )
 
@@ -73,7 +74,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, AutoRegisterCarriesRuleAndLoader )
         SW_EXPECT_TRUE( pType->_loader._memoryTag == MemoryTag::Game );
 
         vector<const AssetTypeDesc*> matchList;
-        AssetTypeRegistry::collectPathMatches( "game/x/a.assettypetest.xml", matchList );
+        AssetTypeRegistryTestAccess::collectPathMatches( "game/x/a.assettypetest.xml", matchList );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), matchList.size() );
         SW_EXPECT_TRUE( matchList[0] == pType );
 
@@ -124,12 +125,12 @@ SW_TEST_CASE( AssetTypeRegistryTest, SuffixWithoutLeadingDotIsRejected )
         const AssetTypeAutoRegister autoRegister{ def };
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "nodotsuffixtest" ) == nullptr );
         vector<string> problems;
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), problems.size() );
         SW_EXPECT_TRUE( problems[0].find( "must start with '.'" ) != string::npos );
     }
     vector<string> problems;
-    AssetTypeRegistry::collectProblems( problems );
+    AssetTypeRegistryTestAccess::collectProblems( problems );
     SW_EXPECT_TRUE( problems.empty() );
 }
 
@@ -153,14 +154,14 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedTypeIsPromotedWhenItsBlockerLeaves 
         const AssetTypeAutoRegister     blockedAutoRegister{ blocked };
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) == nullptr );
         vector<string> problems;
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), problems.size() );
         SW_EXPECT_TRUE( problems[0].find( "claimed by two types" ) != string::npos );
 
         pOwnerAutoRegister.reset();
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) != nullptr );
         problems.clear();
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_EXPECT_TRUE( problems.empty() );
     }
     SW_EXPECT_TRUE( AssetTypeRegistry::findType( "blockedsuffixwaiter" ) == nullptr );
@@ -190,7 +191,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedAutoRegisterThatLeftFirstIsNotPromo
         unique_ptr<AssetTypeAutoRegister> pGoneAutoRegister  = make_unique<AssetTypeAutoRegister>( gone );
         const AssetTypeAutoRegister       stayAutoRegister{ stay };
         vector<string>                 problems;
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), problems.size() );
 
         pGoneAutoRegister.reset();
@@ -198,7 +199,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedAutoRegisterThatLeftFirstIsNotPromo
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "gonesuffixwaiter" ) == nullptr );
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "staysuffixwaiter" ) != nullptr );
         problems.clear();
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_EXPECT_TRUE( problems.empty() );
     }
     SW_EXPECT_TRUE( AssetTypeRegistry::findType( "staysuffixwaiter" ) == nullptr );
@@ -232,14 +233,14 @@ SW_TEST_CASE( AssetTypeRegistryTest, RejectedAutoRegistersArePromotedInTurnWhenB
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixfirst" ) != nullptr );
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) == nullptr );
         vector<string> problems;
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), problems.size() );
         SW_EXPECT_TRUE( problems[0].find( "claimed by two types" ) != string::npos );
 
         pFirstAutoRegister.reset();
         SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) != nullptr );
         problems.clear();
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_EXPECT_TRUE( problems.empty() );
     }
     SW_EXPECT_TRUE( AssetTypeRegistry::findType( "turnsuffixsecond" ) == nullptr );
@@ -254,16 +255,16 @@ SW_TEST_CASE( AssetTypeRegistryTest, EveryDataTypeHasALoaderAndOwnsItsPaths )
     SW_EXPECT_FALSE( AssetTypeRegistry::validateLoad( noLoader, AssetID{ "game/x.xml" } ) );
 
     vector<string> problems;
-    AssetTypeRegistry::collectProblems( problems );
+    AssetTypeRegistryTestAccess::collectProblems( problems );
     SW_EXPECT_TRUE( problems.empty() );
 
     vector<const AssetTypeDesc*> matchList;
-    for ( const AssetTypeDesc* pType : AssetTypeRegistry::collectTypes() )
+    for ( const AssetTypeDesc* pType : AssetTypeRegistryTestAccess::collectTypes() )
     {
         if ( pType->_pathRule.isEmpty() )
             continue;
         SW_EXPECT_TRUE( pType->_loader._pValidateLoad != nullptr );
-        AssetTypeRegistry::collectPathMatches( AssetTypeRegistryTestUtil::makeSampleID( pType->_pathRule ), matchList );
+        AssetTypeRegistryTestAccess::collectPathMatches( AssetTypeRegistryTestUtil::makeSampleID( pType->_pathRule ), matchList );
         SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), matchList.size() );
     }
 }
@@ -299,7 +300,7 @@ SW_TEST_CASE( AssetTypeRegistryTest, AutoRegisterBuiltWhileAModuleImageLoadsWait
         SW_REQUIRE_NOT_NULL( pType );
         SW_EXPECT_TRUE( pType->_loader._memoryTag == MemoryTag::Game );
         vector<string> problems;
-        AssetTypeRegistry::collectProblems( problems );
+        AssetTypeRegistryTestAccess::collectProblems( problems );
         SW_EXPECT_TRUE( problems.empty() );
 
         pOldAutoRegister.reset(); // 옛 이미지의 종류를 뗀다

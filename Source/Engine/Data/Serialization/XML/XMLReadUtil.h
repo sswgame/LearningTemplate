@@ -66,8 +66,6 @@ namespace sw
                                                       XMLNode& outRoot );
         /** @brief 부르는 쪽이 이미 읽은 에셋 @p assetID 의 글로 `parseRoot` 합니다(`XMLDocument::parseAssetText`). */
         [[nodiscard]] static XMLRootStatus parseAssetRoot( XMLDocument& outDocument, string_view xmlText, const AssetID& assetID, const utf8* pRootName, XMLNode& outRoot );
-        /** @brief `1,2,3` 처럼 `kSeparators` 로 가른 숫자 글을 정확히 @p count 개 읽습니다. 개수가 다르거나 숫자가 아닌 토큰이 있으면 false 이고 @p pOutValue 는 그대로입니다. */
-        [[nodiscard]] static bool readFloatList( string_view text, float32* pOutValue, uint32 count );
         /** @brief 숫자 @p count 개를 `readFloatList` 가 읽는 글(쉼표로 이은 가장 짧은 표기)로 씁니다. */
         static string makeFloatListText( const float32* pValue, uint32 count );
 
@@ -149,6 +147,8 @@ namespace sw
         [[nodiscard]] static bool parseFloat3( string_view text, float3& outValue );
 
     private:
+        friend struct XMLReadUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 문서 읽기의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`ValidationContext` 는 .cpp 에서만 완전하다). */
         using DocumentReadFunction = bool ( * )( const void* pRead, const XMLDocument& document, const XMLNode& root, ValidationContext& context );
         template <typename TRead>

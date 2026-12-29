@@ -45,7 +45,6 @@ namespace sw
         int32 applyAction( const hashed_string& actionID );
         /** @brief 범죄의 명예 변화를 반영합니다(목격 여부와 상관없이 적용합니다. 양심의 문제이기 때문입니다). */
         int32 applyCrime( const hashed_string& crimeID );
-        int32 changeValue( int32 delta );
 
         int32         getValue() const;
         hashed_string getTierName() const;
@@ -57,8 +56,11 @@ namespace sw
         void applyDialogueFlags( GameFlags& inoutFlags ) const;
 
     private:
+        friend struct WesternHonorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지금 단계의 효과를 반환합니다. 단계가 없으면 nullptr 을 반환합니다. */
         const WesternHonorTierDef* findTier() const;
+        int32                      changeValue( int32 delta );
 
     private:
         ReputationState*      _pReputation; ///< 빌려 온 평판

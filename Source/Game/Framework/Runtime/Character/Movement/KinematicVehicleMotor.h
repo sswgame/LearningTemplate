@@ -326,7 +326,6 @@ namespace sw
         const float3&                   getVelocity() const { return _velocity; }
         float32                         getYaw() const { return _yaw; }
         float32                         getForwardSpeed() const;
-        float32                         getLateralSpeed() const;
         bool                            isDrifting() const { return _driftDirection != 0; }
         float32                         getBoostTime() const { return _boost.getRemaining(); }
         bool                            isBoosting() const { return _boost.isActive(); }
@@ -343,6 +342,8 @@ namespace sw
         void finishStateRead();
 
     private:
+        friend struct KinematicVehicleMotorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         float32        sampleHeight( float32 x, float32 z ) const;
         VehicleSurface sampleSurface() const;
         void           updateForwardSpeed( const KinematicVehicleInput& input, float32 deltaTime, float32& inoutForwardSpeed ) const;
@@ -359,6 +360,7 @@ namespace sw
         /** @brief 지금 위치 · 방향의 오르막 사인입니다(+ 오르막). 땅의 앞뒤 높이 차로 잽니다. */
         float32 computeSlopeSin() const;
         int32   getDriftTier() const;
+        float32 getLateralSpeed() const;
 
     private:
         PROPERTY( Transient )

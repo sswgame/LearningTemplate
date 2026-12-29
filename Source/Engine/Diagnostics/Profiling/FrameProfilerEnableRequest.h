@@ -44,10 +44,10 @@ namespace sw
 
         /** @brief @p bHeld 이면 요청을 걸고, 아니면 놓습니다. */
         void set( bool bHeld ) { _request.set( _profiler, bHeld ); }
-        /** @brief 요청을 쥐고 있으면 true 입니다. */
-        bool isHeld() const { return _request.isHeld(); }
 
     private:
+        friend struct FrameProfilerToolEnableRequestTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void resetToStart() override { _request.set( _profiler, false ); }
 
     private:

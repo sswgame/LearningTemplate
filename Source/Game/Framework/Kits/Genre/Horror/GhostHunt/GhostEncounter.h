@@ -110,8 +110,6 @@ namespace sw
         void chargeStrobe( float32 deltaTime );
         /** @brief 스트로브를 터뜨립니다. 다 모였으면 넓은 원뿔 안에서 나타났거나 공격 중인 유령이 기절합니다. 기절시킨 수를 반환하며(덜 모였으면 0) 모은 것은 비웁니다. */
         int32 releaseStrobe( const float3& eye, const float3& forward );
-        /** @brief 이 위치가 손전등(@p bStrobe 이면 스트로브) 원뿔 안에 있는지 반환합니다. */
-        bool isInCone( const float3& eye, const float3& forward, const float3& position, bool bStrobe ) const;
 
         /** @brief 기절한 유령을 빨아들이기 시작합니다. 거리 밖이거나, 기절 상태가 아니거나, 이미 흡입 중이면 false 를 반환합니다. */
         [[nodiscard]] bool startSuction( uint32 ghostID, const float3& playerPosition );
@@ -148,12 +146,16 @@ namespace sw
         float32 computeVacuumPower() const;
 
     private:
+        friend struct GhostEncounterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         GhostEncounter( const GhostCatalog& catalog, uint32 seed );
         GhostInstance* findGhostMutable( uint32 ghostID );
         void           enterState( GhostInstance& ghost, GhostState state );
         void           chooseFleeDirection( GhostInstance& ghost );
         void           applySuctionDamage( GhostInstance& ghost, float32 damage );
         void           pushEvent( GhostEventType type, uint32 ghostID, float32 amount = 0.0f, int32 coins = 0 );
+        /** @brief 이 위치가 손전등(@p bStrobe 이면 스트로브) 원뿔 안에 있는지 반환합니다. */
+        bool isInCone( const float3& eye, const float3& forward, const float3& position, bool bStrobe ) const;
 
     private:
         const GhostCatalog* _pCatalog; ///< 빌린 카탈로그(생성 때 정해져 늘 있다)

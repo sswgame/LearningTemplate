@@ -43,8 +43,6 @@ namespace sw::editor
          */
         explicit AppearanceEditModel( CommandStack& stack, InteractionDelegate readInteraction = {} );
 
-        /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
-        void                       setSelection( const AppearanceSelection& selection );
         const AppearanceSelection& getSelection() const { return _selection; }
         /** @brief 선택이 바뀔 때마다 오르는 번호입니다. 입혀 보기 결과를 다시 계산할지 가릴 때 씁니다(바뀌었을 수 있는 쪽으로 기웁니다). */
         uint32 getRevision() const { return _revision; }
@@ -74,8 +72,6 @@ namespace sw::editor
         bool setSkinLayer( uint32 index, const SkinLayerValue& value );
         bool setNumber( const hashed_string& parameter, float32 value );
         bool setOption( const hashed_string& parameter, const hashed_string& option );
-        /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
-        static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
         /** @brief 값을 정하고 대칭 그룹(좌우 귀)의 짝도 같은 값으로 바꿉니다. 짝은 자기 범위로 자릅니다. */
         void setNumberSymmetric( const vector<CustomizationParamDef>& parameters, const CustomizationParamDef& param, float32 value );
         /** @brief 색을 정하고 대칭 그룹의 짝도 같은 색으로 바꿉니다. */
@@ -113,11 +109,17 @@ namespace sw::editor
         void previewResolved( const AppearanceDatabase& database, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport ) const;
 
     private:
+        friend struct AppearanceEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부르고, 바뀌었으면 세대를 올립니다. 이 .cpp 만 쓴다. */
         template <typename TMutate>
         bool commitEdit( string_view label, TMutate&& mutate );
 
         bool setColor( const hashed_string& parameter, const float4& color );
+        /** @brief 선택을 통째로 바꿉니다. 기록을 지우고 "저장된 상태" 로 맞춥니다(문서를 열 때). */
+        void setSelection( const AppearanceSelection& selection );
+        /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
+        static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
 
     private:
         using CaptureDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::CaptureDelegate;

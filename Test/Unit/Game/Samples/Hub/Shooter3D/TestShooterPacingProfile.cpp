@@ -8,6 +8,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ShooterGameModeComponentTestAccess @brief `ShooterGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShooterGameModeComponentTestAccess
+    {
+        static bool hasKnownEffects( const AIDirectorProfile& profile, string_view profileName ) { return ShooterGameModeComponent::hasKnownEffects( profile, profileName ); }
+        static bool matchesSpawnTable( const SpawnTable& table, const vector<ShooterEnemyType>& types, string_view tableName ) { return ShooterGameModeComponent::matchesSpawnTable( table, types, tableName ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestShooterPacingProfile )
 
 using namespace sw;
@@ -34,7 +44,7 @@ namespace
         AIDirectorProfile profile;
         const bool        bLoaded = profile.loadFromDetachedText( text.view(), "ShooterPacingProfileTest" );
         SW_EXPECT_TRUE( bLoaded ); // 읽지 못한 프로필의 거절을 낱말 검사의 거절로 세지 않는다
-        return bLoaded && ShooterGameModeComponent::hasKnownEffects( profile, "ShooterPacingProfileTest" );
+        return bLoaded && ShooterGameModeComponentTestAccess::hasKnownEffects( profile, "ShooterPacingProfileTest" );
     }
 } // namespace
 
@@ -69,12 +79,12 @@ SW_TEST_CASE( ShooterPacingProfileTest, EnemyTypesMatchTheSpawnTableByID )
     types[0]._spawnEntryID = hashed_string( "skeleton" );
     types[1]._spawnEntryID = hashed_string( "skeleton" );
     types[2]._spawnEntryID = hashed_string( "crab" );
-    SW_EXPECT_TRUE( ShooterGameModeComponent::matchesSpawnTable( table, types, "test" ) );
+    SW_EXPECT_TRUE( ShooterGameModeComponentTestAccess::matchesSpawnTable( table, types, "test" ) );
     types[2]._spawnEntryID = hashed_string( "skeleton" ); // crab 을 맡은 종류가 없다
-    SW_EXPECT_FALSE( ShooterGameModeComponent::matchesSpawnTable( table, types, "test" ) );
+    SW_EXPECT_FALSE( ShooterGameModeComponentTestAccess::matchesSpawnTable( table, types, "test" ) );
     types[2]._spawnEntryID = hashed_string( "crab" );
     types[0]._spawnEntryID = hashed_string{}; // 적지 않았다
-    SW_EXPECT_FALSE( ShooterGameModeComponent::matchesSpawnTable( table, types, "test" ) );
+    SW_EXPECT_FALSE( ShooterGameModeComponentTestAccess::matchesSpawnTable( table, types, "test" ) );
 }
 
 SW_TEST_FILE_END()

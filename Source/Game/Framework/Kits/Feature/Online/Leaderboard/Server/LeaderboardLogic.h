@@ -151,8 +151,6 @@ namespace sw
         /** @brief 보드를 등록합니다. 기동할 때 게임 데이터로 부르며, 규칙에 맞지 않으면 false 를 반환합니다. 통계에 연결된 보드는 Sum 일 수 없습니다(통계의 누적값을 또 더한다). */
         [[nodiscard]] bool      registerBoard( const LeaderboardDef& definition );
         const LeaderboardBoard* findBoard( string_view boardID ) const;
-        /** @brief 현재 기간 id 를 반환합니다. 기간 시작 시각이며 None 이면 0입니다. */
-        uint64 computePeriodID( const LeaderboardDef& definition, UnixMilliseconds now ) const;
         /** @brief 지난 기간 점수를 남기는 기간입니다. 키트 조립이 보존 규칙과 같은 값을 넣습니다(탈퇴 정리가 지울 기간을 정한다). */
         void setPastScoreRetention( Duration retention ) { _pastScoreRetention = retention; }
         /**
@@ -215,8 +213,6 @@ namespace sw
         /** @brief 시즌 하나를 정산합니다. 예약 작업이 부르며 테스트와 운영은 직접 부릅니다. 끝나면 @p onDone 을 부르며 인자는 모두 정산했는지 여부입니다. */
         void settleSeason( string_view boardID, uint32 seasonID, UnixMilliseconds now, const SettlementDelegate& onDone );
         void pollAchievementUnlocks( vector<AchievementUnlock>& outUnlocks ) { _unlockBuffer.takeAll( outUnlocks ); }
-        /** @brief 시즌 정산 작업 id `lb.settle.<보드>.<시즌 16진 8자리>` 를 만듭니다. 키 칸 형식이라 보드 id 에 '.' 가 들 수 없다. */
-        [[nodiscard]] static string makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID );
 
         /** @brief 지난 기간 점수의 TTL 규칙입니다(TTL 색인 규칙). 키트 조립이 `IOnlineServerKit::addTTLRule` 로 올립니다. */
         static ServiceTTLRule makeScoreTTLRule( Duration expireAfter );
@@ -227,21 +223,13 @@ namespace sw
         /** @brief 색인보다 먼저 쓴 시즌 결과의 백필 출처입니다(시즌 끝 + 정산 창). */
         static shared_ptr<const IServiceTTLBackfillSource> makeSeasonResultBackfillSource( const vector<LeaderboardDef>& boards );
 
-        // 예약 작업
-        void onScheduledRun( const ScheduledRun& run );
-
         void takeCompletions( vector<LeaderboardCompletion>& outCompletions ) { _completionBuffer.takeAll( outCompletions ); }
         /** @brief 저장소에 맡긴 일과 진행 중인 정산의 수입니다. 정산은 페이지가 몇이든 하나로 센다. */
         int32 getPendingCount() const { return _store.getOpenCount() + static_cast<int32>( _settlementMap.size() ); }
 
-        /**
-         * @brief 기간 보드의 캐시 순위(정렬 집합과 준비 표시)를 남겨 둘 시간(밀리초)입니다. 초기화가 없는 보드는 0(지우지 않음)입니다.
-         * @details 기간이 끝난 뒤 하루까지 남기고 캐시가 지운다(만료). 지난 기간의 순위는 읽지 않고, 시즌 결과는 영속 저장소(`lb_season_result`)가 원본이기 때문이다.
-         *          기간마다 정렬 집합이 쌓여 캐시를 채우지 않게 하는 것이다(Redis 순위표의 기간 키 + EXPIRE 관례).
-         */
-        Duration computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) const;
-
     private:
+        friend struct LeaderboardLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 저장소 일의 완료입니다. */
         void applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
                               LeaderboardServiceResult result, uint64 requestTag, LeaderboardOperation operation, UnixMilliseconds now );
@@ -316,6 +304,18 @@ namespace sw
         /** @brief 정산을 마치고 예약 작업과 완료 델리게이트에 알립니다. */
         void finishSettlement( uint64 settlementID, bool bSucceeded );
         void applySettlement( const string& jobID, const SettlementDelegate& onDone, bool bSucceeded );
+        /** @brief 현재 기간 id 를 반환합니다. 기간 시작 시각이며 None 이면 0입니다. */
+        uint64 computePeriodID( const LeaderboardDef& definition, UnixMilliseconds now ) const;
+        /** @brief 시즌 정산 작업 id `lb.settle.<보드>.<시즌 16진 8자리>` 를 만듭니다. 키 칸 형식이라 보드 id 에 '.' 가 들 수 없다. */
+        [[nodiscard]] static string makeSettlementJobID( const ServiceKeySegment& boardID, uint32 seasonID );
+        // 예약 작업
+        void onScheduledRun( const ScheduledRun& run );
+        /**
+         * @brief 기간 보드의 캐시 순위(정렬 집합과 준비 표시)를 남겨 둘 시간(밀리초)입니다. 초기화가 없는 보드는 0(지우지 않음)입니다.
+         * @details 기간이 끝난 뒤 하루까지 남기고 캐시가 지운다(만료). 지난 기간의 순위는 읽지 않고, 시즌 결과는 영속 저장소(`lb_season_result`)가 원본이기 때문이다.
+         *          기간마다 정렬 집합이 쌓여 캐시를 채우지 않게 하는 것이다(Redis 순위표의 기간 키 + EXPIRE 관례).
+         */
+        Duration computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) const;
 
     private:
         using BoardCatalog       = GameCatalog<LeaderboardBoard, GameCatalogNoBase, &LeaderboardBoard::_boardID>;

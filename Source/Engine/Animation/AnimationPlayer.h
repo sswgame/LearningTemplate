@@ -229,10 +229,9 @@ namespace sw
             _pendingByNames.clear(); // 앞 생에서 선언 전에 쓴 값이 다음 생으로 넘어가지 않게
         }
 
-        void    set( const AnimationFloatParameter& key, float32 value ) { store( key._hash, key._pName, AnimationParameterType::Float, value ); }
-        void    set( const AnimationBoolParameter& key, bool bValue ) { store( key._hash, key._pName, AnimationParameterType::Bool, bValue ? 1.0f : 0.0f ); }
-        float32 get( const AnimationFloatParameter& key ) const { return load( key._hash, key._pName, AnimationParameterType::Float ); }
-        bool    get( const AnimationBoolParameter& key ) const { return load( key._hash, key._pName, AnimationParameterType::Bool ) != 0.0f; }
+        void set( const AnimationFloatParameter& key, float32 value ) { store( key._hash, key._pName, AnimationParameterType::Float, value ); }
+        void set( const AnimationBoolParameter& key, bool bValue ) { store( key._hash, key._pName, AnimationParameterType::Bool, bValue ? 1.0f : 0.0f ); }
+        bool get( const AnimationBoolParameter& key ) const { return load( key._hash, key._pName, AnimationParameterType::Bool ) != 0.0f; }
         /** @brief 트리거를 켭니다. 그것을 조건으로 쓴 전이가 일어나면 꺼집니다. */
         void fire( const AnimationTriggerParameter& key ) { store( key._hash, key._pName, AnimationParameterType::Trigger, 1.0f ); }
         /** @brief 트리거가 켜져 있으면(아직 전이가 쓰지 않았으면) true 입니다. */
@@ -252,6 +251,8 @@ namespace sw
         const vector<AnimationParameterEntry>& getEntries() const { return _entries; }
 
     private:
+        friend struct AnimationParameterSetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         optional<uint32>         findIndex( NameHash hash, AnimationParameterType type ) const;
         AnimationParameterEntry* findEntryByName( const hashed_string& name );
         void                     store( NameHash hash, const utf8* pName, AnimationParameterType type, float32 value );

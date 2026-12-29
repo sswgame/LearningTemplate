@@ -289,8 +289,6 @@ namespace sw
         /** @brief 지금 전투에서 살아 있는 적 수입니다. 전투 중이 아니면 0 입니다. */
         FUNCTION( Watch = "JRPG.EnemiesAlive", Tooltip = "Living enemies of the current battle (0 outside a battle)" )
         int32 getEnemiesAlive() const;
-        /** @brief 열린 판에서만 부른다. 열기 전에도 읽는 곳은 `findBattleRound` 다. */
-        int32 getBattleRound() const { return getBattle().getRound(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "JRPG.BattleRound", Tooltip = "Rounds resolved in the current or last battle" )
         optional<int32> findBattleRound() const { return _run.transformWith( *this, &JRPGGameModeComponent::getBattleRound ); }
@@ -316,9 +314,6 @@ namespace sw
         }
         FUNCTION( Watch = "JRPG.Gold", Tooltip = "Gold held by the party" )
         int32 getGold() const;
-        /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
-        int32 getLeaderHP() const;
-        int32 getLeaderXP() const;
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다. */
         FUNCTION( Watch = "JRPG.LeaderHP", Tooltip = "HP of the first party member" )
         optional<int32> findLeaderHP() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderHP ); }
@@ -340,10 +335,17 @@ namespace sw
         AbsolutePosition findCameraFocus() const override;
 
     private:
+        friend struct JRPGGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 맨 앞 멤버의 직업 자원입니다. 열린 판에서만 부른다. */
         int32 getLeaderResource() const { return getBattle().getResource( 0 ); }
         /** @brief 맨 앞 멤버의 부스트 점수입니다. 열린 판에서만 부른다. */
         int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
+        /** @brief 열린 판에서만 부른다. 열기 전에도 읽는 곳은 `findBattleRound` 다. */
+        int32 getBattleRound() const { return getBattle().getRound(); }
+        /** @brief 파티 맨 앞 멤버의 HP · 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
+        int32 getLeaderHP() const;
+        int32 getLeaderXP() const;
 
     private:
         /** @brief 타이밍 단계에서 받은 누름을 전투에 답합니다(라운드를 돌리는 동안만 산다). */

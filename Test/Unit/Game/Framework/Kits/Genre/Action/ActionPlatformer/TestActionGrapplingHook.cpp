@@ -5,6 +5,7 @@
 #include "Game/Framework/Kits/Genre/Action/ActionPlatformer/ActionGrapplingHook.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Action/ActionBase/PlatformTileMapTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestActionGrapplingHook )
 
@@ -82,7 +83,7 @@ SW_TEST_CASE( ActionHookTest, DashStopsShortAndThrownBodyEndsOnHitWallOrRange )
     SW_EXPECT_NEAR( 4.5f, sw::ActionGrapplingHook::computeDashPosition( sw::float2{ 5.0f, 1.0f }, 1, def )._x, kHookTolerance );
 
     sw::PlatformTileMap map;
-    SW_REQUIRE_TRUE( map.initialize( 10, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
+    SW_REQUIRE_TRUE( sw::PlatformTileMapTestAccess::initialize( map, 10, 3, 1.0f, sw::float2{ 0.0f, 0.0f } ) );
     map.setTile( 5, 1, sw::PlatformTile::Solid );
 
     const sw::ActionThrowStep flying = sw::ActionGrapplingHook::stepThrow( sw::float2{ 1.5f, 1.5f }, 0.5f, 10.0f, 0.4f, {}, map );

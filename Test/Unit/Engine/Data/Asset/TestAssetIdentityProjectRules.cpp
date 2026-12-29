@@ -1,16 +1,16 @@
 #include "pch.h"
 
-#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
-
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Reference/AssetDatabaseTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAssetIdentityProjectRules )
 
@@ -77,7 +77,7 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
         }
 
         vector<AssetIdentityIssue> issueList;
-        const AssetDatabase        database = AssetDatabase::create( fileList, rules, issueList );
+        const AssetDatabase        database = AssetDatabaseTestAccess::create( fileList, rules, issueList );
         vector<string>             actualList;
         for ( const AssetIdentityIssue& issue : issueList )
         {
@@ -95,12 +95,12 @@ SW_TEST_CASE( AssetIdentityProjectRulesTest, SharedCasesMatchThePythonTool )
         SW_EXPECT_TRUE_MSG( actualList == expectedList, caseName.c_str() );
 
         const JSONValue map = testCase.get( "_guidMap" );
-        SW_EXPECT_TRUE_MSG( database.getCount() == map.size(), caseName.c_str() );
+        SW_EXPECT_TRUE_MSG( AssetDatabaseTestAccess::getCount( database ) == map.size(), caseName.c_str() );
         for ( const string& guidText : map.getMemberNames() )
         {
             const optional<AssetGUID> guid = AssetGUID::tryParse( guidText );
             SW_REQUIRE_TRUE( guid.has_value() );
-            SW_EXPECT_TRUE_MSG( StringUtil::equals( database.findPath( *guid ).value_or( string{} ), map.get( guidText ).asString(), TextCase::IgnoreCase ), caseName.c_str() );
+            SW_EXPECT_TRUE_MSG( StringUtil::equals( AssetDatabaseTestAccess::findPath( database, *guid ).value_or( string{} ), map.get( guidText ).asString(), TextCase::IgnoreCase ), caseName.c_str() );
         }
     }
 }

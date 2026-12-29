@@ -57,6 +57,16 @@ namespace sw
 
         const utf8* getStoreName() const override { return PlatformStoreName::kSteam; }
 
+    protected:
+        [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
+        [[nodiscard]] expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
+        void                                      parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;
+        void                                      parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage ) override;
+        void                                      onCredentialRejected( const HTTPClientResponse& response ) override;
+
+    private:
+        friend struct SteamReceiptValidatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 스팀 상태 글을 영수증 상태로 바꿉니다. 모르는 값은 Invalid 입니다. */
         static ReceiptStatus mapOrderStatus( string_view status );
         /** @brief 주문 전체의 환불 상태(환불 · 결제 취소 · 의심 · 사기)면 true 입니다. */
@@ -67,16 +77,8 @@ namespace sw
         [[nodiscard]] static bool parseTime( string_view text, UnixMilliseconds& outTime );
         /** @brief 유닉스 시각을 `YYYY-MM-DDTHH:MM:SS` (UTC)로 씁니다. 초 아래는 버린다. */
         static string formatTime( UnixMilliseconds time );
-
-        string makeQueryURL( string_view orderID ) const;
-        string makeReportURL( UnixMilliseconds since ) const;
-
-    protected:
-        [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
-        [[nodiscard]] expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
-        void                                      parseOrder( const JSONValue& root, const ReceiptCall& call, UnixMilliseconds now, ReceiptOrderInfo& outInfo ) override;
-        void                                      parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage ) override;
-        void                                      onCredentialRejected( const HTTPClientResponse& response ) override;
+        string        makeQueryURL( string_view orderID ) const;
+        string        makeReportURL( UnixMilliseconds since ) const;
 
     private:
         SteamReceiptSettings _settings;

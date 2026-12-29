@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Editor/Base/Commands/Diagnostics/EditorModuleDetail.h"
@@ -11,6 +12,20 @@
 #include "sw/config/ConfigConstants.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/System/Module/ModuleCatalogTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct ModulesViewModelTestAccess @brief `ModulesViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModulesViewModelTestAccess
+    {
+        static uint32 getShownRebuildCount( const ModulesViewModel& self ) { return self._shownRebuildCount; }
+        static string findInactiveReason( const ModulesViewModel& self, const string& name ) { return self.findInactiveReason( name ); }
+        static bool   matchesStateFilter( const ModulesViewModel& self, bool bActive ) { return self.matchesStateFilter( bActive ); }
+        static void   showPreview( ModulesViewModel& self, const string& moduleName, bool bEnabled, const ModuleCatalog& after ) { self.showPreview( moduleName, bEnabled, after ); }
+        static void   applyPendingTo( ModulesViewModel& self, const AbsolutePath& path ) { self.applyPendingTo( path ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestModulesViewModel )
 
@@ -53,14 +68,14 @@ namespace
             const bool    bChildOn = moduleName != "Game_Child" || bEnabled;
             const bool    bOffOn   = moduleName == "Game_Off" && bEnabled;
             SW_REQUIRE_TRUE( after.parseTable( makeTableText( bChildOn, bOffOn ), {} ).has_value() );
-            _model.showPreview( moduleName, bEnabled, after );
+            ModulesViewModelTestAccess::showPreview( _model, moduleName, bEnabled, after );
         }
     };
 } // namespace
 
 SW_TEST_CASE_F( ModulesViewModelTest, ReloadSelectsFromTheTable )
 {
-    SW_EXPECT_EQUAL( size_t{ 4 }, _model.getCatalog().getManifestCount() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, ModuleCatalogTestAccess::getManifestCount( _model.getCatalog() ) );
     SW_EXPECT_TRUE( _model.getResolution().isActive( "Game_Base" ) );
     SW_EXPECT_TRUE( _model.getResolution().isActive( "Game_Child" ) );
     SW_EXPECT_FALSE( _model.getResolution().isActive( "Game_Off" ) );
@@ -68,9 +83,9 @@ SW_TEST_CASE_F( ModulesViewModelTest, ReloadSelectsFromTheTable )
 
 SW_TEST_CASE_F( ModulesViewModelTest, InactiveReasonExplainsOffModulesOnly )
 {
-    SW_EXPECT_TRUE( _model.findInactiveReason( "Game_Off" ) == "disabled by default" );
-    SW_EXPECT_TRUE( _model.findInactiveReason( "Game_Base" ).empty() );
-    SW_EXPECT_TRUE( _model.findInactiveReason( "NoSuchModule" ).empty() );
+    SW_EXPECT_TRUE( ModulesViewModelTestAccess::findInactiveReason( _model, "Game_Off" ) == "disabled by default" );
+    SW_EXPECT_TRUE( ModulesViewModelTestAccess::findInactiveReason( _model, "Game_Base" ).empty() );
+    SW_EXPECT_TRUE( ModulesViewModelTestAccess::findInactiveReason( _model, "NoSuchModule" ).empty() );
 }
 
 SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchTypeAndState )
@@ -82,14 +97,14 @@ SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchTypeAndState )
 
     const bool bBaseActive = _model.getResolution().isActive( "Game_Base" );
     const bool bOffActive  = _model.getResolution().isActive( "Game_Off" );
-    SW_EXPECT_TRUE( _model.matchesStateFilter( bBaseActive ) );
-    SW_EXPECT_TRUE( _model.matchesStateFilter( bOffActive ) );
+    SW_EXPECT_TRUE( ModulesViewModelTestAccess::matchesStateFilter( _model, bBaseActive ) );
+    SW_EXPECT_TRUE( ModulesViewModelTestAccess::matchesStateFilter( _model, bOffActive ) );
     _model.setStateFilter( ModuleStateFilter::On );
-    SW_EXPECT_TRUE( _model.matchesStateFilter( bBaseActive ) );
-    SW_EXPECT_FALSE( _model.matchesStateFilter( bOffActive ) );
+    SW_EXPECT_TRUE( ModulesViewModelTestAccess::matchesStateFilter( _model, bBaseActive ) );
+    SW_EXPECT_FALSE( ModulesViewModelTestAccess::matchesStateFilter( _model, bOffActive ) );
     _model.setStateFilter( ModuleStateFilter::Off );
-    SW_EXPECT_FALSE( _model.matchesStateFilter( bBaseActive ) );
-    SW_EXPECT_TRUE( _model.matchesStateFilter( bOffActive ) );
+    SW_EXPECT_FALSE( ModulesViewModelTestAccess::matchesStateFilter( _model, bBaseActive ) );
+    SW_EXPECT_TRUE( ModulesViewModelTestAccess::matchesStateFilter( _model, bOffActive ) );
 }
 
 SW_TEST_CASE_F( ModulesViewModelTest, ShownRowsRebuildOnlyWhenFiltersOrRowsChange )
@@ -101,13 +116,13 @@ SW_TEST_CASE_F( ModulesViewModelTest, ShownRowsRebuildOnlyWhenFiltersOrRowsChang
     }
     SW_EXPECT_EQUAL( size_t{ 3 }, _model.syncShownRows( kitIndex, "" ).size() );
     (void)_model.syncShownRows( kitIndex, "" );
-    SW_EXPECT_EQUAL( 1u, _model.getShownRebuildCount() );
+    SW_EXPECT_EQUAL( 1u, ModulesViewModelTestAccess::getShownRebuildCount( _model ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.syncShownRows( kitIndex, "Child" ).size() );
     _model.setStateFilter( ModuleStateFilter::Off );
     SW_EXPECT_TRUE( _model.syncShownRows( kitIndex, "Child" ).empty() );
     _model.applyModuleTable( makeTableText( false, false ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.syncShownRows( kitIndex, "Child" ).size() );
-    SW_EXPECT_EQUAL( 4u, _model.getShownRebuildCount() );
+    SW_EXPECT_EQUAL( 4u, ModulesViewModelTestAccess::getShownRebuildCount( _model ) );
 }
 
 SW_TEST_CASE_F( ModulesViewModelTest, SelectedDetailListsDependentsAndDropsGoneModule )
@@ -161,7 +176,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, string_view( R"({ "_name": "Project" })" ) ).has_value() );
 
     preview( "Game_Child", false );
-    _model.applyPendingTo( path );
+    ModulesViewModelTestAccess::applyPendingTo( _model, path );
     SW_EXPECT_FALSE( _model.hasPending() );
     SW_EXPECT_TRUE( _model.hasChangedSinceStart() );
 
@@ -171,7 +186,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
     SW_EXPECT_TRUE( text.find( "false" ) != string::npos );
 
     preview( "Game_Child", true ); // 기본과 같아지면 줄을 지운다
-    _model.applyPendingTo( path );
+    ModulesViewModelTestAccess::applyPendingTo( _model, path );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
     SW_EXPECT_TRUE( text.find( "Game_Child" ) == string::npos );
 }
@@ -181,7 +196,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyToUnreadableManifestLeavesNoChangeMar
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "ModulesPanel.ModulesProjectManifestCould" );
     preview( "Game_Child", false );
-    _model.applyPendingTo( test::makeScratchPath( "Missing.module.json" ) );
+    ModulesViewModelTestAccess::applyPendingTo( _model, test::makeScratchPath( "Missing.module.json" ) );
     SW_EXPECT_FALSE( _model.hasPending() ); // 성공 여부와 관계없이 미리보기를 닫는다
     SW_EXPECT_FALSE( _model.hasChangedSinceStart() );
 }
@@ -197,7 +212,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
     SW_EXPECT_FALSE( _model.getLoadError().empty() );
     SW_EXPECT_FALSE( _model.getResolution().isActive( "Game_Base" ) );
     SW_EXPECT_TRUE( _model.getResolution()._inactiveList.empty() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, _model.getCatalog().getManifestCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, ModuleCatalogTestAccess::getManifestCount( _model.getCatalog() ) );
 }
 
 // 결함: "읽었는가" 를 모듈 수로 가려, 빈 목록은 그리기마다 다시 읽었다 — 패널은 `isReady` 가 아닐 때만 요청한다.
@@ -208,7 +223,7 @@ SW_TEST_CASE( ModulesViewModelLoadTest, EmptyTableCountsAsRead )
     model.applyModuleTable( "" );
     SW_EXPECT_TRUE( model.isReady() );
     SW_EXPECT_TRUE( model.getLoadError().empty() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, model.getCatalog().getManifestCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, ModuleCatalogTestAccess::getManifestCount( model.getCatalog() ) );
 }
 
 SW_TEST_CASE( ModulesViewModelLoadTest, EveryListedTypeHasANameAndOnlyEditorAndGameAreLocked )

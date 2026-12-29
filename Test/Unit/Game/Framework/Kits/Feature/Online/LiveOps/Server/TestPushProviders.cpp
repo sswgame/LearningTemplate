@@ -2,10 +2,13 @@
 // APNs 는 HTTP/2 전용이라 가짜 서버가 없어 요청 만들기와 응답 분류를 정적 함수로 본다. 결과에 따른 재시도 · 기기 지우기는 PushDispatcherTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimePointFwd.h"
 
-#include "Engine/Network/HTTP/HTTPServer.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
+#include "Engine/Network/HTTP/HTTPServer.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/APNSPushProvider.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/FCMPushProvider.h"
@@ -13,12 +16,32 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+
+namespace sw
+{
+    /** @struct FCMPushProviderTestAccess @brief `FCMPushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FCMPushProviderTestAccess
+    {
+        static bool               isValidTopic( string_view topic ) { return FCMPushProvider::isValidTopic( topic ); }
+        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response ) { return FCMPushProvider::mapStatus( response ); }
+        static Duration           computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now ) { return FCMPushProvider::computeRetryAfter( response, now ); }
+    };
+
+    /** @struct APNSPushProviderTestAccess @brief `APNSPushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct APNSPushProviderTestAccess
+    {
+        static string             makePayloadJSON( const PushNotificationMessage& message ) { return APNSPushProvider::makePayloadJSON( message ); }
+        static bool               isValidDeviceToken( string_view token ) { return APNSPushProvider::isValidDeviceToken( token ); }
+        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response ) { return APNSPushProvider::mapStatus( response ); }
+        static Duration           computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now ) { return APNSPushProvider::computeRetryAfter( response, now ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPushProviders )
 
@@ -123,7 +146,7 @@ namespace
                 _sendPaths.push_back( request._path );
                 const HTTPHeader* pAuthorization = request.findHeader( "Authorization" );
                 _authorizations.push_back( pAuthorization != nullptr ? pAuthorization->_value : string() );
-                _sendBodies.emplace_back( request.getBodyText() );
+                _sendBodies.emplace_back( HTTPServerRequestTestAccess::getBodyText( request ) );
                 body                    = _sendBody;
                 outResponse._statusCode = _sendStatus;
                 if ( _retryAfter.empty() == false )
@@ -185,28 +208,28 @@ SW_TEST_CASE( FCMPushProviderTest, SendsTheV1RequestWithAnAccessToken )
 /** @brief [FCMPushProviderTest] 응답 표(FCM 오류 코드 문서): `errorCode` UNREGISTERED 만 기기를 지우고(404 만으로는 아니다), 429 · 5xx · 전송 실패는 다시 보내며, 그 밖의 4xx 는 다시 보내지 않는다 */
 SW_TEST_CASE( FCMPushProviderTest, StatusTable )
 {
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 200 ) ) == PushDeliveryStatus::Delivered );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 404 ) ) == PushDeliveryStatus::Rejected ); // 404 만으로는 지우지 않는다(끝점 · 프로젝트 설정 오류일 수 있다)
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 404, "", R"({"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}})" ) ) == PushDeliveryStatus::InvalidToken );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 400, "", R"({"error":{"message":"token UNREGISTERED?","status":"INVALID_ARGUMENT"}})" ) ) == PushDeliveryStatus::Rejected ); // 글 속 낱말이 아니라 오류 코드를 본다
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 400, "", R"({"error":{"details":[{"errorCode":"UNREGISTERED"}]}})" ) ) == PushDeliveryStatus::InvalidToken );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 400, "", R"({"error":{"status":"INVALID_ARGUMENT"}})" ) ) == PushDeliveryStatus::Rejected );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 429 ) ) == PushDeliveryStatus::RateLimited );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 500 ) ) == PushDeliveryStatus::Transient );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 503 ) ) == PushDeliveryStatus::Transient );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 0 ) ) == PushDeliveryStatus::Transient );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 401 ) ) == PushDeliveryStatus::Rejected );
-    SW_EXPECT_TRUE( FCMPushProvider::mapStatus( PushTestUtil::makeResponse( 403 ) ) == PushDeliveryStatus::Rejected );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 200 ) ) == PushDeliveryStatus::Delivered );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 404 ) ) == PushDeliveryStatus::Rejected ); // 404 만으로는 지우지 않는다(끝점 · 프로젝트 설정 오류일 수 있다)
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 404, "", R"({"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}})" ) ) == PushDeliveryStatus::InvalidToken );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 400, "", R"({"error":{"message":"token UNREGISTERED?","status":"INVALID_ARGUMENT"}})" ) ) == PushDeliveryStatus::Rejected ); // 글 속 낱말이 아니라 오류 코드를 본다
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 400, "", R"({"error":{"details":[{"errorCode":"UNREGISTERED"}]}})" ) ) == PushDeliveryStatus::InvalidToken );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 400, "", R"({"error":{"status":"INVALID_ARGUMENT"}})" ) ) == PushDeliveryStatus::Rejected );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 429 ) ) == PushDeliveryStatus::RateLimited );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 500 ) ) == PushDeliveryStatus::Transient );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 503 ) ) == PushDeliveryStatus::Transient );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 0 ) ) == PushDeliveryStatus::Transient );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 401 ) ) == PushDeliveryStatus::Rejected );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 403 ) ) == PushDeliveryStatus::Rejected );
 }
 
 /** @brief [FCMPushProviderTest] 기다릴 시간: `Retry-After` 를 따르고, 없는 429 는 문서의 최소 1 분이며, 5xx 는 발송기의 백오프에 맡긴다 */
 SW_TEST_CASE( FCMPushProviderTest, RetryAfter )
 {
-    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 503, "7" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 7000 ) );
-    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "7" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 7000 ) );
-    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 60000 ) );
-    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "not a number" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 60000 ) );
-    SW_EXPECT_TRUE( FCMPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 0 ) );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 503, "7" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 7000 ) );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 429, "7" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 7000 ) );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 60000 ) );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 429, "not a number" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 60000 ) );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 0 ) );
 
     FCMFixture fixture;
     fixture._sendStatus                 = 429;
@@ -259,9 +282,9 @@ SW_TEST_CASE( FCMPushProviderTest, TokenFailuresEndTheWaitingDeliveries )
 SW_TEST_CASE( FCMPushProviderTest, Topics )
 {
     SW_EXPECT_LOG( "FcmPushProvider.FCMTopicNotValid" );
-    SW_EXPECT_TRUE( FCMPushProvider::isValidTopic( "news-KR_1.~%" ) );
-    SW_EXPECT_FALSE( FCMPushProvider::isValidTopic( "" ) );
-    SW_EXPECT_FALSE( FCMPushProvider::isValidTopic( "a b" ) );
+    SW_EXPECT_TRUE( FCMPushProviderTestAccess::isValidTopic( "news-KR_1.~%" ) );
+    SW_EXPECT_FALSE( FCMPushProviderTestAccess::isValidTopic( "" ) );
+    SW_EXPECT_FALSE( FCMPushProviderTestAccess::isValidTopic( "a b" ) );
 
     FCMFixture fixture;
     SW_EXPECT_TRUE( fixture._pProvider->supportsTopics() );
@@ -280,23 +303,23 @@ SW_TEST_CASE( FCMPushProviderTest, Topics )
 /** @brief [APNSPushProviderTest] 응답 표(애플 문서): 410 만 기기를 지우고, 429 · 5xx · 전송 실패는 다시 보내며, 403 · 400 은 다시 보내지 않는다(`BadDeviceToken` 은 환경이 어긋난 토큰일 수 있어 지우지 않는다) */
 SW_TEST_CASE( APNSPushProviderTest, StatusTable )
 {
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 200 ) ) == PushDeliveryStatus::Delivered );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 410 ) ) == PushDeliveryStatus::InvalidToken );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 429 ) ) == PushDeliveryStatus::RateLimited );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 500 ) ) == PushDeliveryStatus::Transient );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 503 ) ) == PushDeliveryStatus::Transient );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 0 ) ) == PushDeliveryStatus::Transient );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 400 ) ) == PushDeliveryStatus::Rejected );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 403 ) ) == PushDeliveryStatus::Rejected );
-    SW_EXPECT_TRUE( APNSPushProvider::mapStatus( PushTestUtil::makeResponse( 413 ) ) == PushDeliveryStatus::Rejected );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 200 ) ) == PushDeliveryStatus::Delivered );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 410 ) ) == PushDeliveryStatus::InvalidToken );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 429 ) ) == PushDeliveryStatus::RateLimited );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 500 ) ) == PushDeliveryStatus::Transient );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 503 ) ) == PushDeliveryStatus::Transient );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 0 ) ) == PushDeliveryStatus::Transient );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 400 ) ) == PushDeliveryStatus::Rejected );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 403 ) ) == PushDeliveryStatus::Rejected );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::mapStatus( PushTestUtil::makeResponse( 413 ) ) == PushDeliveryStatus::Rejected );
 }
 
 /** @brief [APNSPushProviderTest] 기다릴 시간: `retry-after` 를 따르고, 없는 5xx 는 애플 문서의 15 분이며, 429 는 발송기의 백오프에 맡긴다 */
 SW_TEST_CASE( APNSPushProviderTest, RetryAfter )
 {
-    SW_EXPECT_TRUE( APNSPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "5" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 5000 ) );
-    SW_EXPECT_TRUE( APNSPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 900000 ) );
-    SW_EXPECT_TRUE( APNSPushProvider::computeRetryAfter( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 0 ) );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 429, "5" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 5000 ) );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 503, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 900000 ) );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::computeRetryAfter( PushTestUtil::makeResponse( 429, "" ), UnixMilliseconds{ 0 } ) == sw::Duration::fromMilliseconds( 0 ) );
 }
 
 /** @brief [APNSPushProviderTest] 본문: 문구가 있으면 현지화 키와 배지를, 없으면 조용한 알림(`content-available`)을 싣는다. 인자와 화면은 사용자 키다 */
@@ -305,7 +328,7 @@ SW_TEST_CASE( APNSPushProviderTest, Payload )
     const PushNotificationMessage alert = PushTestUtil::makeAlert();
     SW_EXPECT_TRUE( alert.hasAlert() );
     JSONDocument document;
-    SW_REQUIRE_TRUE( document.tryParse( APNSPushProvider::makePayloadJSON( alert ) ) );
+    SW_REQUIRE_TRUE( document.tryParse( APNSPushProviderTestAccess::makePayloadJSON( alert ) ) );
     SW_EXPECT_EQUAL( string( "title.key" ), PushTestUtil::readText( document, "aps.alert.title-loc-key" ) );
     SW_EXPECT_EQUAL( string( "body.key" ), PushTestUtil::readText( document, "aps.alert.loc-key" ) );
     SW_EXPECT_EQUAL( string( "mailbox" ), PushTestUtil::readText( document, "deep_link" ) );
@@ -315,7 +338,7 @@ SW_TEST_CASE( APNSPushProviderTest, Payload )
     silent._deepLink = "event/x";
     SW_EXPECT_FALSE( silent.hasAlert() );
     JSONDocument silentDocument;
-    SW_REQUIRE_TRUE( silentDocument.tryParse( APNSPushProvider::makePayloadJSON( silent ) ) );
+    SW_REQUIRE_TRUE( silentDocument.tryParse( APNSPushProviderTestAccess::makePayloadJSON( silent ) ) );
     SW_EXPECT_TRUE( PushTestUtil::readText( silentDocument, "aps.alert.loc-key" ).empty() );
     int32 contentAvailable = 0;
     SW_EXPECT_TRUE( silentDocument.getRoot().get( "aps" ).readMember( "content-available", Requirement::Optional, contentAvailable ) );
@@ -327,11 +350,11 @@ SW_TEST_CASE( APNSPushProviderTest, LocalFailuresNeverReachTheNetwork )
 {
     SW_EXPECT_LOG( "ApnsPushProvider.CouldNotSignAPNs" );
     SW_EXPECT_LOG( "OpenSSLNetSecurity.CouldNotSign" );
-    SW_EXPECT_TRUE( APNSPushProvider::isValidDeviceToken( "00ffAA" ) );
-    SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( "" ) );
-    SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( "xyz" ) );
-    SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( "00/../ff" ) );
-    SW_EXPECT_FALSE( APNSPushProvider::isValidDeviceToken( string( 201, 'a' ) ) );
+    SW_EXPECT_TRUE( APNSPushProviderTestAccess::isValidDeviceToken( "00ffAA" ) );
+    SW_EXPECT_FALSE( APNSPushProviderTestAccess::isValidDeviceToken( "" ) );
+    SW_EXPECT_FALSE( APNSPushProviderTestAccess::isValidDeviceToken( "xyz" ) );
+    SW_EXPECT_FALSE( APNSPushProviderTestAccess::isValidDeviceToken( "00/../ff" ) );
+    SW_EXPECT_FALSE( APNSPushProviderTestAccess::isValidDeviceToken( string( 201, 'a' ) ) );
 
     APNSPushSettings settings;
     settings._privateKeyPEM   = "not a PEM key"; // 실제 제공자가 키를 읽지 못해 서명이 진다

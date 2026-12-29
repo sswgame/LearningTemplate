@@ -1,5 +1,6 @@
 // RenderPassTypeInfo — 패스 표의 PSO 기본 블렌드 · 입력 계약 · 셰이더 define 이 그 패스가 그리는 방식과 셰이더 철자에 맞는다(nogpu).
 #include "pch.h"
+
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_set.h"
@@ -7,14 +8,14 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/EngineDefaultAssetsSubsystem.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Rendering/Graphics/View/RenderViewMode.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfoTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestRenderPassTypeInfo )
@@ -378,7 +379,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, DepthPrimedSlotRowComesFromItsSource )
     SW_EXPECT_TRUE( pSlot->getTargetSourceType() == hashed_string{ "Sepia" } );
     SW_EXPECT_TRUE( pSlot->isViewPass() == false && pSlot->getDepthPrimedSlot().empty() );
     SW_EXPECT_TRUE( pSlot->usesDepthTest() && pSlot->writesDepth() == false );
-    SW_EXPECT_TRUE( pSlot->getPassDefine() == pSource->getPassDefine() );
+    SW_EXPECT_TRUE( RenderPassTypeInfoTestAccess::getPassDefine( *pSlot ) == RenderPassTypeInfoTestAccess::getPassDefine( *pSource ) );
     SW_EXPECT_TRUE( pSlot->getDefaultMaterialFilter() == pSource->getDefaultMaterialFilter() );
     SW_EXPECT_TRUE( pSlot->getInputContract().hasRole( EngineTextureRole::ShadowMap ) );
 }
@@ -427,11 +428,11 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PassAndViewModeDefinesAreReadByTheirShader
     uint32 passDefineCount = 0;
     for ( const RenderPassTypeInfo& info : Internal::getTypes() )
     {
-        if ( info.getPassDefine().empty() )
+        if ( RenderPassTypeInfoTestAccess::getPassDefine( info ).empty() )
             continue;
         SW_REQUIRE_TRUE( info.hasDefaultShader() ); // 패스 define 은 표의 셰이더에 붙는다 — 아래 역참조의 전제다
         ++passDefineCount;
-        Internal::expectDefineUsed( info.findDefaultShader( *pAssets )->get(), info.getPassDefine(), "pass type" );
+        Internal::expectDefineUsed( info.findDefaultShader( *pAssets )->get(), RenderPassTypeInfoTestAccess::getPassDefine( info ), "pass type" );
     }
     SW_EXPECT_TRUE( passDefineCount > 20u ); // 표를 못 읽어 하나도 안 본 채 지나가지 않게
 

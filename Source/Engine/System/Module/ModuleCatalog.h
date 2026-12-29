@@ -139,8 +139,6 @@ namespace sw
 
         /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
         const ModuleManifest* findManifest( string_view name ) const;
-        /** @brief 담긴 모듈 수입니다. */
-        size_t getManifestCount() const { return _manifests.size(); }
         /** @brief 담긴 모듈 전부입니다(표의 순서 — 켜진 것이 적재 순서대로 먼저). */
         const vector<ModuleManifest>& getManifests() const { return _manifests; }
         /** @brief 빌드와 같은 구성으로 다시 해석하는 명령(`resolve` 줄 — 실행 파일이 첫 칸)입니다. 모듈 창의 미리 보기가 씁니다. 줄이 없으면 비어 있습니다. */
@@ -161,6 +159,8 @@ namespace sw
         static uint8 getBuildTargetMask();
 
     private:
+        friend struct ModuleCatalogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 모듈을 더합니다. 같은 이름이 이미 있으면 오류입니다. */
         [[nodiscard]] expected<void> addManifest( ModuleManifest manifest );
 

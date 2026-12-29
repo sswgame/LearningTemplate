@@ -6,13 +6,15 @@
 
 #include "Engine/Animation/AnimationPlayer.h"
 #include "Engine/Animation/Component/MotionWarpingComponent.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationComponent.h"
 #include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/Component/SkeletalAnimatorComponentTestAccess.h"
+#include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationSessionTestAccess.h"
 #include "Unit/Engine/World/Character/PairedAnimation/PairedAnimationTestFixture.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -62,7 +64,7 @@ namespace
             Frame                         frame{};
             frame._attackerTime = attacker.getGraphPlayer().getPlayer().getCurrentTime();
             frame._victimTime   = victim.getGraphPlayer().getPlayer().getCurrentTime();
-            frame._anchorTime   = pSession != nullptr ? pSession->getTime() : -1.0f;
+            frame._anchorTime   = pSession != nullptr ? PairedAnimationSessionTestAccess::getTime( *pSession ) : -1.0f;
             return frame;
         }
     };
@@ -101,7 +103,7 @@ SW_TEST_CASE( PairedAnimationSessionTest, RestartOnTheSameClipReadsTheIncomingSl
     SW_REQUIRE_TRUE( fixture.getAttacker().crossfade( hashed_string( "attacker" ), LoopMode::Once, enterBlend ) );
     fixture.update();
     SW_EXPECT_TRUE( fixture.getSession().isPlaying() );
-    SW_EXPECT_NEAR( 0.0f, fixture.getSession().getTime(), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.0f, PairedAnimationSessionTestAccess::getTime( fixture.getSession() ), 1.0e-4f );
 }
 
 /** @brief [PairedAnimationSessionTest] 번호 0("없음")과 최댓값(다음 번호가 0 으로 넘친다)을 든 스냅샷은 복원하지 않는다 */
@@ -184,8 +186,8 @@ SW_TEST_CASE( PairedAnimationSessionTest, SavedStateMidSessionContinuesBothRoles
     pPaired->setRole( "Attacker" );
     manager.mergePendingAdds();
     manager.beginPlay();
-    pAttacker->waitForAnimationAssets();
-    pVictim->waitForAnimationAssets();
+    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pAttacker );
+    SkeletalAnimatorComponentTestAccess::waitForAnimationAssets( *pVictim );
     const vector<PairedAnimationBinding> otherList{
         PairedAnimationBinding{ hashed_string( "Victim" ), TComponentHandle<SkeletalAnimatorComponent>{ pVictim } }
     };

@@ -50,11 +50,6 @@ namespace sw::editor
         GlobalVariablesViewModel( const GlobalVariablesViewModel& )            = delete;
         GlobalVariablesViewModel& operator=( const GlobalVariablesViewModel& ) = delete;
 
-        /**
-         * @brief 등록 세대나 검색 글 @p filterText 가 지은 때와 다르면 보일 변수 목록을 다시 짓습니다. 패널이 그리기마다 부릅니다.
-         * @return 보일 변수(모듈 · 이름 순)입니다.
-         */
-        const vector<GlobalVariableInfo*>& refreshVariableList( const GlobalVariableManager& gvm, string_view filterText );
         /** @brief 보일 목록의 모듈 구간입니다(목록을 지을 때 함께 짓는다). */
         const vector<GlobalVariableModuleRange>& getModuleRanges() const { return _moduleRanges; }
         /** @brief 테스트용을 뺀 변수 수(필터 전)입니다. */
@@ -81,11 +76,7 @@ namespace sw::editor
          * @brief 프리셋 목록 훑기 결과를 받고, 다시 훑어야 하면 훑기를 겁니다. 프리셋 팝업이 열린 동안 그리기마다 부릅니다.
          * @return 훑는 중이면 true 입니다(목록을 보이지 않는다).
          */
-        bool pollPresetFiles();
-        /** @brief `pollPresetFiles` 와 같되 훑을 폴더 @p presetFolder 를 받습니다(프리셋 폴더는 에디터 상태 폴더 아래라 테스트는 빈 폴더를 넘긴다). */
-        bool pollPresetFilesIn( const DiskPath& presetFolder );
-        /** @brief 다음 `pollPresetFiles` 가 목록을 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
-        void                    markPresetListStale() { _presetFiles.markStale(); }
+        bool                    pollPresetFiles();
         const vector<DiskPath>& getPresetFiles() const { return _presetFiles.getFiles(); }
         /** @brief 등록된 전역 변수를 모두 기본값으로 되돌리고 되돌리기 한 단계로 기록합니다(Reset All). */
         void resetAllToDefault();
@@ -98,8 +89,6 @@ namespace sw::editor
         void recordEdited();
         /** @brief 쥔 편집이 있고 위젯이 풀렸으면 되돌리기 한 단계로 올립니다. 패널이 그리기마다 부릅니다. */
         void flushEdit();
-        /** @brief 편집 단계가 쌓이는 스택입니다(생성자가 받은 기록의 스택 — 패널 문서의 스택). */
-        CommandStack& getCommandStack();
         /** @brief 지난 호출 뒤에 되돌리기 · 다시 하기가 값을 움직였으면 true 입니다(패널이 세션을 저장 안 됨으로 둔다). */
         [[nodiscard]] bool takeUndoMoved();
 
@@ -123,10 +112,21 @@ namespace sw::editor
         static string makePresetDisplayName( string_view presetFile );
 
     private:
+        friend struct GlobalVariablesViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에디터 범위의 전역 변수 관리자입니다. 없으면 멈춘다. Model 안에서만 쓴다. */
         static GlobalVariableManager& getVariableManager();
         /** @brief 이름 @p names 의 변수를 되돌리기 대상으로 둡니다. 단계는 이 변수들의 값만 담는다 — 전부를 담으면 그 사이 콘솔이 고친 변수까지 되돌린다. */
         void selectEdit( const vector<string>& names );
+        /**
+         * @brief 등록 세대나 검색 글 @p filterText 가 지은 때와 다르면 보일 변수 목록을 다시 짓습니다. 패널이 그리기마다 부릅니다.
+         * @return 보일 변수(모듈 · 이름 순)입니다.
+         */
+        const vector<GlobalVariableInfo*>& refreshVariableList( const GlobalVariableManager& gvm, string_view filterText );
+        /** @brief `pollPresetFiles` 와 같되 훑을 폴더 @p presetFolder 를 받습니다(프리셋 폴더는 에디터 상태 폴더 아래라 테스트는 빈 폴더를 넘긴다). */
+        bool pollPresetFilesIn( const DiskPath& presetFolder );
+        /** @brief 다음 `pollPresetFiles` 가 목록을 다시 훑게 합니다. 지금 훑는 중이면 그 결과를 받은 뒤 한 번 더 훑는다. */
+        void markPresetListStale() { _presetFiles.markStale(); }
 
     private:
         EditorStateTextHistory& _history;  ///< 편집 되돌리기(패널이 든다)

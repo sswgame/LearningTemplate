@@ -65,8 +65,6 @@ namespace sw
         uint32 _createdCount = 0; ///< 만든 부품 수
         uint32 _skippedCount = 0; ///< 건너뛴 노드 수
 
-        /** @brief 건너뛴 노드가 없으면 true 입니다. */
-        bool isComplete() const { return _skippedCount == 0; }
         /**
          * @brief 건너뛴 노드가 없으면 true 이고, 있으면 인스턴스 @p instanceName 과 수를 오류로 알리고 false 입니다.
          * @details 프리팹 스폰 · 씬 로드 · 쿠킹이 같은 규칙으로 판정한다. 부품이 빠진 채 성공을 돌려주면 받은 쪽 · 서버가 빠진 것을 알 길이 없다.
@@ -79,6 +77,12 @@ namespace sw
             _skippedCount += other._skippedCount;
             return *this;
         }
+
+    private:
+        friend struct NestedSpawnResultTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 건너뛴 노드가 없으면 true 입니다. */
+        bool isComplete() const { return _skippedCount == 0; }
     };
 
     /**
@@ -174,12 +178,6 @@ namespace sw
          *          든 원본이 읽히지 않으면(깨진 XML) 아무것도 버리지 않고 Failed 다 — 다음 스폰도 이전 판으로 한다. 들고 있지 않은 경로는 NotTracked 다.
          */
         [[nodiscard]] ReloadResult reload( const AssetID& assetID );
-        /**
-         * @brief 프리팹 @p assetRelativePath 의 칸이 어디서 왔는지 변형 사슬을 따라 찾습니다. "이 칸이 어디서 왔나" 의 답이고 인스펙터 같은 도구가 묻습니다.
-         * @param componentKey 컴포넌트 지역 id 키(`#<16진>`)입니다. 비면 오브젝트 자기 칸입니다.
-         * @return 그 칸을 마지막으로 적은 프리팹 경로입니다(변형이 아니거나 어느 변형도 적지 않았으면 사슬 맨 위 프리팹). 읽지 못하면 빈 글입니다.
-         */
-        [[nodiscard]] string loadFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName );
         /** @brief 이 캐시가 다루는 에셋 종류의 이름입니다. */
         const utf8* getAssetTypeName() const override { return kAssetTypeName; }
         /** @brief 그 프리팹을 캐시가 지금 가지고 있으면 true 입니다. */
@@ -202,6 +200,7 @@ namespace sw
         static string makeCacheKey( string_view assetRelativePath );
 
     private:
+        friend struct PrefabCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class PrefabLoadOperation;
 
         /** @brief `request` 와 `loadPrefab` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */
@@ -238,6 +237,13 @@ namespace sw
          */
         NestedSpawnResult spawnNestedInstancesUnder( GameObject* pRoot, const PrefabAsset& asset, string_view rootPath, const vector<PrefabPartOverride>& partOverrides,
                                                      const ObjectStateBatch* pOwnerBatch, uint64 savedIDScope, vector<string>& inoutSpawnedPaths );
+
+        /**
+         * @brief 프리팹 @p assetRelativePath 의 칸이 어디서 왔는지 변형 사슬을 따라 찾습니다. "이 칸이 어디서 왔나" 의 답이고 인스펙터 같은 도구가 묻습니다.
+         * @param componentKey 컴포넌트 지역 id 키(`#<16진>`)입니다. 비면 오브젝트 자기 칸입니다.
+         * @return 그 칸을 마지막으로 적은 프리팹 경로입니다(변형이 아니거나 어느 변형도 적지 않았으면 사슬 맨 위 프리팹). 읽지 못하면 빈 글입니다.
+         */
+        [[nodiscard]] string loadFieldOrigin( string_view assetRelativePath, string_view componentKey, string_view fieldName );
 
     private:
         /// @brief 경로 → 프리팹(강한 참조) · 진행 중 로드 · 읽으며 남긴 바이트 · 세대입니다(공유 에셋 · 메시와 같은 표, 정의는 .cpp 의 정책이라 포인터로 든다).

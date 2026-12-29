@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKey.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Report/Server/ServiceReportStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestServiceReportStore )
@@ -64,26 +65,26 @@ SW_TEST_CASE( ServiceReportStoreTest, CodeAndReportLimitsAreInclusive )
     SW_EXPECT_FALSE( ServiceReportStore::isValidCode( "Abuse", 16 ) );
     SW_EXPECT_FALSE( ServiceReportStore::isValidCode( "abuse-spam", 16 ) );
 
-    SW_EXPECT_TRUE( ServiceReportStore::isValidReport( Util::makeReport( Util::kNow ) ) );
+    SW_EXPECT_TRUE( ServiceReportStoreTestAccess::isValidReport( Util::makeReport( Util::kNow ) ) );
 
     ServiceReport fullLines = Util::makeReport( Util::kNow );
     fullLines._lines.resize( static_cast<size_t>( ServiceReportConstant::kMaxLineCount ) );
     fullLines._context.assign( static_cast<size_t>( ServiceReportConstant::kMaxContextSize ), 'c' );
-    SW_EXPECT_TRUE( ServiceReportStore::isValidReport( fullLines ) );
+    SW_EXPECT_TRUE( ServiceReportStoreTestAccess::isValidReport( fullLines ) );
 
     ServiceReport tooManyLines = fullLines;
     tooManyLines._lines.emplace_back();
-    SW_EXPECT_FALSE( ServiceReportStore::isValidReport( tooManyLines ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::isValidReport( tooManyLines ) );
     ServiceReport noLines = Util::makeReport( Util::kNow );
     noLines._lines.clear();
-    SW_EXPECT_FALSE( ServiceReportStore::isValidReport( noLines ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::isValidReport( noLines ) );
     ServiceReport longContext = fullLines;
     longContext._context.push_back( 'c' );
-    SW_EXPECT_FALSE( ServiceReportStore::isValidReport( longContext ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::isValidReport( longContext ) );
     ServiceReport anonymous = Util::makeReport( Util::kNow );
     anonymous._reporterID   = kInvalidAccountID;
-    SW_EXPECT_FALSE( ServiceReportStore::isValidReport( anonymous ) );
-    SW_EXPECT_FALSE( ServiceReportStore::isValidReport( Util::makeReport( UnixMilliseconds{ -1 } ) ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::isValidReport( anonymous ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::isValidReport( Util::makeReport( UnixMilliseconds{ -1 } ) ) );
 }
 
 /** @brief [ServiceReportStoreTest] 열린 키는 시각 순으로 정렬되고, 보존 쓸기는 닫힌 신고에서만 처리한 시각을 읽는다(열린 · 깨진 키는 거절) */
@@ -105,16 +106,16 @@ SW_TEST_CASE( ServiceReportStoreTest, KeysSortByTimeAndOnlyClosedKeysCarryAReten
 
     ServiceRecord    record;
     UnixMilliseconds time{};
-    SW_REQUIRE_TRUE( database.readRecord( ServiceReportStore::getTable(), resolved._reportKey, record ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( database.readRecord( ServiceReportStoreTestAccess::getTable(), resolved._reportKey, record ) == ServiceStoreResult::Ok );
     record._key = resolved._reportKey; // 읽기는 키를 채우지 않는다(쓸기도 이렇게 채운다)
-    SW_REQUIRE_TRUE( ServiceReportStore::readClosedTimeMs( record, time ) );
+    SW_REQUIRE_TRUE( ServiceReportStoreTestAccess::readClosedTimeMs( record, time ) );
     SW_EXPECT_EQUAL( Util::kNow.count(), time.count() ); // 만든 시각 0x1234 가 아니다
     record._key = openKey;
-    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::readClosedTimeMs( record, time ) );
     record._key = "closed/not-a-time-at-all/0";
-    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::readClosedTimeMs( record, time ) );
     record._key = "closed/12";
-    SW_EXPECT_FALSE( ServiceReportStore::readClosedTimeMs( record, time ) );
+    SW_EXPECT_FALSE( ServiceReportStoreTestAccess::readClosedTimeMs( record, time ) );
 }
 
 /** @brief [ServiceReportStoreTest] 닫힌 신고의 보존 기간은 처리한 때부터 센다. 기간보다 오래 열려 있던 신고도 처리 뒤 기간 동안 남는다 */
@@ -135,11 +136,11 @@ SW_TEST_CASE( ServiceReportStoreTest, RetentionCountsFromResolutionNotCreation )
     ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, resolvedAt + kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, report._deletedCount );
-    SW_EXPECT_EQUAL( 1, database.countRecords( ServiceReportStore::getTable() ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( ServiceReportStoreTestAccess::getTable() ) );
 
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, resolvedAt + 91 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStoreTestAccess::getTable() ) );
 }
 
 /** @brief [ServiceReportStoreTest] 처리 시각 색인 전에 닫힌 신고(만든 시각 색인 줄만 있다)는 백필 판 1 이 처리 시각 줄을 넣어, 처리한 뒤 기간이 지나야 지운다 */
@@ -162,19 +163,19 @@ SW_TEST_CASE( ServiceReportStoreTest, LegacyCreationTimeIndexIsBackfilledWithThe
                      ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( database.commit( transaction ) == ServiceStoreResult::Ok );
     ServiceTransaction legacyIndex;
-    legacyIndex.erase( ServiceReportStore::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( resolvedAt, resolved._reportKey ), ServiceRecord::kAnyVersion );
-    legacyIndex.put( ServiceReportStore::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( Util::kNow, resolved._reportKey ), ServiceRecord::kAnyVersion );
+    legacyIndex.erase( ServiceReportStoreTestAccess::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( resolvedAt, resolved._reportKey ), ServiceRecord::kAnyVersion );
+    legacyIndex.put( ServiceReportStoreTestAccess::getExpiryTable(), ServiceTTLRule::makeTTLIndexKey( Util::kNow, resolved._reportKey ), ServiceRecord::kAnyVersion );
     SW_REQUIRE_TRUE( database.commit( legacyIndex ) == ServiceStoreResult::Ok );
 
     ServiceTTLRule rule = ServiceReportStore::makeClosedTTLRule( 90 * kDay );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, Util::kNow + 91 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 0, report._deletedCount ); // 옛 줄은 기간이 지났지만 처리한 지 41 일이다
-    SW_EXPECT_EQUAL( 1, database.countRecords( ServiceReportStore::getTable() ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( ServiceReportStoreTestAccess::getTable() ) );
 
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, resolvedAt + 91 * kDay, 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
-    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStoreTestAccess::getTable() ) );
 }
 
 /** @brief [ServiceReportStoreTest] 처리는 열린 키를 지우고 닫힌 키에 처리 결과를 쓰며, 같은 판을 읽은 두 번째 GM 의 처리는 Conflict 다 */
@@ -260,7 +261,7 @@ SW_TEST_CASE( ServiceReportStoreTest, CorruptRecordIsInvalidNotSkipped )
     Util::open( database, Util::kNow, 1 );
     const string       brokenKey = ServiceReportStore::OpenKey{ Util::kNow + Duration::fromMilliseconds( 1 ), Util::kReporter, uint64( 2 ) }.str();
     ServiceTransaction seed;
-    ServiceStoreTestAccess::putBytes( seed, ServiceReportStore::getTable(), brokenKey, vector<uint8>{ 0, 0, 0, 0 } ); // 버전 머리만 있고 몸이 없다
+    ServiceStoreTestAccess::putBytes( seed, ServiceReportStoreTestAccess::getTable(), brokenKey, vector<uint8>{ 0, 0, 0, 0 } ); // 버전 머리만 있고 몸이 없다
     SW_REQUIRE_TRUE( database.commit( seed ) == ServiceStoreResult::Ok );
 
     vector<ServiceReport> reports;

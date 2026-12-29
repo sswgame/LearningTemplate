@@ -10,6 +10,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct FramePassRecorderTestAccess @brief `FramePassRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FramePassRecorderTestAccess
+    {
+        static bool    canRunTwoPhaseOcclusion( const RHICapabilities& caps, const OcclusionCullingSettings& config, const RenderPipelineAsset& pipeline ) { return FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, pipeline ); }
+        static bool    canGenerateCommandsOnGPU( bool bGPUCullingSetting, bool bCullPSOsReady, const FrameViewTarget& mainView ) { return FramePassRecorder::canGenerateCommandsOnGPU( bGPUCullingSetting, bCullPSOsReady, mainView ); }
+        static float32 selectScreenRadiusThreshold( const RenderFrameSettings& settings, bool bCameraSlot, bool bMainDirectionalShadowSlot, bool bDrawsLocalTile ) { return FramePassRecorder::selectScreenRadiusThreshold( settings, bCameraSlot, bMainDirectionalShadowSlot, bDrawsLocalTile ); }
+        static bool    isMainDirectionalShadowSlot( uint32 cullViewIndex, uint32 mainShadowSlot, uint32 cascadeSlotBase, uint32 cascadeCount ) { return FramePassRecorder::isMainDirectionalShadowSlot( cullViewIndex, mainShadowSlot, cascadeSlotBase, cascadeCount ); }
+        static float32 computeSizeCullFactor( float32 threshold, float32 projectionScaleY ) { return FramePassRecorder::computeSizeCullFactor( threshold, projectionScaleY ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestFramePassRecorderGPUCommands )
 
 // GPU 가 간접 인자 개수를 맡을지 — 주 시점을 컬링할 수 없는 프레임은 업로드 앞에서 CPU 개수 길로 보낸다(지난 프레임의 GPU 개수로 그리지 않는다).
@@ -33,15 +46,15 @@ namespace
 SW_TEST_CASE( FramePassRecorderGPUCommandsTest, MainViewWithoutCullConstantsKeepsCPUCounts )
 {
     FrameViewTarget mainView;
-    SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( true, true, mainView ) ); // 상수 버퍼를 아직 못 만들었다
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::canGenerateCommandsOnGPU( true, true, mainView ) ); // 상수 버퍼를 아직 못 만들었다
 
     markCullConstantReady( mainView._cullInput );
-    SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( true, true, mainView ) ); // 그림자 슬롯은 돌 수 없다
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::canGenerateCommandsOnGPU( true, true, mainView ) ); // 그림자 슬롯은 돌 수 없다
 
     markCullConstantReady( mainView._shadowCullInput );
-    SW_EXPECT_TRUE( FramePassRecorder::canGenerateCommandsOnGPU( true, true, mainView ) );
-    SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( false, true, mainView ) );
-    SW_EXPECT_FALSE( FramePassRecorder::canGenerateCommandsOnGPU( true, false, mainView ) );
+    SW_EXPECT_TRUE( FramePassRecorderTestAccess::canGenerateCommandsOnGPU( true, true, mainView ) );
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::canGenerateCommandsOnGPU( false, true, mainView ) );
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::canGenerateCommandsOnGPU( true, false, mainView ) );
 }
 
 /**
@@ -55,15 +68,15 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, ScreenRadiusThresholdPerCullSlot
     SW_EXPECT_EQUAL( 0.0f, settings._viewRadiusThreshold );    // 시점은 기본 끔
     settings._viewRadiusThreshold = 0.002f;
 
-    SW_EXPECT_EQUAL( 0.002f, FramePassRecorder::selectScreenRadiusThreshold( settings, true, false, false ) );
-    SW_EXPECT_EQUAL( 0.01f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, true, false ) );
-    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, true, true ) );
-    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::selectScreenRadiusThreshold( settings, false, false, false ) );
+    SW_EXPECT_EQUAL( 0.002f, FramePassRecorderTestAccess::selectScreenRadiusThreshold( settings, true, false, false ) );
+    SW_EXPECT_EQUAL( 0.01f, FramePassRecorderTestAccess::selectScreenRadiusThreshold( settings, false, true, false ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorderTestAccess::selectScreenRadiusThreshold( settings, false, true, true ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorderTestAccess::selectScreenRadiusThreshold( settings, false, false, false ) );
 
     // 셰이더는 반지름 < 값 × 거리면 뺀다 — 화면 반지름(반지름 × 배율 ÷ 거리) < 문턱과 같다. 0 · 배율 없음은 끔이다.
-    SW_EXPECT_EQUAL( 0.005f, FramePassRecorder::computeSizeCullFactor( 0.01f, 2.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::computeSizeCullFactor( 0.0f, 2.0f ) );
-    SW_EXPECT_EQUAL( 0.0f, FramePassRecorder::computeSizeCullFactor( 0.01f, 0.0f ) );
+    SW_EXPECT_EQUAL( 0.005f, FramePassRecorderTestAccess::computeSizeCullFactor( 0.01f, 2.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorderTestAccess::computeSizeCullFactor( 0.0f, 2.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, FramePassRecorderTestAccess::computeSizeCullFactor( 0.01f, 0.0f ) );
 }
 
 /**
@@ -73,12 +86,12 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, ScreenRadiusThresholdPerCullSlot
 SW_TEST_CASE( FramePassRecorderGPUCommandsTest, MainDirectionalShadowSlotRange )
 {
     // 합친 칸 1, 캐스케이드 4..6
-    SW_EXPECT_TRUE( FramePassRecorder::isMainDirectionalShadowSlot( 1, 1, 4, 3 ) );
-    SW_EXPECT_TRUE( FramePassRecorder::isMainDirectionalShadowSlot( 4, 1, 4, 3 ) );
-    SW_EXPECT_TRUE( FramePassRecorder::isMainDirectionalShadowSlot( 6, 1, 4, 3 ) );
-    SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 7, 1, 4, 3 ) );
-    SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 3, 1, 4, 3 ) );
-    SW_EXPECT_FALSE( FramePassRecorder::isMainDirectionalShadowSlot( 4, 1, 4, 0 ) );
+    SW_EXPECT_TRUE( FramePassRecorderTestAccess::isMainDirectionalShadowSlot( 1, 1, 4, 3 ) );
+    SW_EXPECT_TRUE( FramePassRecorderTestAccess::isMainDirectionalShadowSlot( 4, 1, 4, 3 ) );
+    SW_EXPECT_TRUE( FramePassRecorderTestAccess::isMainDirectionalShadowSlot( 6, 1, 4, 3 ) );
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::isMainDirectionalShadowSlot( 7, 1, 4, 3 ) );
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::isMainDirectionalShadowSlot( 3, 1, 4, 3 ) );
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::isMainDirectionalShadowSlot( 4, 1, 4, 0 ) );
 }
 
 /**
@@ -95,11 +108,11 @@ SW_TEST_CASE( FramePassRecorderGPUCommandsTest, TwoPhaseOcclusionNeedsLatePass )
     caps._bMultiDrawIndirect = SW_TRUE;
     OcclusionCullingSettings config{};
     config._bTwoPhase = true;
-    SW_EXPECT_TRUE( FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, deferred ) );
-    SW_EXPECT_FALSE( FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, forward ) );
+    SW_EXPECT_TRUE( FramePassRecorderTestAccess::canRunTwoPhaseOcclusion( caps, config, deferred ) );
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::canRunTwoPhaseOcclusion( caps, config, forward ) );
 
     caps._bTileBasedRenderer = SW_TRUE;
-    SW_EXPECT_FALSE( FramePassRecorder::canRunTwoPhaseOcclusion( caps, config, deferred ) );
+    SW_EXPECT_FALSE( FramePassRecorderTestAccess::canRunTwoPhaseOcclusion( caps, config, deferred ) );
 }
 
 SW_TEST_FILE_END()

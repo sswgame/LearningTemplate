@@ -8,6 +8,7 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/Component/SceneComponentTestAccess.h"
 #include "Unit/Engine/World/Object/GameObject/TickModeMoverTestComponent.h"
 
 SW_TEST_FILE_BEGIN( TestSceneTeleportCursor )
@@ -46,10 +47,10 @@ SW_TEST_CASE( SceneTeleportCursorTest, WorldOriginShiftIsNotATeleport )
     SceneComponent* pRoot   = pObject->addComponent<SceneComponent>();
     scene.getObjectManager()->mergePendingAdds();
     SceneTeleportCursor cursor;
-    const uint16        shiftSerial = pRoot->getOriginShiftSerial();
+    const uint16        shiftSerial = SceneComponentTestAccess::getOriginShiftSerial( *pRoot );
     SW_REQUIRE_TRUE( scene.shiftWorldOrigin( double3{ 1000.0, 0.0, 500.0 } ) );
     SW_EXPECT_NEAR( -1000.0f, pRoot->getWorldPosition()._x, 1.0e-3f );
-    SW_EXPECT_EQUAL( static_cast<int32>( shiftSerial ) + 1, static_cast<int32>( pRoot->getOriginShiftSerial() ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( shiftSerial ) + 1, static_cast<int32>( SceneComponentTestAccess::getOriginShiftSerial( *pRoot ) ) );
     SW_EXPECT_FALSE( cursor.consume( *pRoot ).has_value() );
 }
 

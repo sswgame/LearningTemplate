@@ -53,8 +53,6 @@ namespace sw
 
         /** @brief 글을 읽습니다. 모르는 이름 · 틀린 칸이면 오류 로그(`GameAction.Invalid`)를 남기고 false 이며 호출은 비어 있습니다. */
         [[nodiscard]] static bool compileText( string_view text, string_view sourceName, GameActionCall& outCall );
-        /** @brief 로그를 남기지 않는 `compileText` 입니다. 틀리면 그 까닭입니다. */
-        [[nodiscard]] static expected<void> tryCompileText( string_view text, GameActionCall& outCall );
         /** @brief 이미 읽은 칸으로 호출을 만듭니다. 칸을 XML 속성으로 읽는 행동 트리가 씁니다. @p params 는 @p entry 의 칸 구조체여야 합니다. */
         [[nodiscard]] static GameActionCall make( const ActionEntry& entry, const InstancedStruct& params );
 
@@ -78,6 +76,12 @@ namespace sw
         /** @brief 해석한 칸 구조체입니다(등록 줄의 칸 형식 — `getEntry()->_pParamsOps`). 읽은 뒤 참조를 검사하는 쪽(지역 프로필)이 쓴다. 빈 호출이면 nullptr 입니다. */
         const void* getParams() const { return _params.get(); }
         const utf8* getName() const;
+
+    private:
+        friend struct GameActionCallTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 로그를 남기지 않는 `compileText` 입니다. 틀리면 그 까닭입니다. */
+        [[nodiscard]] static expected<void> tryCompileText( string_view text, GameActionCall& outCall );
 
     private:
         const ActionEntry* _pEntry;

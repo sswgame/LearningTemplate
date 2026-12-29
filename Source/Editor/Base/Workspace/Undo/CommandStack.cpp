@@ -612,20 +612,6 @@ namespace sw
         _bHistorySuspended = SW_FALSE;
     }
 
-    const string& CommandStack::peekUndoLabel() const
-    {
-        if ( _history._index == 0 ) // 이름은 열린 편집과 무관하다(메뉴 글이 끌기 동안 깜빡이지 않게)
-            return _empty;
-        return _history._commands[_history._index - 1]._label;
-    }
-
-    const string& CommandStack::peekRedoLabel() const
-    {
-        if ( _history._index >= _history._commands.size() )
-            return _empty;
-        return _history._commands[_history._index]._label;
-    }
-
     void CommandStack::jumpTo( size_t targetIndex )
     {
         // 재진입 플래그를 여기서도 본다. undo/redo 콜백 안에서 부르면 아래 `undo()` 가 그 플래그 때문에 아무것도 하지 않아 `_history._index` 가

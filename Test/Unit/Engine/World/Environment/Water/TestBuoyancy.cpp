@@ -10,6 +10,7 @@
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBuoyancy )
 
@@ -38,7 +39,7 @@ namespace
         {
             water.setWaves( {} ); // 잔잔한 수면 — 평형 높이를 정확히 본다
             water.setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-            water.rebuildSurface();
+            WaterBodyComponentTestAccess::rebuildSurface( water );
         }
 
         /** @brief 폰툰 하나(중심, 반지름 0.5)를 단 상자입니다. */

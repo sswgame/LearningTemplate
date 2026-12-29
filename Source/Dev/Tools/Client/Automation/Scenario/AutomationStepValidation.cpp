@@ -297,11 +297,6 @@ namespace sw
         }
         return {};
     }
-
-    const utf8* AutomationStepValidation::getDependencyLabel( AutomationStepDependency dependency )
-    {
-        return AutomationStepDependencies{}.*dependency; // 멤버 기본값은 글 상수라 임시 값에서 읽어도 주소가 산다
-    }
 } // namespace sw
 
 #include "AutomationStepValidation.cpp.gen.inl"

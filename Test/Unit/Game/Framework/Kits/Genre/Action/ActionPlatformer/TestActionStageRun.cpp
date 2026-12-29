@@ -13,6 +13,15 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct ActionStageRunTestAccess @brief `ActionStageRun` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ActionStageRunTestAccess
+    {
+        static void restartStage( ActionStageRun& self ) { self.restartStage(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestActionStageRun )
 
 // ActionStageRunTest — 스테이지 한 판: 시간 · 피격 · 수집 점수와 등급 경계, 체크포인트 순서, 죽으면 다시 놓이는 비밀, 게임 오버 뒤 멈춤, 깨진 상태 바이트 거절(스테이지 없는 진행 판 · 겹친 비밀 · 상태와 어긋난 결과).
@@ -246,7 +255,7 @@ SW_TEST_CASE( ActionStageRunTest, GameOverStopsEverythingUntilRestart )
     SW_EXPECT_FALSE( run.collectSecret( kSecret2 ) );
     SW_EXPECT_FALSE( run.clearStage() );
 
-    run.restartStage();
+    sw::ActionStageRunTestAccess::restartStage( run );
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::Playing );
     SW_EXPECT_TRUE( run.getResult() == sw::MatchResult::Ongoing );
     SW_EXPECT_EQUAL( 2, run.getLives() );
@@ -264,7 +273,7 @@ SW_TEST_CASE( ActionStageRunTest, StartRejectsUnknownStage )
     sw::ActionPlatformerCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kStageRunXML, "ActionStageRunTest" ) );
     sw::ActionStageRun run{ catalog };
-    run.restartStage();
+    sw::ActionStageRunTestAccess::restartStage( run );
     SW_EXPECT_TRUE( run.getState() == sw::ActionStageState::NotStarted );
     SW_EXPECT_TRUE( run.die().empty() );
     SW_EXPECT_FALSE( run.collectSecret( kSecret1 ) );

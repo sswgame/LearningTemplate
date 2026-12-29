@@ -95,30 +95,11 @@ namespace sw
         [[nodiscard]] bool deserializeState( const void* pInBuffer, uint32 size ) override;
 
         /**
-         * @brief Shipping/Gameplay: 현재 씬과 게임 상태를 인메모리 버퍼에 캡처합니다(체크포인트 · 타임 리와인드는 `Snapshot`, 세이브 파일은 `SaveGame`).
-         * @details 같은 봉투(씬 오브젝트, 커스텀 상태, 컴포넌트 상태)를 두 목적이 함께 쓰므로 목적은 부르는 쪽이 정한다. 읽는 쪽(`restoreSnapshot`)도 같은 목적이어야 한다.
-         *          봉투는 한 번 직렬화해 @p outBytes 에 담는다. C-ABI 의 `serializeState` 도 이 함수를 한 번 부른다.
-         */
-        bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes );
-
-        /**
-         * @brief Shipping/Gameplay: `captureSnapshot` 과 같은 목적으로 찍은 버퍼로부터 씬과 게임 상태를 즉시 복원합니다.
-         * @details 검증에서 진 버퍼는 씬을 건드리지 않는다. 교체 중에 졌으면(씬이 일부만 섰다) 세이브 막기를 걸고, 다음 성공한 복원이 푼다(`readStateEnvelope`).
-         * @param pOutObjectIDMap 있으면 성공 때 찍을 때 오브젝트 id → 지금 id 표를 담는다(`GameStateSnapshot::readEnvelope`).
-         */
-        [[nodiscard]] bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutObjectIDMap = nullptr );
-
-        /**
          * @brief 서버의 월드를 떠나 세션을 열기 전 자리로 돌아갑니다 — 서버를 잃었고 다시 붙지 않는 게임이 세션을 닫은 뒤 부릅니다. 서버의 월드가 아니거나 다른 이동을 기다리면 아무 일도 없습니다.
          * @details 세션을 열 때 찍어 둔 자리가 있으면 그 씬을 새로 열어 되살리고(`SaveGameSubsystem::applySlot` — 세이브 불러오기와 같은 길), 없으면(실행 인자로 바로 붙었다 · 타이틀에서 붙었다) 또는
          *          되살리지 못하면 타이틀, 타이틀이 없는 게임은 입구 씬이다. 언리얼 `UEngine::HandleDisconnect` 는 기본 맵으로 보낸다 — 혼자 하던 진행이 있는 게임은 그 진행으로 돌려보낸다.
          */
         void leaveServerWorld();
-
-        /** @brief 세이브 막기 문입니다 — 씬 전환 · 연출 · 깨진 복원이 범위형 막기를 들고, 들린 동안 세이브 목적 캡처가 거절된다. 게임 범위에도 걸려 있다. */
-        SaveBlockList& getSaveBlockList() { return _saveBlockList; }
-        /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
-        IGameStateHost& getStateHost();
 
         // --------------------------------------------------------------------------
         // 게임 인스턴스 서브시스템
@@ -282,6 +263,8 @@ namespace sw
                                                                                 unordered_map<uint64, uint64>* pOutObjectIDMap = nullptr );
 
     private:
+        friend struct GameInstanceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 지금 씬과 게임 상태를 세이브 목적으로 한 번 찍어 봉투 본문만 돌려줍니다 — 미니게임 흐름이 덮을 씬과 들어가기 직전 자동 저장이 칸 스택만 달리 감싼다(`GameStateSnapshot::wrapSaveEnvelope`).
          * @return 세이브가 막혔거나 찍지 못하면 false 입니다.
@@ -289,6 +272,22 @@ namespace sw
         [[nodiscard]] bool captureSaveBody( SaveBody& outBody );
         /** @brief 활성 씬이 서버의 월드이면(클라이언트로 붙어 있거나 붙어 있던 씬) true 입니다. */
         [[nodiscard]] bool isInServerWorld() const;
+        /** @brief 아래 층 서브시스템(세이브 슬롯 · 미니게임 흐름 · 리플레이 · 되감기 세계)에 넘기는 이 인스턴스의 상태 스냅샷 창구입니다. 인스턴스와 수명이 같다. */
+        IGameStateHost& getStateHost();
+        /**
+         * @brief Shipping/Gameplay: 현재 씬과 게임 상태를 인메모리 버퍼에 캡처합니다(체크포인트 · 타임 리와인드는 `Snapshot`, 세이브 파일은 `SaveGame`).
+         * @details 같은 봉투(씬 오브젝트, 커스텀 상태, 컴포넌트 상태)를 두 목적이 함께 쓰므로 목적은 부르는 쪽이 정한다. 읽는 쪽(`restoreSnapshot`)도 같은 목적이어야 한다.
+         *          봉투는 한 번 직렬화해 @p outBytes 에 담는다. C-ABI 의 `serializeState` 도 이 함수를 한 번 부른다.
+         */
+        bool captureSnapshot( SerializePurpose purpose, vector<uint8>& outBytes );
+        /**
+         * @brief Shipping/Gameplay: `captureSnapshot` 과 같은 목적으로 찍은 버퍼로부터 씬과 게임 상태를 즉시 복원합니다.
+         * @details 검증에서 진 버퍼는 씬을 건드리지 않는다. 교체 중에 졌으면(씬이 일부만 섰다) 세이브 막기를 걸고, 다음 성공한 복원이 푼다(`readStateEnvelope`).
+         * @param pOutObjectIDMap 있으면 성공 때 찍을 때 오브젝트 id → 지금 id 표를 담는다(`GameStateSnapshot::readEnvelope`).
+         */
+        [[nodiscard]] bool restoreSnapshot( SerializePurpose purpose, const vector<uint8>& inBytes, unordered_map<uint64, uint64>* pOutObjectIDMap = nullptr );
+        /** @brief 세이브 막기 문입니다 — 씬 전환 · 연출 · 깨진 복원이 범위형 막기를 들고, 들린 동안 세이브 목적 캡처가 거절된다. 게임 범위에도 걸려 있다. */
+        SaveBlockList& getSaveBlockList() { return _saveBlockList; }
 
     private:
         /** @brief `IGameStateHost` 를 이 인스턴스의 같은 이름 함수로 잇는 창구입니다(GameInstance.cpp). 기반을 하나로 두려고 멤버로 든다. */

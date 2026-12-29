@@ -43,8 +43,6 @@ namespace sw
         void stopSnapshot( const hashed_string& name );
         /** @brief 스냅샷 세기를 직접 정합니다(페이드 없음, 게임이 세기를 끌고 간다). 그래프에 없는 이름이면 오류를 남깁니다. */
         void setSnapshotIntensity( const AudioMixer& mixer, const hashed_string& name, float32 intensity );
-        /** @brief 스냅샷의 현재 세기입니다. 켜져 있지 않으면 0 입니다. */
-        float32 getSnapshotIntensity( const hashed_string& name ) const;
 
         /** @brief 버스의 사용자 볼륨(선형, [0, 1])을 정하고 그래프에 적용합니다. */
         void setBusUserVolume( AudioMixer& mixer, const hashed_string& bus, float32 volume );
@@ -64,6 +62,8 @@ namespace sw
         void update( AudioMixer& mixer );
 
     private:
+        friend struct AudioSnapshotMixerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 스냅샷 하나의 실행 상태입니다. 켠 순서대로 목록에 둡니다. */
         struct SnapshotState
         {

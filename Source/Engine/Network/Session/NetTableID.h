@@ -3,7 +3,7 @@
  * @brief 표에서만 나오는 네트 번호(`NetTableID`)와 그 표(`NetIDTable`), 와이어에서 읽은 번호를 가르는 모음(`NetTableIDSet`), 오브젝트 id 구간(`NetObjectIDRange`)입니다.
  * @details 번호 공간마다 정책이 기반 정수와 범위를 준다. 복제 타입 번호(`NetObjectTypeID`)와 채널 메시지 종류(`NetMessageTypeID`)는 정책이 달라 형식도 다르므로
  *          한쪽 번호를 다른 쪽 자리에 넘기면 컴파일되지 않는다. 번호는 게임 · 키트가 정의한 표에서만 나와 표에 없는 번호도 컴파일되지 않고,
- *          표 하나의 겹침 · 범위는 표를 만들 때 static_assert 가 본다. 한 세션에 표 둘이 함께 올라가면 `isDisjointWith` 를 static_assert 로 건다.
+ *          표 하나의 겹침 · 범위는 표를 만들 때 static_assert 가 본다.
  *          와이어에서 읽은 정수를 번호로 바꾸는 길은 `NetTableIDSet::tryFromWire` 하나이고, 모음에 없는 번호는 거절한다.
  *          언리얼은 복제 클래스를 NetGUID 표에 등록해 번호를 받고 표에 없는 GUID 가 오면 그 묶음을 버린다. Mirror · NGO 는 메시지 형식 이름의 해시를 메시지 id 로 쓴다.
  *          여기는 번호를 사람이 적은 표에 두어 겹침을 실행 중 해시 충돌로 찾지 않고 컴파일에서 잡는다.
@@ -158,19 +158,6 @@ namespace sw
             NetTableIDSet<TPolicy> received{};
             ( ( TDesc::kReceiver == kReceiver ? received.add( get<typename TDesc::Key>() ) : void() ), ... );
             return received;
-        }
-
-        /** @brief 같은 세션에 함께 올라가는 같은 공간의 표 @p TOther 와 번호가 겹치지 않으면 true 입니다. */
-        template <typename TOther>
-        static constexpr bool isDisjointWith()
-        {
-            static_assert( std::is_same_v<typename TOther::Policy, TPolicy>, "다른 번호 공간의 표와는 견주지 않는다" );
-            for ( const uint32 listed : kIDs )
-            {
-                if ( TOther::contains( listed ) )
-                    return false;
-            }
-            return true;
         }
     };
 

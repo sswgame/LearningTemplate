@@ -20,18 +20,20 @@
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/Cook/AssetCompanionRule.h"
-#include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/System/Config/Pack/PackConfig.h"
 #include "Engine/Data/Content/AssetGUID.h"
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Content/Pack/PackPatchManifest.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 #include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/Pack/PackConfig.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/Pack/AssetCookRootTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Inherit/DataCatalogReferenceRulesTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPackDependencySet )
 
@@ -278,13 +280,13 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
     AssetReferenceFields params;
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     DataCatalogReferenceRules catalogKeys;
-    SW_REQUIRE_TRUE( catalogKeys.loadFromDetachedText( R"(<DataCatalogReferenceTable>
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( catalogKeys, R"(<DataCatalogReferenceTable>
   <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
   <CatalogKey tag="WeaponDef" catalog="WeaponCatalog" entry="Weapon"/>
   <Field owner="DeedComponent" field="_food" tag="ItemDef"/>
   <Field owner="ShooterComponent" field="_weaponIDs" tag="WeaponDef"/>
 </DataCatalogReferenceTable>)",
-                                                       "table" ) );
+                                                                                "table" ) );
     PackCookRules     rules = Util::makeRules();
     PackEntryCatalog& items = rules._entryCatalogs.emplace_back();
     items._type             = "item";
@@ -611,12 +613,12 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
 /** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있고, 엔진 설정은 상수 뿌리가 아니라 그 표의 칸으로 닿는다 */
 SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 {
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( constant::path::kEngineDefaultAssets ) );
+    SW_EXPECT_TRUE( AssetCookRootTestAccess::hasRoot( constant::path::kEngineDefaultAssets ) );
     const EngineDefaultAssets& defaultAssets = engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>();
     for ( const DataPath* const pSettings : { &defaultAssets._audioMixer, &defaultAssets._physicsSettings, &defaultAssets._render2DSettings, &defaultAssets._blendPresets } )
     {
         SW_REQUIRE_TRUE( pSettings->isSet() );
-        SW_EXPECT_FALSE_MSG( AssetCookRoot::hasRoot( pSettings->get() ), pSettings->c_str() );
+        SW_EXPECT_FALSE_MSG( AssetCookRootTestAccess::hasRoot( pSettings->get() ), pSettings->c_str() );
     }
 
     AssetReferenceFields params;

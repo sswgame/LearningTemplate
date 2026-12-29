@@ -5,6 +5,15 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct RenderGraphMemoryPlanTestAccess @brief `RenderGraphMemoryPlan` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderGraphMemoryPlanTestAccess
+    {
+        static bool overlapsInTime( const RenderGraphMemoryItem& left, const RenderGraphMemoryItem& right ) { return RenderGraphMemoryPlan::overlapsInTime( left, right ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRenderGraphMemoryPlan )
 
 using namespace sw;
@@ -52,7 +61,7 @@ SW_TEST_CASE( RenderGraphMemoryPlanTest, OverlappingLifetimesGetDisjointAlignedR
         SW_EXPECT_EQUAL( uint64( 0 ), plan._offsets[left] % items[left]._alignment );
         for ( size_t right = left + 1; right < items.size(); ++right )
         {
-            if ( RenderGraphMemoryPlan::overlapsInTime( items[left], items[right] ) == false )
+            if ( RenderGraphMemoryPlanTestAccess::overlapsInTime( items[left], items[right] ) == false )
                 continue;
             const uint64 leftEnd  = plan._offsets[left] + items[left]._sizeBytes;
             const uint64 rightEnd = plan._offsets[right] + items[right]._sizeBytes;
@@ -62,7 +71,7 @@ SW_TEST_CASE( RenderGraphMemoryPlanTest, OverlappingLifetimesGetDisjointAlignedR
         SW_EXPECT_TRUE( plan._offsets[left] + items[left]._sizeBytes <= plan._heapBytes );
     }
     // A · B 는 레벨 3 을 함께 써서 겹친다. D 는 누구와도 겹치지 않아 0 에 놓인다.
-    SW_EXPECT_TRUE( RenderGraphMemoryPlan::overlapsInTime( items[0], items[1] ) );
+    SW_EXPECT_TRUE( RenderGraphMemoryPlanTestAccess::overlapsInTime( items[0], items[1] ) );
     SW_EXPECT_EQUAL( uint64( 0 ), plan._offsets[3] );
     SW_EXPECT_TRUE( plan._heapBytes < plan._sumBytes );
 }

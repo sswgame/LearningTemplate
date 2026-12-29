@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ScenarioRecorderTestAccess @brief `ScenarioRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScenarioRecorderTestAccess
+    {
+        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& frames, const ScenarioRecordParams& settings ) { return ScenarioRecorder::toScenarioXML( frames, settings ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestScenarioRecorder )
 
 using namespace sw;
@@ -20,7 +29,7 @@ SW_TEST_CASE( ScenarioRecorderTest, GapsBetweenRecordedFramesBecomeAdvanceSimula
     ScenarioRecordParams settings;
     settings._firstFrame = 1;
 
-    const ScenarioRecordOutput output = ScenarioRecorder::toScenarioXML( frames, settings );
+    const ScenarioRecordOutput output = ScenarioRecorderTestAccess::toScenarioXML( frames, settings );
     SW_EXPECT_EQUAL( 2u, output._writtenStepCount );
     SW_EXPECT_TRUE( output._xmlText.find( "<Wait" ) == string::npos );
     SW_EXPECT_TRUE( output._xmlText.find( "<AdvanceSimulation frames=\"1\"" ) != string::npos );  // 프레임 0 → 첫 녹화 프레임(1)

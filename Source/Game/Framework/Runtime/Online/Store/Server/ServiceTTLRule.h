@@ -142,8 +142,6 @@ namespace sw
                     ++inoutPass._failedCount;
             }
         }
-        /** @brief 백필 진행 표("service_ttl_backfill")입니다. 키는 `<표>/<접두어>` 이다. */
-        static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable();
 
         /** @brief `ServiceTTLRecordBackfillSource<TReadTime>` 하나를 만듭니다. 줄의 시각이 레코드에서 나오지 않는 표(시즌 끝으로 재는 결과)는 자기 출처를 쓴다. */
         template <ServiceTTLTimeFunction TReadTime>
@@ -153,6 +151,8 @@ namespace sw
         }
 
     private:
+        friend struct ServiceTTLRuleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `visitDue` 의 묶음 하나를 읽습니다. 기한이 된 줄만 @p outDueList 에 붙이고 @p inoutPass 의 커서를 옮깁니다. 읽지 못하면 바퀴를 끝내고 남긴 것으로 셉니다. */
         static void readDuePage( IServiceStoreConnection& connection, const ServiceIndexTable& indexTable, UnixMilliseconds now, int32 maxCount, ServiceTTLDuePass& inoutPass,
                                  vector<ServiceRecord>& outDueList );
@@ -167,6 +167,8 @@ namespace sw
 
         /** @brief 규칙이 쓸 수 있는 모양인지입니다. 기간이 양수이고, 커서 규칙이면 시각 읽기가 있어야 합니다. */
         bool isValid() const;
+        /** @brief 백필 진행 표("service_ttl_backfill")입니다. 키는 `<표>/<접두어>` 이다. */
+        static const ServiceRecordTable<ServiceBackfillRecord>& getBackfillTable();
     };
 
     /** @brief 쓸기 한 번의 결과입니다. */

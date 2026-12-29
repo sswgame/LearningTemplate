@@ -10,12 +10,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetContextSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -36,7 +36,9 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/Message/NetMessageRouterTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/GameComponentTestAccess.h"
 
 namespace sw
 {
@@ -114,7 +116,7 @@ namespace sw
             playerXML.appendFormat( "<ShooterPlayerComponent _spawnPosition=\"4.7,0,-10\" _hitboxLayer=\"Default\" _eyeHeight=\"%#\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\">", eyeHeight );
             playerXML.append( "<_weaponIDs><item>rifle</item><item>rifle</item><item>rifle</item></_weaponIDs></ShooterPlayerComponent>" );
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), playerXML.c_str() ).isRead() );
-            pShooter->linkGameMode( pGameMode->getHandle() );
+            sw::GameComponentTestAccess::linkGameMode( *pShooter, pGameMode->getHandle() );
             _pNetPawn = _pPlayer->addComponent<ShooterNetPawnComponent>();
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( _pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_guestSpawns><item>4,0,-16</item></_guestSpawns></ShooterNetPawnComponent>" ).isRead() );
         }
@@ -206,7 +208,7 @@ namespace sw
             NetEndpointEvent opened;
             opened._type         = NetEndpointEvent::Type::Connected;
             opened._connectionID = connectionID;
-            world._router.dispatchEvent( opened );
+            sw::NetMessageRouterTestAccess::dispatchEvent( world._router, opened );
             _upstream.setWorldGeneration( world._peers.getWorldGeneration() );
             SW_REQUIRE_TRUE( _client.initialize( &_upstream, _clock, ReplicationClientDesc{} ) );
         }

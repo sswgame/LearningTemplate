@@ -24,6 +24,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct TamingRosterComponentTestAccess @brief `TamingRosterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TamingRosterComponentTestAccess
+    {
+        static bool takeBackStored( TamingRosterComponent& self, uint64 receipt, const hashed_string& speciesID ) { return self.takeBackStored( receipt, speciesID ); }
+    };
+
+    /** @struct TameableComponentTestAccess @brief `TameableComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TameableComponentTestAccess
+    {
+        static void restoreTamed( TameableComponent& self, const GameObjectHandle& owner, const TamedCreatureRecord& record ) { self.restoreTamed( owner, record ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestTaming )
 
@@ -158,7 +174,7 @@ SW_TEST_CASE( TamingTest, RestoredCreatureKeepsRecordBeforeFirstTick )
     record._healthRatio                = 0.5f;
     record._level                      = 3;
     record._experience                 = 120;
-    pTameable->restoreTamed( owner, record );
+    TameableComponentTestAccess::restoreTamed( *pTameable, owner, record );
 
     SW_REQUIRE_TRUE( pTameable->findHealthRatio().has_value() );
     SW_EXPECT_TRUE( *pTameable->findHealthRatio() == 0.5f );
@@ -181,7 +197,7 @@ SW_TEST_CASE( TamingTest, OwnKillGrantsExperience )
     TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
     SW_REQUIRE_TRUE( test::ReflectedFieldRead::edit<AssetRef<TamingCatalog>>( *pTameable, "_catalogPath" ).assign( "dev/editor/definitions/gameplay/taming_demo.taming.xml" ) );
     test::ReflectedFieldRead::edit<hashed_string>( *pTameable, "_speciesID" ) = hashed_string( "cub" );
-    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
+    TameableComponentTestAccess::restoreTamed( *pTameable, pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
 
     DamageAppliedEvent event;
     event._instigator = pCreature->getHandle();
@@ -203,7 +219,7 @@ SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
     GameObject* const        pCreature = manager.createGameObject( hashed_string( "Creature" ) );
     TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
     TamingRosterComponent* const pRoster = pOwner->addComponent<TamingRosterComponent>();
-    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 10, 50 ) );
+    TameableComponentTestAccess::restoreTamed( *pTameable, pOwner->getHandle(), Util::makeRecord( 10, 50 ) );
     manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
 
     SW_EXPECT_FALSE( pTameable->tame( *pOwner ) );
@@ -223,7 +239,7 @@ SW_TEST_CASE( TamingTest, OnlyOwnerFeedsAndOrders )
     GameObject* const        pOwner    = manager.createGameObject( hashed_string( "Owner" ) );
     GameObject* const        pStranger = manager.createGameObject( hashed_string( "Stranger" ) );
     TameableComponent* const pTameable = manager.createGameObject( hashed_string( "Creature" ) )->addComponent<TameableComponent>();
-    pTameable->restoreTamed( pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
+    TameableComponentTestAccess::restoreTamed( *pTameable, pOwner->getHandle(), Util::makeRecord( 0, 50 ) );
 
     SW_EXPECT_FALSE( pTameable->feed( *pStranger ) );
     SW_EXPECT_TRUE( pTameable->describeLastResult() == "NotTamed" );
@@ -270,12 +286,12 @@ SW_TEST_CASE( TamingTest, SeatsBelongToTheOwner )
     VehicleSeatComponent* const pSeat     = pCreature->addComponent<VehicleSeatComponent>();
     TameableComponent* const    pTameable = pCreature->addComponent<TameableComponent>();
     manager.beginPlay();
-    SW_EXPECT_FALSE( pSeat->allowsRider( owner ) );
+    SW_EXPECT_FALSE( VehicleSeatComponentTestAccess::allowsRider( *pSeat, owner ) );
 
-    pTameable->restoreTamed( owner, Util::makeRecord( 0, 50 ) );
+    TameableComponentTestAccess::restoreTamed( *pTameable, owner, Util::makeRecord( 0, 50 ) );
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( pSeat->allowsRider( owner ) );
-    SW_EXPECT_FALSE( pSeat->allowsRider( stranger ) );
+    SW_EXPECT_TRUE( VehicleSeatComponentTestAccess::allowsRider( *pSeat, owner ) );
+    SW_EXPECT_FALSE( VehicleSeatComponentTestAccess::allowsRider( *pSeat, stranger ) );
 }
 
 /** @brief [TamingTest] 되감기가 보관한 생물을 되살리면 기록은 한 번만 빠지고, 소환했거나 진화시킨 기록은 거절한다 */
@@ -288,12 +304,12 @@ SW_TEST_CASE( TamingTest, RewoundStoreTakesTheRecordBackOnce )
     record._receipt                      = 7;
     test::ReflectedFieldRead::edit<vector<TamedCreatureRecord>>( *pRoster, "_records" ).push_back( record );
 
-    SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "dire_wolf" ) ) ); // 진화시켰다
-    SW_EXPECT_FALSE( pRoster->takeBackStored( 8, hashed_string( "wolf" ) ) );
+    SW_EXPECT_FALSE( TamingRosterComponentTestAccess::takeBackStored( *pRoster, 7, hashed_string( "dire_wolf" ) ) ); // 진화시켰다
+    SW_EXPECT_FALSE( TamingRosterComponentTestAccess::takeBackStored( *pRoster, 8, hashed_string( "wolf" ) ) );
     SW_EXPECT_TRUE( pRoster->getStoredCount() == 1 );
-    SW_EXPECT_TRUE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) );
+    SW_EXPECT_TRUE( TamingRosterComponentTestAccess::takeBackStored( *pRoster, 7, hashed_string( "wolf" ) ) );
     SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
-    SW_EXPECT_FALSE( pRoster->takeBackStored( 7, hashed_string( "wolf" ) ) ); // 소환해 이미 없다
+    SW_EXPECT_FALSE( TamingRosterComponentTestAccess::takeBackStored( *pRoster, 7, hashed_string( "wolf" ) ) ); // 소환해 이미 없다
 }
 
 /** @brief [TamingTest] 보관해 지운 생물을 되감으면 기록이 빠져 생물은 하나뿐이고, 그 기록을 이미 썼으면 되살리지 않는다 */
@@ -315,7 +331,7 @@ SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
         test::ReflectedFieldRead::edit<hashed_string>( *pTameable, "_speciesID" ) = hashed_string( "wolf" );
         TamedCreatureRecord record                                                = Util::makeRecord( 10, 50 );
         record._healthRatio                                                       = 0.5f;
-        pTameable->restoreTamed( pOwner->getHandle(), record );
+        TameableComponentTestAccess::restoreTamed( *pTameable, pOwner->getHandle(), record );
         const GameObjectHandle creature = pCreature->getHandle();
         manager.beginPlay();
         manager.update( GameSeconds{ 0.1f } );
@@ -326,7 +342,7 @@ SW_TEST_CASE( TamingTest, RewoundStoreRevivesTheCreatureOrStaysGone )
         SW_EXPECT_EQUAL( 1, pRoster->getStoredCount() );
         SW_EXPECT_FALSE( pRoster->store( *pCreature ) ); // 되감기가 꺼 둔 생물을 다시 담지 않는다
         if ( bUsedBeforeRewind )
-            SW_REQUIRE_TRUE( pRoster->takeBackStored( pCreature->getObjectID(), hashed_string( "wolf" ) ) );
+            SW_REQUIRE_TRUE( TamingRosterComponentTestAccess::takeBackStored( *pRoster, pCreature->getObjectID(), hashed_string( "wolf" ) ) );
 
         SW_EXPECT_TRUE( pClock->setTimeScale( -1.0f ) );
         manager.update( GameSeconds{ 0.3f } );

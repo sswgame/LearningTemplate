@@ -48,6 +48,10 @@ namespace sw
 
         /** @brief 메시에 걸 강조입니다. 꺼져 있으면 강조 없음이고, 색은 sRGB 를 풀어 선형으로 담는다. */
         [[nodiscard]] InstanceHighlight makeHighlight() const;
+
+    private:
+        friend struct OcclusionSilhouetteComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 같은 오브젝트의 메시 컴포넌트마다 `makeHighlight` 를 겁니다. */
         void applyToMeshes();
 

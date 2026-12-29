@@ -790,18 +790,6 @@ namespace sw
         return submit( pRequest );
     }
 
-    TaskFuture<AsyncReadResult> AsyncFileIOSubsystem::readFuture( const DiskPath& filePath, ByteRange range, Priority priority )
-    {
-        shared_ptr<TaskPromise<AsyncReadResult>> pPromise = sw::make_shared<TaskPromise<AsyncReadResult>>();
-        TaskFuture<AsyncReadResult>              future   = pPromise->getFuture();
-        // 핸들은 쓰지 않는다 — 실패도 완료 콜백(상태)으로 퓨처에 온다
-        (void)read( filePath, range, priority, SW_DELEGATE_LAMBDA( AsyncReadCompleteDelegate, [pPromise]( AsyncReadResult& result )
-        {
-            pPromise->setValue( std::move( result ) );
-        } ) );
-        return future;
-    }
-
     uint32 AsyncFileIOSubsystem::getOutstandingCount() const
     {
         return _queue != nullptr ? _queue->getOutstandingCount() : 0;

@@ -174,8 +174,6 @@ namespace sw
         float32                       getPoolBudget( int32 poolIndex ) const;
         [[nodiscard]] optional<int32> findPoolIndex( const hashed_string& poolID ) const;
 
-        /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlockReason` 비트)입니다. `None` 이면 고를 수 있다는 뜻입니다. */
-        AIDirectorBlockReason computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
         /** @brief 결정성 확인용 상태 해시입니다. 시간, 단계, 긴장도, 난수, 풀, 항목, 스폰 상태를 담습니다. */
         uint64 computeStateHash() const;
         /**
@@ -199,6 +197,8 @@ namespace sw
         [[nodiscard]] bool rebindProfile( const AIDirectorProfile* pProfile );
 
     private:
+        friend struct AIDirectorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         using EncounterState = AIDirectorEncounterState;
         using PoolState      = AIDirectorPoolState;
 
@@ -217,6 +217,8 @@ namespace sw
         void            pollSpawnEvents();
         void            pushEvent( const AIDirectorEvent& event );
         uint32          computeChanceKey( int32 poolIndex, int32 encounterIndex ) const;
+        /** @brief 풀 @p poolIndex 의 항목 @p encounterIndex 를 지금 막는 까닭(`AIDirectorBlockReason` 비트)입니다. `None` 이면 고를 수 있다는 뜻입니다. */
+        AIDirectorBlockReason computeBlockMask( int32 poolIndex, int32 encounterIndex ) const;
 
     private:
         PROPERTY( Transient )

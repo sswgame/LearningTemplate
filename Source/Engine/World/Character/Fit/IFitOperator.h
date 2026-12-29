@@ -64,16 +64,18 @@ namespace sw
         FitOperatorRegistry( const FitOperatorRegistry& )            = delete;
         FitOperatorRegistry& operator=( const FitOperatorRegistry& ) = delete;
 
-        /** @brief 연산을 올립니다. 같은 이름이 이미 있으면 올리지 않고 false 입니다. */
-        [[nodiscard]] bool registerOperator( unique_ptr<IFitOperator> fitOperator );
         /** @brief 이름의 연산입니다. 없으면 nullptr 입니다. */
         const IFitOperator* findOperator( const hashed_string& name ) const;
         /** @brief 기본 연산 넷(`Shrink`, `Push`, `Cut`, `Report`)을 등록합니다. */
         void registerDefaultOperators();
-        /** @brief 등록한 연산 수를 반환합니다. */
-        uint32 getOperatorCount() const { return _registry.getCount(); }
 
     private:
+        /** @brief 연산을 올립니다. 같은 이름이 이미 있으면 올리지 않고 false 입니다. */
+        [[nodiscard]] bool registerOperator( unique_ptr<IFitOperator> fitOperator );
+
+    private:
+        friend struct FitOperatorRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RegistrationList<IFitOperator> _registry; ///< 연산 이름 → 연산(목록이 소유, 대소문자 무시)
     };
 } // namespace sw

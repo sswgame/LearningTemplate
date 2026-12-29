@@ -106,8 +106,6 @@ namespace sw
          * @details 위치가 범위 밖이면 범위 안으로 옮긴다. 에셋을 바꾸면 전체 범위로 돌아간다.
          */
         [[nodiscard]] bool setPlaybackRange( int32 startFrame, int32 endFrame );
-        int32              getPlaybackStart() const { return _rangeStart; }
-        int32              getPlaybackEnd() const { return _rangeEnd; }
         /** @brief @p frame 으로 점프합니다(범위로 자른다). 재생 상태는 그대로이고 이벤트를 쏘지 않는다. */
         void  seekToFrame( int32 frame );
         int32 getCurrentFrame() const { return toFrame( _positionTicks ); }
@@ -123,6 +121,8 @@ namespace sw
         const SequenceAsset& getAsset() const { return _asset; }
 
     private:
+        friend struct SequencePlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 재생 범위를 에셋 전체로 되돌리고 멈춥니다. */
         void resetToAsset();
         /** @brief 틱 위치 @p ticks 의 프레임입니다(내림). */

@@ -5,6 +5,7 @@
 #include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/RGB10A2TestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRenderTargetImageFile )
 
@@ -15,7 +16,7 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderTargetImageFileTest, RGB10A2UnpacksChannelsTo8Bit )
 {
-    const uint32  packed = RGB10A2::fromRaw( 1023, 512, 0, 3 ).getPacked();
+    const uint32  packed = RGB10A2TestAccess::fromRaw( 1023, 512, 0, 3 ).getPacked();
     vector<uint8> bytes( 4 );
     Memory::copy( bytes.data(), &packed, sizeof( packed ) );
     RHITextureMipSpan layout{};

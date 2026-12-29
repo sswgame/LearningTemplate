@@ -11,6 +11,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CityBuilderGameModeComponentTestAccess @brief `CityBuilderGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CityBuilderGameModeComponentTestAccess
+    {
+        static void settleMonths( CitySimulation& city, const vector<WorldClockEvent>& clockEvents ) { CityBuilderGameModeComponent::settleMonths( city, clockEvents ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCityGameMode )
 
 using namespace sw;
@@ -38,7 +47,7 @@ SW_TEST_CASE( CityGameModeTest, YearChangeAfterDayChangeFloods )
     using Type                                   = WorldClockEvent::Type;
     const vector<WorldClockEvent> clockEvents = { WorldClockEvent{ 1, Type::DayChanged }, WorldClockEvent{ 0, Type::SeasonChanged }, WorldClockEvent{ 2, Type::YearChanged },
                                                      WorldClockEvent{ 2, Type::DayChanged } };
-    CityBuilderGameModeComponent::settleMonths( city, clockEvents );
+    CityBuilderGameModeComponentTestAccess::settleMonths( city, clockEvents );
 
     vector<CityEvent> events;
     city.makeEventPoller().takeAll( token, events );

@@ -161,14 +161,6 @@ namespace sw
          */
         static void collectMainViewDraws( Scene& scene, bool bMergeAcrossMaterials, vector<SceneDrawRecord>& outDraws );
 #endif
-        /**
-         * @brief 불투명 배치마다 그 인스턴스의 강조 방식 비트를 셉니다(`GPUMeshBatch::_highlightStyleMask`). LOD 단계 배치는 머리의 값을 받는다(컬링이 그 단계로 그룹의 인스턴스를 그린다).
-         * @param orderSlots 그리는 차례 → 인스턴스 칸(`_instanceOrder`)입니다.
-         * @param outMasks   배치마다의 비트입니다(길이 = 배치 수).
-         * @return 모든 배치 비트의 합(`GPUSceneSnapshot::_highlightStyleMask`)입니다.
-         */
-        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> opaqueBatches, const vector<uint32>& orderSlots, const vector<GPUInstance>& instances,
-                                                 vector<uint8>& outMasks );
         GPUSceneBuilder() noexcept = default;
         ~GPUSceneBuilder()         = default;
 
@@ -248,6 +240,8 @@ namespace sw
         optional<uint32> findOpaqueInstanceSlot( uint32 primitiveIndex ) const;
 
     private:
+        friend struct GPUSceneBuilderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이번 프레임 수집의 입력입니다(레지스트리 목록과 지난 프레임과의 같음 여부). `populateMeshesFromScene` 이 한 번 정합니다. */
         struct MeshCollectInput
         {
@@ -942,6 +936,15 @@ namespace sw
         void publishInstances();
         /** @brief 부분 갱신 전에 쓰기 슬롯을 마지막 발행본에 맞춥니다(`GPUInstanceRing::syncWriteFromPublished`). */
         void syncWriteSlotFromPublished() { _instanceRing.syncWriteFromPublished(); }
+
+        /**
+         * @brief 불투명 배치마다 그 인스턴스의 강조 방식 비트를 셉니다(`GPUMeshBatch::_highlightStyleMask`). LOD 단계 배치는 머리의 값을 받는다(컬링이 그 단계로 그룹의 인스턴스를 그린다).
+         * @param orderSlots 그리는 차례 → 인스턴스 칸(`_instanceOrder`)입니다.
+         * @param outMasks   배치마다의 비트입니다(길이 = 배치 수).
+         * @return 모든 배치 비트의 합(`GPUSceneSnapshot::_highlightStyleMask`)입니다.
+         */
+        static uint8 computeBatchHighlightMasks( vector_reference<const GPUMeshBatch> opaqueBatches, const vector<uint32>& orderSlots, const vector<GPUInstance>& instances,
+                                                 vector<uint8>& outMasks );
 
     private:
         /** @brief 기준 스냅샷입니다. 매 프레임 `exportCPUSnapshot` 이 복사해 내보냅니다. 퍼뮤테이션 테이블과 머티리얼 그룹은 여기서 계속 자랍니다. */

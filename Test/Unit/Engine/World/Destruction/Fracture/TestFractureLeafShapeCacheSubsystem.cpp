@@ -15,6 +15,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct FractureLeafShapeCacheSubsystemTestAccess @brief `FractureLeafShapeCacheSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FractureLeafShapeCacheSubsystemTestAccess
+    {
+        static size_t countLive( const FractureLeafShapeCacheSubsystem& self ) { return self._table.countLive(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestFractureLeafShapeCacheSubsystem )
 
 using namespace sw;
@@ -68,12 +77,12 @@ SW_TEST_CASE( FractureLeafShapeTableTest, SameConditionsShareOneSet )
     SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, asset, 1.0f, 0.0f, hashed_string( "Wood" ) ) );
     SW_EXPECT_FALSE( first == table.getOrCreate( *pScene2D, FractureLeafShapeCacheSubsystemTestInternal::makeAsset(), 1.0f, 0.0f, stone ) );
     SW_EXPECT_FALSE( first == table.getOrCreate( *pOther2D, asset, 1.0f, 0.0f, stone ) );
-    SW_EXPECT_EQUAL( table.countLive(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( FractureLeafShapeCacheSubsystemTestAccess::countLive( table ), size_t( 1 ) );
 
     first.reset();
-    SW_EXPECT_EQUAL( table.countLive(), size_t( 1 ) );
+    SW_EXPECT_EQUAL( FractureLeafShapeCacheSubsystemTestAccess::countLive( table ), size_t( 1 ) );
     second.reset();
-    SW_EXPECT_EQUAL( table.countLive(), size_t( 0 ) );
+    SW_EXPECT_EQUAL( FractureLeafShapeCacheSubsystemTestAccess::countLive( table ), size_t( 0 ) );
 
     const shared_ptr<FractureLeafShapeManager> zeroScale = table.getOrCreate( *pScene2D, asset, 0.0f, 0.0f, stone );
     SW_EXPECT_TRUE( zeroScale == table.getOrCreate( *pScene2D, asset, -0.0f, 0.0f, stone ) );

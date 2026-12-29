@@ -38,9 +38,7 @@ namespace sw
 
         /** @brief 한 번 발동합니다. 남은 횟수가 없으면 false 입니다. */
         [[nodiscard]] bool trigger();
-        /** @brief @p worker 가 설치하거나(빈 자리) 쓴 횟수를 다시 채웁니다. 가득 차 있거나 가방의 재료가 모자라면 false 를 반환합니다. */
-        bool setOrRearm( const GameObject& worker );
-        bool isArmed() const { return isSet() && _usedCount < _charges; }
+        bool               isArmed() const { return isSet() && _usedCount < _charges; }
         /**
          * @brief 평면에서 @p point 가 함정의 감지 범위 안인지입니다 — 원판(지뢰 · 덫)은 가운데까지, 인계철선(`_wireLength` > 0)은 로컬 X 로 뻗은 선분까지의 거리가 `_radius` 이하.
          * @param world 함정 오브젝트의 월드 행렬(@p point 와 같은 공간).
@@ -50,11 +48,15 @@ namespace sw
         float32 getLegDamage() const { return _legDamage; }
 
     private:
+        friend struct TrapComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 남은 횟수에 맞춰 메시를 보이거나 숨깁니다. */
         void showState();
         /** @brief 상호작용을 끝낸 쪽이 `setOrRearm` 합니다. */
         void handleUsed( const GameObject& user ) { (void)setOrRearm( user ); }
         bool isSet() const { return _bStartsAsSite == SW_FALSE || _bSet == SW_TRUE; }
+        /** @brief @p worker 가 설치하거나(빈 자리) 쓴 횟수를 다시 채웁니다. 가득 차 있거나 가방의 재료가 모자라면 false 를 반환합니다. */
+        bool setOrRearm( const GameObject& worker );
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독

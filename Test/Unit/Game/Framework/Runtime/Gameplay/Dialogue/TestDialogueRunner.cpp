@@ -6,14 +6,14 @@
 #include "Engine/Animation/Component/FacialAnimationComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Facial/FacialRig.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/UI/Interface/ISubtitleSink.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -24,6 +24,7 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueRunner )
 
@@ -815,7 +816,7 @@ SW_TEST_CASE( DialogueRunnerTest, StartActionOpensTheNamedDialogue )
     SW_REQUIRE_NOT_NULL( pRunner );
     SW_REQUIRE_NOT_NULL( pSwitch );
     pRunner->setGraph( makeConversation() );
-    pSwitch->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pSwitch, false );
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "dialogue.start(Elder)" ) );
     SW_EXPECT_TRUE( pSwitch->activate( pPlayer ) );
     SW_EXPECT_TRUE( pRunner->getState() == DialogueRunnerState::ShowingDialogue );

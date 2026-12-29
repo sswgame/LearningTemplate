@@ -42,6 +42,10 @@ namespace sw::editor
     public:
         /** @brief @p ray 아래의 놓을 자리를 찾습니다. 찾지 못하면 false 이고 @p outHit 의 표면은 `None` 입니다. */
         [[nodiscard]] static bool tryGetSurface( const EditorPlacementQuery& query, const Ray& ray, EditorPlacementHit& outHit );
+
+    private:
+        friend struct EditorAssetPlacementTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 바닥 두 축(3D 는 X · Z, 2D 는 X · Y)을 @p step 간격에 맞춥니다. 높이 축은 그대로 둡니다. @p step 이 0 이하면 그대로입니다. */
         [[nodiscard]] static float3 snapToGrid( const float3& position, float32 step, ViewDimension dimension );
     };

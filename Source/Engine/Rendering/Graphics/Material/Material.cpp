@@ -937,11 +937,6 @@ namespace sw
         return MaterialPermutation::hasDefineName( getCachedShaderDefines(), keyword );
     }
 
-    bool Material::isDrawnByPass( const MaterialPassFilter& filter ) const
-    {
-        return filter.shouldDraw( &getCachedShaderDefines() );
-    }
-
     const vector<string>& Material::getCachedShaderDefines() const
     {
         _defineCache.refresh( [this]( vector<string>& outDefines ) -> uint64

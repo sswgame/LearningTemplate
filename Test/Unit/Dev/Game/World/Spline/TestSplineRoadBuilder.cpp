@@ -8,10 +8,11 @@
 #include "Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStack.h"
 #include "Dev/Game/World/Spline/SplineRoadBuilder.h"
 
+#include "Engine/Data/Curve/SplinePath.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
@@ -23,12 +24,23 @@
 #include "Engine/World/Scene/SceneDocument.h"
 
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
-#include "Engine/Data/Curve/SplinePath.h"
 #include "Game/Framework/Runtime/World/Spline/SplineRoadComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/World/Environment/Terrain/TerrainHeightLayerStackTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+
+namespace sw
+{
+    /** @struct SplineRoadBuilderTestAccess @brief `SplineRoadBuilder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SplineRoadBuilderTestAccess
+    {
+        static float32 computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed ) { return SplineRoadBuilder::computeBankAngle( shape, fraction, bClosed ); }
+        static uint32  findMaterialSlot( const SplineRoadShape& shape, float32 fraction ) { return SplineRoadBuilder::findMaterialSlot( shape, fraction ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSplineRoadBuilder )
 
@@ -188,9 +200,9 @@ SW_TEST_CASE( SplineRoadTest, SectionsAndBanking )
     sand._to           = 0.1f; // 끝을 넘어 감긴다
     sand._materialSlot = 2;
     shape._sections.push_back( sand );
-    SW_EXPECT_EQUAL( 2u, SplineRoadBuilder::findMaterialSlot( shape, 0.95f ) );
-    SW_EXPECT_EQUAL( 2u, SplineRoadBuilder::findMaterialSlot( shape, 0.05f ) );
-    SW_EXPECT_EQUAL( 0u, SplineRoadBuilder::findMaterialSlot( shape, 0.5f ) );
+    SW_EXPECT_EQUAL( 2u, SplineRoadBuilderTestAccess::findMaterialSlot( shape, 0.95f ) );
+    SW_EXPECT_EQUAL( 2u, SplineRoadBuilderTestAccess::findMaterialSlot( shape, 0.05f ) );
+    SW_EXPECT_EQUAL( 0u, SplineRoadBuilderTestAccess::findMaterialSlot( shape, 0.5f ) );
     SW_EXPECT_TRUE( shape.findSection( "sand" ) == &shape._sections[0] );
     SW_EXPECT_TRUE( shape.findSection( "ice" ) == nullptr );
 
@@ -200,9 +212,9 @@ SW_TEST_CASE( SplineRoadTest, SectionsAndBanking )
     tilted._at           = 0.75f;
     tilted._angle        = Radians::fromDegrees( 10.0f );
     shape._bankPoints = { flat, tilted };
-    SW_EXPECT_NEAR( Radians::fromDegrees( 5.0f ).radians(), SplineRoadBuilder::computeBankAngle( shape, 0.5f, true ), 1.0e-5f );
-    SW_EXPECT_NEAR( Radians::fromDegrees( 5.0f ).radians(), SplineRoadBuilder::computeBankAngle( shape, 0.0f, true ), 1.0e-5f ); // 0.75 → 1.25 사이의 가운데
-    SW_EXPECT_NEAR( 0.0f, SplineRoadBuilder::computeBankAngle( shape, 0.0f, false ), 1.0e-5f );                                  // 열린 곡선은 끝 값
+    SW_EXPECT_NEAR( Radians::fromDegrees( 5.0f ).radians(), SplineRoadBuilderTestAccess::computeBankAngle( shape, 0.5f, true ), 1.0e-5f );
+    SW_EXPECT_NEAR( Radians::fromDegrees( 5.0f ).radians(), SplineRoadBuilderTestAccess::computeBankAngle( shape, 0.0f, true ), 1.0e-5f ); // 0.75 → 1.25 사이의 가운데
+    SW_EXPECT_NEAR( 0.0f, SplineRoadBuilderTestAccess::computeBankAngle( shape, 0.0f, false ), 1.0e-5f );                                  // 열린 곡선은 끝 값
 
     MeshAssetData data;
     SW_REQUIRE_TRUE( SplineRoadBuilder::buildMesh( path, shape, data ) );
@@ -411,7 +423,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     SW_EXPECT_EQUAL( outputID, pTerrain->getHeightfieldPath() );
 
     // 다시 읽은 지형의 원본(에셋)이 깎인 높이다. 길 가운데(40, 0)는 길 높이 0, 먼 모서리는 원래 땅이다. 저장은 높이 범위를 16 비트로 양자화한다.
-    SW_REQUIRE_TRUE( pTerrain->reloadTerrain() );
+    SW_REQUIRE_TRUE( TerrainComponentTestAccess::reloadTerrain( *pTerrain ) );
     const vector<float32>& bases = pTerrain->getBaseHeights();
     SW_REQUIRE_EQUAL( static_cast<size_t>( kResolution ) * kResolution, bases.size() );
     SW_EXPECT_NEAR( 0.0f, bases[static_cast<size_t>( 32 ) * kResolution + 52], 1.0e-2f );
@@ -439,9 +451,9 @@ SW_TEST_CASE( SplineRoadCookTest, CircuitCookMatchesThePreview )
     ISplineRoadPreview* const pPreview = ISplineRoadPreview::find();
     SW_REQUIRE_NOT_NULL( pPreview );
     pPreview->rebuild( *pRoad );
-    const TerrainHeightLayerStack* const pStack = TerrainHeightLayerStack::find( *pTerrain );
+    const TerrainHeightLayerStack* const pStack = TerrainHeightLayerStackTestAccess::find( *pTerrain );
     SW_REQUIRE_NOT_NULL( pStack );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pStack->getLayers().size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, TerrainHeightLayerStackTestAccess::getLayers( *pStack ).size() );
 
     vector<SceneCookObject> objectList;
     SceneCookProcessor::collectGameObjects( built, doc, objectList );

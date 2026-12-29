@@ -21,7 +21,18 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/MatchGameModeComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct GameModeComponentTestAccess @brief `GameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameModeComponentTestAccess
+    {
+        static bool isBotHeld( const GameModeComponent& self ) { return self.isBotHeld(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGameModeComponent )
 
@@ -47,7 +58,7 @@ SW_TEST_CASE( GameModeTest, EveryRuntimeStateFieldIsCarried )
     registry.forEachType( [&]( const TypeInfo& type )
     {
         if ( type.hasFlag( TypeDescFlag::StateBytesRoot ) )
-            StateIO::validateStateLayout( type, context );
+            StateIOTestAccess::validateStateLayout( type, context );
     } );
     for ( const ValidationIssue& issue : context.getIssues() )
     {
@@ -267,20 +278,20 @@ SW_TEST_CASE( GameModeTest, MatchAcceptsInputOnlyWhileInProgress )
     MatchGameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<MatchGameModeTestComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() ); // 열기 전
-    SW_EXPECT_FALSE( pGameMode->isAwaitingPlayerCommand() );
+    SW_EXPECT_FALSE( MatchGameModeComponentTestAccess::isAwaitingPlayerCommand( *pGameMode ) );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pGameMode->isStarted() );
     SW_EXPECT_TRUE( pGameMode->isAcceptingInput() );
-    SW_EXPECT_TRUE( pGameMode->isAwaitingPlayerCommand() );
+    SW_EXPECT_TRUE( MatchGameModeComponentTestAccess::isAwaitingPlayerCommand( *pGameMode ) );
 
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_bAutoPlay", "true" ) );
     SW_EXPECT_TRUE( pGameMode->isAcceptingInput() ); // 입력은 받는다(자동 플레이가 사람을 대신하는 디렉터만 덮는다)
-    SW_EXPECT_FALSE( pGameMode->isAwaitingPlayerCommand() );
+    SW_EXPECT_FALSE( MatchGameModeComponentTestAccess::isAwaitingPlayerCommand( *pGameMode ) );
     SW_REQUIRE_TRUE( PropertyTestUtil::applyText( *pGameMode, "_bAutoPlay", "false" ) );
 
     pGameMode->finishMatchForTest( MatchResult::Draw );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() ); // 끝난 판은 걸음이 돌지 않아 명령을 쓸 곳이 없다
-    SW_EXPECT_FALSE( pGameMode->isAwaitingPlayerCommand() );
+    SW_EXPECT_FALSE( MatchGameModeComponentTestAccess::isAwaitingPlayerCommand( *pGameMode ) );
     manager.endPlay();
 }
 
@@ -327,24 +338,24 @@ SW_TEST_CASE( GameModeTest, HeldBotsStayHeldAcrossAReopen )
     GameObjectManager      manager;
     GameModeTestComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<GameModeTestComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_EXPECT_FALSE( pGameMode->isBotHeld() );
+    SW_EXPECT_FALSE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) );
     manager.beginPlay();
     pGameMode->setBotsHeld( 1 );
-    SW_EXPECT_TRUE( pGameMode->isBotHeld() );
+    SW_EXPECT_TRUE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) );
     manager.endPlay();
     manager.beginPlay();
-    SW_EXPECT_TRUE( pGameMode->isBotHeld() ); // 판 상태가 아니다 — 시나리오가 판마다 다시 걸지 않는다
+    SW_EXPECT_TRUE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) ); // 판 상태가 아니다 — 시나리오가 판마다 다시 걸지 않는다
     pGameMode->setBotsHeld( 0 );
-    SW_EXPECT_FALSE( pGameMode->isBotHeld() );
+    SW_EXPECT_FALSE( GameModeComponentTestAccess::isBotHeld( *pGameMode ) );
     manager.endPlay();
 }
 
 /** @brief [GameModeTest] 팀 판의 결과는 이 화면의 팀에서 본다. 이긴 팀이 없으면 무승부다. */
 SW_TEST_CASE( GameModeTest, TeamResultIsSeenFromTheLocalTeam )
 {
-    SW_EXPECT_TRUE( MatchGameModeComponent::computeTeamResult( 1, 1 ) == MatchResult::Win );
-    SW_EXPECT_TRUE( MatchGameModeComponent::computeTeamResult( 0, 1 ) == MatchResult::Lose );
-    SW_EXPECT_TRUE( MatchGameModeComponent::computeTeamResult( nullopt, 1 ) == MatchResult::Draw );
+    SW_EXPECT_TRUE( MatchGameModeComponentTestAccess::computeTeamResult( 1, 1 ) == MatchResult::Win );
+    SW_EXPECT_TRUE( MatchGameModeComponentTestAccess::computeTeamResult( 0, 1 ) == MatchResult::Lose );
+    SW_EXPECT_TRUE( MatchGameModeComponentTestAccess::computeTeamResult( nullopt, 1 ) == MatchResult::Draw );
 }
 
 SW_TEST_FILE_END()

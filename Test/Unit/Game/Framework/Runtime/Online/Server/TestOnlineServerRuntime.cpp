@@ -25,6 +25,15 @@
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineConfigTestKitConfig.h"
 
+namespace sw
+{
+    /** @struct OnlineServerRuntimeTestAccess @brief `OnlineServerRuntime` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OnlineServerRuntimeTestAccess
+    {
+        static void collectKitNames( const OnlineServerRuntime& self, vector<string>& outNames ) { self.collectKitNames( outNames ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestOnlineServerRuntime )
 
 // OnlineServerRuntimeTest — 온라인 서비스 서버 조립: 키트를 이름 의존 순서로 세우고(설정 순서 · 이름 순서와 상관없이) 반대로 내린다, 앞 키트가 지역 범위에 건 인터페이스를
@@ -455,7 +464,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopI
         }
         SW_EXPECT_EQUAL( runtime.getListenPort(), uint16( 7451 ) );
         vector<string> kitNames;
-        runtime.collectKitNames( kitNames );
+        OnlineServerRuntimeTestAccess::collectKitNames( runtime, kitNames );
         SW_REQUIRE_EQUAL( kitNames.size(), size_t( 2 ) );
         SW_EXPECT_EQUAL( kitNames[0], string( ProviderTestKit::kName ) );
         SW_EXPECT_TRUE( runtime.getContext()._pBus != nullptr && runtime.getContext()._pRouter != nullptr );

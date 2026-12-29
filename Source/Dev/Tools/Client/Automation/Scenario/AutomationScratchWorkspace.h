@@ -109,6 +109,10 @@ namespace sw
          *          지킬 폴더의 실제 자리는 여기서 한 번 풀어 `AutomationScratchSubsystem` 에 둔다(`AutomationWriteGuard`) — 실행 중에 지킬 폴더의 링크를 바꾸는 일은 없다.
          */
         [[nodiscard]] static FileWritePolicy::WriteFilterSubscription registerWriteFilter();
+
+    private:
+        friend struct AutomationScratchWorkspaceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 글 @p text 안의 GUID 글 표기(앞뒤가 글자 · 숫자가 아닌 소문자 16진 32 자) 가운데 @p guidMap 에 있는 것을 바꿉니다. */
         static string rebaseIdentities( string_view text, const unordered_map<AssetGUID, AssetGUID>& guidMap );
     };

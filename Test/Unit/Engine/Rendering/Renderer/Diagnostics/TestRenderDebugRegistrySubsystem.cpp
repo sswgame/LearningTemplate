@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct RenderDebugRegistrySubsystemTestAccess @brief `RenderDebugRegistrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderDebugRegistrySubsystemTestAccess
+    {
+        static bool isPastStop( optional<uint32> passOrder, uint32 drawIndex, uint32 stopOrder, uint32 stopDraw ) { return RenderDebugRegistrySubsystem::isPastStop( std::move( passOrder ), drawIndex, stopOrder, stopDraw ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRenderDebugRegistrySubsystem )
 
 using namespace sw;
@@ -17,11 +26,11 @@ using namespace sw;
  */
 SW_TEST_CASE( RenderDebugRegistryTest, StopRuleCutsAfterTheStopDraw )
 {
-    SW_EXPECT_FALSE( RenderDebugRegistrySubsystem::isPastStop( 0u, 50u, 2u, 1u ) );      // 앞 패스
-    SW_EXPECT_FALSE( RenderDebugRegistrySubsystem::isPastStop( 2u, 1u, 2u, 1u ) );       // 멈춤 드로우 자신
-    SW_EXPECT_TRUE( RenderDebugRegistrySubsystem::isPastStop( 2u, 2u, 2u, 1u ) );        // 그 뒤
-    SW_EXPECT_TRUE( RenderDebugRegistrySubsystem::isPastStop( 3u, 0u, 2u, 1u ) );        // 뒤 패스
-    SW_EXPECT_FALSE( RenderDebugRegistrySubsystem::isPastStop( nullopt, 99u, 2u, 1u ) ); // 그래프 밖 패스
+    SW_EXPECT_FALSE( RenderDebugRegistrySubsystemTestAccess::isPastStop( 0u, 50u, 2u, 1u ) );      // 앞 패스
+    SW_EXPECT_FALSE( RenderDebugRegistrySubsystemTestAccess::isPastStop( 2u, 1u, 2u, 1u ) );       // 멈춤 드로우 자신
+    SW_EXPECT_TRUE( RenderDebugRegistrySubsystemTestAccess::isPastStop( 2u, 2u, 2u, 1u ) );        // 그 뒤
+    SW_EXPECT_TRUE( RenderDebugRegistrySubsystemTestAccess::isPastStop( 3u, 0u, 2u, 1u ) );        // 뒤 패스
+    SW_EXPECT_FALSE( RenderDebugRegistrySubsystemTestAccess::isPastStop( nullopt, 99u, 2u, 1u ) ); // 그래프 밖 패스
 }
 
 /**

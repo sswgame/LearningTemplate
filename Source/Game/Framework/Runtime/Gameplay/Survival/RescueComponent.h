@@ -36,18 +36,21 @@ namespace sw
         /** @brief 구한 사람이 있으면 틱 뒤에 조종자를 다시 맞춥니다(조종자는 파생 몸이라 세이브에 없다). */
         void onTick( TickContext& context ) override;
 
-        /** @brief @p rescuer 를 따르게 합니다. 감염체가 가깝거나 따라갈 조종자가 없으면 false 를 반환합니다. */
-        bool rescue( const GameObject& rescuer );
         /** @brief 누군가를 따르는 중이면 true 입니다. */
         FUNCTION( Watch = "Rescue.Following", Tooltip = "1 once the companion on target follows someone" )
         bool isFollowing() const;
 
     private:
+        friend struct RescueComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 상호작용을 끝낸 쪽이 `rescue` 합니다. */
         void handleUsed( const GameObject& user ) { (void)rescue( user ); }
         /** @brief 지금 폰을 쥔 따라가기 조종자의 주인을 `_rescuer` 로 맞춥니다. 조종자가 없으면 false 입니다. */
         FUNCTION( DevOnly )
         bool followRescuer( const GameObjectManager& manager );
+
+        /** @brief @p rescuer 를 따르게 합니다. 감염체가 가깝거나 따라갈 조종자가 없으면 false 를 반환합니다. */
+        bool rescue( const GameObject& rescuer );
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독

@@ -2832,49 +2832,6 @@ namespace sw
         return make_unique<VulkanRHICommandContext>( this, true );
     }
 
-    void VulkanRHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
-    {
-        VulkanRHICommandContext* pList = static_cast<VulkanRHICommandContext*>( pCmdList );
-        if ( pList == nullptr || _graphicsQueue == VK_NULL_HANDLE )
-            return;
-
-        const VkCommandBuffer buffers = pList->getNativeCommandBuffer();
-        if ( buffers == VK_NULL_HANDLE )
-            return;
-
-        // 프레임 밖 일회성 제출이라 프레임 펜스에 얹을 수 없다. 자체 제출 후 큐가 비기를 기다려
-        // 부르는 쪽이 결과를 바로 쓸 수 있게 한다(업로드 · 스모크 용도라 빈도가 낮다).
-        // 쌓인 업로드(워커 · 프레임 밖)가 이 리스트보다 앞이다 — 같은 제출 배열 맨 앞에 둔다. 큐가 비기를 기다리므로 바로 돌려받는다.
-        const UploadBatch     uploadBatch      = takeUploadBatch();
-        const VkCommandBuffer submitBuffers[2] = { uploadBatch._buffer, buffers };
-        const bool            bHasUpload       = uploadBatch._buffer != VK_NULL_HANDLE;
-        VkSubmitInfo          submitInfo{};
-        submitInfo.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO;
-        submitInfo.commandBufferCount = bHasUpload ? 2u : 1u;
-        submitInfo.pCommandBuffers    = bHasUpload ? submitBuffers : &buffers;
-        recordSubmittedEventMarker( pList->getLastEventMarker() );
-        {
-            // 큐 전체를 비우는 vkQueueWaitIdle 은 시한을 줄 수 없다. 이 제출에 단 펜스를 공통 GPU 대기로 기다린다 — 큐는 차례대로 실행하므로 앞서 낸 일도 함께 끝난다.
-            const ScopedDeferredLog deferredLog;
-            VulkanOwned<VkFence>    ownedFence; // 이 블록이 끝날 때 놓는다
-            VkResult                queueResult = VulkanRHIDeviceInternal::createOwnedFence( _device.get(), ownedFence, false );
-            if ( queueResult == VK_SUCCESS )
-            {
-                ScopedLock<mutex> queueLock{ _queueMutex };
-                queueResult = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, ownedFence.get() ) );
-            }
-            reportQueueResult( static_cast<int32>( queueResult ), "executeCommandListImmediate" );
-            if ( queueResult == VK_SUCCESS )
-                (void)waitForFence( ownedFence.get(), "executeCommandListImmediate" ); // 실패면 장치 소실로 보고됐다
-        }
-        retireUploadBatch( uploadBatch );
-
-        // 제출한 리스트가 바꾼 레이아웃은 실제로 일어났으므로 되돌릴 기록에서 뺀다.
-        ScopedLock<mutex> layoutLock{ _droppedLayoutMutex };
-        VectorUtil::removeIf( _droppedFrameLayouts, [buffers]( const VulkanPendingLayout& dropped )
-        { return dropped._cmd == buffers; } );
-    }
-
     void VulkanRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
     {
         VulkanRHICommandContext* pList = static_cast<VulkanRHICommandContext*>( pCmdList );
@@ -2882,7 +2839,7 @@ namespace sw
             return;
         if ( _bFrameStarted == SW_FALSE || _activeFrameBuffer == VK_NULL_HANDLE )
         {
-            reportCommandListDropped( "no open frame stream - submit inside beginFrame/endFrame or use executeCommandListImmediate" );
+            reportCommandListDropped( "no open frame stream - submit inside beginFrame/endFrame" );
             return;
         }
         const VkCommandBuffer buffers = pList->getNativeCommandBuffer();

@@ -1,16 +1,17 @@
 #include "pch.h"
 
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
-#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SequenceTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSequenceTrigger )
 
@@ -83,7 +84,7 @@ SW_TEST_CASE( SequenceTriggerTest, RepeatableVolumeDoesNotRestartWhilePlaying )
     SequenceTriggerComponent* pTrigger = pVolumeObject->addComponent<SequenceTriggerComponent>();
     SW_REQUIRE_NOT_NULL( pTrigger );
     pTrigger->setSequence( pDirector->getHandle() );
-    pTrigger->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pTrigger, false );
 
     GameObject* pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SW_REQUIRE_NOT_NULL( pRider );
@@ -114,7 +115,7 @@ SW_TEST_CASE( SequenceTriggerTest, ActivatorAudienceSharesThePlayerWithoutANetLi
     SW_REQUIRE_NOT_NULL( pTrigger );
     pTrigger->setSequence( pDirector->getHandle() );
     pTrigger->setAudience( SequenceTriggerAudience::Activator );
-    pTrigger->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pTrigger, false );
 
     GameObject* pRider = manager.createGameObject( hashed_string( "Rider" ) );
     GameObject* pOther = manager.createGameObject( hashed_string( "Other" ) );
@@ -162,7 +163,7 @@ SW_TEST_CASE( SequenceTriggerTest, PlayActionStartsTheNamedSequence )
     pPlayer->setSequence( SequenceAsset{} );
     TriggerComponent* const pSwitch = manager.createGameObject( hashed_string( "Switch" ) )->addComponent<TriggerComponent>();
     SW_REQUIRE_NOT_NULL( pSwitch );
-    pSwitch->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pSwitch, false );
     GameObject* const pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SW_REQUIRE_TRUE( pSwitch->setEnterActions( "sequence.play(Director)" ) );
     {

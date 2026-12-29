@@ -85,15 +85,30 @@ namespace sw
         ServerPoseOverlaySubsystem();
         ~ServerPoseOverlaySubsystem() override;
 
+        /** @brief `parsePoses` 가 읽는 형식으로 포즈를 한 줄씩 씁니다(`scene.poses` 의 답). 회전 · 상자가 있는 포즈만 그 묶음을 붙입니다. */
+        static void writePoses( const vector<AuthorityPose>& poses, string& outText );
+        /** @brief 매니저의 이름 있는 오브젝트 중 트랜스폼이 있는 것의 절대 자리 · 회전 · 히트박스(있으면)를 이름 순으로 채웁니다. */
+        static void collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outPoses );
+
+        /** @brief 게임 스레드의 프레임 한 번입니다. 켜져 있지 않으면(`gv_serverPoseOverlayPort` 0) 아무 일도 하지 않습니다. */
+        void update( Scene* pScene, DebugDrawQueueSubsystem& queue );
+        /** @brief 마지막 `update` 의 차이를 @p outText 에 씁니다. 서버 포즈를 한 번도 못 받았으면 false 입니다. */
+        [[nodiscard]] bool describe( string& outText ) const;
+
+    private:
+        friend struct ServerPoseOverlaySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 앞 읽기가 끝났고 다음 읽기 때가 됐으면 읽기 태스크 하나를 냅니다(게임 스레드). */
+        void schedulePoll();
+        /** @brief 읽기 태스크 본문입니다 — 붙어 있지 않으면 붙고, `scene.poses` 를 한 번 읽고, 다음 읽기 때를 적습니다. 한 번에 하나만 돈다(`schedulePoll`). */
+        void pollOnce();
+        /** @brief 도는 읽기 태스크를 기다리고 연결을 닫습니다. 두 번 불러도 됩니다. */
+        void shutdown();
         /**
          * @brief `scene.poses` 의 글을 되읽습니다. 읽지 못한 줄은 건너뜁니다.
          * @details 줄 형식: `<이름> x y z [rot qx qy qz qw] [box cx cy cz hx hy hz]`. 뒤의 두 묶음은 있어도 없어도 된다(옛 형식 `<이름> x y z` 도 읽는다).
          */
         static void parsePoses( string_view text, vector<AuthorityPose>& outPoses );
-        /** @brief `parsePoses` 가 읽는 형식으로 포즈를 한 줄씩 씁니다(`scene.poses` 의 답). 회전 · 상자가 있는 포즈만 그 묶음을 붙입니다. */
-        static void writePoses( const vector<AuthorityPose>& poses, string& outText );
-        /** @brief 매니저의 이름 있는 오브젝트 중 트랜스폼이 있는 것의 절대 자리 · 회전 · 히트박스(있으면)를 이름 순으로 채웁니다. */
-        static void collectPoses( const GameObjectManager& manager, vector<AuthorityPose>& outPoses );
         /** @brief 포즈를 이름 순으로 놓습니다(같은 이름은 원래 차례 — `computeDeltas` 가 앞의 것과 맞춘다). */
         static void sortByName( vector<AuthorityPose>& inoutPoses );
         /**
@@ -103,19 +118,6 @@ namespace sw
         static void computeDeltas( const vector<AuthorityPose>& localList, const vector<AuthorityPose>& servers, vector<AuthorityDelta>& outDeltas );
         /** @brief 차이를 한 줄에 하나(`<이름> <거리> local x y z server x y z`)로 씁니다. */
         static void writeReport( const vector<AuthorityDelta>& deltas, string& outText );
-
-        /** @brief 게임 스레드의 프레임 한 번입니다. 켜져 있지 않으면(`gv_serverPoseOverlayPort` 0) 아무 일도 하지 않습니다. */
-        void update( Scene* pScene, DebugDrawQueueSubsystem& queue );
-        /** @brief 마지막 `update` 의 차이를 @p outText 에 씁니다. 서버 포즈를 한 번도 못 받았으면 false 입니다. */
-        [[nodiscard]] bool describe( string& outText ) const;
-
-    private:
-        /** @brief 앞 읽기가 끝났고 다음 읽기 때가 됐으면 읽기 태스크 하나를 냅니다(게임 스레드). */
-        void schedulePoll();
-        /** @brief 읽기 태스크 본문입니다 — 붙어 있지 않으면 붙고, `scene.poses` 를 한 번 읽고, 다음 읽기 때를 적습니다. 한 번에 하나만 돈다(`schedulePoll`). */
-        void pollOnce();
-        /** @brief 도는 읽기 태스크를 기다리고 연결을 닫습니다. 두 번 불러도 됩니다. */
-        void shutdown();
 
     private:
         mutable mutex                      _mutex;

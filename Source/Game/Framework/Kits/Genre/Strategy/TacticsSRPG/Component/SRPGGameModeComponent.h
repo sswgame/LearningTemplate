@@ -171,9 +171,6 @@ namespace sw
         FUNCTION( Watch = "SRPG.SelectedMoraleTier", Tooltip = "Morale tier of the selected unit (0 = none); empty without a selection" )
         optional<int32> findSelectedMoraleTier() const;
 
-        /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
-        static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
-
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(`requireField`, 클라이언트 뷰는 열린 판에서만 돈다). */
         const SRPGBattlefield& getField() const { return requireField(); }
@@ -234,6 +231,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct SRPGGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 열린 판의 전장입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const SRPGBattlefield& requireField() const { return _field.value( SW_FUNCTION_SIGNATURE ); }
         SRPGBattlefield&       requireField() { return _field.value( SW_FUNCTION_SIGNATURE ); }
@@ -255,6 +254,8 @@ namespace sw
         void runAIPhase();
         /** @brief 이벤트를 로그로 내고 승패를 정합니다. */
         void settle();
+        /** @brief MAP 병기가 아군도 치는가입니다. 콘텐츠 규칙 `friendly_fire` 를 선언한 씬은 그 값, 아니면 카탈로그의 `mapFriendlyFire` 다. */
+        static bool isMapFriendlyFire( const GameObjectManager* pManager, const SRPGRules& rules );
 
     private:
         PROPERTY( Category = "Campaign", DisplayName = "Floors", Min = 2, Tooltip = "Missions in the campaign (the run map is one column wide)" )

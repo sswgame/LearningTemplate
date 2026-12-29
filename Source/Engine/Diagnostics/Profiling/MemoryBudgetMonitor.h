@@ -33,8 +33,6 @@ namespace sw
 
         /** @brief 엔진 설정의 예산 표(`EngineConfig::_memoryBudget`, 읽을 때 검사했다)를 활성 프로파일러에 겁니다. 프로파일러가 없으면(배포본) 아무것도 하지 않습니다. */
         static void applyEngineBudget();
-        /** @brief 검사한 예산 표를 @p profiler 에 겁니다. */
-        static void applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler );
 
         /**
          * @brief 프레임 끝에 한 번 부릅니다 — 예산 검사(새로 넘은 태그 경고), FrameProfilerSubsystem 카운터.
@@ -49,8 +47,12 @@ namespace sw
         static void logMemoryReport( const MemoryProfiler& profiler, const utf8* pTitle );
 
     private:
+        friend struct MemoryBudgetMonitorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이번 프레임의 살아 있는 KB 를 FrameProfilerSubsystem 카운터로 더합니다(전체 한 줄 + 예산이 있는 태그마다 한 줄). */
         void addFrameProfilerCounters( const MemoryProfiler& profiler );
+        /** @brief 검사한 예산 표를 @p profiler 에 겁니다. */
+        static void applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler );
 
     private:
         /** @brief 태그마다 FrameProfilerSubsystem 슬롯입니다(처음 쓸 때 등록). 예산 없는 태그는 쓰지 않는다(슬롯 수에 한도가 있다). */

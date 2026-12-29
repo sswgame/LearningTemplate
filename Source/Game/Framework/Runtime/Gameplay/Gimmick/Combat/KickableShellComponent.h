@@ -55,19 +55,20 @@ namespace sw
         explicit KickableShellComponent( GameObject& owner );
         ~KickableShellComponent() override = default;
 
-        /** @brief 상태 @p state 의 껍질에 닿은 결과입니다. */
-        [[nodiscard]] static KickShellTouch computeTouch( KickShellState state, bool bFromAbove );
-
         void onTick( TickContext& context ) override;
-        void stepOnce();
-        /** @brief @p other 가 껍질에 닿았습니다(고정 스텝이 새로 닿은 것마다 부른다). */
-        void touch( GameObject& other );
 
         KickShellState getShellState() const { return _state; }
 
     private:
+        friend struct KickableShellComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void move();
         void scanTouches();
+        /** @brief 상태 @p state 의 껍질에 닿은 결과입니다. */
+        [[nodiscard]] static KickShellTouch computeTouch( KickShellState state, bool bFromAbove );
+        void                                stepOnce();
+        /** @brief @p other 가 껍질에 닿았습니다(고정 스텝이 새로 닿은 것마다 부른다). */
+        void touch( GameObject& other );
 
     private:
         PROPERTY( Category = "Shell", DisplayName = "Touch Tags", Tooltip = "Objects that stomp and kick the shell" )

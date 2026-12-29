@@ -115,7 +115,6 @@ namespace sw
         RHIRenderPassBeginInfo& setExtent( const RHIPhysicalExtent& extent );
 
         [[nodiscard]] const RHIRenderPassInfo& getInfo() const { return _info; }
-        [[nodiscard]] uint32                   getWidth() const { return _info._width; }
 
     private:
         RHIRenderPassBeginInfo() noexcept = default;

@@ -20,6 +20,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+#include "Unit/Engine/Animation/Component/FacialAnimationComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFacialEditModel )
 
@@ -288,10 +289,10 @@ SW_TEST_CASE( FacialEditModelTest, HeadWithItsOwnRigShowsTheEditedRig )
         {
             const auto readShownWeight = [pFace]()
             {
-                const vector<FacialPose>& expressions = pFace->getFacialRig().getExpressions();
+                const vector<FacialPose>& expressions = FacialAnimationComponentTestAccess::getFacialRig( *pFace ).getExpressions();
                 return expressions.empty() ? -1.0f : expressions[0]._targets[0]._weight;
             };
-            SW_EXPECT_TRUE( pFace->getFacialRigPath().empty() );
+            SW_EXPECT_TRUE( FacialAnimationComponentTestAccess::getFacialRigPath( *pFace ).empty() );
             SW_EXPECT_NEAR( 0.25f, readShownWeight(), 1e-6f );
             AssetWriter writer{ AssetWriteBaseline::Captured };
             SW_EXPECT_TRUE( model.saveDocument( writer ) );

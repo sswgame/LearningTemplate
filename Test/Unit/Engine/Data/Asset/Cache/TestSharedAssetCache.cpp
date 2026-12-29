@@ -12,6 +12,8 @@
 #include "Engine/Data/Content/AssetIO.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestSharedAssetCache )
@@ -317,7 +319,7 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
     const Util::ScopedModuleCache scope;
     AssetCacheBase* const         pCache = engine::EngineScopeUtil::getSubsystem<AssetManager>().findAssetCache( Util::Cache::kAssetTypeName );
     SW_REQUIRE_TRUE( pCache != nullptr );
-    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( Util::Cache::kAssetTypeName ).getCounters();
+    const CacheStatsCounters* const pStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( Util::Cache::kAssetTypeName ) );
     SW_REQUIRE_TRUE( pStats != nullptr );
 
     // 받았다 놓는다 — 게임 인스턴스 하나가 섰다 내려간 것과 같다.
@@ -357,7 +359,7 @@ SW_TEST_CASE( SharedAssetCacheTest, RetainedValueSurvivesReleaseUntilTheFileChan
 SW_TEST_CASE( SharedAssetRefTest, BorrowedSnapshotPointsAtTheBorrowedValue )
 {
     const int32                       value = 7;
-    const sw::SharedAssetRef<int32>   ref   = sw::SharedAssetRef<int32>::borrow( &value );
+    const sw::SharedAssetRef<int32>   ref   = sw::SharedAssetRefTestAccess::borrow( &value );
     const sw::shared_ptr<const int32> held  = ref.snapshot();
     SW_REQUIRE_TRUE( held != nullptr );
     SW_EXPECT_EQUAL( &value, held.get() );

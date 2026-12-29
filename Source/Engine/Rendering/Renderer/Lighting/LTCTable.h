@@ -27,8 +27,6 @@ namespace sw
         static constexpr uint32 kFloat4PerCell = shaderslot::kLTCFloat4PerCell;
         static constexpr uint32 kFloat4Count   = kSize * kSize * kFloat4PerCell;
 
-        /** @brief 칸 (@p column 거칠기, @p row 시선 각)의 첫 원소 번호입니다. */
-        static constexpr uint32 computeCellElement( uint32 column, uint32 row ) { return ( row * kSize + column ) * kFloat4PerCell; }
         /** @brief 원소 @p index(0..`kFloat4Count`-1)입니다. */
         [[nodiscard]] static float4 getElement( uint32 index );
     };

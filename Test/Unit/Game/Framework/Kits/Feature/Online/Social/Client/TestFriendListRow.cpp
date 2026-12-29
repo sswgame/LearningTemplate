@@ -4,10 +4,22 @@
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Widget/TextWidget.h"
+#include "Engine/UI/WidgetTree/Widget.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Client/FriendListScreen.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct FriendListScreenTestAccess @brief `FriendListScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FriendListScreenTestAccess
+    {
+        static unique_ptr<Widget> makeRow() { return FriendListScreen::makeRow(); }
+        static void               bindRow( Widget& row, const SocialPresence& entry ) { FriendListScreen::bindRow( row, entry ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFriendListRow )
 
@@ -22,17 +34,17 @@ SW_TEST_CASE( FriendListRowTest, ReusedRowShowsTheFriendItIsBoundTo )
     localization.setString( "en", hashed_string( "Enum.SocialPresenceStatus.InGame" ), "in game" );
     localization.setString( "en", hashed_string( "Enum.SocialPresenceStatus.Offline" ), "offline" );
     SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
-    unique_ptr<Widget> row = FriendListScreen::makeRow();
+    unique_ptr<Widget> row = FriendListScreenTestAccess::makeRow();
     SocialPresence     entry;
     entry._accountID = AccountID{ 7 };
     entry._status    = SocialPresenceStatus::InGame;
     entry._activity  = "arena";
-    FriendListScreen::bindRow( *row, entry );
+    FriendListScreenTestAccess::bindRow( *row, entry );
     SW_EXPECT_EQUAL( string( "#7  in game  arena" ), LocalizedText::resolve( &localization, static_cast<const TextWidget&>( *row ).getText() ) );
 
     entry._status = SocialPresenceStatus::Offline;
     entry._activity.clear();
-    FriendListScreen::bindRow( *row, entry );
+    FriendListScreenTestAccess::bindRow( *row, entry );
     SW_EXPECT_EQUAL( string( "#7  offline" ), LocalizedText::resolve( &localization, static_cast<const TextWidget&>( *row ).getText() ) );
 }
 

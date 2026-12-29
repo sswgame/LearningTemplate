@@ -82,11 +82,6 @@ namespace sw
         void onPostLoad() override;
         /** @brief 배치에 들어가는 칸(`isBatchProperty`)이 바뀌면 배치를 다시 짓습니다. 트랜스폼 같은 기반 칸은 `onWorldTransformUpdated` 가 항목 행렬만 다시 쓴다. */
         void onPropertyChanged( PropertyName propertyName ) override;
-        /**
-         * @brief @p propertyName 이 이 형식이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그 · 합칠 부품)이 배치를 정한다.
-         * @details 리플렉션 등록으로 가른다. 칸을 더해도 목록을 따로 고치지 않는다.
-         */
-        [[nodiscard]] bool isBatchProperty( PropertyName propertyName ) const;
         /** @brief 컴포넌트가 움직이면(앵커 이동 · 원점 이동) 항목의 월드 행렬을 다시 씁니다. */
         void onWorldTransformUpdated() override;
 
@@ -99,14 +94,6 @@ namespace sw
          * @details 프레임마다 수가 달라지는 것(적 · 보석 · 예고 장판)을 `moveInstances` 에 그대로 넘기면 수가 바뀔 때마다 배치를 다시 짓는다. 같은 수를 내면 항목 행렬만 다시 쓴다.
          */
         void moveInstancesPadded( vector<InstancedMeshTransform> instances, size_t capacity );
-        /** @brief 인스턴스 모두의 패스 · 레이어 값입니다(메시 컴포넌트와 같은 형식). 편집하면 배치를 다시 짓는다(`onPropertyChanged`). */
-        const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
-        /** @brief 인스턴스 목록입니다. */
-        const vector<InstancedMeshTransform>& getInstances() const { return _instances; }
-        /** @brief 저장되는 메시 id 입니다(내장 도형 이름 또는 `.mesh` 경로). */
-        const string& getMeshID() const { return _meshID.path(); }
-        /** @brief 그릴 메시 구간입니다(비면 메시 전체). */
-        hashed_string getSectionName() const { return _sectionName; }
         /** @brief 합칠 부품입니다(셀 나누기가 쓴 HLOD 대리). 비었으면 `_meshID` 하나를 그린다. */
         const vector<HLODMeshPart>& getParts() const { return _parts; }
         /** @brief 부품을 합친 메시를 그리는 HLOD 대리이면 true 입니다. */
@@ -122,9 +109,6 @@ namespace sw
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
         void collectDrawnTransforms( vector<float4x4>& inoutWorlds ) const override;
 
-        /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
-        [[nodiscard]] static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
-
     protected:
         /** @brief 레지스트리를 잡고 배치를 짓습니다(메시가 읽히는 중이면 도착한 뒤). */
         void onRegister( GameObjectManager& manager ) override;
@@ -134,6 +118,8 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
+        friend struct InstancedMeshComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 배치가 그릴 메시를 @p outMesh 에 얻습니다. 부품이 있으면 부품들을 합친 메시(`loadMergedMesh`), 없으면 `_meshID` 하나입니다. */
         [[nodiscard]] AsyncLoadState loadMesh( shared_ptr<Mesh>& outMesh );
         /** @brief 부품 메시가 다 왔으면 가장 낮은 LOD 들을 합친 메시를 @p outMesh 에 얻습니다(언리얼 MeshMerge 의 `LowestDetailLOD` — 대리는 로딩 반경 밖에서만 보인다). */
@@ -148,6 +134,13 @@ namespace sw
         void writeEntryWorlds();
         /** @brief 씬 프레임의 도착 단계가 부릅니다 — 메시가 오면 배치를 짓고 기다리기를 끝냅니다. */
         static bool updateMeshLoadCompletion( Component& component, GameSeconds deltaTime );
+        /**
+         * @brief @p propertyName 이 이 형식이 밝힌 칸이면 true 입니다. 그 칸들(메시 · 머티리얼 · 구간 · 인스턴스 · 렌더 플래그 · 합칠 부품)이 배치를 정한다.
+         * @details 리플렉션 등록으로 가른다. 칸을 더해도 목록을 따로 고치지 않는다.
+         */
+        [[nodiscard]] bool isBatchProperty( PropertyName propertyName ) const;
+        /** @brief 인스턴스 자리 @p transform 의 컴포넌트 공간 행렬입니다(스케일 → 회전 → 이동, 행 벡터). */
+        [[nodiscard]] static float4x4 makeLocalMatrix( const InstancedMeshTransform& transform );
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Mesh Asset", Tooltip = "Mesh asset path or built-in shape name" )

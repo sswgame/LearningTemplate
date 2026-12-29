@@ -351,8 +351,6 @@ namespace sw
         /** @brief 이 씬의 시계 트리입니다(정의는 `Tick/SceneTimeClocks.h`). */
         const SceneTimeClocks& getTimeClocks() const;
 
-        /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
-        ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
         /**
          * @brief 프레임 시스템을 붙입니다(소유). 같은 이름이 있거나 nullptr 이면 거절하고 false 입니다. 붙인 순서가 `FrameSystems` 단계의 실행 순서입니다.
          * @details 게임 스레드, 틱 밖에서 부릅니다. 단계가 도는 중에 붙인 것은 다음 프레임부터 돕니다.
@@ -360,13 +358,6 @@ namespace sw
          *          종류(`SceneFrameAccess::_reads`)를 새 시스템이 쓰면, 쓰는 쪽이 읽는 쪽 뒤에 서므로 붙이지 않습니다. 거절하면 @p pSystem 은 지워집니다.
          */
         [[nodiscard]] bool addFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
-        /**
-         * @brief `addFrameSystem` 과 같이 붙이고 붙은 시스템을 돌려줍니다. 거절되면 모든 구성에서 멈춥니다(`reportFatalError`).
-         * @details 거절된 시스템은 지워지므로 붙기 전에 잡아 둔 포인터를 돌려주면 해제된 객체를 가리킨다. 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
-         */
-        ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
-        /** @brief 프레임 시스템을 떼어 놓습니다(없으면 할 일이 없다). 단계가 도는 중이면 그 단계가 끝난 뒤 놓습니다 — 도는 시스템이 자신을 떼어도 된다. */
-        void removeFrameSystem( const hashed_string& key );
 
         /**
          * @brief `TSystem::kFrameSystemKey` 로 붙은 시스템입니다. 없으면 nullptr 입니다. 키 하나에는 한 형식만 붙으므로(`getOrCreateFrameSystem`) 찾은 것을 그 형식으로 봅니다.
@@ -535,9 +526,21 @@ namespace sw
         }
 
     private:
+        friend struct GameObjectManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 컴포넌트 일을 핸들로 다시 찾아 부르는 틱 뒤 작업입니다(위 두 함수가 함께 쓴다). 사라졌거나 삭제 대기면 부르지 않는다. */
         template <typename TComponent, typename TFunc>
         PostTickDelegate makeComponentPostTickTask( const TComponent& self, TFunc func ) const;
+
+        /** @brief 이름 붙은 프레임 시스템(`ISceneFrameSystem`)입니다. 없으면 nullptr 입니다. */
+        ISceneFrameSystem* findFrameSystem( const hashed_string& key ) const;
+        /**
+         * @brief `addFrameSystem` 과 같이 붙이고 붙은 시스템을 돌려줍니다. 거절되면 모든 구성에서 멈춥니다(`reportFatalError`).
+         * @details 거절된 시스템은 지워지므로 붙기 전에 잡아 둔 포인터를 돌려주면 해제된 객체를 가리킨다. 없으면 만드는 자리(`getOrCreateFrameSystem`)가 쓴다.
+         */
+        ISceneFrameSystem& attachFrameSystem( const hashed_string& key, unique_ptr<ISceneFrameSystem> pSystem );
+        /** @brief 프레임 시스템을 떼어 놓습니다(없으면 할 일이 없다). 단계가 도는 중이면 그 단계가 끝난 뒤 놓습니다 — 도는 시스템이 자신을 떼어도 된다. */
+        void removeFrameSystem( const hashed_string& key );
 
     public:
         /**

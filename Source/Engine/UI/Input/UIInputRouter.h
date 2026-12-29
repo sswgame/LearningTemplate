@@ -82,8 +82,6 @@ namespace sw
          * @return 방식을 가리키는 이벤트가 있었으면 true 이고 @p outMode 에 그 방식을 넣습니다. 지금 방식과 같을 수 있습니다.
          */
         [[nodiscard]] bool pollInputMode( UIInputMode& outMode );
-        /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(@p settings 의 `_uiNavigationAxisMagnitude` 아래인 스틱 떨림 포함)면 false 입니다. */
-        [[nodiscard]] static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
         /**
          * @brief 입력 방식을 바꾸고, 포커스 위젯의 스타일을 다시 맞추게 합니다(`:focus-visible` 은 입력 방식을 따릅니다).
          * @return 바뀌었으면 true 입니다. 탐색으로 바뀌었으면 부르는 쪽이 활성 화면의 포커스를 돌려줍니다.
@@ -126,6 +124,8 @@ namespace sw
         InputMap* getUIInputMap() const { return _uiInputMap.get(); }
 
     private:
+        friend struct UIInputRouterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 탐색 액션 하나를 처리합니다. 포커스 경로에 먼저 보내고, 아무도 소비하지 않으면 포커스를 옮깁니다. 사용했으면 true 입니다. */
         bool handleNavigation( UIScreen& screen, const hashed_string& action, UINavigationDirection direction );
         /** @brief 스틱 탐색을 처리합니다. 크게 기울이면 큰 축 방향으로 한 번 이동하고, 그 뒤 탐색 반복 간격으로 반복합니다. */
@@ -153,6 +153,8 @@ namespace sw
         void processTouch( const vector<unique_ptr<UIScreen>>& screens, const UIViewport& viewport );
         /** @brief @p inputMap 의 액션 @p action 이 지금 쓰는 물리 입력을 소비합니다. */
         void consumeAction( const InputMap& inputMap, const hashed_string& action );
+        /** @brief 원시 이벤트 하나가 가리키는 입력 방식입니다. 입력 방식과 무관한 이벤트(@p settings 의 `_uiNavigationAxisMagnitude` 아래인 스틱 떨림 포함)면 false 입니다. */
+        [[nodiscard]] static bool tryGetInputMode( const RawInputEvent& rawEvent, const InputSettings& settings, UIInputMode& outMode );
 
     private:
         UIFocusManager               _focus;

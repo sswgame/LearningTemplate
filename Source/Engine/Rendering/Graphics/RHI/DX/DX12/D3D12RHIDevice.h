@@ -290,7 +290,6 @@ namespace sw
         [[nodiscard]] bool           prepareSwapChainImageInternal( IRHISwapChain& swapChain ) override { return useSwapChain( &swapChain ).isBackBufferReady(); }
 
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
-        void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
         /** @brief COMPUTE 종류의 리스트를 만듭니다. 컴퓨트 큐가 없으면(만들지 못한 장치) 오류를 남기고 nullptr 입니다. */
         unique_ptr<IRHICommandList> createAsyncComputeCommandList() override;
         /** @brief 그래픽스 일을 큐에 내고 신호 → 컴퓨트 큐가 기다리고 실행 → 컴퓨트 펜스 신호. 그 값을 돌려준다. */
@@ -798,9 +797,6 @@ namespace sw
         D3D12_GPU_VIRTUAL_ADDRESS getBreadcrumbAddress( bool bComputeQueue ) const;
 
     private:
-        // ------------------------------------------------------------------------------
-        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
-        // ------------------------------------------------------------------------------
     public:
         RHIPipelineStateHandle          createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle          createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;

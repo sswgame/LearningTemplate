@@ -15,15 +15,27 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/Secret32TestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct AccountServiceTestAccess @brief `AccountService` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AccountServiceTestAccess
+    {
+        static uint64 findSessionID( const AccountService& self, AccountID accountID ) { return self.findSessionID( accountID ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAccountService )
 
@@ -247,13 +259,13 @@ SW_TEST_CASE( AccountServiceTest, RegisterLoginLogout )
     const AccountClientReply loggedIn = fixture.take( client );
     SW_REQUIRE_TRUE( loggedIn._result == LoginResult::Ok );
     SW_EXPECT_EQUAL( accountID, loggedIn._grant._identity._accountID );
-    SW_EXPECT_EQUAL( loggedIn._grant._token._sessionID, fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( loggedIn._grant._token._sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_TRUE( fixture.getHost().tryGetConnection( accountID, connection ) );
     SW_EXPECT_TRUE( fixture._loginLogic.isAccountOnline( accountID ) );
 
     (void)fixture.getAccount( client ).logout();
     SW_EXPECT_TRUE( fixture.take( client )._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_FALSE( fixture.getHost().tryGetConnection( accountID, connection ) );
     SW_EXPECT_TRUE( fixture.getAccount( client ).getToken().isEmpty() );
 }
@@ -269,7 +281,7 @@ SW_TEST_CASE( AccountServiceTest, FailedLoginKeepsTheConnectionFree )
     SW_EXPECT_TRUE( fixture.take( client )._result == LoginResult::WrongCredentials );
     (void)fixture.getAccount( client ).login( "nobody_01", kPassword );
     SW_EXPECT_TRUE( fixture.take( client )._result == LoginResult::WrongCredentials );
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 
     (void)fixture.getAccount( client ).login( "alice_01", kPassword );
     SW_EXPECT_TRUE( fixture.take( client )._result == LoginResult::Ok );
@@ -327,7 +339,7 @@ SW_TEST_CASE( AccountServiceTest, SessionMethodsCheckTheirBodies )
     (void)fixture.getAccount( client ).issueGameTicket( "" );
     SW_EXPECT_TRUE( fixture.take( client )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, fixture.sendRaw( client, static_cast<uint16>( OnlineMethodRange::kAccount + 0x70 ), BitWriter{} )._errorCode );
-    SW_EXPECT_NOT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_NOT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 }
 
 /** @brief [AccountServiceTest] 로그인 전: 세션 메서드는 호스트가 kUnauthenticated 로 막는다. 클라이언트 결과는 공통 범주 실패다(업무 결과 InvalidToken 이 아니다 — OnlineServiceResult 계약) */
@@ -364,14 +376,14 @@ SW_TEST_CASE( AccountServiceTest, LoggedInConnectionCannotLogInAgain )
     const AccountID       firstID   = fixture.signIn( first, "alice_01" );
     const int32           second    = fixture.addClient();
     const AccountID       secondID  = fixture.registerAccount( second, "bob_0001" );
-    const uint64          sessionID = fixture._accountService.findSessionID( firstID );
+    const uint64          sessionID = AccountServiceTestAccess::findSessionID( fixture._accountService, firstID );
 
     (void)fixture.getAccount( first ).login( "bob_0001", kPassword );
     const AccountClientReply reply = fixture.take( first );
     SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, reply._errorCode );
     SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( sessionID, fixture._accountService.findSessionID( firstID ) );
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( secondID ) );
+    SW_EXPECT_EQUAL( sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, firstID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, secondID ) );
 }
 
 /** @brief [AccountServiceTest] 겹쳐 보낸 로그인: 앞 로그인이 끝나기 전의 둘째는 거절한다 — 받아 주면 둘째가 묶이지 못한 채 Ok 를 받아 응답의 세션과 연결의 주체가 갈린다 */
@@ -394,8 +406,8 @@ SW_TEST_CASE( AccountServiceTest, PipelinedLoginsOnOneConnection )
         if ( reply._requestID == secondRequest )
             SW_EXPECT_EQUAL( OnlineError::kInvalidRequest, reply._errorCode );
     }
-    SW_EXPECT_NOT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( firstID ) );
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( secondID ) );
+    SW_EXPECT_NOT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, firstID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, secondID ) );
     SW_EXPECT_FALSE( fixture._loginLogic.isAccountOnline( secondID ) );
     SW_EXPECT_EQUAL( firstID, fixture.getAccount( client ).getIdentity()._accountID );
 }
@@ -406,13 +418,13 @@ SW_TEST_CASE( AccountServiceTest, DuplicateLoginKicksTheOldConnection )
     AccountServiceFixture fixture;
     const int32           first      = fixture.addClient();
     const AccountID       accountID  = fixture.signIn( first, "alice_01" );
-    const uint64          oldSession = fixture._accountService.findSessionID( accountID );
+    const uint64          oldSession = AccountServiceTestAccess::findSessionID( fixture._accountService, accountID );
 
     const int32 second = fixture.addClient();
     (void)fixture.getAccount( second ).login( "alice_01", kPassword );
     const AccountClientReply reply = fixture.take( second );
     SW_REQUIRE_TRUE( reply._result == LoginResult::Ok );
-    SW_EXPECT_EQUAL( reply._grant._token._sessionID, fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( reply._grant._token._sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_NOT_EQUAL( oldSession, reply._grant._token._sessionID );
 
     const vector<AccountRevokedPush> events = fixture.takeEvents( first );
@@ -431,7 +443,7 @@ SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession 
     AccountServiceFixture fixture;
     const int32           first      = fixture.addClient();
     const AccountID       accountID  = fixture.signIn( first, "alice_01" );
-    const uint64          oldSession = fixture._accountService.findSessionID( accountID );
+    const uint64          oldSession = AccountServiceTestAccess::findSessionID( fixture._accountService, accountID );
 
     const int32 second = fixture.addClient();
     // 해시를 붙잡아 둔다. 메모리 저장소는 맡긴 자리에서 돌므로, 워커가 빨리 끝내면 로그인을 받은 그 틱에 커밋까지 가서 끊김이 커밋 뒤에 닿는다.
@@ -449,7 +461,7 @@ SW_TEST_CASE( AccountServiceTest, LoginFromAClosedConnectionKeepsTheLiveSession 
     SW_REQUIRE_TRUE( bPending );
     fixture.poll();
 
-    SW_EXPECT_EQUAL( oldSession, fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( oldSession, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_TRUE( fixture.takeEvents( first ).empty() ); // DuplicateLogin 알림이 없다
     SW_EXPECT_TRUE( fixture.getAccount( first ).isLoggedIn() );
     StreamConnectionHandle connection;
@@ -466,7 +478,7 @@ SW_TEST_CASE( AccountServiceTest, DisconnectThenResumeOnANewConnection )
 
     fixture._pRig->_clients.drop( first );
     fixture.poll();
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_FALSE( fixture._loginLogic.isAccountOnline( accountID ) );
     StreamConnectionHandle connection;
     SW_EXPECT_FALSE( fixture.getHost().tryGetConnection( accountID, connection ) );
@@ -477,8 +489,8 @@ SW_TEST_CASE( AccountServiceTest, DisconnectThenResumeOnANewConnection )
     SW_EXPECT_TRUE( reply._operation == AccountMethodID::Resume );
     SW_EXPECT_TRUE( reply._bAutomatic == SW_TRUE );
     SW_EXPECT_EQUAL( token._sessionID, fixture.getAccount( second ).getToken()._sessionID );
-    SW_EXPECT_FALSE( token._secret.isEqual( fixture.getAccount( second ).getToken()._secret ) );
-    SW_EXPECT_EQUAL( token._sessionID, fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_FALSE( Secret32TestAccess::isEqual( token._secret, fixture.getAccount( second ).getToken()._secret ) );
+    SW_EXPECT_EQUAL( token._sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_TRUE( fixture.getHost().tryGetConnection( accountID, connection ) );
 }
 
@@ -488,7 +500,7 @@ SW_TEST_CASE( AccountServiceTest, CraftedResumeTokenIsRefused )
     AccountServiceFixture fixture;
     const int32           owner     = fixture.addClient();
     const AccountID       accountID = fixture.signIn( owner, "alice_01" );
-    const uint64          sessionID = fixture._accountService.findSessionID( accountID );
+    const uint64          sessionID = AccountServiceTestAccess::findSessionID( fixture._accountService, accountID );
 
     LoginSessionToken wrongSecret     = fixture.getAccount( owner ).getToken();
     wrongSecret._secret.reveal()[0]   = static_cast<uint8>( wrongSecret._secret.reveal()[0] + 1 );
@@ -497,7 +509,7 @@ SW_TEST_CASE( AccountServiceTest, CraftedResumeTokenIsRefused )
     SW_EXPECT_TRUE( crafted._result == LoginResult::InvalidToken );
     SW_EXPECT_TRUE( fixture.getAccount( attacker ).getToken().isEmpty() );
     SW_EXPECT_FALSE( fixture.getAccount( attacker ).isLoggedIn() );
-    SW_EXPECT_EQUAL( sessionID, fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_TRUE( fixture.getAccount( owner ).isLoggedIn() );
 
     LoginSessionToken noSession;
@@ -520,7 +532,7 @@ SW_TEST_CASE( AccountServiceTest, AdministrativeRevokeCarriesTheReasonCode )
     SW_REQUIRE_EQUAL( size_t( 1 ), events.size() );
     SW_EXPECT_EQUAL( string( "gm.kick" ), events[0]._reasonCode );
     SW_EXPECT_TRUE( events[0]._reason == LoginRevokeReason::Administrative );
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     SW_EXPECT_TRUE( fixture.getAccount( client ).getToken().isEmpty() );
 
     const int32 returning = fixture.addClient( &token );
@@ -533,7 +545,7 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     AccountServiceFixture fixture;
     const int32           client    = fixture.addClient();
     const AccountID       accountID = fixture.signIn( client, "alice_01" );
-    const uint64          sessionID = fixture._accountService.findSessionID( accountID );
+    const uint64          sessionID = AccountServiceTestAccess::findSessionID( fixture._accountService, accountID );
 
     test::OnlineTestFixture& world = *fixture._pRig;
     test::OnlineTestServer   other( world._network, &world._database, &world._cacheDatabase, &world._broker, 2 );
@@ -550,16 +562,16 @@ SW_TEST_CASE( AccountServiceTest, RevokeNotificationFromAnotherServer )
     notification._sessionID = sessionID + 1; // 이미 바뀐 세션의 알림
     SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
     pollBoth();
-    SW_EXPECT_EQUAL( sessionID, fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 
     notification._sessionID = sessionID; // 이 서버가 낸 알림은 이미 처리했다
     SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *world._server._host.getServerBus(), notification ) );
     pollBoth();
-    SW_EXPECT_EQUAL( sessionID, fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( sessionID, AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 
     SW_REQUIRE_TRUE( AccountBus::kRevokeTopic.publish( *other._host.getServerBus(), notification ) );
     pollBoth();
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
     vector<AccountRevokedPush> events;
     SW_REQUIRE_EQUAL( 1, fixture.getAccount( client ).pollEvents( events ) );
     SW_EXPECT_EQUAL( string( "gm.kick" ), events[0]._reasonCode );
@@ -591,12 +603,12 @@ SW_TEST_CASE( AccountServiceTest, StoreFailureIsUnavailable )
     const int32           client    = fixture.addClient();
     const AccountID       accountID = fixture.registerAccount( client, "alice_01" );
 
-    fixture._pRig->_database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._pRig->_database, ServiceStoreFault::RejectRead );
     (void)fixture.getAccount( client ).login( "alice_01", kPassword );
     const AccountClientReply reply = fixture.take( client );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, reply._errorCode );
     SW_EXPECT_TRUE( reply._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 
     (void)fixture.getAccount( client ).login( "alice_01", kPassword );
     SW_EXPECT_TRUE( fixture.take( client )._result == LoginResult::Ok );
@@ -689,10 +701,10 @@ SW_TEST_CASE( AccountServiceTest, RetryableResultReachesTheServiceAgain )
     const AccountID       accountID = fixture.registerAccount( client, "alice_01" );
     OnlineRequestParams   requestParams;
     requestParams._idempotencyKey = NetIdempotencyKey::create();
-    fixture._pRig->_database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._pRig->_database, ServiceStoreFault::RejectRead );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, fixture.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode );
     SW_EXPECT_EQUAL( OnlineError::kOk, fixture.sendRaw( client, AccountMethod::Login::kID, AccountServiceTestUtil::makeLogin( "alice_01" ), requestParams )._errorCode ); // 기억했다면 같은 오류다
-    SW_EXPECT_NOT_EQUAL( uint64( 0 ), fixture._accountService.findSessionID( accountID ) );
+    SW_EXPECT_NOT_EQUAL( uint64( 0 ), AccountServiceTestAccess::findSessionID( fixture._accountService, accountID ) );
 }
 
 /** @brief [AccountServiceTest] 정지 계정의 좁은 자격: 로그인은 거절되고 세션 요청은 모두 막히며, 제재 조회와 이의 신청만 된다. 신청은 GM 신고 목록(종류 `appeal`)에 열린다 */

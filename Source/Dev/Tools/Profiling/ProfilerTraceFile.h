@@ -150,13 +150,6 @@ namespace sw
          * @return 합친 Trace Event JSON(머리말 `otherData.sources` 에 파일마다 맞춘 방법 · 옮긴 양)과 사건 수. 입력이 둘 미만이거나 읽히지 않거나 사건이 없으면 그 까닭
          */
         [[nodiscard]] static expected<ProfilerTraceMerged> mergeTraceJSON( const vector<ProfilerTraceMergeInput>& inputs );
-        /**
-         * @brief Trace Event JSON(이 파일이 낸 것, 또는 완전 이벤트 `X` 와 스레드 이름 메타를 가진 다른 도구의 것)을 읽습니다.
-         * @details 시각은 마이크로초 → 나노초. 같은 (pid, tid) 는 한 스레드이고, 스레드 줄 이름은 `thread_name` 메타입니다(없으면 `tid <번호>`).
-         *          깊이는 시작 시각 순으로 겹침을 세어 다시 계산합니다(파일에 깊이가 없다). 구간 이름은 같은 글이면 같은 번호입니다.
-         * @return 읽은 트레이스. 사건이 하나도 없거나 형식이 틀리면 그 이유.
-         */
-        [[nodiscard]] static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json );
         /** @brief 파일을 읽어 `parseTraceJSON` 으로 해석합니다(`_sourcePath` 에 경로). */
         [[nodiscard]] static expected<ProfilerLoadedTrace> loadTraceFile( const AbsolutePath& path );
         /** @brief 기본 저장 폴더(`<바이너리>/Traces`)에서 가장 최근 `.trace.json` 의 경로입니다. 없으면 빈 글. */
@@ -198,5 +191,16 @@ namespace sw
          *        불리언으로 읽히면 `Switch`(값은 @p bOutRecordingOn), 아니면 `Unknown` 입니다. 하위 명령 철자가 불리언 철자와 겹치지 않는다.
          */
         [[nodiscard]] static CommandWord parseCommandWord( string_view word, bool& bOutRecordingOn );
+
+    private:
+        friend struct ProfilerTraceFileTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief Trace Event JSON(이 파일이 낸 것, 또는 완전 이벤트 `X` 와 스레드 이름 메타를 가진 다른 도구의 것)을 읽습니다.
+         * @details 시각은 마이크로초 → 나노초. 같은 (pid, tid) 는 한 스레드이고, 스레드 줄 이름은 `thread_name` 메타입니다(없으면 `tid <번호>`).
+         *          깊이는 시작 시각 순으로 겹침을 세어 다시 계산합니다(파일에 깊이가 없다). 구간 이름은 같은 글이면 같은 번호입니다.
+         * @return 읽은 트레이스. 사건이 하나도 없거나 형식이 틀리면 그 이유.
+         */
+        [[nodiscard]] static expected<ProfilerLoadedTrace> parseTraceJSON( string_view json );
     };
 } // namespace sw

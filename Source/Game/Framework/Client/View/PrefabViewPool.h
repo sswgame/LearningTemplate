@@ -66,10 +66,9 @@ namespace sw
         /** @brief 세운 인스턴스를 모두 지웁니다(플레이 끝). */
         void destroyAll( GameObjectManager& manager );
 
-        /** @brief 이번 프레임에 적은 수입니다. */
-        uint32 getShownCount() const { return _shownCount; }
-
     private:
+        friend struct PrefabViewPoolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 다음 칸의 인스턴스를 켜고 자리를 정해 그 메시를 돌려줍니다. */
         MeshComponent* placeNext( GameObjectManager& manager, const AssetRef<PrefabAsset>& prefab, const AbsolutePosition& position, const float3& scale, float32 yaw );
 

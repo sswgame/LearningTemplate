@@ -260,12 +260,16 @@ namespace sw
 
         FighterCatalog();
 
-        /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
-        [[nodiscard]] expected<int32> addFighter( const FighterDef& fighter );
         /** @brief 읽은 순서의 무대입니다. 없으면 무대 투표를 열 수 없습니다. */
         const vector<FighterStageDef>& getStages() const { return _stages; }
         /** @brief id 의 무대입니다. 없으면 nullptr 입니다. */
         const FighterStageDef* findStage( const hashed_string& id ) const;
+
+    private:
+        friend struct FighterCatalogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 캐릭터를 더하고 인덱스를 돌려줍니다. 빈 id · 겹친 id 는 더하지 않고 오류입니다(`GameCatalog::tryAdd`). */
+        [[nodiscard]] expected<int32> addFighter( const FighterDef& fighter );
 
     private:
         static constexpr const utf8* kXMLRootName = "FighterCatalog"; ///< 루트 원소(`XMLCatalog`)

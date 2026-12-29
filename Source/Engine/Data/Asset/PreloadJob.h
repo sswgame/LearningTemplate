@@ -45,14 +45,9 @@ namespace sw
         /** @brief 모두 놓습니다. */
         void clear();
 
-        /** @brief 그 경로를 붙들고 있으면 true 입니다. */
-        bool contains( string_view path ) const;
-        /** @brief 붙든 경로 수입니다. */
-        size_t getCount() const { return _entryMap.size(); }
-        /** @brief 붙든 비용의 합입니다. */
-        uint64 getPinnedBytes() const { return _pinnedBytes; }
-
     private:
+        friend struct AssetPinSetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             shared_ptr<const void> _pin;
@@ -105,12 +100,10 @@ namespace sw
         float32 getProgress() const;
         /** @brief 모든 경로가 끝났으면(실패 포함) true 입니다. */
         bool isComplete() const;
-        /** @brief 읽지 못한 경로들입니다. */
-        const vector<string>& getFailedAssets() const;
-        /** @brief 붙든 에셋 세트입니다. 고정을 켜지 않았으면 nullptr 입니다. */
-        const AssetPinSet* findPins() const { return _state->_pPins.get(); }
 
     private:
+        friend struct PreloadJobTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 캐시의 로드를 기다리는 고정 하나입니다(`tryRequestPin`). */
         struct PendingPin
         {

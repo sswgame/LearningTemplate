@@ -314,8 +314,6 @@ namespace sw
         [[nodiscard]] bool useUltimate( int32 memberIndex, int32 enemyIndex );
         /** @brief 멤버가 모은 부스트 점수입니다. */
         int32 getBoostPoint( int32 memberIndex ) const;
-        /** @brief 멤버의 궁극기 게이지입니다. */
-        int32 getGauge( int32 memberIndex ) const;
         /** @brief 멤버가 모은 직업 고유 자원입니다(`JRPGClassDef::_resourceMax`). */
         int32 getResource( int32 memberIndex ) const;
         /**
@@ -333,11 +331,6 @@ namespace sw
         /** @brief 전투가 빌려 쓸 파티를 연결합니다. 새 전투에 `readState` 하기 전에 호출해야 합니다(파티는 `JRPGParty::readState` 로 따로 읽습니다). `start` 도 파티를 연결합니다. */
         void linkParty( JRPGParty& party ) { _pParty = &party; }
 
-        /** @brief DQ 식 물리 피해를 계산합니다. */
-        static int32 computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, DeterministicRandom32& random );
-        /** @brief 지금 도망칠 확률을 반환합니다(0.05..0.95이며, 보스가 있으면 0입니다). */
-        float32 computeFleeChance() const;
-
         MatchResult                   getResult() const { return _result; }
         const vector<JRPGEnemyState>& getEnemies() const { return _enemies; }
         /** @brief 멤버 인덱스마다의 이번 라운드 명령입니다. */
@@ -348,6 +341,8 @@ namespace sw
         int64                      getRewardGold() const { return _rewardGold; }
 
     private:
+        friend struct JRPGBattleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void pushEvent( JRPGBattleEvent::Type type, int32 combatantTeam, optional<int32> combatant, optional<int32> target, int32 value = 0, const hashed_string& id = hashed_string{} );
         /** @brief 시작한 전투가 끝나지 않았고 표들이 파티와 맞는지입니다. 실패한 `start`, `start` 없는 전투, 시작 뒤 달라진 파티를 진행하지 않습니다(빈 적 목록이 승리가 되고, 멤버 인덱스가 표를 넘는다). */
         [[nodiscard]] bool isInProgress() const;
@@ -391,6 +386,12 @@ namespace sw
         /** @brief @p preferred 가 살아 있으면 그것, 아니면 살아 있는 첫 적입니다. 모두 쓰러졌으면 비어 있습니다. */
         optional<int32> findLivingEnemy( int32 preferred ) const;
         void            finishIfDecided();
+        /** @brief 멤버의 궁극기 게이지입니다. */
+        int32 getGauge( int32 memberIndex ) const;
+        /** @brief DQ 식 물리 피해를 계산합니다. */
+        static int32 computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, DeterministicRandom32& random );
+        /** @brief 지금 도망칠 확률을 반환합니다(0.05..0.95이며, 보스가 있으면 0입니다). */
+        float32 computeFleeChance() const;
 
     private:
         PROPERTY( RuntimeState )

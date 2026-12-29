@@ -67,10 +67,6 @@ namespace sw::editor
 
         /** @brief 간격이 지났으면 돌고 있는 프로세스마다 `net.stats` 를 묻고, 세션에 새로 온 보고를 표본으로 넣습니다. */
         void update( EditorNetPlaySessionSubsystem& session, MonotonicNanoseconds now );
-        /** @brief 세션 번호(`EditorNetPlaySessionSubsystem::getSessionSerial`)가 맞춰 둔 것과 다르면 시계열을 지우고 그 세션에 맞춥니다. */
-        void followSession( uint32 sessionSerial );
-        /** @brief 프로세스 @p processIndex 의 보고 하나를 표본으로 넣습니다. 그 프로세스의 슬롯이 없으면 늘립니다. */
-        void ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time );
         void clear();
 
         int32                         getTrackCount() const { return static_cast<int32>( _tracks.size() ); }
@@ -81,6 +77,14 @@ namespace sw::editor
         float32 computePeak( EditorNetProfilerChannel channel ) const;
         /** @brief 모든 프로세스의 마지막 보고에서 한 방향(받은 · 보낸)의 종류별 셈을 @p outEntries 뒤에 붙입니다(`computeTypeShares` 의 입력). */
         void collectTypeEntries( NetStatsTypeDirection direction, vector<NetStatsTypeEntry>& outEntries ) const;
+
+    private:
+        friend struct EditorNetProfilerHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 세션 번호(`EditorNetPlaySessionSubsystem::getSessionSerial`)가 맞춰 둔 것과 다르면 시계열을 지우고 그 세션에 맞춥니다. */
+        void followSession( uint32 sessionSerial );
+        /** @brief 프로세스 @p processIndex 의 보고 하나를 표본으로 넣습니다. 그 프로세스의 슬롯이 없으면 늘립니다. */
+        void ingest( int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time );
 
     private:
         vector<EditorNetProfilerTrack> _tracks;

@@ -27,8 +27,6 @@ namespace sw
         void clear();
         /** @brief @p writer 의 줄 가운데 값 첫 낱말이 수인 것을 표본 하나로 담습니다. 이번에 없는 줄은 그 표본이 빕니다. */
         void record( const DebugHUDSectionWriter& writer );
-        /** @brief 담긴 표본 수입니다. */
-        uint32 getSampleCount() const { return _sampleCount; }
         /**
          * @brief 줄 @p label 의 값을 오래된 것부터 @p outValues 에 담습니다. 값이 없던 표본은 건너뜁니다.
          * @return 그 줄의 값이 하나라도 있으면 true 입니다.
@@ -38,6 +36,8 @@ namespace sw
         CSVTable makeTable() const;
 
     private:
+        friend struct DebugStatHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Series
         {
             string                    _label{};

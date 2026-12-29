@@ -45,8 +45,6 @@ namespace sw
         static void collectObjects( const SceneIterationKey& key, const GameObjectManager& manager, vector<GameObjectHash>& outObjects );
         /** @brief 한 줄에 하나(`<16자리 16진 해시> <이름>`)로 씁니다. 이름은 줄 끝까지입니다. */
         static void writeObjectReport( const vector<GameObjectHash>& objects, string& outText );
-        /** @brief `writeObjectReport` 의 글을 되읽습니다. 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다(다른 글을 오브젝트 목록으로 받지 않는다). */
-        [[nodiscard]] static bool parseObjectReport( string_view text, vector<GameObjectHash>& outObjects );
         /**
          * @brief 첫 줄에 틱(`tick <번호>`)을 단 오브젝트 목록 글을 씁니다. `state.objects` 의 답 형식이다.
          * @details 오브젝트 해시가 이력의 어느 틱에 맞는지 답이 스스로 들고 있게 한다 — 두 서버의 답이 다른 틱이면 받는 쪽이 거절한다.
@@ -86,6 +84,12 @@ namespace sw
          * @return 요약 길이가 항목 크기의 배수가 아니면 false 이고 목록을 비운다.
          */
         [[nodiscard]] static bool tryGetDifferingFromDigest( const vector<uint8>& digest, const vector<GameObjectHash>& objects, vector<string>& outNames );
+
+    private:
+        friend struct GameObjectHashTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `writeObjectReport` 의 글을 되읽습니다. 형식이 다른 줄이 하나라도 있으면 목록을 비우고 false 입니다(다른 글을 오브젝트 목록으로 받지 않는다). */
+        [[nodiscard]] static bool parseObjectReport( string_view text, vector<GameObjectHash>& outObjects );
     };
 
     /**
@@ -147,8 +151,6 @@ namespace sw
          * @return 이름이 형식에 안 맞거나 이미 다른 제공자가 쓰고 있거나 줄이 상한(`kMaxChannels`)을 넘으면 오류를 남기고 빈 구독(`isActive` 가 false)입니다.
          */
         [[nodiscard]] Subscription registerChannel( string_view name, const IStateHashProvider* pProvider );
-        /** @brief 등록된 제공자마다 호스트 틱 @p hostTick 의 샘플을 받아 자기 줄에 남깁니다(`recordActiveScene` 이 씬 해시 뒤에 부른다). 켜져 있지 않으면 아무 일도 없습니다. */
-        void recordChannels( uint64 hostTick );
         /** @brief 이름 붙은 줄의 이름을 등록 순서로 채웁니다(풀린 줄도 이력이 남아 있으면 든다). */
         void collectChannelNames( vector<string>& outNames ) const;
         /** @brief 이름 붙은 줄(@p name — `kSceneChannelName` 이면 씬 줄)이 있으면 true 입니다. */
@@ -188,6 +190,8 @@ namespace sw
         [[nodiscard]] static bool tryGetFirstDivergence( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList, uint64& outTick );
 
     private:
+        friend struct StateHashHistorySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 링 버퍼 하나입니다(틱 오름차순으로 쌓이고 가득 차면 가장 오래된 칸부터 덮는다). 용량은 이력이 정한다(`setCapacity`). */
         using Ring = RingBuffer<StateHashSample, kRingDynamicCapacity>;
 
@@ -203,6 +207,8 @@ namespace sw
 
         /** @brief 이름 붙은 줄의 링입니다(@p name 이 `kSceneChannelName` 이면 씬 줄). 없으면 nullptr 입니다. */
         const Ring* findRing( string_view name ) const;
+        /** @brief 등록된 제공자마다 호스트 틱 @p hostTick 의 샘플을 받아 자기 줄에 남깁니다(`recordActiveScene` 이 씬 해시 뒤에 부른다). 켜져 있지 않으면 아무 일도 없습니다. */
+        void recordChannels( uint64 hostTick );
 
     private:
         Ring                   _scene; ///< 씬 줄

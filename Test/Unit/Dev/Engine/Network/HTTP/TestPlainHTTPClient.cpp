@@ -8,6 +8,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct PlainHTTPClientTestAccess @brief `PlainHTTPClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlainHTTPClientTestAccess
+    {
+        static HTTPResponseParseStatus parseResponse( string_view bytes, bool bStreamEnded, uint32 maxHeaderBytes, uint32 maxBodyBytes, HTTPClientResponse& outResponse ) { return PlainHTTPClient::parseResponse( bytes, bStreamEnded, maxHeaderBytes, maxBodyBytes, outResponse ); }
+        static bool                    splitURL( string_view url, string& outHostAndPort, string& outTarget ) { return PlainHTTPClient::splitURL( url, outHostAndPort, outTarget ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPlainHTTPClient )
 
 using namespace sw;
@@ -19,7 +29,7 @@ namespace
 
     HTTPResponseParseStatus parse( string_view bytes, bool bStreamEnded, HTTPClientResponse& outResponse )
     {
-        return PlainHTTPClient::parseResponse( bytes, bStreamEnded, kHeaderLimit, kBodyLimit, outResponse );
+        return PlainHTTPClientTestAccess::parseResponse( bytes, bStreamEnded, kHeaderLimit, kBodyLimit, outResponse );
     }
 
     HTTPResponseParseStatus parse( string_view bytes, bool bStreamEnded = false )
@@ -156,19 +166,19 @@ SW_TEST_CASE( PlainHTTPClientTest, SplitsOnlyPlainHTTPURLs )
 {
     string hostAndPort;
     string target;
-    SW_REQUIRE_TRUE( PlainHTTPClient::splitURL( "http://127.0.0.1:1112/stat?path=Packs/a.pack", hostAndPort, target ) );
+    SW_REQUIRE_TRUE( PlainHTTPClientTestAccess::splitURL( "http://127.0.0.1:1112/stat?path=Packs/a.pack", hostAndPort, target ) );
     SW_REQUIRE_TRUE( hostAndPort == "127.0.0.1:1112" );
     SW_REQUIRE_TRUE( target == "/stat?path=Packs/a.pack" );
-    SW_REQUIRE_TRUE( PlainHTTPClient::splitURL( "http://pc.local", hostAndPort, target ) );
+    SW_REQUIRE_TRUE( PlainHTTPClientTestAccess::splitURL( "http://pc.local", hostAndPort, target ) );
     SW_REQUIRE_TRUE( hostAndPort == "pc.local" && target == "/" );
-    SW_REQUIRE_TRUE( PlainHTTPClient::splitURL( "http://[::1]:80?x=1", hostAndPort, target ) );
+    SW_REQUIRE_TRUE( PlainHTTPClientTestAccess::splitURL( "http://[::1]:80?x=1", hostAndPort, target ) );
     SW_REQUIRE_TRUE( hostAndPort == "[::1]:80" && target == "/?x=1" );
 
     for ( const string_view bad : { string_view{ "https://pc/" }, string_view{ "ftp://pc/" }, string_view{ "http://" }, string_view{ "http:///stat" },
                                     string_view{ "http://pc/a b" }, string_view{ "http://pc/a\r\nX-Injected: 1" }, string_view{ "http://user@pc/" },
                                     string_view{ "http://pc/#frag" }, string_view{ "http://pc/\xED\x95\x9C" } } )
     {
-        SW_REQUIRE_FALSE( PlainHTTPClient::splitURL( bad, hostAndPort, target ) );
+        SW_REQUIRE_FALSE( PlainHTTPClientTestAccess::splitURL( bad, hostAndPort, target ) );
     }
 }
 

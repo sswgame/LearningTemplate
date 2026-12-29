@@ -90,18 +90,10 @@ namespace sw
         void releaseLand();
 
         /**
-         * @brief 청크 하나를 올립니다. 저장본이 있으면 풀고, 없으면 생성 훅으로 채웁니다. 이웃 여덟 청크의 판 번호도 올립니다(경계 면 · 꼭짓점 그늘).
-         * @return 이미 올라왔으면 true. 월드 밖이거나 저장본 · 생성 훅이 둘 다 없으면 false(뒤의 것은 오류를 남긴다).
-         */
-        [[nodiscard]] bool loadChunk( int32 chunkX, int32 chunkZ );
-        /** @brief 청크 하나를 내립니다. 바뀐 청크이면 저장본에 적습니다. 올라오지 않았으면 아무것도 하지 않습니다. */
-        void unloadChunk( int32 chunkX, int32 chunkZ );
-        /**
          * @brief 가운데 청크에서 체비쇼프 거리 @p radius 안만 올라오게 합니다. 밖의 청크를 내리고, 안의 빠진 청크를 가까운 것부터 @p maxLoads 개까지 올립니다.
          * @return 이번에 올리거나 내린 청크 수입니다(0 이면 바뀐 것이 없다).
          */
         uint32 updateResidency( int32 centerChunkX, int32 centerChunkZ, int32 radius, int32 maxLoads );
-        bool   isChunkResident( int32 chunkX, int32 chunkZ ) const { return findChunk( chunkX, chunkZ ) != nullptr; }
         /**
          * @brief 블록 기둥 (@p x, @p z) 가 월드 안인데 그 청크가 올라오지 않았으면 true 입니다. 그 자리의 몸은 걸음을 멈춘다.
          * @details 올라오지 않은 청크는 공기로 읽혀(`getBlock`) 몸이 떨어진다. 마인크래프트도 올라오지 않은 청크의 엔티티를 움직이지 않는다. 월드 밖은 떨어지는 자리라 false 다(`isSolid`).
@@ -155,10 +147,8 @@ namespace sw
         static constexpr int32 toChunkCoord( int32 blockCoord ) { return static_cast<int32>( MathUtil::floorDivide( blockCoord, kVoxelChunkSize ) ); }
 
         /** @brief 블록 번호를 반환합니다. 월드 밖 · 올라오지 않은 청크는 공기입니다. */
-        VoxelBlockIndex getBlock( int32 x, int32 y, int32 z ) const;
-        VoxelBlockIndex getBlock( const VoxelCoord& coord ) const { return getBlock( coord._x, coord._y, coord._z ); }
-        /** @brief 블록을 씁니다. 월드 밖이거나 청크가 올라오지 않았으면 false 를 반환합니다. 같은 값이면 판 번호를 올리지 않고 true 를 반환합니다. */
-        [[nodiscard]] bool setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block );
+        VoxelBlockIndex    getBlock( int32 x, int32 y, int32 z ) const;
+        VoxelBlockIndex    getBlock( const VoxelCoord& coord ) const { return getBlock( coord._x, coord._y, coord._z ); }
         [[nodiscard]] bool setBlock( const VoxelCoord& coord, VoxelBlockIndex block ) { return setBlock( coord._x, coord._y, coord._z, block ); }
         /**
          * @brief 기둥 (@p x, @p z) 의 @p y 부터 위로, 떨어지는 블록(`VoxelBlockDef::_bFalls`) 가운데 아래가 비거나 물인 것을 내려앉힙니다.
@@ -195,6 +185,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        friend struct VoxelWorldTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool        isChunkInside( int32 chunkX, int32 chunkZ ) const { return chunkX >= 0 && chunkZ >= 0 && chunkX < _chunkCountX && chunkZ < _chunkCountZ; }
         VoxelChunk* findChunkMutable( int32 chunkX, int32 chunkZ );
         /** @brief 올라온 청크에 새 판 번호를 줍니다(올라오지 않았으면 할 일이 없다). */
@@ -223,6 +215,16 @@ namespace sw
         /** @brief `makeChunkKey` 의 거꿀입니다. */
         static constexpr int32 toChunkX( uint64 key ) { return MathUtil::unpackHighInt32( key ); }
         static constexpr int32 toChunkZ( uint64 key ) { return MathUtil::unpackLowInt32( key ); }
+        /**
+         * @brief 청크 하나를 올립니다. 저장본이 있으면 풀고, 없으면 생성 훅으로 채웁니다. 이웃 여덟 청크의 판 번호도 올립니다(경계 면 · 꼭짓점 그늘).
+         * @return 이미 올라왔으면 true. 월드 밖이거나 저장본 · 생성 훅이 둘 다 없으면 false(뒤의 것은 오류를 남긴다).
+         */
+        [[nodiscard]] bool loadChunk( int32 chunkX, int32 chunkZ );
+        /** @brief 청크 하나를 내립니다. 바뀐 청크이면 저장본에 적습니다. 올라오지 않았으면 아무것도 하지 않습니다. */
+        void unloadChunk( int32 chunkX, int32 chunkZ );
+        bool isChunkResident( int32 chunkX, int32 chunkZ ) const { return findChunk( chunkX, chunkZ ) != nullptr; }
+        /** @brief 블록을 씁니다. 월드 밖이거나 청크가 올라오지 않았으면 false 를 반환합니다. 같은 값이면 판 번호를 올리지 않고 true 를 반환합니다. */
+        [[nodiscard]] bool setBlock( int32 x, int32 y, int32 z, VoxelBlockIndex block );
 
     private:
         unordered_map<uint64, VoxelChunk>            _chunkMap;       ///< 올라온 청크 — 키는 `makeChunkKey`

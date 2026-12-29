@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
+#include "Unit/Core/Math/SH9ColorTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShaderConstantPairs )
 
@@ -65,12 +66,12 @@ SW_TEST_CASE( ShaderConstantPairsTest, SphericalHarmonicsConstantsMatch )
 
     const string probeText = test::EngineShaderText::read( "lighting/probe_update.hlsl" );
     float32      bases[SH9Color::kBasisCount];
-    SH9Color::computeBasis( float3{ 1.0f, 1.0f, 0.0f }, bases ); // 단위 벡터가 아니어도 식은 그대로다 — z 가 0 이라 [6] = -zonal
+    SH9ColorTestAccess::computeBasis( float3{ 1.0f, 1.0f, 0.0f }, bases ); // 단위 벡터가 아니어도 식은 그대로다 — z 가 0 이라 [6] = -zonal
     Internal::expectFloat( probeText, "static const float kBand0", bases[0] );
     Internal::expectFloat( probeText, "static const float kBand1", bases[1] );
     Internal::expectFloat( probeText, "static const float kCross", bases[4] );
     Internal::expectFloat( probeText, "static const float kZonal", -bases[6] );
-    SH9Color::computeBasis( float3::UnitX, bases );
+    SH9ColorTestAccess::computeBasis( float3::UnitX, bases );
     Internal::expectFloat( probeText, "static const float kSquare", bases[8] );
 
     // 계수가 모두 1 이면 원소의 칸이 곧 곱이다. L0 칸에는 zonal 이 빠져 있고 zz 칸은 zonal 의 세 배다.

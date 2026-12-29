@@ -72,8 +72,6 @@ namespace sw
          * @details 덮어쓴 텍스처의 요청 · 반환도 여기서 맞춘다(`syncTextureOverrides`). 부모가 없으면 빈 쌍이고, 부모 바이트가 비면(레이아웃 오류) 사본의 바이트도 비어 렌더 스레드가 건너뛴다.
          */
         MaterialRenderBinding updateRenderBinding( const MaterialRenderInputs& inputs );
-        /** @brief 오버라이드를 모두 지웁니다. */
-        void clearOverrides();
         /**
          * @brief 부모가 선언한 런타임 정적 스위치(`bShaderFeature="0"`, 이름이나 키워드)를 켭니다. 받았으면 true 입니다.
          * @details 부모가 없거나, 선언하지 않은 이름이거나, 에셋 상태만 쿠킹되는 스위치(`bShaderFeature="1"`)면 오류를 남기고 false 다 — 받으면 Dev 는 실시간 컴파일이
@@ -128,10 +126,6 @@ namespace sw
         bool tryGetParameter( const hashed_string& name, string& outValue ) const;
         /** @brief 캐시된 셰이더 define 을 반환합니다. */
         const vector<string>& getCachedShaderDefines() const;
-        /** @brief 셰이더 키워드 @p keyword 가 이 인스턴스의 변형(부모 define + 런타임 스위치 덮어쓰기)에 켜져 있으면 true 입니다(유니티 `Material.IsKeywordEnabled`). 규칙은 `Material::isKeywordEnabled` 와 같다. */
-        [[nodiscard]] bool isKeywordEnabled( string_view keyword ) const;
-        /** @brief 머티리얼 거르기 @p filter 의 패스가 이 인스턴스를 그리면 true 입니다(`Material::isDrawnByPass` 와 같은 판정 — 인스턴스의 define 을 본다). */
-        [[nodiscard]] bool isDrawnByPass( const MaterialPassFilter& filter ) const;
         /** @brief 퍼뮤테이션 해시를 반환합니다. */
         uint64 getPermutationHash() const;
         /** @brief 정의를 다시 만들기 직전의 퍼뮤테이션 해시입니다(`Material::getPreviousPermutationHash` 와 같은 뜻). */
@@ -140,6 +134,8 @@ namespace sw
         bool isParameterOverridden( const hashed_string& name ) const;
 
     private:
+        friend struct MaterialInstanceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @struct TextureOverride
          * @brief 텍스처 덮어쓰기 하나입니다. 세터는 `_assetPath` 만 쓰고, `syncTextureOverrides` 가 요청한 것(`_acquiredPath`, `_load`)을 맞춥니다.

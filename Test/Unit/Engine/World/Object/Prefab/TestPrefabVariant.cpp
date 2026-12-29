@@ -1,10 +1,15 @@
 // PrefabVariantTest — 프리팹 변형(`_base`): 부모 위에 차이를 얹어 읽고, 저장 · 쿠킹본 · 다시 읽기가 같은 값을 잇는다.
 #include "pch.h"
 
+#include "Core/Base/expected.h"
 #include "Core/File/FileUtil.h"
 
-#include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -12,12 +17,24 @@
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/Serialization/PrefabOverrides.h"
-#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+
+namespace sw
+{
+    /** @struct PrefabAssetTestAccess @brief `PrefabAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabAssetTestAccess
+    {
+        static optional<SerializeFormat> findFileFormat( string_view path ) { return PrefabAsset::findFileFormat( path ); }
+    };
+
+    /** @struct PrefabCacheTestAccess @brief `PrefabCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PrefabCacheTestAccess
+    {
+        static string loadFieldOrigin( PrefabCache& self, string_view assetRelativePath, string_view componentKey, string_view fieldName ) { return self.loadFieldOrigin( assetRelativePath, componentKey, fieldName ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPrefabVariant )
 
@@ -274,9 +291,9 @@ SW_TEST_CASE( PrefabVariantTest, FieldOriginFollowsTheChain )
     const string baseID  = test::ScopedScratchDomain::makeID( "base.prefab.xml" ).str();
     const string childID = test::ScopedScratchDomain::makeID( "child.prefab.xml" ).str();
     PrefabCache  cache;
-    SW_EXPECT_EQUAL( childID, cache.loadFieldOrigin( childID, "#0000000000000001", "_localPosition" ) );
-    SW_EXPECT_EQUAL( baseID, cache.loadFieldOrigin( childID, "#0000000000000001", "_localScale" ) );
-    SW_EXPECT_EQUAL( baseID, cache.loadFieldOrigin( childID, "", "_bActive" ) );
+    SW_EXPECT_EQUAL( childID, PrefabCacheTestAccess::loadFieldOrigin( cache, childID, "#0000000000000001", "_localPosition" ) );
+    SW_EXPECT_EQUAL( baseID, PrefabCacheTestAccess::loadFieldOrigin( cache, childID, "#0000000000000001", "_localScale" ) );
+    SW_EXPECT_EQUAL( baseID, PrefabCacheTestAccess::loadFieldOrigin( cache, childID, "", "_bActive" ) );
 }
 
 /** @brief [PrefabVariantTest] 변형은 부모의 중첩 인스턴스를 물려받고 자기 노드를 뒤에 더한다 — 저장은 자기 노드만 적는다 */
@@ -315,11 +332,11 @@ SW_TEST_CASE( PrefabVariantTest, NestedInstancesAreInherited )
  */
 SW_TEST_CASE( PrefabVariantTest, FileFormatComesFromTheSuffixRow )
 {
-    SW_EXPECT_FALSE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.json" ).has_value() );
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.PREFAB.XML" ) == SerializeFormat::XML );
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab.bin" ) == SerializeFormat::Binary );
-    SW_EXPECT_TRUE( PrefabAsset::findFileFormat( "game/prefabs/crate.prefab" ) == SerializeFormat::Binary );
-    SW_EXPECT_FALSE( PrefabAsset::findFileFormat( "game/scenes/hub.scene.xml" ).has_value() );
+    SW_EXPECT_FALSE( PrefabAssetTestAccess::findFileFormat( "game/prefabs/crate.prefab.json" ).has_value() );
+    SW_EXPECT_TRUE( PrefabAssetTestAccess::findFileFormat( "game/prefabs/crate.PREFAB.XML" ) == SerializeFormat::XML );
+    SW_EXPECT_TRUE( PrefabAssetTestAccess::findFileFormat( "game/prefabs/crate.prefab.bin" ) == SerializeFormat::Binary );
+    SW_EXPECT_TRUE( PrefabAssetTestAccess::findFileFormat( "game/prefabs/crate.prefab" ) == SerializeFormat::Binary );
+    SW_EXPECT_FALSE( PrefabAssetTestAccess::findFileFormat( "game/scenes/hub.scene.xml" ).has_value() );
 }
 
 SW_TEST_FILE_END()

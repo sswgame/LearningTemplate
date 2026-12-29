@@ -39,12 +39,16 @@ namespace sw
         /** @brief 진행 파일의 바이트입니다(고른 랭크 목록과 구한 NPC 만 싣는다). 깨진 바이트 · 음수 횟수 · 비거나 겹친 NPC 는 거절하고 상태는 그대로입니다. */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */
-        [[nodiscard]] bool isAllowed( const RunUpgradeCatalog& catalog ) const;
         /**
          * @brief 판 @p gameMode 의 진행 파일을 읽습니다(`PlayerStatsSubsystem::openProgress`). 파일 이름이 틀렸으면 false 입니다 — 디렉터는 판을 열지 않습니다.
          * @details 읽혔어도 @p catalog 와 맞지 않으면(`isAllowed`) 거절을 알리고(`refuseProgress`) 값을 그대로 둔다. 저장 · 비우기는 `PlayerStatsSubsystem` 을 바로 부른다.
          */
         [[nodiscard]] bool open( const RunUpgradeCatalog& catalog, const GameModeComponent& gameMode );
+
+    private:
+        friend struct RunAccountProgressTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 랭크 · 장신구가 @p catalog 로 닿을 수 있는 값이면 true 입니다. 읽은 파일은 이것을 거쳐야 쓴다. */
+        [[nodiscard]] bool isAllowed( const RunUpgradeCatalog& catalog ) const;
     };
 } // namespace sw

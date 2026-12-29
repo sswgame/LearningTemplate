@@ -8,7 +8,17 @@
 #include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Physics/Scene/ScenePhysicsSubsystemTestAccess.h"
 #include "Unit/Engine/World/Physics/Scene/ScenePhysicsTestAccess.h"
+
+namespace sw
+{
+    /** @struct ScopedPhysicsReadTestAccess @brief `ScopedPhysicsRead` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScopedPhysicsReadTestAccess
+    {
+        static const IPhysicsScene3D* findQuery3D( const ScopedPhysicsRead& self ) { return self._pQuery3D; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestScopedPhysicsRead )
 
@@ -28,15 +38,15 @@ SW_TEST_CASE( PhysicsReadScopeTest, ScopesAreCountedUntilClosed )
     ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
     SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getOpenReadScopeCount( physics ) );
 
-    ScopedPhysicsRead first  = physics.openReadScope();
-    ScopedPhysicsRead second = physics.openReadScope();
+    ScopedPhysicsRead first  = ScenePhysicsSubsystemTestAccess::openReadScope( physics );
+    ScopedPhysicsRead second = ScenePhysicsSubsystemTestAccess::openReadScope( physics );
     SW_EXPECT_EQUAL( 2u, ScenePhysicsTestAccess::getOpenReadScopeCount( physics ) );
-    SW_EXPECT_NULL( first.findQuery3D() );
+    SW_EXPECT_NULL( ScopedPhysicsReadTestAccess::findQuery3D( first ) );
     SW_EXPECT_NULL( physics.findScene3D() );
 
     ScopedPhysicsRead moved = std::move( first );
-    (void)physics.closeReadScope( std::move( moved ) );
-    (void)physics.closeReadScope( std::move( second ) );
+    (void)ScenePhysicsSubsystemTestAccess::closeReadScope( physics, std::move( moved ) );
+    (void)ScenePhysicsSubsystemTestAccess::closeReadScope( physics, std::move( second ) );
     SW_EXPECT_EQUAL( 0u, ScenePhysicsTestAccess::getOpenReadScopeCount( physics ) );
 }
 

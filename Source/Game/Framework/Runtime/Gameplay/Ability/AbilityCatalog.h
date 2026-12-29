@@ -316,11 +316,6 @@ namespace sw
         AbilityClassRegistry();
         ~AbilityClassRegistry();
 
-        /**
-         * @brief 어빌리티 클래스를 올리고 그 등록을 소유하는 구독을 돌려줍니다 — 풀리면 내립니다(이미 만든 어빌리티는 그대로 돈다).
-         * @return 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.EmptyName` · `Registration.DuplicateName`) 빈 구독입니다 — 뒤에 올린 것이 앞의 것을 소리 없이 바꾸지 않게.
-         */
-        [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className, AbilityFactoryFunction factory );
         /** @brief 어빌리티 클래스 T 를 이름으로 등록합니다. 기본 생성자로 만듭니다. */
         template <typename T>
         [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className )
@@ -344,6 +339,8 @@ namespace sw
         bool hasAbilityClass( const hashed_string& className ) const;
 
     private:
+        friend struct AbilityClassRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         template <typename TBase, typename T>
         static unique_ptr<TBase> createDefault()
         {
@@ -352,6 +349,11 @@ namespace sw
 
         /** @return `registerAbilityClass` 와 같은 규칙입니다. */
         [[nodiscard]] Subscription registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunction factory );
+        /**
+         * @brief 어빌리티 클래스를 올리고 그 등록을 소유하는 구독을 돌려줍니다 — 풀리면 내립니다(이미 만든 어빌리티는 그대로 돈다).
+         * @return 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.EmptyName` · `Registration.DuplicateName`) 빈 구독입니다 — 뒤에 올린 것이 앞의 것을 소리 없이 바꾸지 않게.
+         */
+        [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className, AbilityFactoryFunction factory );
 
     private:
         RegistrationList<AbilityFactoryFunction>      _abilityFactories;      ///< 어빌리티 클래스 이름 → 팩토리(목록이 소유)
@@ -390,18 +392,6 @@ namespace sw
         // 이펙트 · 어빌리티 · 세트의 add 는 `GameCatalog::tryAdd` 다. id(큐는 태그)가 비었으면 `InvalidArgument`, 이미 있으면 `AlreadyExists`(대상은 id)이고 앞 정의를 바꾸지 않는다.
         // 다시 읽을 때는 `clearDefinitions` 뒤에 더한다. 데이터 읽기는 이 오류를 검사 문맥에 적어(`GameDataXML.DuplicateID`) 그 글의 로드를 실패시킨다.
 
-        /** @brief 이펙트 정의를 추가하고 그 정의를 돌려줍니다. */
-        [[nodiscard]] expected<shared_ptr<const AbilityEffectDef>> addEffect( const AbilityEffectDef& def );
-        /** @brief 어빌리티 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
-        [[nodiscard]] expected<int32> addAbility( const AbilityDef& def ) { return _abilities.tryAdd( def ); }
-        /**
-         * @brief 어빌리티 세트를 추가하고 그 번호(읽은 순서)를 돌려줍니다. 세트의 어트리뷰트 이름을 어트리뷰트 선언 표(`AttributeRegistry`)에 올린다.
-         * @details 데이터가 어트리뷰트를 정하므로 이름을 읽는 쪽(지역 식의 `AttributeName` 칸)은 이 선언과 대조한다. 같은 이름이 다른 철자로 이미 있으면 오류다.
-         */
-        [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def );
-        /** @brief 큐 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. id 는 큐 태그다. */
-        [[nodiscard]] expected<int32> addCue( const AbilityCueDef& def ) { return _cues.tryAdd( def ); }
-
         // --------------------------------------------------------------------------
         // 찾기와 만들기
         // --------------------------------------------------------------------------
@@ -418,6 +408,8 @@ namespace sw
         static constexpr const utf8* kXMLRootName = "AbilityCatalog";
 
     private:
+        friend struct AbilityCatalogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 실행 계산 클래스를 이름으로 등록합니다(생성자가 기본 어휘를 올린다). */
         void registerExecutionClass( const hashed_string& className, ExecutionFactoryFunction factory );
         /** @brief `<AbilityCatalog>` 루트 하나를 읽습니다. 읽은 정의 수를 반환합니다. */
@@ -434,6 +426,17 @@ namespace sw
         [[nodiscard]] bool readAbilitySet( const XMLNode& node, ValidationContext& context, AbilitySetDef& outDef ) const;
         /** @brief `<AbilityCue>` 하나를 읽습니다. */
         [[nodiscard]] static bool readCue( const XMLNode& node, ValidationContext& context, AbilityCueDef& outDef );
+        /** @brief 이펙트 정의를 추가하고 그 정의를 돌려줍니다. */
+        [[nodiscard]] expected<shared_ptr<const AbilityEffectDef>> addEffect( const AbilityEffectDef& def );
+        /** @brief 어빌리티 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. */
+        [[nodiscard]] expected<int32> addAbility( const AbilityDef& def ) { return _abilities.tryAdd( def ); }
+        /**
+         * @brief 어빌리티 세트를 추가하고 그 번호(읽은 순서)를 돌려줍니다. 세트의 어트리뷰트 이름을 어트리뷰트 선언 표(`AttributeRegistry`)에 올린다.
+         * @details 데이터가 어트리뷰트를 정하므로 이름을 읽는 쪽(지역 식의 `AttributeName` 칸)은 이 선언과 대조한다. 같은 이름이 다른 철자로 이미 있으면 오류다.
+         */
+        [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def );
+        /** @brief 큐 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. id 는 큐 태그다. */
+        [[nodiscard]] expected<int32> addCue( const AbilityCueDef& def ) { return _cues.tryAdd( def ); }
 
     private:
         /** @brief 이펙트 한 줄입니다. 정의는 공유 포인터로 준다(카탈로그를 다시 읽어도 쥔 쪽의 정의가 산다). */

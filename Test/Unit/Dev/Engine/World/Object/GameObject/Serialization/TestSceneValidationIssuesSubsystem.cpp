@@ -10,6 +10,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
+namespace sw
+{
+    /** @struct SceneValidationIssuesSubsystemTestAccess @brief `SceneValidationIssuesSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneValidationIssuesSubsystemTestAccess
+    {
+        static const DevCounter& getScannedIssueCount( const SceneValidationIssuesSubsystem& self ) { return self._scannedIssueCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSceneValidationIssues )
 
 namespace
@@ -94,12 +103,12 @@ SW_TEST_CASE( SceneValidationIssuesTest, ReplacingOneSourceLeavesTheOthersUnscan
     }
     SW_REQUIRE_EQUAL( static_cast<uint32>( kSourceCount ), issueLog.getIssueCount() );
 
-    const uint64 scannedBefore  = issueLog.getScannedIssueCount().get();
+    const uint64 scannedBefore  = sw::SceneValidationIssuesSubsystemTestAccess::getScannedIssueCount( issueLog ).get();
     const uint32 revisionBefore = issueLog.getRevision();
     issueLog.removeSource( kSourceCount + 1 ); // 없는 출처
     issueLog.replaceIssues( 7, makeIssues( 7 ) ); // 같은 결과
     SW_EXPECT_EQUAL( revisionBefore, issueLog.getRevision() );
-    SW_EXPECT_TRUE( issueLog.getScannedIssueCount().get() - scannedBefore <= 1 ); // 같은 결과를 견준 출처 7 의 결과 하나뿐이다
+    SW_EXPECT_TRUE( sw::SceneValidationIssuesSubsystemTestAccess::getScannedIssueCount( issueLog ).get() - scannedBefore <= 1 ); // 같은 결과를 견준 출처 7 의 결과 하나뿐이다
 
     issueLog.removeSource( 7 );
     SW_EXPECT_EQUAL( static_cast<uint32>( kSourceCount - 1 ), issueLog.getIssueCount() );

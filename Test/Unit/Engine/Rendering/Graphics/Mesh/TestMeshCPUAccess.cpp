@@ -11,7 +11,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+
+namespace sw
+{
+    /** @struct MeshCacheTestAccess @brief `MeshCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshCacheTestAccess
+    {
+        static bool reloadShared( string_view path ) { return MeshCache::reloadShared( path ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMeshCPUAccess )
 
@@ -44,7 +54,7 @@ namespace
     string writeMesh( const test::ScopedScratchDomain& domain, const utf8* pFileName, const MeshAssetData& data )
     {
         vector<uint8> bytes;
-        MeshAssetFormat::makeBytes( data, bytes );
+        MeshAssetFormatTestAccess::makeBytes( data, bytes );
         SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), bytes.size() ).has_value() );
         return test::ScopedScratchDomain::makeID( pFileName ).str();
     }
@@ -172,7 +182,7 @@ SW_TEST_CASE( MeshCPUAccessTest, ReloadAdvancesTheReloadEpoch )
     SW_REQUIRE_NOT_NULL( mesh.get() );
 
     const uint32 epoch = SharedAssetCacheLookup::getReloadEpoch();
-    SW_REQUIRE_TRUE( MeshCache::reloadShared( path ) );
+    SW_REQUIRE_TRUE( MeshCacheTestAccess::reloadShared( path ) );
     SW_EXPECT_TRUE( SharedAssetCacheLookup::getReloadEpoch() != epoch );
 }
 

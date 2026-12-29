@@ -17,6 +17,17 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct AsymmetricHorrorMatchTestAccess @brief `AsymmetricHorrorMatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AsymmetricHorrorMatchTestAccess
+    {
+        static float32 computeSurvivorSpeed( const AsymmetricHorrorMatch& self, int32 survivor ) { return self.computeSurvivorSpeed( survivor ); }
+        static float32 computeKillerSpeed( const AsymmetricHorrorMatch& self ) { return self.computeKillerSpeed(); }
+        static int32   countStandingSurvivors( const AsymmetricHorrorMatch& self ) { return self.countStandingSurvivors(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAsymmetricHorrorRules )
 
 // 비대칭 공포 키트의 규칙: 카탈로그, 공격과 빈사, 들기와 갈고리, 치료, 발전기와 스킬 체크, 판자, 창틀, 사물함, 탈출구와 해치, 결과, 상태 왕복과 꾸민 바이트 거절. 키트 Game_AsymmetricHorror(nogpu).
@@ -437,7 +448,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, StartAndFixedStep )
     SW_EXPECT_EQUAL( 0u, _match->getTick() ); // 한 걸음이 차지 않았다
     _match->update( GameSeconds{ 0.05f } );
     SW_EXPECT_EQUAL( 1u, _match->getTick() );
-    SW_EXPECT_EQUAL( 1, _match->countStandingSurvivors() );
+    SW_EXPECT_EQUAL( 1, AsymmetricHorrorMatchTestAccess::countStandingSurvivors( *_match ) );
     SW_EXPECT_TRUE( _match->findSurvivor( 1 ) == nullptr );
     SW_EXPECT_TRUE( _match->findSurvivor( -1 ) == nullptr );
 }
@@ -475,23 +486,23 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AttackHurtsThenDowns )
     SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
     _match->start();
     _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 0.0f, -2.0f ) );
-    SW_EXPECT_NEAR( 5.0f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 5.0f, AsymmetricHorrorMatchTestAccess::computeKillerSpeed( *_match ), kAsymmetricTolerance );
 
     SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Hit );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured );
-    SW_EXPECT_NEAR( 6.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 2.5f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 6.0f, AsymmetricHorrorMatchTestAccess::computeSurvivorSpeed( *_match, 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 2.5f, AsymmetricHorrorMatchTestAccess::computeKillerSpeed( *_match ), kAsymmetricTolerance );
     SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::NotReady );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Type::Hit ) );
     SW_EXPECT_NEAR( 10.0f, _match->getKiller()._score.getValue( "Brutality" ), kAsymmetricTolerance );
 
     advance( 1.2f );
-    SW_EXPECT_NEAR( 4.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 4.0f, AsymmetricHorrorMatchTestAccess::computeSurvivorSpeed( *_match, 0 ), kAsymmetricTolerance );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Injured ); // 다음 걸음이 건강으로 되돌리지 않는다
 
     SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::Downed );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Dying );
-    SW_EXPECT_NEAR( 1.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 1.0f, AsymmetricHorrorMatchTestAccess::computeSurvivorSpeed( *_match, 0 ), kAsymmetricTolerance );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Type::Downed ) );
     SW_EXPECT_FALSE( _match->startRepair( 0, 0 ) );
 }
@@ -558,14 +569,14 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, AbilityHastensAndHushes )
     SW_REQUIRE_TRUE( _match->addSurvivor( float3{} ) == 0 );
     _match->start();
     _match->setKillerPosition( AsymmetricHorrorTestUtil::at( 8.0f, 0.0f ) );
-    const float32 speed = _match->computeKillerSpeed();
+    const float32 speed = AsymmetricHorrorMatchTestAccess::computeKillerSpeed( *_match );
     SW_EXPECT_NEAR( 0.75f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
     SW_REQUIRE_TRUE( _match->useKillerAbility() );
-    SW_EXPECT_NEAR( speed * 1.5f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( speed * 1.5f, AsymmetricHorrorMatchTestAccess::computeKillerSpeed( *_match ), kAsymmetricTolerance );
     SW_EXPECT_NEAR( 0.5f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
     expectRoundTrip(); // 0.5 초를 흘린다
     advance( 1.8f );
-    SW_EXPECT_NEAR( speed, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( speed, AsymmetricHorrorMatchTestAccess::computeKillerSpeed( *_match ), kAsymmetricTolerance );
     SW_EXPECT_NEAR( 0.75f, _match->computeHeartbeat( 0 ), kAsymmetricTolerance );
 }
 
@@ -600,7 +611,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, PickUpCarries )
     SW_EXPECT_EQUAL( 0, _match->getKiller()._carrying );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Type::PickedUp ) );
     SW_EXPECT_FALSE( _match->pickUp( 1 ) );
-    SW_EXPECT_NEAR( 2.5f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 2.5f, AsymmetricHorrorMatchTestAccess::computeKillerSpeed( *_match ), kAsymmetricTolerance );
     SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::NotReady );
 
     _match->moveKiller( float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
@@ -685,7 +696,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, WiggleFreeStunsKiller )
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Type::KillerStunned ) );
     SW_EXPECT_FALSE( _match->getKiller().canAct() );
     SW_EXPECT_TRUE( _match->killerAttack() == KillerAttackResult::NotReady );
-    SW_EXPECT_NEAR( 0.0f, _match->computeKillerSpeed(), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.0f, AsymmetricHorrorMatchTestAccess::computeKillerSpeed( *_match ), kAsymmetricTolerance );
 }
 
 /**
@@ -1109,7 +1120,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, LockersHideAndGrab )
     SW_EXPECT_FALSE( _match->enterLocker( 1, 0 ) );
     _match->moveSurvivor( 0, float3{ 1.0f, 0.0f, 0.0f }, 1.0f );
     SW_EXPECT_NEAR( 0.0f, survivor( 0 )._position._x, kAsymmetricTolerance );
-    SW_EXPECT_NEAR( 0.0f, _match->computeSurvivorSpeed( 0 ), kAsymmetricTolerance );
+    SW_EXPECT_NEAR( 0.0f, AsymmetricHorrorMatchTestAccess::computeSurvivorSpeed( *_match, 0 ), kAsymmetricTolerance );
     _match->exitLocker( 0 );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
     SW_EXPECT_TRUE( _match->enterLocker( 0, 0 ) );
@@ -1152,7 +1163,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GateEscapeAndCollapse )
 
     SW_EXPECT_TRUE( _match->escape( 0 ) );
     SW_EXPECT_TRUE( survivor( 0 )._state == SurvivorState::Escaped );
-    SW_EXPECT_EQUAL( 1, _match->countStandingSurvivors() );
+    SW_EXPECT_EQUAL( 1, AsymmetricHorrorMatchTestAccess::countStandingSurvivors( *_match ) );
     SW_EXPECT_FALSE( _match->isMatchEnded() );
 
     advance( 2.2f );

@@ -55,10 +55,10 @@ namespace sw::editor
          * @details 창이 그릴 때마다 부른다. 목록(`setRows`)이나 거르개가 바뀐 때만 다시 모은다 — 프레임마다 모으면 종류마다 줄 목록을 새로 할당했다.
          */
         const vector<CatalogFileGroup>& updateGroups( string_view filter );
-        /** @brief 묶음을 다시 모은 횟수입니다(테스트). */
-        uint32 getGroupRebuildCount() const { return _groupRebuildCount; }
 
     private:
+        friend struct CatalogFileListTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<CatalogFileRow>   _rows;
         vector<CatalogFileGroup> _groups;      ///< `_groupFilter` 로 거른 묶음
         string                   _groupFilter; ///< `_groups` 을 모은 거르개
@@ -109,7 +109,6 @@ namespace sw::editor
         const CatalogDocument& getDocument() const { return _document; }
         CatalogDocument&       editDocument() { return _document; }
         void                   setStatus( string_view status ) { _status = string( status ); }
-        void                   clearStatus() { _status.clear(); }
         ValidationState        getValidationState() const { return _validationState; }
         const vector<string>&  getWarnings() const { return _warnings; }
 
@@ -121,8 +120,6 @@ namespace sw::editor
         [[nodiscard]] bool writeDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID );
         /** @brief 이 파일의 글을 쓰고(`writeDocument`), 썼으면 이 종류의 실제 로더로 검증합니다(`validateSavedFile`). 쓰지 못했으면 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const optional<DiskPath>& diskPath, string_view assetID );
-        /** @brief 쓰기에 성공한 뒤 부릅니다. 저장 직전 디스크의 글 @p replacedText 를 "이전 파일" 로 남깁니다. */
-        void onSaved( string replacedText );
         /** @brief 저장 직전 글이 지금 디스크와 달라 되돌릴 것이 있으면 true 입니다. */
         bool          canRestorePrevious() const { return _previousText != _document.getSavedText(); }
         const string& getPreviousText() const { return _previousText; }
@@ -145,12 +142,16 @@ namespace sw::editor
         void validateSavedFile( string_view assetPath );
 
     private:
+        friend struct CatalogFileSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에셋 id @p path 의 글을 읽고 종류를 찾습니다. 읽지 못하면 `Malformed` 이고 열린 파일은 그대로다(앞 파일의 글을 이 파일에 저장하지 않는다). */
         ToolAssetLoadResult readDocument( string_view path, CatalogFileText& outStaged, string& outStatus ) const override;
         /** @brief 읽은 파일을 엽니다(`open`). */
         void applyDocument( string_view path, CatalogFileText&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 검증을 시작할 때 앞 결과를 비웁니다. */
         void clearValidation();
+        /** @brief 쓰기에 성공한 뒤 부릅니다. 저장 직전 디스크의 글 @p replacedText 를 "이전 파일" 로 남깁니다. */
+        void onSaved( string replacedText );
 
     private:
         CatalogDocument        _document;

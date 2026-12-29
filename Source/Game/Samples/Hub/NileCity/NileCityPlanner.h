@@ -110,8 +110,6 @@ namespace sw
          * @details 돈이 모자라거나 인구 임계값에 못 미치면 멈추고 다음 부름에 이어 갑니다. 놓을 수 없는 자리(겹침 · 땅)는 경고 없이 건너뜁니다.
          */
         int32 advance( CitySimulation& city, const Wallet& wallet, int32 roadCost );
-        bool  isFinished() const { return _nextStep >= static_cast<int32>( _steps.size() ); }
-        int32 getSkippedCount() const { return _skippedCount; }
         int32 getStepCount() const { return static_cast<int32>( _steps.size() ); }
         int32 getNextStep() const { return _nextStep; }
 
@@ -122,6 +120,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct NileCityPlannerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 순서표 한 칸 — 도로 한 줄(ㄱ 자) 또는 건물 하나입니다. */
         struct PlanStep
         {
@@ -133,6 +133,7 @@ namespace sw
 
         void addRoad( const int2& from, const int2& to, int32 minPopulation );
         void addBuilding( const utf8* pBuildingID, int32 x, int32 y, int32 minPopulation );
+        bool isFinished() const { return _nextStep >= static_cast<int32>( _steps.size() ); }
 
     private:
         PROPERTY( Transient )

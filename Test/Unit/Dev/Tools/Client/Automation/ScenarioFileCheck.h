@@ -18,6 +18,7 @@
 #include "Engine/System/Module/ModuleLoaderSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Automation/Scenario/AutomationStepValidationTestAccess.h"
 
 namespace sw::test
 {
@@ -129,12 +130,12 @@ namespace sw::test
                 {
                     // 엔진이 서 있고 모든 모듈(게임 · 키트)이 올라왔다 — 이름(단계 · 감시 값 · 전역 변수 · 개발 명령 · 입력 슬롯)을 모르면 그것이 오류다.
                     string                                    unresolvedName;
-                    const AutomationStepDependency            dependency = AutomationStepValidation::findUnresolvedDependency( step, unresolvedName );
+                    const AutomationStepDependency            dependency = sw::AutomationStepValidationTestAccess::findUnresolvedDependency( step, unresolvedName );
                     const bool                                bResolved  = dependency == &AutomationStepDependencies::_pResolved;
                     StringBuilder<constant::buffer::kMax1024> location;
                     location.appendFormat( "%# %#", path, step.describe() );
                     StringBuilder<constant::buffer::kMax256> dependencyError;
-                    dependencyError.appendFormat( "%# '%#'", AutomationStepValidation::getDependencyLabel( dependency ), unresolvedName );
+                    dependencyError.appendFormat( "%# '%#'", sw::AutomationStepValidationTestAccess::getDependencyLabel( dependency ), unresolvedName );
                     SW_EXPECT_EQUAL( string(), makeFailureText( bResolved, location.view(), dependencyError.view() ) );
                     if ( bResolved == false )
                         continue;

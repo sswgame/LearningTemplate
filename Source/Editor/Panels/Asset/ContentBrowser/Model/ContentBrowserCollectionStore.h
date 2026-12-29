@@ -77,8 +77,6 @@ namespace sw::editor
 
         /** @brief 저장 검색을 더하거나(같은 범위 · 같은 이름이면 바꾼다) 고칩니다. 이름이 비면 false 입니다. */
         bool saveSearch( const ContentBrowserSavedSearch& search );
-        /** @brief 저장 검색을 지웁니다. 있었으면 true 입니다. */
-        bool removeSearch( string_view name, bool bShared );
         /** @brief 빈 컬렉션을 만듭니다. 이름이 비었거나 같은 범위에 이미 있으면 false 입니다. */
         bool createCollection( string_view name, bool bShared );
         /** @brief 컬렉션을 지웁니다(에셋 파일은 그대로). 있었으면 true 입니다. */
@@ -89,11 +87,6 @@ namespace sw::editor
         bool removeFromCollection( string_view name, bool bShared, string_view assetID );
         /** @brief 이름 · 범위의 컬렉션입니다. 없으면 nullptr 입니다. */
         const ContentBrowserCollection* findCollection( string_view name, bool bShared ) const;
-
-        /** @brief 한 범위(@p bShared)의 목록을 줄 텍스트로 만듭니다. */
-        string toText( bool bShared ) const;
-        /** @brief 줄 텍스트를 읽어 그 범위(@p bShared)의 목록을 바꿉니다. 다른 범위의 목록은 그대로 둡니다. 모르는 줄이 있으면 그 줄 말고는 읽고 false 입니다. */
-        [[nodiscard]] bool fromText( string_view text, bool bShared );
 
         /** @brief 두 파일을 읽습니다. 없는 파일은 빈 목록이다(처음 실행). 다 읽지 못한 파일은 오류를 남기고 그 범위의 쓰기를 막습니다(`saveFile`). */
         void loadFiles( const AbsolutePath& localFilePath, const AbsolutePath& sharedFilePath );
@@ -112,6 +105,8 @@ namespace sw::editor
         static constexpr const utf8* kSharedFileName = "Config/Editor/ContentCollections.txt";
 
     private:
+        friend struct ContentBrowserCollectionStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `findCollection` 의 고칠 수 있는 짝입니다. */
         ContentBrowserCollection* findCollectionMutable( string_view name, bool bShared );
         /** @brief 한 범위의 파일을 읽습니다. 있는데 다 읽지 못했으면 오류를 남기고 false 입니다. */
@@ -124,6 +119,12 @@ namespace sw::editor
         void copyItemFrom( const ContentBrowserCollectionStore& source, string_view key, bool bShared );
         /** @brief 밖에서 바뀐 디스크 글 @p diskText 에 바꾼 항목만 얹어 이 범위를 바꿉니다. 같은 항목을 밖에서도 고쳤거나 다 읽지 못하면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool mergeOutsideChanges( string_view diskText, bool bShared );
+        /** @brief 저장 검색을 지웁니다. 있었으면 true 입니다. */
+        bool removeSearch( string_view name, bool bShared );
+        /** @brief 한 범위(@p bShared)의 목록을 줄 텍스트로 만듭니다. */
+        string toText( bool bShared ) const;
+        /** @brief 줄 텍스트를 읽어 그 범위(@p bShared)의 목록을 바꿉니다. 다른 범위의 목록은 그대로 둡니다. 모르는 줄이 있으면 그 줄 말고는 읽고 false 입니다. */
+        [[nodiscard]] bool fromText( string_view text, bool bShared );
 
     private:
         vector<ContentBrowserSavedSearch> _savedSearches;

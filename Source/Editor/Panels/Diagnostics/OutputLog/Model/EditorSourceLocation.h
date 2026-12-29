@@ -34,16 +34,20 @@ namespace sw::editor
          */
         [[nodiscard]] static bool tryGetLogEntryLocation( string_view message, string_view entryFile, int32 entryLine, EditorSourceLocation& outLocation );
         /**
+         * @brief 위치를 IDE 로 엽니다. 명령 템플릿은 환경설정 General 의 `_ideOpenCommand` 입니다.
+         * @return 프로세스를 실행했으면 true 입니다.
+         */
+        [[nodiscard]] static bool openInIDE( const EditorSourceLocation& location );
+
+    private:
+        friend struct EditorSourceLocationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
          * @brief IDE 명령 템플릿(`code -g {file}:{line}`)을 인자로 나눈 뒤에 자리 표시자를 채웁니다. 템플릿이나 파일이 비면 `NotFound`, 파일 경로에 `%` 가 있으면 `InvalidArgument` 입니다.
          * @details 나누기를 먼저 하므로 파일 경로의 공백 · 따옴표가 인자를 늘리거나 명령을 바꾸지 못한다(`StringUtil::splitQuotedTokens`).
          *          `%` 는 인용으로 막지 못한다. cmd 가 따옴표 안에서도 환경 변수를 펼쳐 로그 본문이 명령 줄을 바꾼다.
          */
         [[nodiscard]] static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location );
-        /**
-         * @brief 위치를 IDE 로 엽니다. 명령 템플릿은 환경설정 General 의 `_ideOpenCommand` 입니다.
-         * @return 프로세스를 실행했으면 true 입니다.
-         */
-        [[nodiscard]] static bool openInIDE( const EditorSourceLocation& location );
     };
 
     /**

@@ -55,9 +55,6 @@ namespace sw
             return static_cast<float32>( decodedSample ) / kInt16SampleScale;
         }
 
-        // 형식마다 하나씩 두고 확장자로 고르는 디코더입니다. 실패하면 false 를 반환하고 @p outPCM 은 건드리지 않습니다.
-        /** @brief RIFF WAV 의 PCM 과 IEEE float(확장형 포함)를 읽습니다. ADPCM 같은 압축 WAV 는 false 를 반환합니다. */
-        [[nodiscard]] static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
         /**
          * @brief WAV 의 형식과 `data` 청크 위치만 읽습니다(샘플을 복사하지 않습니다). @p outFormat 의 `_dataBytes` 는 비어 있습니다.
          * @details 스트리밍이 바이트 안의 샘플 자리를 바로 읽으려고 씁니다. `decodeWAV` 가 같은 코드를 씁니다.
@@ -70,6 +67,13 @@ namespace sw
          * @details `decodeWAV` 가 그대로 읽습니다. 오프라인 렌더 덤프(`Dev/Tools/Client/Audio/AudioDumpSubsystem.cpp`)와 테스트가 다채널 출력을 파일로 남겨 분석할 때 씁니다. 형식 상수는 디코더와 같은 정의를 씁니다.
          */
         static void encodeWAVFloat32( const float32* pInterleaved, uint32 frameCount, uint32 channelCount, uint32 channelMask, uint32 sampleRate, vector<uint8>& outBytes );
+
+    private:
+        friend struct AudioPCMTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        // 형식마다 하나씩 두고 확장자로 고르는 디코더입니다. 실패하면 false 를 반환하고 @p outPCM 은 건드리지 않습니다.
+        /** @brief RIFF WAV 의 PCM 과 IEEE float(확장형 포함)를 읽습니다. ADPCM 같은 압축 WAV 는 false 를 반환합니다. */
+        [[nodiscard]] static bool decodeWAV( const uint8* pBytes, size_t byteCount, AudioPCM& outPCM );
     };
     // 8 비트 모노(프레임당 1 바이트)라도 바이트 상한 안의 PCM 은 프레임 수 상한 안이다 — `AudioClipData::convertPCM` 이 바이트만 본다.
     static_assert( AudioPCM::kDecodeLimits._maxByteCount <= AudioPCM::kDecodeLimits._maxCount, "decoded PCM within the byte limit must fit a uint32 frame count" );

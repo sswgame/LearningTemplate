@@ -41,7 +41,6 @@ namespace sw
 
         explicit SpatialHashGrid2D( float32 cellSize = kDefaultCellSize );
 
-        void insert( SlotHandle handle, float32 minX, float32 minY, float32 maxX, float32 maxY );
         /**
          * @brief 핸들의 경계를 바꿉니다. 없던 핸들이면 넣습니다.
          * @details 새 경계가 덮는 셀 범위가 지금과 같으면 셀 목록의 자리는 그대로 두고 경계와 칸 안 사본만 바꿉니다(옛 겹침 월드의 상자 갱신과 같은
@@ -51,7 +50,6 @@ namespace sw
         void remove( SlotHandle handle );
         void clear();
 
-        void queryAABB( float32 minX, float32 minY, float32 maxX, float32 maxY, vector<SlotHandle>& outHandles ) const;
         /**
          * @brief 상자에 걸친 핸들마다 @p func( SlotHandle ) 를 부릅니다(min ≤ max). 차례는 정해져 있지 않고 같은 핸들이 여러 번 올 수 있습니다.
          * @details `queryAABB` 의 좁힘까지만 한다 — 결과를 자기 버퍼(`small_vector` 등)에 모아 정렬 · 유일화하는 쪽이 쓴다. 읽기만 하므로 여러 스레드가 함께 불러도 된다.
@@ -67,12 +65,10 @@ namespace sw
         }
         /** @brief 원에 걸친 핸들을 찾습니다. @p radius 가 0 이하이면 빈 결과입니다(`BVHTree3D::querySphere` 와 같다). */
         void queryCircle( float32 centerX, float32 centerY, float32 radius, vector<SlotHandle>& outHandles ) const;
-        void queryRay( float32 startX, float32 startY, float32 dirX, float32 dirY, float32 maxDist, vector<SlotHandle>& outHandles ) const;
-
-        float32 getCellSize() const { return _cellSize; }
-        size_t  getHandleCount() const { return _handleBoundMap.size(); }
 
     private:
+        friend struct SpatialHashGrid2DTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @struct CellEntry
          * @brief 칸 목록 · 넘친 목록의 원소입니다. 경계 사본을 함께 들어 후보마다 `_handleBoundMap` 를 다시 찾지 않는다.
@@ -174,6 +170,10 @@ namespace sw
             return ( static_cast<uint64>( static_cast<uint32>( cellX ) ) << kCellKeyShift ) |
                    ( static_cast<uint64>( static_cast<uint32>( cellY ) ) );
         }
+
+        void queryAABB( float32 minX, float32 minY, float32 maxX, float32 maxY, vector<SlotHandle>& outHandles ) const;
+        void queryRay( float32 startX, float32 startY, float32 dirX, float32 dirY, float32 maxDist, vector<SlotHandle>& outHandles ) const;
+        void insert( SlotHandle handle, float32 minX, float32 minY, float32 maxX, float32 maxY );
 
     private:
         float32                                  _cellSize;

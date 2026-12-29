@@ -125,6 +125,9 @@ namespace sw
         /** @brief 4 바이트 픽셀의 네 번째(알파) 바이트를 255 로 채웁니다(`DDSHeaderInfo::_bOpaqueAlpha`). */
         static void fillOpaqueAlpha( span<uint8> pixels );
 
+    private:
+        friend struct DDSLoaderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 로더가 아는 옛 머리 FourCC 표입니다(읽기가 쓰는 표 그대로). 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있어야 한다. */
         [[nodiscard]] static span<const DDSLegacyFourCC> getLegacyFourCCTable();
         /** @brief 로더가 아는 옛 머리 RGB 마스크 표입니다(읽기가 쓰는 표 그대로). */

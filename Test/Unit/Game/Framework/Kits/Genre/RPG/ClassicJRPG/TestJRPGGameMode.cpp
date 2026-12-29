@@ -20,6 +20,17 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct JRPGGameModeComponentTestAccess @brief `JRPGGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct JRPGGameModeComponentTestAccess
+    {
+        static int32 getBattleRound( const JRPGGameModeComponent& self ) { return self.getBattleRound(); }
+        static int32 getLeaderHP( const JRPGGameModeComponent& self ) { return self.getLeaderHP(); }
+        static int32 getLeaderXP( const JRPGGameModeComponent& self ) { return self.getLeaderXP(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestJRPGGameMode )
 
 using namespace sw;
@@ -318,12 +329,12 @@ SW_TEST_CASE( JRPGGameModeTest, StepEncounterRunsOneRoundPerPartyAndPaysRewards 
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getCommandMember() );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitCommand( JRPGCommand::makeAttack( 0 ) ) );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getCommandMember() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getBattleRound() ); // 라운드는 마지막 멤버의 명령이 돌린다
+    SW_EXPECT_EQUAL( 0, JRPGGameModeComponentTestAccess::getBattleRound( *fixture._pGameMode ) ); // 라운드는 마지막 멤버의 명령이 돌린다
     SW_REQUIRE_TRUE( fixture._pGameMode->submitCommand( JRPGCommand::makeAttack( 1 ) ) );
     SW_EXPECT_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 11, fixture._pGameMode->getGold() );      // 시작 5 + 3 × 2
-    SW_EXPECT_EQUAL( 12, fixture._pGameMode->getLeaderXP() );  // 24 를 둘이 나눈다
-    SW_EXPECT_EQUAL( 100, fixture._pGameMode->getLeaderHP() ); // 적은 움직이기 전에 쓰러졌다
+    SW_EXPECT_EQUAL( 12, JRPGGameModeComponentTestAccess::getLeaderXP( *fixture._pGameMode ) );  // 24 를 둘이 나눈다
+    SW_EXPECT_EQUAL( 100, JRPGGameModeComponentTestAccess::getLeaderHP( *fixture._pGameMode ) ); // 적은 움직이기 전에 쓰러졌다
     fixture._manager.update( GameSeconds{ kJRPGFrame } );      // 명령이 쌓은 소리를 낸다
     SW_EXPECT_EQUAL( 2, fixture._soundPlayer.countPosted( "JRPGDefeated" ) );
     fixture._manager.endPlay();
@@ -415,7 +426,7 @@ SW_TEST_CASE( JRPGGameModeTest, TimedPressStrikesTwiceAndAMissedPressDoesNot )
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getTimingStep() ); // 방어한 멤버는 건너뛰고 막기
     SW_REQUIRE_TRUE( fixture._pGameMode->submitTiming() );     // 너무 이르다 — 막지 못한다
     SW_EXPECT_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getBattleRound() );
+    SW_EXPECT_EQUAL( 1, JRPGGameModeComponentTestAccess::getBattleRound( *fixture._pGameMode ) );
     SW_EXPECT_EQUAL( 1, readTimedCount( *fixture._pGameMode ) );
     fixture._manager.endPlay();
 }

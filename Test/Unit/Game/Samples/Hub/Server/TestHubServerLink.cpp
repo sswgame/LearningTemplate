@@ -17,9 +17,41 @@
 #include "Game/Samples/Hub/Server/HubServerLink.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
+#include "Foundation/Network/NetConnectionState.h"
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct HubClientLinkTestAccess @brief `HubClientLink` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubClientLinkTestAccess
+    {
+        static uint32 callEquipmentFunction( HubClientLink& self, string_view functionName, const vector<ReflectedValue>& arguments ) { return self.callEquipmentFunction( functionName, arguments ); }
+    };
+
+    /** @struct HubServerLinkTestAccess @brief `HubServerLink` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubServerLinkTestAccess
+    {
+        static HubSimulation&         getWorld( HubServerLink& self ) { return self._world; }
+        static const HubServerStats&  getStats( const HubServerLink& self ) { return self._stats; }
+        static const HubProfileStore& getProfiles( const HubServerLink& self ) { return self._profiles; }
+        static int32                  getOnlineCount( const HubServerLink& self ) { return static_cast<int32>( self._agentMap.size() ); }
+        static void                   acceptConnection( HubServerLink& self, int32 connectionID, uint64 accountID ) { self.acceptConnection( connectionID, accountID ); }
+        static void                   onConnectionClosed( HubServerLink& self, int32 connectionID, NetDisconnectReason reason ) { self.onConnectionClosed( connectionID, reason ); }
+    };
+
+    /** @struct HubProfileStoreTestAccess @brief `HubProfileStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubProfileStoreTestAccess
+    {
+        static uint64 getSavedCount( const HubProfileStore& self ) { return self._savedCount; }
+        static uint64 getSkippedSaveCount( const HubProfileStore& self ) { return self._skippedSaveCount; }
+        static size_t getKnownAccountCount( const HubProfileStore& self ) { return self._accountMap.size(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestHubServerLink )
 
@@ -198,7 +230,7 @@ namespace
         {
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( R"(<ItemCatalog><Item id="potion" maxStack="10"/></ItemCatalog>)", "HubBagTestWorld" ) );
             SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)", "HubBagTestWorld" ) );
-            SW_REQUIRE_TRUE( _database.finishLoad( _items ) && _scope.registerBorrowed( &_database ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( _database, _items ) && _scope.registerBorrowed( &_database ) );
             SceneSubsystem& scenes = _scope.emplaceSubsystem<SceneSubsystem>();
             SW_REQUIRE_TRUE( scenes.initializeSubsystem() == SubsystemInitResult::Succeeded );
             _scopedGame.emplace( _scope );
@@ -231,7 +263,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     const HubPlayerController& agent = fixture._clients[0].getPlayerController();
     SW_REQUIRE_TRUE( agent._avatarID != 0u );
     SW_EXPECT_EQUAL( 1, agent._shownLevel );
-    SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() );
+    SW_EXPECT_EQUAL( 1, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
     SW_EXPECT_TRUE( fixture._clients[0].getView().findNetObject( kNearCreatureID ) != nullptr );
 
     fixture.defeat( fixture._server, 0, kNearCreatureID );
@@ -250,7 +282,7 @@ SW_TEST_CASE( HubNetSessionTest, ServerAuthorityLoopReachesTheClient )
     SW_EXPECT_TRUE( agent._lastResult == HubActionResult::CoolingDown );
     // 결과에는 대기가 끝나는 월드 서버 틱이 실린다 — 이 묶음의 서버 시계는 0 에 서 있어 대기 0.5 초(30 틱)가 곧 그 틱이다.
     SW_EXPECT_TRUE( 30u <= agent._attackReadyTick && agent._attackReadyTick <= 32u );
-    SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() );
+    SW_EXPECT_EQUAL( 1, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
 }
 
 /** @brief [HubNetSessionTest] 가만히 있는 허브는 복제기에 다시 올리지 않고, 쓰러뜨린 짐승만 바뀐 것으로 올린다(감사 K-13). */
@@ -259,15 +291,15 @@ SW_TEST_CASE( HubNetSessionTest, OnlyChangedNetObjectsArePublished )
     HubLinkTestFixture fixture( 1 );
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
     fixture.run( fixture._server, 0.5f );
-    const uint64 settledCount = fixture._server.getStats()._publishCount;
+    const uint64 settledCount = HubServerLinkTestAccess::getStats( fixture._server )._publishCount;
     SW_EXPECT_EQUAL( uint64{ 4 }, settledCount ); // 아바타 하나 · 짐승 둘 · 버섯 하나를 한 번씩
     fixture.run( fixture._server, 0.5f );
-    SW_EXPECT_EQUAL( settledCount, fixture._server.getStats()._publishCount ); // 30 틱 동안 바뀐 것이 없다
+    SW_EXPECT_EQUAL( settledCount, HubServerLinkTestAccess::getStats( fixture._server )._publishCount ); // 30 틱 동안 바뀐 것이 없다
 
     // 한 번 친 짐승은 체력이 바뀌어 한 번 더 올라간다.
     SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callServerFunction( "attackCreature", { ReflectedValue::make( kNearCreatureID ) } ) );
     fixture.run( fixture._server, 0.3f );
-    SW_EXPECT_EQUAL( settledCount + 1u, fixture._server.getStats()._publishCount );
+    SW_EXPECT_EQUAL( settledCount + 1u, HubServerLinkTestAccess::getStats( fixture._server )._publishCount );
 }
 
 /** @brief [HubNetSessionTest] 진행 저장소는 저장소 바이트(읽었거나 쓴 것)와 같은 진행을 다시 쓰지 않는다 — 자동 저장이 그대로인 진행을 쓰지 않는다(감사 K-13). */
@@ -287,7 +319,7 @@ SW_TEST_CASE( HubNetSessionTest, UnchangedProfileIsNotWrittenAgain )
     profile._coins = 5;
     SW_EXPECT_TRUE( profiles.requestSave( 7, profile ) );
     SW_EXPECT_FALSE( profiles.requestSave( 7, profile ) ); // 쓰는 중인 바이트와 같다
-    SW_EXPECT_EQUAL( uint64{ 1 }, profiles.getSkippedSaveCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, HubProfileStoreTestAccess::getSkippedSaveCount( profiles ) );
     profile._coins = 6;
     SW_EXPECT_TRUE( profiles.requestSave( 7, profile ) ); // 앞 쓰기가 끝나면 그 판으로 맡긴다
     for ( int32 round = 0; round < 3; ++round )
@@ -295,7 +327,7 @@ SW_TEST_CASE( HubNetSessionTest, UnchangedProfileIsNotWrittenAgain )
         (void)store.pollCompletions();
         profiles.poll( loads );
     }
-    SW_EXPECT_EQUAL( uint64{ 2 }, profiles.getSavedCount() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, HubProfileStoreTestAccess::getSavedCount( profiles ) );
     SW_EXPECT_EQUAL( 0, profiles.getPendingCount() );
 
     // 다른 저장소 객체(서버 재시작)는 읽은 바이트를 저장소 값으로 안다 — 읽은 그대로는 쓰지 않는다.
@@ -329,12 +361,12 @@ SW_TEST_CASE( HubNetSessionTest, ProfilesReachTheStoreBeforeItStops )
     SW_REQUIRE_TRUE( avatarID != 0u );
     fixture.defeat( fixture._server, 0, kNearCreatureID ); // 진행이 바뀌었다 — 자동 저장 전이다
     fixture._server.flushProfiles();
-    SW_EXPECT_EQUAL( 0, fixture._server.getProfiles().getPendingCount() );
-    const uint64 savedCount = fixture._server.getProfiles().getSavedCount();
+    SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getProfiles( fixture._server ).getPendingCount() );
+    const uint64 savedCount = HubProfileStoreTestAccess::getSavedCount( HubServerLinkTestAccess::getProfiles( fixture._server ) );
     SW_EXPECT_TRUE( savedCount >= 1 );
     pStore = nullptr; // 조립이 내려갔다 — 종료의 저장은 저장소를 찾지 않는다(찾으면 오류 로그로 진다)
     fixture._server.shutdown();
-    SW_EXPECT_EQUAL( savedCount, fixture._server.getProfiles().getSavedCount() );
+    SW_EXPECT_EQUAL( savedCount, HubProfileStoreTestAccess::getSavedCount( HubServerLinkTestAccess::getProfiles( fixture._server ) ) );
 }
 
 /** @brief [HubNetSessionTest] 서버 둘이 한 계정을 쓰면 뒤 서버의 쓰기는 판 조건에 걸려 앞 서버의 진행을 덮지 않는다(저장소 계약 — 서버 여럿이 DB 하나를 나눈다). */
@@ -365,7 +397,7 @@ SW_TEST_CASE( HubNetSessionTest, SecondServerDoesNotOverwriteNewerProgress )
     SW_REQUIRE_TRUE( serverB.requestSave( 7, profile ) ); // B 는 새 계정(없음)으로 읽었다 — "없어야 한다" 조건이 걸린다
     (void)storeB.pollCompletions();
     serverB.poll( loads );
-    SW_EXPECT_EQUAL( uint64{ 0 }, serverB.getSavedCount() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, HubProfileStoreTestAccess::getSavedCount( serverB ) );
 
     HubProfileStore reader;
     loads.clear();
@@ -393,13 +425,13 @@ SW_TEST_CASE( HubNetSessionTest, ReleasedAccountIsForgottenAfterItsLastWrite )
     profile._coins = 5;
     SW_REQUIRE_TRUE( profiles.requestSave( 7, profile ) );
     profiles.releaseAccount( 7 );
-    SW_EXPECT_EQUAL( size_t{ 2 }, profiles.getKnownAccountCount() ); // 7 의 쓰기가 아직 거두어지지 않았다
+    SW_EXPECT_EQUAL( size_t{ 2 }, HubProfileStoreTestAccess::getKnownAccountCount( profiles ) ); // 7 의 쓰기가 아직 거두어지지 않았다
 
     (void)store.pollCompletions();
     profiles.poll( loads );
-    SW_EXPECT_EQUAL( size_t{ 1 }, profiles.getKnownAccountCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, HubProfileStoreTestAccess::getKnownAccountCount( profiles ) );
     profiles.releaseAccount( 8 ); // 쓰는 중이 아니면 바로 지운다
-    SW_EXPECT_EQUAL( size_t{ 0 }, profiles.getKnownAccountCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, HubProfileStoreTestAccess::getKnownAccountCount( profiles ) );
 }
 
 /** @brief [HubNetSessionTest] 결함: 쓰기 뒤에 기다리던 읽기를 청한 접속도 떠나면, 쓰기가 끝날 때 읽기를 맡기고 계정을 지우지 않았다 */
@@ -418,12 +450,12 @@ SW_TEST_CASE( HubNetSessionTest, ReleasedAccountDropsItsWaitingLoad )
     SW_REQUIRE_TRUE( profiles.requestSave( 7, profile ) );
     profiles.requestLoad( 7 );                                       // 재접속 — 쓰기 뒤에 읽는다
     profiles.releaseAccount( 7 );                                    // 그 재접속도 떠났다
-    SW_EXPECT_EQUAL( size_t{ 1 }, profiles.getKnownAccountCount() ); // 쓰기가 아직 거두어지지 않았다
+    SW_EXPECT_EQUAL( size_t{ 1 }, HubProfileStoreTestAccess::getKnownAccountCount( profiles ) ); // 쓰기가 아직 거두어지지 않았다
 
     (void)store.pollCompletions();
     profiles.poll( loads );
     SW_EXPECT_EQUAL( 0, profiles.getPendingCount() ); // 기다리던 읽기를 맡기지 않았다
-    SW_EXPECT_EQUAL( size_t{ 0 }, profiles.getKnownAccountCount() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, HubProfileStoreTestAccess::getKnownAccountCount( profiles ) );
 }
 
 /** @brief [HubNetSessionTest] 결함: 진행을 읽는 중에 연결이 닫히면 그 계정을 놓지 않아 진행 저장소가 계정 기억을 끝없이 쌓았다 */
@@ -431,20 +463,20 @@ SW_TEST_CASE( HubNetSessionTest, AccountClosedWhileLoadingIsForgotten )
 {
     HubLinkTestFixture fixture( 1 );
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) ); // 붙어 있던 연결의 읽기를 맡긴다
-    SW_REQUIRE_EQUAL( 1, fixture._server.getProfiles().getPendingCount() );
-    fixture._server.onConnectionClosed( fixture.getConnectionID( 0 ), NetDisconnectReason::Remote );
+    SW_REQUIRE_EQUAL( 1, HubServerLinkTestAccess::getProfiles( fixture._server ).getPendingCount() );
+    HubServerLinkTestAccess::onConnectionClosed( fixture._server, fixture.getConnectionID( 0 ), NetDisconnectReason::Remote );
     (void)fixture._store.pollCompletions();
     fixture._server.update( 1.0f / 60.0f ); // 늦게 온 읽기는 들일 연결이 없다
-    SW_EXPECT_EQUAL( 0, fixture._server.getProfiles().getPendingCount() );
-    SW_EXPECT_EQUAL( 0, fixture._server.getOnlineCount() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, fixture._server.getProfiles().getKnownAccountCount() );
+    SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getProfiles( fixture._server ).getPendingCount() );
+    SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, HubProfileStoreTestAccess::getKnownAccountCount( HubServerLinkTestAccess::getProfiles( fixture._server ) ) );
 }
 
 /** @brief [HubNetSessionTest] 결함: 진행을 읽지 못해 거절한 계정을 놓지 않아 진행 저장소가 그 계정을 끝없이 기억했다 */
 SW_TEST_CASE( HubNetSessionTest, AccountRefusedOnLoadFailureIsForgotten )
 {
     HubLinkTestFixture fixture( 1 );
-    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectRead );
     SW_EXPECT_LOG( "Hub.ProfileLoadFailed" );
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
     for ( int32 step = 0; step < 8; ++step )
@@ -454,9 +486,9 @@ SW_TEST_CASE( HubNetSessionTest, AccountRefusedOnLoadFailureIsForgotten )
         (void)fixture._store.pollCompletions();
         fixture._server.update( 1.0f / 60.0f );
     }
-    SW_EXPECT_EQUAL( uint64{ 1 }, fixture._server.getStats()._refusedCount );
-    SW_EXPECT_EQUAL( 0, fixture._server.getOnlineCount() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, fixture._server.getProfiles().getKnownAccountCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, HubServerLinkTestAccess::getStats( fixture._server )._refusedCount );
+    SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, HubProfileStoreTestAccess::getKnownAccountCount( HubServerLinkTestAccess::getProfiles( fixture._server ) ) );
 }
 
 /** @brief [HubNetSessionTest] 파티 초대 · 수락이 서버에서 서고, 쓰러뜨린 짐승의 경험을 두 클라이언트가 나눠 받는다. */
@@ -506,7 +538,7 @@ SW_TEST_CASE( HubNetSessionTest, CraftedTargetsAreDisconnected )
         (void)fixture._serverRouter.poll( *fixture._pServerPeers ); // 서버만 — 끊긴 클라이언트 쪽 사건은 이 테스트가 보지 않는다
     }
     SW_EXPECT_EQUAL( uint64{ 1 }, readRemoteCallStats( fixture._server )._validationFailedCount );
-    SW_EXPECT_EQUAL( uint64{ 0 }, fixture._server.getStats()._actionCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, HubServerLinkTestAccess::getStats( fixture._server )._actionCount );
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( connectionID ) != NetConnectionState::Connected );
 }
 
@@ -517,7 +549,7 @@ SW_TEST_CASE( HubNetSessionTest, EquipmentCommandsAreLimitedAndReleased )
     SW_REQUIRE_TRUE( fixture.startServer( fixture._server ) );
     test::ReflectedFieldRead::edit<RemoteCallServer>( fixture._server, "_remoteCalls" ).setClock( []() -> MonotonicNanoseconds
     { return MonotonicNanoseconds{}; } ); // 버킷이 다시 차지 않는다
-    SW_EXPECT_EQUAL( 0u, fixture._clients[0].callEquipmentFunction( "sortItems", {} ) ); // 아바타를 받기 전이다
+    SW_EXPECT_EQUAL( 0u, HubClientLinkTestAccess::callEquipmentFunction( fixture._clients[0], "sortItems", {} ) ); // 아바타를 받기 전이다
     fixture.run( fixture._server, 0.5f );
     const uint32 avatarID = fixture._clients[0].getPlayerController()._avatarID;
     SW_REQUIRE_TRUE( avatarID != 0u );
@@ -530,18 +562,18 @@ SW_TEST_CASE( HubNetSessionTest, EquipmentCommandsAreLimitedAndReleased )
     SW_EXPECT_LOG( "Hub.CallRejected" );
     for ( int32 index = 0; index < 3; ++index )
     {
-        SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callEquipmentFunction( "sortItems", {} ) );
+        SW_EXPECT_NOT_EQUAL( 0u, HubClientLinkTestAccess::callEquipmentFunction( fixture._clients[0], "sortItems", {} ) );
     }
     fixture.run( fixture._server, 0.2f );
     SW_EXPECT_EQUAL( uint64{ 2 }, readRemoteCallStats( fixture._server )._invokedCount );
     SW_EXPECT_EQUAL( uint64{ 1 }, readRemoteCallStats( fixture._server )._rateLimitedCount );
 
     equipment.holdRemoteTarget( Subscription{} ); // 폰을 거뒀다
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[0].callEquipmentFunction( "moveItem", { ReflectedValue::make( int32{ 0 } ), ReflectedValue::make( int32{ 1 } ) } ) );
+    SW_EXPECT_NOT_EQUAL( 0u, HubClientLinkTestAccess::callEquipmentFunction( fixture._clients[0], "moveItem", { ReflectedValue::make( int32{ 0 } ), ReflectedValue::make( int32{ 1 } ) } ) );
     fixture.run( fixture._server, 0.2f );
     SW_EXPECT_EQUAL( uint64{ 2 }, readRemoteCallStats( fixture._server )._invokedCount );
     SW_EXPECT_EQUAL( uint64{ 2 }, readRemoteCallStats( fixture._server )._rejectedCount );
-    SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() ); // 거절은 끊지 않는다
+    SW_EXPECT_EQUAL( 1, HubServerLinkTestAccess::getOnlineCount( fixture._server ) ); // 거절은 끊지 않는다
 }
 
 /** @brief [HubNetSessionTest] 주인이 아닌 연결이 장비의 가방 명령을 부르면 몸을 부르지 않고 그 연결을 끊는다. */
@@ -561,7 +593,7 @@ SW_TEST_CASE( HubNetSessionTest, EquipmentCommandFromAnotherConnectionIsDisconne
                                           .registerTarget( otherAvatarID, *CharacterEquipmentComponent::StaticType(), &equipment, fixture.getConnectionID( 0 ) );
     SW_REQUIRE_TRUE( registration.isActive() );
     SW_EXPECT_LOG( "RemoteCall.Violation" );
-    SW_EXPECT_NOT_EQUAL( 0u, fixture._clients[1].callEquipmentFunction( "sortItems", {} ) );
+    SW_EXPECT_NOT_EQUAL( 0u, HubClientLinkTestAccess::callEquipmentFunction( fixture._clients[1], "sortItems", {} ) );
     for ( int32 step = 0; step < 8; ++step )
     {
         fixture._cluster.step();
@@ -649,16 +681,16 @@ SW_TEST_CASE( HubNetSessionTest, BagSurvivesReconnect )
     CharacterEquipmentComponent& firstPawn    = world.makeEquipment( "FirstPawn" );
     firstPawn.holdRemoteTarget( fixture._server.registerEquipment( agent._avatarID, connectionID, firstPawn ) );
     SW_REQUIRE_TRUE( firstPawn.receiveItem( kPotion, 3 ) == ItemGrantResult::Granted ); // 서버가 한 번도 돌지 않은 채 끊긴다
-    fixture._server.onConnectionClosed( connectionID, NetDisconnectReason::Remote );
+    HubServerLinkTestAccess::onConnectionClosed( fixture._server, connectionID, NetDisconnectReason::Remote );
     firstPawn.holdRemoteTarget( Subscription{} );
 
-    fixture._server.acceptConnection( connectionID, 1000 );
+    HubServerLinkTestAccess::acceptConnection( fixture._server, connectionID, 1000 );
     fixture.run( fixture._server, 0.3f );
     CharacterEquipmentComponent& secondPawn = world.makeEquipment( "SecondPawn" );
     secondPawn.holdRemoteTarget( fixture._server.registerEquipment( agent._avatarID, connectionID, secondPawn ) );
     SW_EXPECT_EQUAL( 3, secondPawn.countBagItem( kPotion ) );
     fixture.run( fixture._server, 0.1f );
-    SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() );
+    SW_EXPECT_EQUAL( 1, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
 }
 
 /** @brief [HubNetSessionTest] 읽지 못하는 저장된 가방은 빈 가방으로 덮지 않고 그 접속을 끊는다 */
@@ -671,13 +703,13 @@ SW_TEST_CASE( HubNetSessionTest, UnreadableBagIsKeptAndTheSessionEnds )
     const uint32        avatarID     = fixture._clients[0].getPlayerController()._avatarID;
     const int32         connectionID = fixture.getConnectionID( 0 );
     const vector<uint8> broken{ uint8{ 0xFF }, uint8{ 0xFF }, uint8{ 0xFF } };
-    fixture._server.getWorld().setAvatarBag( avatarID, broken );
+    HubServerLinkTestAccess::getWorld( fixture._server ).setAvatarBag( avatarID, broken );
     CharacterEquipmentComponent& pawn = world.makeEquipment( "Pawn" );
     SW_EXPECT_LOG( "ComponentStateCodec.SavedStateUnreadable" );
     SW_EXPECT_LOG( "Hub.BagUnreadable" );
     pawn.holdRemoteTarget( fixture._server.registerEquipment( avatarID, connectionID, pawn ) );
     fixture._server.update( 1.0f / 60.0f );
-    SW_EXPECT_EQUAL( 0, fixture._server.getOnlineCount() );
+    SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( connectionID ) != NetConnectionState::Connected );
 
     // 저장소에는 읽지 못한 바이트가 그대로 있다.
@@ -724,21 +756,21 @@ SW_TEST_CASE( HubNetSessionTest, ProgressSurvivesReconnectAndServerRestart )
 
     // 재접속: 연결이 닫혀 저장되고, 같은 연결 번호로 다시 든다.
     const int32 connectionID = fixture.getConnectionID( 0 );
-    fixture._server.onConnectionClosed( connectionID, NetDisconnectReason::Remote );
-    SW_EXPECT_EQUAL( 0, fixture._server.getOnlineCount() );
-    fixture._server.acceptConnection( connectionID, 1000 );
+    HubServerLinkTestAccess::onConnectionClosed( fixture._server, connectionID, NetDisconnectReason::Remote );
+    SW_EXPECT_EQUAL( 0, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
+    HubServerLinkTestAccess::acceptConnection( fixture._server, connectionID, 1000 );
     fixture.run( fixture._server, 0.3f );
     SW_EXPECT_NOT_EQUAL( firstAvatarID, agent._avatarID );
     SW_EXPECT_EQUAL( 60, agent._shownExperience );
     SW_EXPECT_EQUAL( 5, agent._shownCoins );
-    SW_EXPECT_TRUE( fixture._server.getProfiles().getSavedCount() >= uint64{ 1 } );
+    SW_EXPECT_TRUE( HubProfileStoreTestAccess::getSavedCount( HubServerLinkTestAccess::getProfiles( fixture._server ) ) >= uint64{ 1 } );
 
     // 서버 재시작: 내리며 저장하고, 새 서버가 같은 저장소에서 읽는다.
     fixture._server.shutdown();
     HubServerLink restarted;
     SW_REQUIRE_TRUE( fixture.startServer( restarted ) );
     fixture.run( restarted, 0.3f );
-    SW_EXPECT_EQUAL( uint64{ 1 }, restarted.getStats()._admittedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, HubServerLinkTestAccess::getStats( restarted )._admittedCount );
     SW_EXPECT_EQUAL( 60, agent._shownExperience );
     SW_EXPECT_EQUAL( 1, agent._shownDefeatCount );
     restarted.shutdown();
@@ -760,9 +792,9 @@ SW_TEST_CASE( HubNetSessionTest, ConnectionWithoutAccountIsDisconnected )
         (void)fixture._store.pollCompletions();
         fixture._server.update( 1.0f / 60.0f );
     }
-    SW_EXPECT_EQUAL( uint64{ 1 }, fixture._server.getStats()._refusedCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, fixture._server.getStats()._admittedCount );
-    SW_EXPECT_EQUAL( 1, fixture._server.getOnlineCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, HubServerLinkTestAccess::getStats( fixture._server )._refusedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, HubServerLinkTestAccess::getStats( fixture._server )._admittedCount );
+    SW_EXPECT_EQUAL( 1, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( guestConnectionID ) != NetConnectionState::Connected );
     SW_EXPECT_TRUE( fixture._cluster.getServer().getConnectionState( accountConnectionID ) == NetConnectionState::Connected );
 }

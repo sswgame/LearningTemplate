@@ -19,6 +19,15 @@
 #include "Framework/TestFlags.h"
 #include "Framework/TestTags.h"
 
+namespace sw
+{
+    /** @struct ProjectileSimulationTestAccess @brief `ProjectileSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProjectileSimulationTestAccess
+    {
+        static uint32 getNextID( const ProjectileSimulation& self ) { return self._projectileIDAllocator.getNextValue(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestProjectile )
 
 // ProjectileTest — 무기 · 탄 · 수정자 조합이 결과를 바꾸는지(받음 조건 · 합치는 순서 · 맞음 표 · 맞음 동작)와 단일 발사체 시뮬레이션의 규칙(관통 · 튕김 · 유도 · 사거리 · 수명 · 평면 · 상태 왕복). nogpu.
@@ -563,7 +572,7 @@ SW_TEST_CASE( ProjectileTest, StateRoundTripIsDeterministic )
     }
     SW_REQUIRE_EQUAL( original.getProjectiles().size(), restored.getProjectiles().size() );
     SW_EXPECT_TRUE( original.getProjectiles()[0]._position == restored.getProjectiles()[0]._position );
-    SW_EXPECT_EQUAL( original.getNextID(), restored.getNextID() );
+    SW_EXPECT_EQUAL( ProjectileSimulationTestAccess::getNextID( original ), ProjectileSimulationTestAccess::getNextID( restored ) );
 
     Archive again;
     original.writeState( again );

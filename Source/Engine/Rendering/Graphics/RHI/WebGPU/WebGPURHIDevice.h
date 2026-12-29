@@ -500,9 +500,6 @@ namespace sw
             }
         };
 
-        // ------------------------------------------------------------------------------
-        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
-        // ------------------------------------------------------------------------------
     public:
         [[nodiscard]] AsyncLoadState pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool           takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
@@ -511,7 +508,6 @@ namespace sw
         // 아래는 기반(`IRHIDevice`)이 protected 로 둔 백엔드 훅이다 — 기반과 같은 가시성이다. 부르는 쪽은 공통 입구(`createBuffer` · `executeCommandList` 등)다.
     protected:
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
-        void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
 
         RHIPipelineStateHandle createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;

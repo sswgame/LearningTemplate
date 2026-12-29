@@ -20,6 +20,25 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
+namespace sw
+{
+    /** @struct PendingReadbackTestAccess @brief `RHITransferUtil::PendingReadback` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PendingReadbackTestAccess
+    {
+        static bool isValid( const RHITransferUtil::PendingReadback& self ) { return self.isValid(); }
+    };
+
+    /** @struct RHITransferUtilTestAccess @brief `RHITransferUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHITransferUtilTestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) waitWhilePending( Args&&... args )
+        {
+            return RHITransferUtil::waitWhilePending( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRHITransfer )
 
 using namespace sw;
@@ -346,19 +365,19 @@ SW_TEST_CASE( RHITransferTest, WaitWhilePendingStopsOnCompleteFailedAndTimeout )
 {
     SW_EXPECT_LOG( "RHI.TransferTimedOut" );
     int32 pollCount{ 0 };
-    SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( [&pollCount]()
+    SW_EXPECT_TRUE( RHITransferUtilTestAccess::waitWhilePending( [&pollCount]()
     { return ++pollCount >= 3 ? AsyncLoadState::Ready : AsyncLoadState::Pending; } ) == RHITransferWaitResult::Complete );
     SW_EXPECT_EQUAL( 3, pollCount );
 
     pollCount = 0;
-    SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( [&pollCount]()
+    SW_EXPECT_TRUE( RHITransferUtilTestAccess::waitWhilePending( [&pollCount]()
     {
         ++pollCount;
         return AsyncLoadState::Failed;
     } ) == RHITransferWaitResult::Failed );
     SW_EXPECT_EQUAL( 1, pollCount );
 
-    SW_EXPECT_TRUE( RHITransferUtil::waitWhilePending( []()
+    SW_EXPECT_TRUE( RHITransferUtilTestAccess::waitWhilePending( []()
     { return AsyncLoadState::Pending; }, Duration::zero() ) == RHITransferWaitResult::TimedOut );
 }
 
@@ -619,18 +638,12 @@ SW_TEST_CASE( RHITransferTest, AndWaitHelpersRetryBusyAndPairTakeOrDiscard )
 {
     uint8                      texels[kFakeTextureBytes]{};
     const RHITextureUploadDesc uploadDesc = makeFakeUpload( texels );
-    RHITextureRegionUploadDesc regionDesc{};
-    regionDesc._pData     = texels;
-    regionDesc._sizeBytes = kFakeTextureBytes;
-    regionDesc._width     = kFakeTextureExtent;
-    regionDesc._height    = kFakeTextureExtent;
     FakeTransferFactory uploadFactory;
     uploadFactory._busyCountBeforeAccept   = 2;
     uploadFactory._pendingCountBeforeFinal = 3;
     SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DAndWait( uploadFactory, RHITextureHandle{ 1 }, uploadDesc ) );
     SW_EXPECT_EQUAL( 3u, uploadFactory._submitCount ); // Busy 두 번 + 받아들임
     SW_EXPECT_EQUAL( 4u, uploadFactory._pollCount );   // Pending 세 번 + Complete
-    SW_EXPECT_TRUE( RHITransferUtil::uploadTexture2DRegionAndWait( uploadFactory, RHITextureHandle{ 1 }, regionDesc ) );
 
     FakeTransferFactory rejectFactory;
     rejectFactory._bRejectSubmit = SW_TRUE;
@@ -665,7 +678,7 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
         RHITransferUtil::PendingReadback pending{
             factory, RHITransferTicket{ 1, kFakeDeviceGeneration }
         };
-        SW_EXPECT_TRUE( pending.isValid() );
+        SW_EXPECT_TRUE( PendingReadbackTestAccess::isValid( pending ) );
     }
     SW_EXPECT_EQUAL( 1u, factory._discardCount );
 
@@ -675,7 +688,7 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
         };
         vector<uint8> bytes;
         SW_EXPECT_TRUE( pending.take( bytes ) );
-        SW_EXPECT_FALSE( pending.isValid() );
+        SW_EXPECT_FALSE( PendingReadbackTestAccess::isValid( pending ) );
     }
     SW_EXPECT_EQUAL( 1u, factory._discardCount ); // 가져간 것은 버리지 않는다
 
@@ -684,8 +697,8 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
             factory, RHITransferTicket{ 3, kFakeDeviceGeneration }
         };
         RHITransferUtil::PendingReadback second{ std::move( first ) };
-        SW_EXPECT_FALSE( first.isValid() ); // NOLINT(bugprone-use-after-move): 옮긴 뒤 비었는지가 이 단언이 보는 것이다
-        SW_EXPECT_TRUE( second.isValid() );
+        SW_EXPECT_FALSE( PendingReadbackTestAccess::isValid( first ) ); // NOLINT(bugprone-use-after-move): 옮긴 뒤 비었는지가 이 단언이 보는 것이다
+        SW_EXPECT_TRUE( PendingReadbackTestAccess::isValid( second ) );
     }
     SW_EXPECT_EQUAL( 2u, factory._discardCount ); // 이동한 뒤에도 한 번만 버린다
 
@@ -694,7 +707,7 @@ SW_TEST_CASE( RHITransferTest, PendingReadbackDiscardsWhatIsNeverTaken )
         RHITransferUtil::PendingReadback pending{
             factory, RHITransferTicket{ 4, kFakeDeviceGeneration }
         };
-        const RHITransferWaitResult result = RHITransferUtil::waitWhilePending( [&pending]()
+        const RHITransferWaitResult result = RHITransferUtilTestAccess::waitWhilePending( [&pending]()
         { return pending.poll(); }, Duration::zero() );
         SW_EXPECT_TRUE( result == RHITransferWaitResult::TimedOut );
     }

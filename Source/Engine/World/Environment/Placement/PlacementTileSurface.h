@@ -34,6 +34,9 @@ namespace sw
 
         [[nodiscard]] bool trySampleSurface( const float2& planePosition, PlacementSurfaceSample& outSample ) const override;
 
+    private:
+        friend struct PlacementTileSurfaceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 평면 좌표의 타일 값입니다. 맵 밖이면 `kBlockedTile` 입니다. */
         uint8 getTileAt( const float2& planePosition ) const;
 

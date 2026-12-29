@@ -24,12 +24,6 @@ namespace sw
         _claimedSet.clear();
     }
 
-    size_t OnceKeySet::getCount() const
-    {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _claimedSet.size();
-    }
-
     bool LogOnceClaims::tryClaim( LogOnceType type, uint64 key )
     {
         const size_t typeIndex = static_cast<size_t>( type );
@@ -51,13 +45,5 @@ namespace sw
         LogOnceClaims* const pClaims  = pBackend != nullptr ? pBackend->findOnceClaims() : nullptr;
         // 상태를 든 백엔드가 없으면 기억할 곳이 없으니 알림을 막지 않는다.
         return pClaims != nullptr ? pClaims->tryClaim( type, key ) : true;
-    }
-
-    void LogOnce::clearClaims()
-    {
-        ILogBackend* const   pBackend = Logger::getGlobalBackend();
-        LogOnceClaims* const pClaims  = pBackend != nullptr ? pBackend->findOnceClaims() : nullptr;
-        if ( pClaims != nullptr )
-            pClaims->clear();
     }
 } // namespace sw

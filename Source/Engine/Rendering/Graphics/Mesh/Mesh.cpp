@@ -1591,16 +1591,6 @@ namespace sw
         return _deformProgram;
     }
 
-    float32 Mesh::computeUVDensity( const vector<MeshVertex>& vertexList, const vector<uint32>& indices )
-    {
-        return MeshInternal::TriangleAreaSum::compute( vertexList, indices ).toUVDensity();
-    }
-
-    float32 Mesh::computeMeanEdgeLength( const vector<MeshVertex>& vertexList, const vector<uint32>& indices )
-    {
-        return MeshInternal::TriangleAreaSum::compute( vertexList, indices ).toMeanEdgeLength();
-    }
-
     float32 Mesh::computeBoundingRadius( const vector<MeshVertex>& vertexList, const float3& center )
     {
         float32 maxLengthSquared = 0.0f;

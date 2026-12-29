@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct AnimationGraphEditModelTestAccess @brief `AnimationGraphEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationGraphEditModelTestAccess
+    {
+        static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name ) { return AnimationGraphEditModel::countParameterUses( graph, name ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestAnimationGraphEditModel )
 
 using namespace sw;
@@ -160,7 +169,7 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     layer._clipName        = hashed_string( "Aim" );
     layer._weightParameter = hashed_string( "Speed" );
     graph._layers.push_back( layer );
-    SW_EXPECT_EQUAL( AnimationGraphEditModel::countParameterUses( graph, hashed_string( "Speed" ) ), 2u );
+    SW_EXPECT_EQUAL( AnimationGraphEditModelTestAccess::countParameterUses( graph, hashed_string( "Speed" ) ), 2u );
     unordered_map<hashed_string, uint32> useCountMap;
     AnimationGraphEditModel::collectParameterUseCounts( graph, useCountMap );
     SW_EXPECT_EQUAL( useCountMap[hashed_string( "Speed" )], 2u ); // 한 번 훑은 개수가 `countParameterUses` 와 같다

@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkSimulationTestAccess.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
 SW_TEST_FILE_BEGIN( TestThemeParkWalk )
@@ -41,7 +42,7 @@ namespace
             ride._id       = hashed_string( "wheel" );
             ride._entrance = float3{ 0.5f, 0.0f, 20.5f };
             SW_REQUIRE_TRUE( _park.buildRide( ride, 0 ) == 0 );
-            SW_REQUIRE_TRUE( _park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+            SW_REQUIRE_TRUE( ThemeParkSimulationTestAccess::admitGuest( _park, 50, 0.0f, 10.0f, 1.0f ) );
         }
 
         bool isGuestOnBlockedCell() const { return _grid.isWalkable( _grid.computeCell( _park.getGuests().front()._position ) ) == false; }
@@ -83,7 +84,7 @@ SW_TEST_CASE( ThemeParkWalkTest, EmptyGridGuestWalksStraight )
     ride._id       = hashed_string( "wheel" );
     ride._entrance = float3{ 0.5f, 0.0f, 20.5f };
     SW_REQUIRE_TRUE( test._park.buildRide( ride, 0 ) == 0 );
-    SW_REQUIRE_TRUE( test._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+    SW_REQUIRE_TRUE( ThemeParkSimulationTestAccess::admitGuest( test._park, 50, 0.0f, 10.0f, 1.0f ) );
     bool bCrossed = false;
     for ( int32 step = 0; step < kThemeParkWalkStepLimit && test._park.getGuests().front()._state == ParkGuestState::Walking; ++step )
     {
@@ -109,7 +110,7 @@ SW_TEST_CASE( ThemeParkWalkTest, LongQueueFollowsTheWalkRoute )
     SW_REQUIRE_TRUE( test._park.buildRide( ride, 0 ) == 0 );
     for ( int32 guest = 0; guest < kGuestCount; ++guest )
     {
-        SW_REQUIRE_TRUE( test._park.admitGuest( 50, 0.0f, 10.0f, 1.0f ) );
+        SW_REQUIRE_TRUE( ThemeParkSimulationTestAccess::admitGuest( test._park, 50, 0.0f, 10.0f, 1.0f ) );
     }
     for ( int32 step = 0; step < kThemeParkWalkStepLimit && test._park.getRides()[0]._queues.size() + 1 < static_cast<size_t>( kGuestCount ); ++step )
     {

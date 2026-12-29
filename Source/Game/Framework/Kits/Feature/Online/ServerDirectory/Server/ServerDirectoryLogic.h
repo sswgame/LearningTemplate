@@ -157,9 +157,7 @@ namespace sw
         IConnectAdmission& getConnectAdmission() { return _connectAdmission; }
 
         // 변경 함수들이며 비동기이다. 완료는 takeCompletions 로 받는다. @p instigator 는 감사 기록의 GM 계정과 허락 가드이다 — 가드가 거절하면 kForbidden 과 거절 감사 줄이다.
-        void setMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
         void clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
-        void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
         void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
 
         void takeCompletions( vector<ServerDirectoryCompletion>& outCompletions ) { _writeQueue.takeCompletions( outCompletions ); }
@@ -172,11 +170,15 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
     private:
+        friend struct ServerDirectoryLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void                   startReload( UnixMilliseconds now );
         void                   markStatusIfChanged( UnixMilliseconds now );
         uint64                 computeVisibleHash( UnixMilliseconds now ) const;
         ServerDirectoryReader* findReader( string_view type ) const;
         void                   submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
+        void                   setMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        void                   postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
 
     private:
         vector<unique_ptr<ServerDirectoryReader>>       _readers;

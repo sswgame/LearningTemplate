@@ -3,16 +3,17 @@
 
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Environment/Terrain/HeightfieldAsset.h"
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainComponentTestAccess.h"
 #include "Unit/Engine/World/Environment/Terrain/TerrainTestServices.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 
@@ -35,7 +36,7 @@ namespace TerrainStateTestUtil
         if ( pTerrain == nullptr )
             return nullptr;
         pTerrain->setHeightfieldPath( heightfieldID );
-        return pTerrain->reloadTerrain() ? pTerrain : nullptr;
+        return TerrainComponentTestAccess::reloadTerrain( *pTerrain ) ? pTerrain : nullptr;
     }
 } // namespace TerrainStateTestUtil
 

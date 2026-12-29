@@ -15,199 +15,38 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
-#include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneBuilder.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlightTestAccess.h"
+#include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
+namespace sw
+{
+    /** @struct MeshTestAccess @brief `Mesh` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshTestAccess
+    {
+        static shared_ptr<Mesh> createForAsset( const AssetID& sourceAsset, MeshCPUAccess cpuAccess ) { return Mesh::createForAsset( sourceAsset, cpuAccess ); }
+    };
+
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGPUSceneBuilderPartition )
 
 using namespace sw;
-
-/** @brief 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽고 `FUNCTION( DevOnly )` 를 부른다). */
-struct GPUSceneBuilderTestAccess
-{
-    static constexpr const utf8* kScratchCandidateField   = "_scratchCandidates";
-    static constexpr const utf8* kPrimitiveToCandidate    = "_primitiveToCandidate";
-    static constexpr const utf8* kScratchOpaqueIndexField = "_scratchOpaqueIndices";
-    static constexpr const utf8* kRebuildPartitionTables  = "rebuildPartitionTables";
-    static constexpr const utf8* kCanSwapMeshInPlace      = "canSwapMeshInPlace";
-    static constexpr const utf8* kIsRankTieKey            = "isRankTieKey";
-    static constexpr const utf8* kFillPayload             = "fillPayload";
-    static constexpr const utf8* kDirtyPrimitiveField     = "_dirtyPrimitives";
-    static constexpr const utf8* kUpdateStaticShadow      = "updateStaticShadowGeneration";
-    static constexpr const utf8* kFillPayloads            = "fillPayloadsAndPartition";
-    static constexpr const utf8* kRebuildBatches          = "rebuildBatches";
-    static constexpr const utf8* kPublishInstances        = "publishInstances";
-    static constexpr const utf8* kMembershipEnter         = "_membershipEnters";
-    static constexpr const utf8* kMembershipLeave         = "_membershipLeaves";
-    static constexpr const utf8* kHighlightStale          = "_bBatchHighlightStale";
-    static constexpr const utf8* kPublishPalettes         = "publish"; ///< `GPUSkinPaletteCollector`
-
-    /** @brief `populateSlots` 의 칸 값 — 실리지 않은 칸입니다. 그 밖의 값은 그 칸 후보의 `_highlight` 입니다. */
-    static constexpr uint32 kAbsent = constant::invalid_index::kUint32;
-
-    /**
-     * @brief 메시 · 머티리얼 하나를 쓰는 후보를 칸마다 싣고 한 빌드를 돌립니다.
-     * @param bPatch 참이면 @p enters · @p leaves 를 드나든 칸으로 알려 구성원 고치기를 해 봅니다.
-     * @return 발행 직전에 배치 강조 비트를 다시 세야 했으면 true 입니다.
-     */
-    static bool populateSlots( GPUSceneBuilder& builder, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& slots, bool bPatch,
-                            const vector<uint32>& enters = {}, const vector<uint32>& leaves = {} )
-    {
-        auto& candidates          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
-        auto& primitiveCandidates = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
-        candidates.clear();
-        primitiveCandidates.clear();
-        for ( uint32 slot = 0; slot < static_cast<uint32>( slots.size() ); ++slot )
-        {
-            const bool                     bIncluded = slots[slot] != kAbsent;
-            GPUSceneBuilder::DrawCandidate candidate;
-            if ( bIncluded )
-            {
-                candidate._mesh      = pMesh;
-                candidate._material  = pMaterial;
-                candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
-                candidate._highlight = slots[slot];
-            }
-            candidates.push_back( std::move( candidate ) );
-            primitiveCandidates.push_back( bIncluded ? slot : kAbsent );
-        }
-        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipEnter ) = enters;
-        test::ReflectedFieldRead::edit<vector<uint32>>( builder, kMembershipLeave ) = leaves;
-        test::ReflectedMethod<void( bool, bool )>::call( builder, kFillPayloads, false, bPatch );
-        test::ReflectedMethod<void( const float3&, bool, bool, bool )>::call( builder, kRebuildBatches, float3{}, false, bPatch, bPatch );
-        const bool bHighlightStale = test::ReflectedFieldRead::edit<uint8>( builder, kHighlightStale ) != SW_FALSE;
-        test::ReflectedMethod<void()>::call( builder, kPublishInstances );
-        return bHighlightStale;
-    }
-
-    /** @brief 고친 빌더의 인스턴스 칸 · 차례 · 배치 수 · 강조 비트가 처음부터 지은 빌더와 같으면 true 입니다. */
-    static bool isSameAsFreshBuild( GPUSceneBuilder& patched, const shared_ptr<Mesh>& pMesh, const shared_ptr<Material>& pMaterial, const vector<uint32>& slots )
-    {
-        GPUSceneBuilder fresh;
-        populateSlots( fresh, pMesh, pMaterial, slots, false );
-        GPUSceneSnapshot patchedSnapshot;
-        GPUSceneSnapshot freshSnapshot;
-        patched.exportCPUSnapshot( patchedSnapshot );
-        fresh.exportCPUSnapshot( freshSnapshot );
-
-        const vector<GPUInstance>& patchedList = patchedSnapshot.getInstances();
-        const vector<GPUInstance>& freshList   = freshSnapshot.getInstances();
-        const bool                 bSameSize   = patchedList.size() == freshList.size() && patchedSnapshot.getAllBatches().size() == 1 && freshSnapshot.getAllBatches().size() == 1;
-        const bool bHasOrder = patchedSnapshot._pInstanceSlots != nullptr && freshSnapshot._pInstanceSlots != nullptr;
-        if ( bSameSize == false || bHasOrder == false )
-            return false;
-        const GPUMeshBatch& patchedBatch = patchedSnapshot.getAllBatches()[0];
-        const GPUMeshBatch& freshBatch   = freshSnapshot.getAllBatches()[0];
-        return Memory::compare( patchedList.data(), freshList.data(), freshList.size() * sizeof( GPUInstance ) ) == 0 &&
-               *patchedSnapshot._pInstanceSlots == *freshSnapshot._pInstanceSlots && patchedBatch._instanceCount == freshBatch._instanceCount &&
-               patchedBatch._highlightStyleMask == freshBatch._highlightStyleMask && patchedSnapshot._highlightStyleMask == freshSnapshot._highlightStyleMask;
-    }
-    /** @brief 지금까지 빌드한 결과를 내보낸 스냅샷입니다. 쥐고 있는 동안 그 차례 목록은 다시 쓰이지 않습니다. */
-    static GPUSceneSnapshot capture( GPUSceneBuilder& builder )
-    {
-        GPUSceneSnapshot snapshot;
-        builder.exportCPUSnapshot( snapshot );
-        return snapshot;
-    }
-    /** @brief @p current 가 새 차례 목록을 싣고 @p previous 의 목록을 기준으로 삼았으며, 바뀐 구간만 덮으면 새 목록이 되면 true 입니다. */
-    static bool isOrderPublishedOver( const GPUSceneSnapshot& previous, const GPUSceneSnapshot& current )
-    {
-        const bool bNewList  = previous._pInstanceSlots != nullptr && current._pInstanceSlots != previous._pInstanceSlots;
-        const bool bSameBase = current._pInstanceSlotBases == previous._pInstanceSlots;
-        if ( bNewList == false || bSameBase == false )
-            return false;
-        return test::GPUTestBatch::isSameAfterRanges( *previous._pInstanceSlots, *current._pInstanceSlots, current._dirtyOrderRanges );
-    }
-    /** @brief 마지막 빌드가 전체 방출이 아니라 바뀐 칸 구간만 실었으면 true 입니다(구성원 고치기가 됐다). */
-    static bool isPartialUpload( GPUSceneBuilder& builder )
-    {
-        GPUSceneSnapshot snapshot;
-        builder.exportCPUSnapshot( snapshot );
-        return snapshot._bAllInstancesDirty == SW_FALSE;
-    }
-
-    /** @brief 레지스트리의 더티 칸을 가져와 정적 그림자 세대를 맞추고 그 값을 돌려줍니다. */
-    static uint64 readStaticShadowGeneration( GPUSceneBuilder& builder, PrimitiveRegistry& registry )
-    {
-        vector<uint32> transformDirtyList;
-        registry.consumeDirty( test::ReflectedFieldRead::edit<vector<uint32>>( builder, kDirtyPrimitiveField ), transformDirtyList );
-        test::ReflectedMethod<void( const PrimitiveRegistry& )>::call( builder, kUpdateStaticShadow, registry );
-        GPUSceneSnapshot snapshot;
-        builder.exportCPUSnapshot( snapshot );
-        return snapshot._staticShadowGeneration;
-    }
-
-    /** @brief 칸마다 메시 하나인 불투명 후보(머티리얼 없음)를 싣고 나누기를 돌린 뒤, 정렬된 후보 칸 번호를 돌려줍니다. */
-    static vector<uint32> partitionOpaque( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& meshesPerSlot )
-    {
-        auto& candidates          = test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField );
-        auto& primitiveCandidates = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kPrimitiveToCandidate );
-        candidates.clear();
-        primitiveCandidates.clear();
-        for ( uint32 slot = 0; slot < static_cast<uint32>( meshesPerSlot.size() ); ++slot )
-        {
-            GPUSceneBuilder::DrawCandidate candidate;
-            candidate._mesh      = meshesPerSlot[slot];
-            candidate._blendMode = static_cast<uint32>( BlendMode::Opaque );
-            candidates.push_back( std::move( candidate ) );
-            primitiveCandidates.push_back( slot );
-        }
-        test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
-        return test::ReflectedFieldRead::edit<vector<uint32>>( builder, kScratchOpaqueIndexField );
-    }
-    /**
-     * @brief @p meshesPerSlot 을 나눈 뒤 정렬 항목 @p entryIndex 의 후보 메시를 @p pNewMesh 로 바꾸고, 메시 바꾸기가 차례를 지킨다고 보는지 돌려줍니다.
-     * @param bOutFreshKeepsOrder 바꾼 후보로 처음부터 다시 나눈 차례가 바꾸기 전 차례와 같으면 true 입니다.
-     */
-    static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& meshesPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
-                                    bool& bOutFreshKeepsOrder )
-    {
-        const vector<uint32> beforeList                                                                                               = partitionOpaque( builder, meshesPerSlot );
-        test::ReflectedFieldRead::edit<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField )[beforeList[entryIndex]]._mesh = pNewMesh;
-        const bool bKeeps                                                                                                             = test::ReflectedMethod<bool( uint32 )>::call( builder, kCanSwapMeshInPlace, entryIndex );
-        test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
-        bOutFreshKeepsOrder = test::ReflectedFieldRead::edit<vector<uint32>>( builder, kScratchOpaqueIndexField ) == beforeList;
-        return bKeeps;
-    }
-    /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_rankTieAddressSet`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
-    static bool isRankTieMesh( const GPUSceneBuilder& builder, Mesh* pMesh )
-    {
-        GPUSceneBuilder::SortKey key;
-        key._pMesh = pMesh;
-        return test::ReflectedMethod<bool( const GPUSceneBuilder::SortKey& )>::call( builder, kIsRankTieKey, key );
-    }
-    /**
-     * @brief 패스 · 레이어 플래그만 다른 두 후보가 배치 키는 같고 내용만 다른지(제자리 갱신 길), 그리고 칸에 실리는 플래그를 돌려줍니다.
-     * @details 배치 키가 같으면 빌더는 배치를 다시 나누지 않고 바뀐 칸만 올린다(`refreshInstancesInPlace`).
-     */
-    static bool isPayloadOnlyChange( uint32 flagsBefore, uint32 flagsAfter, uint32& outUploadedFlags )
-    {
-        GPUSceneBuilder::DrawCandidate before;
-        before._mesh                         = Mesh::create( MeshCPUAccess::Keep );
-        before._blendMode                    = static_cast<uint32>( BlendMode::Opaque );
-        before._instanceFlags                = flagsBefore;
-        GPUSceneBuilder::DrawCandidate after = before;
-        after._instanceFlags                 = flagsAfter;
-        GPUInstance uploaded;
-        test::ReflectedMethod<void( const GPUSceneBuilder::DrawCandidate&, GPUInstance& )>::callStatic<GPUSceneBuilder>( kFillPayload, after, uploaded );
-        outUploadedFlags = uploaded._instanceFlags;
-        return before.hasSameBatchKey( after ) && before != after;
-    }
-};
 
 /**
  * @brief [GPUSceneBuilderPartitionTest] 구성원 고치기의 결과는 처음부터 지은 것과 같고, 배치 강조 비트는 강조 있는 칸이 드나들 때만 다시 센다
@@ -218,7 +57,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     using Access                        = GPUSceneBuilderTestAccess;
     const shared_ptr<Mesh>     pMesh    = Mesh::create( MeshCPUAccess::Keep );
     const shared_ptr<Material> material = Material::create();
-    const uint32               outline  = GPUInstanceHighlight::pack( InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f } );
+    const uint32               outline  = GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f } );
     constexpr uint32           kAbsent  = Access::kAbsent;
 
     GPUSceneBuilder builder;
@@ -305,11 +144,11 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, AssetMeshOrderIgnoresArrivalAndAddre
         }
         return assets;
     };
-    const shared_ptr<Mesh> meshA1     = Mesh::createForAsset( idA, MeshCPUAccess::Keep );
-    const shared_ptr<Mesh> meshB1     = Mesh::createForAsset( idB, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> meshA1     = MeshTestAccess::createForAsset( idA, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> meshB1     = MeshTestAccess::createForAsset( idB, MeshCPUAccess::Keep );
     const vector<string>   firstList  = orderAssets( vector<shared_ptr<Mesh>>{ meshA1, meshB1, meshA1, meshB1 } );
-    const shared_ptr<Mesh> meshA2     = Mesh::createForAsset( idA, MeshCPUAccess::Keep );
-    const shared_ptr<Mesh> meshB2     = Mesh::createForAsset( idB, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> meshA2     = MeshTestAccess::createForAsset( idA, MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> meshB2     = MeshTestAccess::createForAsset( idB, MeshCPUAccess::Keep );
     const vector<string>   seconds = orderAssets( vector<shared_ptr<Mesh>>{ meshB2, meshA2, meshB2, meshA2 } );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 4 ), seconds.size() );
     SW_EXPECT_TRUE( firstList == seconds );
@@ -353,7 +192,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MeshSwapKeepsOrderOnlyWhenFreshParti
     vector<shared_ptr<Mesh>> meshes;
     for ( const AssetID& id : ids )
     {
-        meshes.push_back( Mesh::createForAsset( id, MeshCPUAccess::Keep ) );
+        meshes.push_back( MeshTestAccess::createForAsset( id, MeshCPUAccess::Keep ) );
     }
     GPUSceneBuilder      builder;
     const vector<uint32> orders = GPUSceneBuilderTestAccess::partitionOpaque( builder, meshes );
@@ -361,11 +200,11 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MeshSwapKeepsOrderOnlyWhenFreshParti
 
     bool bFreshKeeps = false;
     // 가운데 항목을 같은 에셋의 다른 메시로 — 해시가 같아 자리가 그대로다.
-    const shared_ptr<Mesh> sameAsset = Mesh::createForAsset( ids[orders[1]], MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> sameAsset = MeshTestAccess::createForAsset( ids[orders[1]], MeshCPUAccess::Keep );
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, meshes, 1u, sameAsset, bFreshKeeps ) );
     SW_EXPECT_TRUE( bFreshKeeps );
     // 첫 항목을 끝 항목의 에셋으로 — 해시가 가운데보다 커 뒤로 간다.
-    const shared_ptr<Mesh> lastAsset = Mesh::createForAsset( ids[orders[2]], MeshCPUAccess::Keep );
+    const shared_ptr<Mesh> lastAsset = MeshTestAccess::createForAsset( ids[orders[2]], MeshCPUAccess::Keep );
     SW_EXPECT_FALSE( GPUSceneBuilderTestAccess::canSwapMeshInPlace( builder, meshes, 0u, lastAsset, bFreshKeeps ) );
     SW_EXPECT_FALSE( bFreshKeeps );
 }

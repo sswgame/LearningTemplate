@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct HeldKeyForwarderTestAccess @brief `HeldKeyForwarder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HeldKeyForwarderTestAccess
+    {
+        static const vector<Key>& getHeldKeys( const HeldKeyForwarder& self ) { return self._heldKeys; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestHeldKeyForwarder )
 
 using namespace sw;
@@ -24,14 +33,14 @@ SW_TEST_CASE( DetachedKeyForwarderTest, HeldKeysAreReleasedWhenForwardingStops )
     };
 
     forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::A ), RawInputEvent::makeKeyDown( Key::A ), RawInputEvent::makeKeyDown( Key::B ) }, post );
-    SW_EXPECT_EQUAL( size_t{ 2 }, forwarder.getHeldKeys().size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).size() );
     forwarder.forward( true, { RawInputEvent::makeKeyUp( Key::A ) }, post );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
-    SW_EXPECT_TRUE( forwarder.getHeldKeys()[0] == Key::B );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).size() );
+    SW_EXPECT_TRUE( HeldKeyForwarderTestAccess::getHeldKeys( forwarder )[0] == Key::B );
 
     postedList.clear();
     forwarder.forward( false, { RawInputEvent::makeKeyDown( Key::C ) }, post );
-    SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
+    SW_EXPECT_TRUE( HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).empty() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, postedList.size() );
     SW_EXPECT_TRUE( postedList[0]._type == RawInputEventType::KeyUp );
     SW_EXPECT_TRUE( postedList[0]._payload._keyData._key == Key::B );
@@ -50,13 +59,13 @@ SW_TEST_CASE( DetachedKeyForwarderTest, EventsTheQueueRefusedAreNotLost )
     { return true; };
 
     forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::A ) }, reject );
-    SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
+    SW_EXPECT_TRUE( HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).empty() );
 
     forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::B ) }, accept );
     forwarder.forward( false, noEvents, reject );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).size() );
     forwarder.forward( false, noEvents, accept );
-    SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
+    SW_EXPECT_TRUE( HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).empty() );
 }
 
 /**
@@ -77,11 +86,11 @@ SW_TEST_CASE( DetachedKeyForwarderTest, RefusedKeyUpIsRetriedWhileForwarding )
 
     forwarder.forward( true, { RawInputEvent::makeKeyDown( Key::A ) }, accept );
     forwarder.forward( true, { RawInputEvent::makeKeyUp( Key::A ) }, reject );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, forwarder.getHeldKeys().size() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).size() );
 
     postedList.clear();
     forwarder.forward( true, noEvents, accept );
-    SW_EXPECT_TRUE( forwarder.getHeldKeys().empty() );
+    SW_EXPECT_TRUE( HeldKeyForwarderTestAccess::getHeldKeys( forwarder ).empty() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, postedList.size() );
     SW_EXPECT_TRUE( postedList[0]._type == RawInputEventType::KeyUp );
     SW_EXPECT_TRUE( postedList[0]._payload._keyData._key == Key::A );

@@ -14,6 +14,30 @@
 
 #include <cmath>
 
+namespace sw
+{
+    /** @struct AudioBiquadCoefficientsTestAccess @brief `AudioBiquadCoefficients` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioBiquadCoefficientsTestAccess
+    {
+        static float32 computeMagnitude( const AudioBiquadCoefficients& self, float32 frequencyHz, float32 sampleRate )
+        {
+            // H(z) = (b0 + b1 z⁻¹ + b2 z⁻²) / (1 + a1 z⁻¹ + a2 z⁻²), z = e^{jω}.
+            const float64 omega         = 2.0 * MathUtil::kPi64 * static_cast<float64>( frequencyHz ) / static_cast<float64>( sampleRate );
+            const float64 cos1          = MathUtil::cos( omega );
+            const float64 sin1          = MathUtil::sin( omega );
+            const float64 cos2          = MathUtil::cos( 2.0 * omega );
+            const float64 sin2          = MathUtil::sin( 2.0 * omega );
+            const float64 numeratorReal = static_cast<float64>( self._b0 ) + static_cast<float64>( self._b1 ) * cos1 + static_cast<float64>( self._b2 ) * cos2;
+            const float64 numeratorImag = -( static_cast<float64>( self._b1 ) * sin1 + static_cast<float64>( self._b2 ) * sin2 );
+            const float64 denomReal     = 1.0 + static_cast<float64>( self._a1 ) * cos1 + static_cast<float64>( self._a2 ) * cos2;
+            const float64 denomImag     = -( static_cast<float64>( self._a1 ) * sin1 + static_cast<float64>( self._a2 ) * sin2 );
+            const float64 numerator     = MathUtil::sqrt( numeratorReal * numeratorReal + numeratorImag * numeratorImag );
+            const float64 denominator   = MathUtil::sqrt( denomReal * denomReal + denomImag * denomImag );
+            return denominator <= 0.0 ? 0.0f : static_cast<float32>( numerator / denominator );
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAudioDSP )
 
 namespace
@@ -167,7 +191,7 @@ SW_TEST_CASE( AudioDSPTest, BiquadFrequencyResponseAtPoints )
     const float32 lowPassAt10k = AudioDSPTestInternal::measureGainDb( *pLowPass, 10000.0f );
     SW_EXPECT_TRUE( -46.0f < lowPassAt10k && lowPassAt10k < -39.0f );
     const sw::AudioBiquadCoefficients lowPassCoefficients = sw::AudioBiquadCoefficients::make( &sw::AudioBiquadRaw::makeLowPass, 1000.0f, 0.70710678f, 0.0f, 48000.0f );
-    SW_EXPECT_NEAR( sw::AudioMath::linearToDb( lowPassCoefficients.computeMagnitude( 10000.0f, 48000.0f ) ), lowPassAt10k, 0.2f );
+    SW_EXPECT_NEAR( sw::AudioMath::linearToDb( sw::AudioBiquadCoefficientsTestAccess::computeMagnitude( lowPassCoefficients, 10000.0f, 48000.0f ) ), lowPassAt10k, 0.2f );
 
     sw::unique_ptr<sw::AudioEffect> pHighPass = AudioDSPTestInternal::createEffect( "HighPass", {
                                                                                                     {"frequencyHz",     1000.0f},

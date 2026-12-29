@@ -13,6 +13,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SizePowerUpComponentTestAccess @brief `SizePowerUpComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SizePowerUpComponentTestAccess
+    {
+        static bool isGrown( const SizePowerUpComponent& self ) { return self.isGrown(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSizePower )
 
 using namespace sw;
@@ -33,12 +42,12 @@ SW_TEST_CASE( SizePowerTest, GrowThenHitShrinksOnce )
     HitInfo hit;
     hit._damage = 1.0f;
     CharacterHitResult::deliverHit( *pObject, hit );
-    SW_EXPECT_FALSE( pPower->isGrown() );
+    SW_EXPECT_FALSE( SizePowerUpComponentTestAccess::isGrown( *pPower ) );
     SW_EXPECT_NEAR( 1.0f, pRoot->getLocalScale()._y, 1.0e-4f );
 
     SW_EXPECT_TRUE( pPower->grow() );
     CharacterHitResult::deliverHit( *pObject, hit ); // 막 작아진 뒤라 잠시 맞지 않는다
-    SW_EXPECT_TRUE( pPower->isGrown() );
+    SW_EXPECT_TRUE( SizePowerUpComponentTestAccess::isGrown( *pPower ) );
 }
 
 SW_TEST_CASE( SizePowerTest, HitTakesTheGlideAbilityBeforeTheSize )

@@ -109,8 +109,6 @@ namespace sw
          * @details 앞(0)을 보고 남은 회전 요청 · 오프셋도 없으면 쓰는 것이 없다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /** @brief 지금 조종 상태를 뜹니다. */
-        [[nodiscard]] PawnControlState captureControlState() const;
 
         /** @brief 이번 틱의 의도입니다. */
         const ControlIntent& getIntent() const { return _intent; }
@@ -210,6 +208,7 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct PawnComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class ControlSystem;
         friend class ControllerComponent;
 
@@ -228,6 +227,8 @@ namespace sw
         void releaseController( GameObjectManager& manager );
         /** @brief 뜬 조종 상태를 되돌립니다. */
         void restoreControlState( const PawnControlState& state );
+        /** @brief 지금 조종 상태를 뜹니다. */
+        [[nodiscard]] PawnControlState captureControlState() const;
 
     private:
         PROPERTY( Category = "Control", DisplayName = "Buttons", Tooltip = "Intent button names in bit order (an InputMap action of the same name drives each for a player)" )

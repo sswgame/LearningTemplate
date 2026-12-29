@@ -26,6 +26,7 @@
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Renderer/Scene/GPUMeshVertexPoolTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGPUSpanPoolUpload )
 
@@ -297,7 +298,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
         countRepack();
     }
     SW_EXPECT_EQUAL( 3u, repackCount );
-    SW_EXPECT_EQUAL( 147648u, pool.getCapacity() );
+    SW_EXPECT_EQUAL( 147648u, GPUMeshVertexPoolTestAccess::getCapacity( pool ) );
     SW_EXPECT_EQUAL( 2000u * vertexBytes + 1997u * indexBytes, device._bufferUpdateBytes );
 
     // 셀 교체 둘 — 앞 200 개를 새 200 개로, 다시 그다음 200 개를 새 200 개로.
@@ -316,7 +317,7 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
         SW_EXPECT_EQUAL( expectedBytes, device._bufferUpdateBytes - bytesBefore );
     }
     SW_EXPECT_EQUAL( 4u, repackCount );
-    SW_EXPECT_EQUAL( 192000u, pool.getCapacity() );
+    SW_EXPECT_EQUAL( 192000u, GPUMeshVertexPoolTestAccess::getCapacity( pool ) );
     pool.release( &device );
 
     // 가득 참.
@@ -326,8 +327,8 @@ SW_TEST_CASE( GPUSpanPoolUploadTest, VertexPoolUploadBytesAndRepacks )
     GPUMeshVertexPool              fullPool{ MeshVertexFormat::Packed };
     const uint64                   bytesBefore = device._bufferUpdateBytes;
     SW_REQUIRE_TRUE( fullPool.update( &device, fullPointers, 65536u ) );
-    SW_EXPECT_EQUAL( 65536u, fullPool.getCapacity() );
-    SW_EXPECT_EQUAL( 1024u * Util::kVertexCount, fullPool.getVertexCount() );
+    SW_EXPECT_EQUAL( 65536u, GPUMeshVertexPoolTestAccess::getCapacity( fullPool ) );
+    SW_EXPECT_EQUAL( 1024u * Util::kVertexCount, GPUMeshVertexPoolTestAccess::getVertexCount( fullPool ) );
     SW_EXPECT_EQUAL( 1024u * vertexBytes, device._bufferUpdateBytes - bytesBefore );
     const RHIBufferHandle fullBuffer = fullPool.getVertexBuffer();
     SW_EXPECT_FALSE( fullPool.update( &device, fullPointers, 65536u ) );

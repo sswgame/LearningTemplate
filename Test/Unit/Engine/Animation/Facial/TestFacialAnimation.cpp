@@ -9,6 +9,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/Component/FacialAnimationComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFacialAnimation )
 
@@ -33,7 +34,7 @@ SW_TEST_CASE( FacialAnimationTest, RigIsNotBoundBeforeTheMeshArrives )
     pFace->setFacialRig( std::move( pRig ) );
     SW_REQUIRE_TRUE( pFace->setExpressionWeight( hashed_string( "Happy" ), 1.0f ) );
 
-    pFace->runAnimationPhase( AnimationPhase::PostProcess, *pUnit, AnimationFrameContext{} );
+    FacialAnimationComponentTestAccess::runAnimationPhase( *pFace, AnimationPhase::PostProcess, *pUnit, AnimationFrameContext{} );
     SW_EXPECT_EQUAL( 0u, pUnit->getMorphTargetCount() );
 }
 

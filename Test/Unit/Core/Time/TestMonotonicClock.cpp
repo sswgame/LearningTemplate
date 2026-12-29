@@ -11,6 +11,14 @@
     #include "Core/Base/PlatformOSHeaders.h"
 #endif
 
+namespace sw
+{
+    /** @struct MonotonicClockTestAccess @brief `MonotonicClock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonotonicClockTestAccess
+    {
+        static constexpr int64 countsToNanoseconds( int64 counts, int64 countsPerSecond ) { return MonotonicClock::countsToNanoseconds( counts, countsPerSecond ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMonotonicClock )
 
@@ -71,12 +79,12 @@ SW_TEST_CASE( MonotonicClockTest, CountConversionDoesNotOverflowAfterLongUptime 
 {
     constexpr int64 kQpcFrequency = 10'000'000;
     constexpr int64 kThirtyDays   = 30LL * 24 * 60 * 60;
-    SW_EXPECT_EQUAL( kThirtyDays * 1'000'000'000LL, sw::MonotonicClock::countsToNanoseconds( kThirtyDays * kQpcFrequency, kQpcFrequency ) );
-    SW_EXPECT_EQUAL( kThirtyDays * 1'000'000'000LL + 300, sw::MonotonicClock::countsToNanoseconds( kThirtyDays * kQpcFrequency + 3, kQpcFrequency ) );
+    SW_EXPECT_EQUAL( kThirtyDays * 1'000'000'000LL, sw::MonotonicClockTestAccess::countsToNanoseconds( kThirtyDays * kQpcFrequency, kQpcFrequency ) );
+    SW_EXPECT_EQUAL( kThirtyDays * 1'000'000'000LL + 300, sw::MonotonicClockTestAccess::countsToNanoseconds( kThirtyDays * kQpcFrequency + 3, kQpcFrequency ) );
     // 비정수 비율(예: 3 MHz)도 나머지를 버리지 않는다.
-    SW_EXPECT_EQUAL( 1'000'000'333LL, sw::MonotonicClock::countsToNanoseconds( 3'000'001, 3'000'000 ) );
+    SW_EXPECT_EQUAL( 1'000'000'333LL, sw::MonotonicClockTestAccess::countsToNanoseconds( 3'000'001, 3'000'000 ) );
     // 이미 나노초인 카운터(Linux)는 그대로다.
-    SW_EXPECT_EQUAL( 123LL, sw::MonotonicClock::countsToNanoseconds( 123, 1'000'000'000LL ) );
+    SW_EXPECT_EQUAL( 123LL, sw::MonotonicClockTestAccess::countsToNanoseconds( 123, 1'000'000'000LL ) );
 }
 
 /**

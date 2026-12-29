@@ -9,6 +9,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct BlendSpaceTestAccess @brief `BlendSpace` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BlendSpaceTestAccess
+    {
+        static const vector<BlendSpaceTriangle>& getTriangles( const BlendSpace& self ) { return self._triangles; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestBlendSpace )
 
 using namespace sw;
@@ -127,7 +136,7 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisActivatesAtMostThreeSamples )
 {
     const BlendSpace space = Util::makeLocomotionGrid();
     SW_REQUIRE_TRUE( space.hasArea() );
-    SW_EXPECT_EQUAL( size_t{ 8 }, space.getTriangles().size() ); // 3×3 격자는 칸마다 둘 — 한 원 위 네 점에서도 겹치지 않는다
+    SW_EXPECT_EQUAL( size_t{ 8 }, BlendSpaceTestAccess::getTriangles( space ).size() ); // 3×3 격자는 칸마다 둘 — 한 원 위 네 점에서도 겹치지 않는다
     vector<float32> weights;
     for ( int32 speedIndex = 0; ( -100.0f ) + static_cast<float32>( speedIndex ) * 37.0f <= 700.0f; ++speedIndex )
     {
@@ -201,7 +210,7 @@ SW_TEST_CASE( BlendSpaceTest, TwoAxisRandomSetsCoverHullAndAreDelaunay )
         const BlendSpace space    = Util::makeSpace( 2, float2{ 0.0f, 0.0f }, float2{ gridSize, gridSize }, std::move( samples ) );
         SW_REQUIRE_TRUE( space.hasCoincidentSamples() == false );
         int64 triangleDoubleArea = 0;
-        for ( const BlendSpaceTriangle& triangle : space.getTriangles() )
+        for ( const BlendSpaceTriangle& triangle : BlendSpaceTestAccess::getTriangles( space ) )
         {
             const float2& a           = positions[triangle._sampleA];
             const float2& b           = positions[triangle._sampleB];

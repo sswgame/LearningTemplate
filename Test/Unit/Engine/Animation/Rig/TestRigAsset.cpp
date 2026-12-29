@@ -9,10 +9,11 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
 #include "Engine/Animation/Rig/RigNode.h"
-#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/Rig/RigAssetTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestRigAsset )
@@ -212,7 +213,7 @@ SW_TEST_CASE( RigAssetTest, ChildMergesNodesByName )
     SW_EXPECT_TRUE( asset.getNodes()[1]->getName() == hashed_string( "Arm" ) );
     SW_EXPECT_NEAR( 0.25f, asset.getNodes()[1]->getWeight(), 1e-6f );
     SW_EXPECT_TRUE( asset.getNodes()[2]->getName() == hashed_string( "Follow" ) );
-    SW_EXPECT_TRUE( asset.findTargetIndex( hashed_string( "Grip" ) ) == 0u ); // 물려받음
+    SW_EXPECT_TRUE( RigAssetTestAccess::findTargetIndex( asset, hashed_string( "Grip" ) ) == 0u ); // 물려받음
 }
 
 /**

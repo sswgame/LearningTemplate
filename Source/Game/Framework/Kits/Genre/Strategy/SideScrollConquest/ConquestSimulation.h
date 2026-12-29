@@ -214,9 +214,7 @@ namespace sw
         /** @brief 지휘관의 사기 버프를 받는 병사 수를 반환합니다. */
         int32 computeMoraleBuffCount() const;
         /** @brief 플레이어 거점 수를 반환합니다. */
-        int32 computeTerritory() const;
-        /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
-        int32               computeWaveSize() const;
+        int32               computeTerritory() const;
         const ConquestSite* findSite( const hashed_string& siteID ) const;
         /** @brief @p x 에서 가장 가까운 플레이어 거점입니다(없으면 nullptr, 같으면 먼저 나온 거점). 건설 명령이 서는 자리를 정한다. */
         const ConquestSite* findNearestOwnedSite( float32 x ) const;
@@ -233,6 +231,8 @@ namespace sw
         MatchResult getResult() const { return _result; }
 
     private:
+        friend struct ConquestSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         explicit ConquestSimulation( const ConquestCatalog& catalog );
         /** @brief 거점 · 주둔군 · 지휘관을 둡니다. 주둔군이나 부활 규칙이 틀렸으면 false 입니다. */
         [[nodiscard]] bool populate();
@@ -282,6 +282,8 @@ namespace sw
         void                          applyAttack( int32 attacker, float32 baseDamage, float32 structureScale, const Target& target, float32& inoutDealt );
         [[nodiscard]] optional<int32> findHomeSiteIndex() const;
         void                          pushEvent( ConquestEvent::Type type, const hashed_string& id, int32 value = 0, int32 team = kNoTeam, const optional<uint32>& unitID = nullopt );
+        /** @brief 지금 웨이브가 오면 몇 명인지 반환합니다(기본 수 + 지난 분 x 분당 증가 + (영토 - 1) x 거점당 증가). */
+        int32 computeWaveSize() const;
 
     private:
         PROPERTY( CustomState )

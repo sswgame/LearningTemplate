@@ -24,6 +24,15 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Object/GameObject/Serialization/HandleTargetTestComponent.h"
 
+namespace sw
+{
+    /** @struct NestedSpawnResultTestAccess @brief `NestedSpawnResult` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NestedSpawnResultTestAccess
+    {
+        static bool isComplete( const NestedSpawnResult& self ) { return self.isComplete(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPrefabSpawnTemplate )
 
 using namespace sw;
@@ -376,7 +385,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, PartOverrideKeepsHandleToGameObject )
     SW_REQUIRE_NOT_NULL( pOpenedRoot->addComponent<SceneComponent>() );
     const NestedSpawnResult spawned = cache.spawnNestedInstances( pOpenedRoot, *pCart, parts, &batch, kIDScope );
     SW_EXPECT_EQUAL( 1u, spawned._createdCount );
-    SW_EXPECT_TRUE( spawned.isComplete() );
+    SW_EXPECT_TRUE( NestedSpawnResultTestAccess::isComplete( spawned ) );
     const GameObject* pOpenedWheel = opened.findGameObjectByName( hashed_string( "Wheel" ) );
     SW_REQUIRE_TRUE( pOpenedWheel != nullptr && pOpenedWheel->getComponent<HandleHolderTestComponent>() != nullptr );
     SW_EXPECT_TRUE( opened.resolveComponent( pOpenedWheel->getComponent<HandleHolderTestComponent>()->_target ) == pOpenedTarget->getComponent<HandleTargetTestComponent>() );
@@ -414,7 +423,7 @@ SW_TEST_CASE( PrefabSpawnTemplateTest, SpawnFailsWhenNestedPartIsSkipped )
     const NestedSpawnResult result = cache.spawnNestedInstances( pSceneRoot, *pCart, {}, nullptr, 0 );
     SW_EXPECT_EQUAL( 0u, result._createdCount );
     SW_EXPECT_EQUAL( 1u, result._skippedCount );
-    SW_EXPECT_FALSE( result.isComplete() );
+    SW_EXPECT_FALSE( NestedSpawnResultTestAccess::isComplete( result ) );
 }
 
 /**

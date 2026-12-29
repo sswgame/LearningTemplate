@@ -467,14 +467,6 @@ namespace sw
     {
     public:
         /**
-         * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
-         * @details 결함은 @p outIssues 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
-         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 곁 `.meta` 가 없는 파일은 원본 `.meta` 가 그 자리를 내면
-         *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 `.meta` 가 빠진 결함이다.
-         *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`).
-         */
-        static AssetDatabase create( const vector<AssetIdentityFile>& files, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outIssues );
-        /**
          * @brief 콘텐츠 뿌리 @p contentRoot(`Content`)의 모든 도메인(`AssetPaths::collectContentDomains` — 배포 · 원본 · 개발 전용, 있는 것만)을 훑어 색인을 짓습니다. 정체성을 드는 파일만 읽는다.
          * @details 폴더를 훑지 못하면 `Unreadable` 하나를 낸다. @p pCache(판 `kScanPayloadVersion`)를 주면 크기 · 시각이 그대로인 파일은 열지 않고 그 줄을 쓴다.
          */
@@ -482,14 +474,24 @@ namespace sw
         /** @brief 훑기 캐시에 두는 글(`.meta` · 리다이렉트 표)의 판입니다. 남기는 글의 규칙을 바꾸면 올린다. */
         static constexpr uint32 kScanPayloadVersion = 1;
 
+        /** @brief 런타임 색인(`AssetIndex`)에 넘길 층입니다 — 개발 실행(느슨한 소스 트리)의 유일한 층이다. 줄 순서는 정하지 않는다. */
+        [[nodiscard]] AssetIndexLayer makeIndexLayer( string_view sourceName ) const;
+
+    private:
+        friend struct AssetDatabaseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p guid 의 에셋 id 입니다(복사). 없으면 없음입니다. */
         [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 없으면 없음입니다. 대소문자는 가리지 않습니다. */
         [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
-        /** @brief 색인의 에셋 수입니다. */
-        [[nodiscard]] size_t getCount() const { return _guidToPath.size(); }
-        /** @brief 런타임 색인(`AssetIndex`)에 넘길 층입니다 — 개발 실행(느슨한 소스 트리)의 유일한 층이다. 줄 순서는 정하지 않는다. */
-        [[nodiscard]] AssetIndexLayer makeIndexLayer( string_view sourceName ) const;
+        /**
+         * @brief 파일 목록에서 색인을 짓습니다(디스크를 보지 않는다 — 단위 테스트 · 파이썬 도구와 같은 규칙).
+         * @details 결함은 @p outIssues 에 더한다. 겹친 GUID 는 먼저 온 쪽만 색인에 남고, 결함이 있는 파일은 색인에 들지 않는다.
+         *          원본 `.meta` 산출물 표의 줄은 산출물이 디스크에 없어도 정체성으로 오른다. 곁 `.meta` 가 없는 파일은 원본 `.meta` 가 그 자리를 내면
+         *          산출물이다 — 표에 이름이 없으면 `AssetMeta::findOutputGUID` 의 값(원본 GUID + 이름)으로 오르고, 내는 원본이 없으면 `.meta` 가 빠진 결함이다.
+         *          판정은 파이썬 `asset_guid.evaluate_identities` 와 같다(공통 사례 `Test/Unit/Engine/Data/Asset/AssetIdentityCases.json`).
+         */
+        static AssetDatabase create( const vector<AssetIdentityFile>& files, const AssetIdentityRules& rules, vector<AssetIdentityIssue>& outIssues );
 
     private:
         unordered_map<AssetGUID, string>     _guidToPath;

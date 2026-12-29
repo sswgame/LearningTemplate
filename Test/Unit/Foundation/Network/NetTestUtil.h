@@ -11,6 +11,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Transport/INetTransport.h"
+#include "Unit/Foundation/Network/Connection/NetEndpointTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 
 namespace sw::test
@@ -79,7 +80,7 @@ namespace sw::test
             vector<uint8> found;
             for ( const SentDatagram& sent : _sentList )
             {
-                if ( NetEndpoint::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) == type )
+                if ( sw::NetEndpointTestAccess::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) == type )
                     found = sent._bytes;
             }
             return found;
@@ -90,7 +91,7 @@ namespace sw::test
             Traffic sum;
             for ( const SentDatagram& sent : _sentList )
             {
-                if ( NetEndpoint::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) != type )
+                if ( sw::NetEndpointTestAccess::peekPacketType( sent._bytes.data(), static_cast<int32>( sent._bytes.size() ) ) != type )
                     continue;
                 sum._sentBytes += static_cast<int32>( sent._bytes.size() );
                 ++sum._sentCount;

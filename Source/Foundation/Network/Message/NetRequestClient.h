@@ -150,10 +150,11 @@ namespace sw
         [[nodiscard]] bool handleFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize );
         void               onConnectionClosed( StreamConnectionHandle handle );
         /** @brief 시한이 지난 요청을 DeadlineExceeded 로 끝냅니다. */
-        void  update();
-        int32 getPendingCount() const;
+        void update();
 
     private:
+        friend struct NetRequestClientTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Pending
         {
             Delegate<void( const NetResponse& )> _onResponse{};

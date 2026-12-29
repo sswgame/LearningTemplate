@@ -359,9 +359,6 @@ namespace sw
          */
         void addDependency( const Subsystem& dependent, const Subsystem& dependency );
 
-        /** @brief 의존으로 정렬합니다. 오류(같은 이름 · 모르는 의존 · 순환 · 호스트 어긋남)면 false 이고 `getError` 에 적습니다. */
-        [[nodiscard]] bool sort();
-
         /**
          * @brief 위상 순서로 `initializeSubsystem` 을 부릅니다. 각 초기화는 그 서브시스템의 메모리 태그 아래에서 돕니다. 매단 자식은 따로 초기화한다.
          * @details `Failed` 면 거기서 멈추고 false 입니다(`getError` 에 어느 것인지 적는다). `SkipDependents` 면 그에 의존하는 서브시스템을 건너뜁니다.
@@ -435,12 +432,6 @@ namespace sw
         Subsystem*               findInitializedByName( string_view name ) const override;
 
         /**
-         * @brief 노드 목록을 위상 정렬합니다. 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다(목록 순서는 보지 않습니다).
-         * @return 정렬한 그래프. 같은 이름(`ErrorType::AlreadyExists`) · 모르는 의존(`NotFound`, 대상 `A -> B`) · 순환(`Cycle`, 대상은 남은 이름들)이면 오류입니다.
-         */
-        [[nodiscard]] static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& nodes );
-
-        /**
          * @brief 주인이 @p pSlotOwner 인 서브시스템 칸(`SubsystemSlot`)을 읽었음을 초기화 중 의존 검사(`recordInitializeLookup`)에 알립니다 — 칸 길도 범위 조회와 같은 검사를 지난다.
          * @details 칸은 `initializeAll` 앞에 묶여 아직 서지 않은 서브시스템을 줄 수 있다. 초기화 밖에서는 스레드 지역 값 하나를 읽고 끝나고(범위 길과 같다),
          *          창구는 프레임마다 많이 불리므로 배포(Shipping)에서는 통째로 빠진다(`SW_DO_CHECKS` — 언리얼 `DO_CHECK` 자리). 빌려 건 객체(주인 nullptr)는 볼 것이 없다.
@@ -472,6 +463,8 @@ namespace sw
         };
 
     private:
+        friend struct SubsystemCollectionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 소유한 서브시스템 하나와 그것을 넘긴 타입으로 소멸시키는 함수입니다. */
         struct OwnedSubsystem
         {
@@ -549,6 +542,13 @@ namespace sw
          *          다른 목록(상위 범위 · 매단 자식)의 객체는 범위 수명이 지키므로 보지 않는다. 초기화 밖 · 다른 스레드의 조회는 아무 일도 하지 않는다.
          */
         static void recordInitializeLookup( const Subsystem& target );
+        /** @brief 의존으로 정렬합니다. 오류(같은 이름 · 모르는 의존 · 순환 · 호스트 어긋남)면 false 이고 `getError` 에 적습니다. */
+        [[nodiscard]] bool sort();
+        /**
+         * @brief 노드 목록을 위상 정렬합니다. 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다(목록 순서는 보지 않습니다).
+         * @return 정렬한 그래프. 같은 이름(`ErrorType::AlreadyExists`) · 모르는 의존(`NotFound`, 대상 `A -> B`) · 순환(`Cycle`, 대상은 남은 이름들)이면 오류입니다.
+         */
+        [[nodiscard]] static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& nodes );
 
     private:
         vector<OwnedSubsystem>  _ownedList;             ///< 추가한 순서(자리). 소유한다(`destroyAll` 이 `_pDestroy` 로 지운다)

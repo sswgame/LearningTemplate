@@ -225,15 +225,11 @@ namespace sw
          * @details 글이 지난번과 같으면 푼 표 한 벌을 나눠 준다(카탈로그를 읽을 때마다 표를 복사하지 않는다). 표는 읽은 뒤 바꾸지 않으므로 나눠 쥐어도 된다.
          */
         [[nodiscard]] static shared_ptr<const DataCatalogReferenceRules> load();
-        /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view tableText, string_view sourceName );
 
         /** @brief 루트 @p rootName 을 팩에 이진 쿠킹본으로 담으면 true 입니다. 카탈로그 프레임(`XMLCatalog`)의 루트는 선언에서 오고(파일 머리말), 그 밖은 `<Cooked root>` 줄이다. */
         [[nodiscard]] bool isCookedRoot( string_view rootName ) const;
         /** @brief 글 @p text 의 어딘가에 쿠킹하는 루트가 적혔으면 true 입니다(`isRootMentioned` 처럼 값싼 앞검사). */
         [[nodiscard]] bool isCookedRootMentioned( string_view text ) const;
-        /** @brief 루트 @p rootName 의 규칙이 있으면 true 입니다. */
-        [[nodiscard]] bool hasRulesFor( string_view rootName ) const;
         /**
          * @brief 글 @p text 의 어딘가에 규칙이 있는 루트(`<루트`)가 적혔으면 true 입니다 — 쿠커가 파일마다 파싱하지 않고 거르는 값싼 앞검사다(거짓 양성은 파싱이 거른다).
          *        루트를 가리지 않는 줄(`root="*"`)은 그 줄의 항목 원소(`<Pattern`)로 고른다.
@@ -249,30 +245,18 @@ namespace sw
         /** @brief `validateDocument` 를 출처 이름 @p sourceName 의 문맥 하나로 돌리고 바로 로그로 냅니다. 문서를 따로 보는 쿠커가 쓴다. */
         [[nodiscard]] bool validateDocumentAndReport( const XMLNode& root, string_view sourceName ) const;
 
-        /** @brief 읽은 규칙입니다(표 순서). */
-        const vector<DataCatalogReferenceRule>& getRules() const { return _rules; }
         /** @brief 항목 종류 줄입니다(표 순서). */
         const vector<DataCatalogKeyTarget>& getKeyTargets() const { return _keyTargets; }
         /** @brief 카탈로그 키 칸 줄입니다(표 순서). */
         const vector<DataCatalogKeyField>& getFieldRows() const { return _keyRows; }
         /** @brief 항목 종류 @p tag 의 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const DataCatalogKeyTarget* findKeyTarget( string_view tag ) const;
-        /** @brief 형식 @p owner 의 칸 @p field 줄입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const DataCatalogKeyField* findKeyField( string_view owner, string_view field ) const;
         /** @brief 구조체 칸 줄입니다(표 순서). */
         const vector<DataCatalogKeyStruct>& getStructRows() const { return _keyStructs; }
         /** @brief 정의 형식 ↔ 카탈로그 원소 줄입니다(표 순서). */
         const vector<DataCatalogKeyElement>& getElementRows() const { return _keyElements; }
-        /** @brief 형식 @p owner 의 구조체 칸 @p field 줄입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const DataCatalogKeyStruct* findKeyStruct( string_view owner, string_view field ) const;
         /** @brief 물려받은 형식 줄입니다(표 순서). */
         const vector<DataCatalogKeyDerived>& getDerivedRows() const { return _keyDerivedList; }
-        /** @brief 형식 @p type 의 물려받음 줄입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
-        /** @brief 정의 형식 @p type 의 첫 원소 줄입니다(한 정의가 여러 자리에 놓이면 줄이 여럿이다). 없으면 nullptr 입니다. */
-        [[nodiscard]] const DataCatalogKeyElement* findKeyElement( string_view type ) const;
-        /** @brief 칸 줄 @p field 가 카탈로그 원소에서 쓰는 속성 이름입니다(`_attribute`, 비면 칸 이름에서 `_` 를 뗀 것). */
-        [[nodiscard]] static string findElementAttribute( const DataCatalogKeyField& field );
         /** @brief 카탈로그 루트 @p root 에서 항목 종류 @p target 의 항목 id 를 @p inoutIDs 뒤에 더합니다(경로 `_entry` 를 따라간다, 빈 id 는 뺀다). 루트가 항목 원소 하나(한 단계 경로)면 그 id 하나다. 둘 다 아니면 아무것도 하지 않는다. */
         static void collectEntryIDs( const XMLNode& root, const DataCatalogKeyTarget& target, vector<string_view>& inoutIDs );
         /**
@@ -281,6 +265,18 @@ namespace sw
          *          쿠커의 키 검사(`DataCatalogKeyCheck`)와 쓰는 것만 담는 고르기(`PackDependencyGraph`)가 같은 함수로 칸을 찾는다.
          */
         void collectKeyUses( const XMLNode& root, vector<DataCatalogKeyUse>& inoutUses ) const;
+
+    private:
+        friend struct DataCatalogReferenceRulesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 루트 @p rootName 의 규칙이 있으면 true 입니다. */
+        [[nodiscard]] bool hasRulesFor( string_view rootName ) const;
+        /** @brief 표 글을 읽습니다(테스트). 줄마다 `owner` · `attribute` · `target` 이 필수이고, 모르는 속성 · 원소는 오류입니다. */
+        [[nodiscard]] bool loadFromDetachedText( string_view tableText, string_view sourceName );
+        /** @brief 형식 @p type 의 물려받음 줄입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] const DataCatalogKeyDerived* findKeyDerived( string_view type ) const;
+        /** @brief 칸 줄 @p field 가 카탈로그 원소에서 쓰는 속성 이름입니다(`_attribute`, 비면 칸 이름에서 `_` 를 뗀 것). */
+        [[nodiscard]] static string findElementAttribute( const DataCatalogKeyField& field );
 
     private:
         /** @brief 표의 줄을 원소 이름 표(`XMLElementReadResult`)로 읽어 이 표에 담습니다. 안에 든 형식이라 줄 목록을 바로 채운다. */

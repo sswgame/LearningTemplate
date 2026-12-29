@@ -15,11 +15,12 @@
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
-#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTriggerComponent )
 
@@ -163,7 +164,7 @@ SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
 {
     AutosaveVolumeFixture     fixture;
     game::ScopedGameScope scopedScope( fixture._scope );
-    fixture._pVolume->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *fixture._pVolume, false );
     SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *fixture._pVolume, "_cooldown", Duration::fromMilliseconds( 500 ) ) );
     SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *fixture._pVolume ) );
     SW_EXPECT_TRUE( fixture._pVolume->activate( fixture._pWalker ) );
@@ -188,7 +189,7 @@ SW_TEST_CASE( TriggerComponentTest, ReenabledComponentReentersTheBodiesInside )
     pVolumeBody->setLayer( hashed_string( "Trigger" ) );
     pWalkerBody->setGravityFactor( 0.0f );
     TriggerComponent* const pVolume = pVolumeBody->getOwner().addComponent<TriggerComponent>();
-    pVolume->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pVolume, false );
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager, 3 );
     SW_EXPECT_EQUAL( 1, pVolume->getFireCount() );

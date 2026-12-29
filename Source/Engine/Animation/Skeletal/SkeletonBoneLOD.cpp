@@ -60,12 +60,6 @@ namespace sw
         };
     } // namespace
 
-    bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        DataInheritanceAssetSource source;
-        return loadFromDetachedText( xml, sourceLabel, source );
-    }
-
     bool SkeletonBoneLOD::loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source )
     {
         // 변형은 부모 파일을 가리키고 차이만 적는다 — 펼친 한 벌을 읽는다(부모 없이 자식 칸만으로 읽지 않는다).

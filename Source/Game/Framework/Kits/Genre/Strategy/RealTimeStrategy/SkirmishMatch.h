@@ -277,7 +277,6 @@ namespace sw
         uint32 computeChecksum() const;
         /** @brief 판을 연 뒤 돈 월드 걸음 수입니다. 리플레이의 같은 걸음을 견줄 때 읽습니다. */
         uint64                getStepIndex() const { return _stepIndex; }
-        bool                  isMatchEnded() const { return getWorld().isMatchEnded(); }
         SkirmishPlayerSummary makeSummary( int32 player ) const;
         /** @brief 플레이어 @p player 를 맡은 컴퓨터 상대입니다. 사람이 맡았거나 범위 밖이면 nullptr 입니다(자동화 감시 값 `Skirmish.AITask`). */
         const RTSCommanderAI* findAI( int32 player ) const
@@ -296,6 +295,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        friend struct SkirmishMatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 플레이어 하나입니다. 컴퓨터 상대는 사람이 맡은 자리에 없습니다. */
         struct Player
         {
@@ -322,6 +323,7 @@ namespace sw
         void applyReplayEntries();
         /** @brief 월드 걸음 하나(@p worldDelta) 뒤의 AI · 알림 · 승패 로그 · 사냥 · 상태 타이머입니다. */
         void updateAfterWorldStep( GameSeconds worldDelta );
+        bool isMatchEnded() const { return getWorld().isMatchEnded(); }
 
     private:
         PROPERTY( CustomState )

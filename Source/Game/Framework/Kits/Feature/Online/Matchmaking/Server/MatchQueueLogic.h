@@ -153,10 +153,7 @@ namespace sw
         void                                   pollNotifications( vector<MatchQueueNotification>& outNotifications ) { _notificationBuffer.takeAll( outNotifications ); }
         void                                   pollTopicChanges( vector<ServerBusTopicChange>& outChanges ) { _topicBuffer.takeAll( outChanges ); }
 
-        bool  isAuthority( string_view modeID ) const;
-        int32 getQueuedTicketCount( string_view modeID ) const; ///< 권한 서버의 매처 안에 있는 티켓 수이다
         int32 getLocalTicketCount() const { return static_cast<int32>( _localTicketMap.size() ); }
-        bool  hasMode( string_view modeID ) const;
         /** @brief `initialize` 가 받은 매칭 제한 확인 창입니다. 바인딩이 로비에 들어오는 계정을 묻는 데 씁니다. */
         IMatchSanctionSource& getSanctionSource() const { return *_dependencies._pMatchSanction; }
         /**
@@ -189,6 +186,8 @@ namespace sw
         static string makeAssignTopic( uint64 serverID );
 
     private:
+        friend struct MatchQueueLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct UnplacedMatch
         {
             MatchFormed      _match{};
@@ -453,6 +452,8 @@ namespace sw
         static void        fillTeam( const MatchFormed& match, AccountID accountID, MatchAssignment& inoutAssignment );
         /** @brief 고른 게임 서버 @p server 를 배정에 옮깁니다. 포트는 @p shardAccountID(티켓의 대표 계정)가 정하는 샤드의 것이라 파티는 한 샤드에 함께 간다. */
         static void assignServer( const ServerDescriptor& server, AccountID shardAccountID, MatchAssignment& inoutAssignment );
+        bool        isAuthority( string_view modeID ) const;
+        bool        hasMode( string_view modeID ) const;
 
     private:
         vector<string>                           _modeIDs; ///< 등록 순서다. 모드를 모르는 빠지기가 이 순서로 모든 모드에서 뺀다

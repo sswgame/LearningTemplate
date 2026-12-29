@@ -6,6 +6,41 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct DualQuaternionTestAccess @brief `DualQuaternion` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DualQuaternionTestAccess
+    {
+        static DualQuaternion fromMatrix( const float4x4& mat )
+        {
+            // 스케일이 섞인 행렬에 makeFromRotationMatrix 를 바로 걸면 회전이 틀린다. 축 길이로
+            // 먼저 나눠야 한다. 그 일은 Core 의 decomposeLossy 가 이미 하므로 여기서 다시 적지 않는다.
+            // (스케일 (2,1,1) + Z 90도 행렬이 112.6도로 읽히던 경우다.)
+            float3 scale{};
+            return DualQuaternion::fromMatrix( mat, scale );
+        }
+
+        static float3 transformPoint( const DualQuaternion& self, const float3& point )
+        {
+            return self.transformDirection( point ) + self.getTranslation();
+        }
+
+        static DualQuaternion blend( const DualQuaternion& a, const DualQuaternion& b, float32 t )
+        {
+            const float32 dot    = a._real.dot( b._real );
+            const float32 scaleB = ( dot < 0.0f ) ? -t : t;
+            const float32 scaleA = 1.0f - t;
+
+            DualQuaternion result{};
+            result._real = a._real * scaleA + b._real * scaleB;
+            result._dual = a._dual * scaleA + b._dual * scaleB;
+
+            result.normalize();
+            return result;
+        }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDualQuaternion )
 
 using namespace sw;
@@ -31,7 +66,7 @@ SW_TEST_CASE( DualQuaternionTest, SingleBoneMatchesMatrix )
         const DualQuaternion bone     = DualQuaternion::fromMatrix( matrix, scale );
         const float3         scaled   = float3{ point._x * scale._x, point._y * scale._y, point._z * scale._z };
         const float3         expected = float3::transform( point, matrix );
-        const float3         actual   = bone.transformPoint( scaled );
+        const float3         actual   = DualQuaternionTestAccess::transformPoint( bone, scaled );
         SW_EXPECT_NEAR( expected._x, actual._x, 1e-4f );
         SW_EXPECT_NEAR( expected._y, actual._y, 1e-4f );
         SW_EXPECT_NEAR( expected._z, actual._z, 1e-4f );
@@ -46,13 +81,13 @@ SW_TEST_CASE( DualQuaternionTest, TwistKeepsVolume )
 {
     const float4x4       twisted = float4x4::makeRotationX( 3.14159265f );
     const DualQuaternion rest{};
-    const DualQuaternion twist = DualQuaternion::fromMatrix( twisted );
+    const DualQuaternion twist = DualQuaternionTestAccess::fromMatrix( twisted );
     const float3         point{ 0.0f, 1.0f, 0.0f };
 
     const float3 linear = ( float3::transform( point, float4x4::Identity ) + float3::transform( point, twisted ) ) * 0.5f;
     SW_EXPECT_NEAR( 0.0f, linear.getLength(), 1e-4f );
 
-    const float3 blended = DualQuaternion::blend( rest, twist, 0.5f ).transformPoint( point );
+    const float3 blended = DualQuaternionTestAccess::transformPoint( DualQuaternionTestAccess::blend( rest, twist, 0.5f ), point );
     SW_EXPECT_NEAR( 1.0f, blended.getLength(), 1e-4f );
     SW_EXPECT_NEAR( 0.0f, blended._x, 1e-4f );
 }

@@ -2,10 +2,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/World/Object/Component/TagContainer.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/BodyChannelLayerDef.h"
@@ -16,8 +16,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
-#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBodyCustomization )
 
@@ -83,7 +84,7 @@ namespace
             load( kSlotsXML );
             load( kVisualsXML );
             load( kSchemaXML );
-            SW_REQUIRE_TRUE( _database.finishLoad( _noItems ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( _database, _noItems ) );
             _spec._bodyVisual = hashed_string( "body" );
         }
 
@@ -199,7 +200,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DyeChannelsNameMaskParameters )
     </Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
     const ItemCatalog noItems;
-    SW_REQUIRE_TRUE( database.finishLoad( noItems ) );
+    SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, noItems ) );
 
     ExpandedAppearance spec;
     spec._bodyVisual = hashed_string( "body" );
@@ -246,7 +247,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, UnknownSectionAliasIsError )
         <Color name="Primary"><Drive type="DyeChannel" target="_dye" include="lining"/></Color></Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
     const ItemCatalog noItems;
-    SW_EXPECT_FALSE( database.finishLoad( noItems ) );
+    SW_EXPECT_FALSE( AppearanceDatabaseTestAccess::finishLoad( database, noItems ) );
     (void)database.getLoadIssues().report();
 }
 
@@ -381,7 +382,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, HairChannelDrivesHairMaterial )
     </Schema></CustomizationSchemaCatalog>)",
                                                            "test" ) );
     const ItemCatalog noItems;
-    SW_REQUIRE_TRUE( database.finishLoad( noItems ) );
+    SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, noItems ) );
 
     ExpandedAppearance spec;
     spec._bodyVisual = hashed_string( "body" );
@@ -439,7 +440,7 @@ SW_TEST_CASE( BodyCustomizationLoadTest, DriveOwnerMustBeChoice )
     </Schema></CustomizationSchemaCatalog>)",
                                                 "test" );
     const ItemCatalog noItems;
-    SW_EXPECT_FALSE( database.finishLoad( noItems ) );
+    SW_EXPECT_FALSE( AppearanceDatabaseTestAccess::finishLoad( database, noItems ) );
     (void)database.getLoadIssues().report();
 }
 

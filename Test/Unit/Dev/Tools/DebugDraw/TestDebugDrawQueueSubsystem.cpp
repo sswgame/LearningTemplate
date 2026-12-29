@@ -9,6 +9,7 @@
 #include "Engine/Base/WorldOrigin.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/DebugDraw/DebugDrawQueueSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDebugDrawQueueSubsystem )
 
@@ -27,20 +28,20 @@ namespace
 SW_TEST_CASE( DebugDrawQueueSubsystemTest, ItemsBecomeVisibleAtFrameEndAndOneFrameItemsExpire )
 {
     DebugDrawQueueSubsystem queue;
-    queue.drawLine( float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f }, kWhite );
-    SW_EXPECT_TRUE( queue.getVisibleLines().empty() );
+    DebugDrawQueueSubsystemTestAccess::drawLine( queue, float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 0.0f, 0.0f }, kWhite );
+    SW_EXPECT_TRUE( DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).empty() );
 
-    queue.endFrame( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
 
-    queue.endFrame( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( queue.getVisibleLines().empty() );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).empty() );
 
     // 일시정지(델타 0)에는 한 프레임짜리도 남는다 — 멈춘 화면에서 마지막 프레임의 디버그 도형을 본다.
-    queue.drawLine( float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, kWhite );
-    queue.endFrame( GameSeconds{} );
-    queue.endFrame( GameSeconds{} );
-    SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
+    DebugDrawQueueSubsystemTestAccess::drawLine( queue, float3{ 0.0f, 0.0f, 0.0f }, float3{ 0.0f, 1.0f, 0.0f }, kWhite );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    SW_EXPECT_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
 }
 
 /**
@@ -54,21 +55,21 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem
 
     for ( uint32 frameIndex = 0; frameIndex < 2; ++frameIndex )
     {
-        queue.endFrame( GameSeconds{ 0.1f } );
-        SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
+        DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
+        SW_EXPECT_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue ).size() );
         SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleTexts().size() );
         SW_EXPECT_EQUAL( string( "hp 10" ), queue.getVisibleTexts()[0]._text );
     }
     // 0.2 초가 흘렀다. 일시정지 프레임은 시간을 흘리지 않는다.
     for ( uint32 frameIndex = 0; frameIndex < 5; ++frameIndex )
     {
-        queue.endFrame( GameSeconds{} );
-        SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
+        DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+        SW_EXPECT_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue ).size() );
     }
-    queue.endFrame( GameSeconds{ 0.1f } ); // 0.3 초 — 이 프레임까지 보이고 지난다
-    SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
-    queue.endFrame( GameSeconds{ 0.1f } );
-    SW_EXPECT_TRUE( queue.getVisibleSpheres().empty() );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } ); // 0.3 초 — 이 프레임까지 보이고 지난다
+    SW_EXPECT_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue ).size() );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
+    SW_EXPECT_TRUE( DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue ).empty() );
     SW_EXPECT_TRUE( queue.getVisibleTexts().empty() );
 }
 
@@ -79,15 +80,15 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DurationKeepsItemsAndPauseFreezesThem
 SW_TEST_CASE( DebugDrawQueueSubsystemTest, PausedRedrawsReplaceOneFrameItems )
 {
     DebugDrawQueueSubsystem queue;
-    queue.drawLine( float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, Duration::zero(), "Frozen" );
+    DebugDrawQueueSubsystemTestAccess::drawLine( queue, float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, Duration::zero(), "Frozen" );
     for ( uint32 frameIndex = 0; frameIndex < 5; ++frameIndex )
     {
-        queue.drawLine( float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, Duration::zero(), "HUD" );
+        DebugDrawQueueSubsystemTestAccess::drawLine( queue, float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, Duration::zero(), "HUD" );
         queue.drawSphere( float3{}, 1.0f, kWhite, Duration::zero(), "HUD" );
         queue.drawText( float3{}, "hp", kWhite, Duration::zero(), "HUD" );
-        queue.endFrame( GameSeconds{} );
-        SW_EXPECT_EQUAL( size_t( 2 ), queue.getVisibleLines().size() ); // 멈춘 "Frozen" 하나와 이번 프레임의 "HUD" 하나
-        SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
+        DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+        SW_EXPECT_EQUAL( size_t( 2 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() ); // 멈춘 "Frozen" 하나와 이번 프레임의 "HUD" 하나
+        SW_EXPECT_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue ).size() );
         SW_EXPECT_EQUAL( size_t( 1 ), queue.getVisibleTexts().size() );
     }
 }
@@ -98,8 +99,8 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, PausedRedrawsReplaceOneFrameItems )
 SW_TEST_CASE( DebugDrawQueueSubsystemTest, DisabledCategoryIsHidden )
 {
     DebugDrawQueueSubsystem queue;
-    queue.drawLine( float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ), "AI" );
-    queue.drawLine( float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ) );
+    DebugDrawQueueSubsystemTestAccess::drawLine( queue, float3{}, float3{ 1.0f, 0.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ), "AI" );
+    DebugDrawQueueSubsystemTestAccess::drawLine( queue, float3{}, float3{ 0.0f, 1.0f, 0.0f }, kWhite, Duration::fromSeconds( 1.0f ) );
 
     vector<hashed_string> categories;
     queue.collectCategories( categories );
@@ -109,14 +110,14 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, DisabledCategoryIsHidden )
 
     queue.setCategoryEnabled( "AI", false );
     SW_EXPECT_FALSE( queue.isCategoryEnabled( "ai" ) ); // 이름은 대소문자를 가리지 않는다
-    queue.endFrame( GameSeconds{ 0.1f } );
-    SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
-    SW_EXPECT_NEAR( 1.0f, queue.getVisibleLines()[0]._to._y, 1e-6f );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
+    SW_REQUIRE_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
+    SW_EXPECT_NEAR( 1.0f, DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue )[0]._to._y, 1e-6f );
 
     // 다시 켜면 남은 시간 안의 도형이 돌아온다.
     queue.setCategoryEnabled( "AI", true );
-    queue.endFrame( GameSeconds{ 0.1f } );
-    SW_EXPECT_EQUAL( size_t( 2 ), queue.getVisibleLines().size() );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{ 0.1f } );
+    SW_EXPECT_EQUAL( size_t( 2 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
 }
 
 /** @brief [DebugDrawQueueSubsystemTest] 도구 상태 되돌리기(자동화 단계 사이)는 끈 카테고리를 다시 켠다. 게임 인스턴스 끝(`resetGameInstanceState`)은 켜짐을 두는 것과 다르다 */
@@ -137,10 +138,10 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
 {
     DebugDrawQueueSubsystem queue;
     queue.drawBox( float3{ 0.0f, 0.0f, 0.0f }, float3{ 1.0f, 2.0f, 3.0f }, kWhite );
-    queue.endFrame( GameSeconds{} );
-    SW_REQUIRE_EQUAL( size_t( 12 ), queue.getVisibleLines().size() );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    SW_REQUIRE_EQUAL( size_t( 12 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
     float32 edgeLengthSum{ 0.0f };
-    for ( const DebugLine& line : queue.getVisibleLines() )
+    for ( const DebugLine& line : DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ) )
     {
         edgeLengthSum += ( line._to - line._from ).getLength();
     }
@@ -148,9 +149,9 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
 
     queue.clear();
     queue.drawBox( float3{ 5.0f, 5.0f, 0.0f }, float3{ 1.0f, 1.0f, 0.0f }, kWhite );
-    queue.endFrame( GameSeconds{} );
-    SW_REQUIRE_EQUAL( size_t( 4 ), queue.getVisibleLines().size() );
-    for ( const DebugLine& line : queue.getVisibleLines() )
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    SW_REQUIRE_EQUAL( size_t( 4 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
+    for ( const DebugLine& line : DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ) )
     {
         SW_EXPECT_NEAR( 2.0f, ( line._to - line._from ).getLength(), 1e-5f );
         SW_EXPECT_NEAR( 0.0f, line._from._z, 1e-6f );
@@ -159,10 +160,10 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
     // X 반 크기가 0 이면 YZ 평면의 사각형이다(변 길이 2 · 4).
     queue.clear();
     queue.drawBox( float3{}, float3{ 0.0f, 1.0f, 2.0f }, kWhite );
-    queue.endFrame( GameSeconds{} );
-    SW_REQUIRE_EQUAL( size_t( 4 ), queue.getVisibleLines().size() );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    SW_REQUIRE_EQUAL( size_t( 4 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
     float32 flatLengthSum{ 0.0f };
-    for ( const DebugLine& line : queue.getVisibleLines() )
+    for ( const DebugLine& line : DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ) )
     {
         flatLengthSum += ( line._to - line._from ).getLength();
         SW_EXPECT_NEAR( 0.0f, line._from._x, 1e-6f );
@@ -172,10 +173,10 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, BoxExpandsToEdges )
     // Z 축으로 90 도 돌린 상자의 X 반 크기는 Y 방향으로 간다.
     queue.clear();
     const quaternion rotation = quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, MathUtil::kPi * 0.5f );
-    queue.drawOrientedBox( float3{}, float3{ 3.0f, 0.5f, 0.0f }, rotation, kWhite );
-    queue.endFrame( GameSeconds{} );
+    DebugDrawQueueSubsystemTestAccess::drawOrientedBox( queue, float3{}, float3{ 3.0f, 0.5f, 0.0f }, rotation, kWhite );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
     float32 maxAbsY{ 0.0f };
-    for ( const DebugLine& line : queue.getVisibleLines() )
+    for ( const DebugLine& line : DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ) )
     {
         maxAbsY = MathUtil::max( maxAbsY, MathUtil::abs( line._from._y ) );
     }
@@ -190,8 +191,8 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, ArrowHasAShaftAndAPlanarHead )
     DebugDrawQueueSubsystem queue;
     queue.drawArrow( float3{ 0.0f, 0.0f, 0.0f }, float3{ 10.0f, 0.0f, 0.0f }, kWhite, Duration::zero(), "Nav" );
     queue.drawArrow( float3{ 1.0f, 1.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f }, kWhite ); // 길이 0 은 넣지 않는다
-    queue.endFrame( GameSeconds{} );
-    const vector<DebugLine>& lines = queue.getVisibleLines();
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    const vector<DebugLine>& lines = DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue );
     SW_REQUIRE_EQUAL( size_t( 5 ), lines.size() );
     SW_EXPECT_NEAR( 10.0f, lines[0]._to._x, 1e-6f );
 
@@ -224,18 +225,18 @@ SW_TEST_CASE( DebugDrawQueueSubsystemTest, AbsoluteShapesFollowTheWorldOrigin )
                                   sw::float3{ 1000.0f, 0.0f, -1995.0f }
     },
                       1.0f, color, sw::Duration::fromSeconds( 10.0f ) );
-    queue.endFrame( GameSeconds{} );
-    SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
-    SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleSpheres().size() );
-    SW_EXPECT_NEAR( 1.0f, queue.getVisibleLines()[0]._from._x, 1e-4f );
-    SW_EXPECT_NEAR( 3.0f, queue.getVisibleLines()[0]._to._x, 1e-4f );
-    SW_EXPECT_NEAR( 5.0f, queue.getVisibleSpheres()[0]._center._z, 1e-4f );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    SW_REQUIRE_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue ).size() );
+    SW_EXPECT_NEAR( 1.0f, DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue )[0]._from._x, 1e-4f );
+    SW_EXPECT_NEAR( 3.0f, DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue )[0]._to._x, 1e-4f );
+    SW_EXPECT_NEAR( 5.0f, DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue )[0]._center._z, 1e-4f );
 
-    queue.applyWorldOffset( sw::float3{ -100.0f, 0.0f, 0.0f } );
-    queue.endFrame( GameSeconds{} );
-    SW_REQUIRE_EQUAL( size_t( 1 ), queue.getVisibleLines().size() );
-    SW_EXPECT_NEAR( -99.0f, queue.getVisibleLines()[0]._from._x, 1e-4f );
-    SW_EXPECT_NEAR( -100.0f, queue.getVisibleSpheres()[0]._center._x, 1e-4f );
+    DebugDrawQueueSubsystemTestAccess::applyWorldOffset( queue, sw::float3{ -100.0f, 0.0f, 0.0f } );
+    DebugDrawQueueSubsystemTestAccess::endFrame( queue, GameSeconds{} );
+    SW_REQUIRE_EQUAL( size_t( 1 ), DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() );
+    SW_EXPECT_NEAR( -99.0f, DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue )[0]._from._x, 1e-4f );
+    SW_EXPECT_NEAR( -100.0f, DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue )[0]._center._x, 1e-4f );
 }
 
 SW_TEST_FILE_END()

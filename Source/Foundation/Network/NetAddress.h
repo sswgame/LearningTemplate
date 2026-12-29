@@ -140,18 +140,6 @@ namespace sw
         constexpr bool isLoopback() const { return isIpv6() ? hasSameHost( makeIpv6Loopback( 0 ) ) : ( getIpv4() & kPrivateMask8 ) == kLoopbackBlock127; }
         /** @brief 모든 인터페이스(0.0.0.0 · `::`)면 true 입니다(포트는 보지 않는다). */
         constexpr bool isAnyInterface() const { return hasSameHost( isIpv6() ? makeIpv6AnyInterface( 0 ) : makeAnyInterface( 0 ) ); }
-        /**
-         * @brief 사설 주소면 true 입니다 — IPv4 는 RFC 1918(10/8 · 172.16/12 · 192.168/16), IPv6 는 고유 지역 주소(RFC 4193 `fc00::/7`).
-         *        모든 인터페이스(0.0.0.0 · `::`)는 사설이 아니다 — 공용 인터페이스도 포함한다.
-         * @details 인증 없는 운영 포트처럼 "이 기계 · 사설망에만 연다" 를 형식으로 가르는 자리가 쓴다(`OpsHTTPEndpoint`).
-         */
-        constexpr bool isPrivate() const
-        {
-            if ( isIpv6() )
-                return ( _byteArray[0] & kUniqueLocalMask ) == kUniqueLocalPrefix;
-            const uint32 ipv4 = getIpv4();
-            return ( ipv4 & kPrivateMask8 ) == kPrivateBlock10 || ( ipv4 & kPrivateMask12 ) == kPrivateBlock172 || ( ipv4 & kPrivateMask16 ) == kPrivateBlock192;
-        }
         /** @brief IPv4 주소를 IPv4 사상 IPv6 로 바꿉니다(이중 스택 IPv6 소켓이 IPv4 상대에게 보낼 때). IPv6 면 그대로입니다. */
         constexpr NetAddress toIpv4Mapped() const
         {
@@ -211,6 +199,8 @@ namespace sw
         }
 
     private:
+        friend struct NetAddressTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief IPv4 사상 IPv6(`::ffff:a.b.c.d`)면 true 입니다. */
         constexpr bool isIpv4Mapped() const
         {
@@ -222,6 +212,19 @@ namespace sw
                     return false;
             }
             return _byteArray[kMappedMarkerOffset] == kMappedMarkerByte && _byteArray[kMappedMarkerOffset + 1] == kMappedMarkerByte;
+        }
+
+        /**
+         * @brief 사설 주소면 true 입니다 — IPv4 는 RFC 1918(10/8 · 172.16/12 · 192.168/16), IPv6 는 고유 지역 주소(RFC 4193 `fc00::/7`).
+         *        모든 인터페이스(0.0.0.0 · `::`)는 사설이 아니다 — 공용 인터페이스도 포함한다.
+         * @details 인증 없는 운영 포트처럼 "이 기계 · 사설망에만 연다" 를 형식으로 가르는 자리가 쓴다(`OpsHTTPEndpoint`).
+         */
+        constexpr bool isPrivate() const
+        {
+            if ( isIpv6() )
+                return ( _byteArray[0] & kUniqueLocalMask ) == kUniqueLocalPrefix;
+            const uint32 ipv4 = getIpv4();
+            return ( ipv4 & kPrivateMask8 ) == kPrivateBlock10 || ( ipv4 & kPrivateMask12 ) == kPrivateBlock172 || ( ipv4 & kPrivateMask16 ) == kPrivateBlock192;
         }
     };
 

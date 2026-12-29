@@ -6,6 +6,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Character/Combat/Damage/ElementChartTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSquadBattle )
 
@@ -285,7 +286,7 @@ SW_TEST_CASE( SquadBattleTest, PelletsAndElementReaction )
     melt._trigger    = hashed_string( "Fire" );
     melt._id         = hashed_string( "Melt" );
     melt._multiplier = 2.0f;
-    chart.addReaction( melt );
+    ElementChartTestAccess::addReaction( chart, melt );
     SquadBattleTestUtil pair;
     SW_REQUIRE_TRUE( pair.populate( 2 ) );
     pair._setup._members[0]._element = hashed_string( "Frost" );

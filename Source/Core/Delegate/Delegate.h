@@ -462,24 +462,6 @@ namespace sw
         }
 
         /**
-         * @brief 바뀌지 않는 사본(여러 스레드가 함께 읽는 스냅샷)의 델리게이트를 모두 호출합니다.
-         * @details `broadcast` 는 깊이 · 지연 제거 목록을 고쳐 한 객체를 여러 스레드가 동시에 부를 수 없다. 이 함수는 아무것도 고치지 않으므로
-         *          `shared_ptr<const MulticastDelegate>` 로 나눠 준 사본을 생산자 여럿이 동시에 불러도 된다. 사본에는 add · remove 를 하지 않는다.
-         */
-        void broadcastSnapshot( Args... args ) const
-        {
-            const size_t delegateCount = _delegates.size();
-            for ( size_t entryIndex = 0; entryIndex < delegateCount; ++entryIndex )
-            {
-                const DelegateEntry& entry = _delegates[entryIndex];
-                if ( entry._delegate.isBound() == false )
-                    continue;
-                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
-                entry._delegate( args... );
-            }
-        }
-
-        /**
          * @brief 새 델리게이트를 등록하고 그 등록을 소유하는 구독을 반환합니다.
          * @details 구독이 사라지면 항목이 빠집니다. 반환값을 버리면 그 자리에서 풀리므로 받지 않는 호출은 컴파일되지 않습니다(`[[nodiscard]]`).
          *          값으로 받아 옮겨 담는다 — `const&` 로 받으면 더할 때마다 델리게이트 복사가 한 번 더 든다.
@@ -499,6 +481,8 @@ namespace sw
         }
 
     private:
+        friend struct MulticastDelegateImplTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `broadcastUntil` · `broadcastUntilReverse` 의 몸통입니다. 순회 중 더한 항목은 이번 차례에 부르지 않습니다(시작할 때의 수만 본다). */
         template <typename ResultVisitor>
         bool broadcastUntilInOrder( bool bReverse, ResultVisitor& onResult, Args... args )
@@ -590,6 +574,24 @@ namespace sw
                 return;
             entry._id = 0;
             ++_removedCount;
+        }
+
+        /**
+         * @brief 바뀌지 않는 사본(여러 스레드가 함께 읽는 스냅샷)의 델리게이트를 모두 호출합니다.
+         * @details `broadcast` 는 깊이 · 지연 제거 목록을 고쳐 한 객체를 여러 스레드가 동시에 부를 수 없다. 이 함수는 아무것도 고치지 않으므로
+         *          `shared_ptr<const MulticastDelegate>` 로 나눠 준 사본을 생산자 여럿이 동시에 불러도 된다. 사본에는 add · remove 를 하지 않는다.
+         */
+        void broadcastSnapshot( Args... args ) const
+        {
+            const size_t delegateCount = _delegates.size();
+            for ( size_t entryIndex = 0; entryIndex < delegateCount; ++entryIndex )
+            {
+                const DelegateEntry& entry = _delegates[entryIndex];
+                if ( entry._delegate.isBound() == false )
+                    continue;
+                const ScopedMemoryTag memoryScope{ resolveSubscriberMemoryTag( entry._memoryTag ) };
+                entry._delegate( args... );
+            }
         }
 
     protected:

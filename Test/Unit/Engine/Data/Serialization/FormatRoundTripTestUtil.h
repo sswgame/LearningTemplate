@@ -25,6 +25,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/JSON/JSONFieldsTestAccess.h"
 
 namespace sw
 {
@@ -148,7 +149,7 @@ namespace sw
             const ReflectedInstance instance = ReflectedInstance::create( typeInfo );
             const ReflectedInstance defaults = ReflectedInstance::create( typeInfo );
             SW_REQUIRE_TRUE_MSG( instance.isValid() && defaults.isValid(), typeInfo._name.c_str() );
-            SW_EXPECT_TRUE_MSG( JSONFields::readProperties( object, instance.get(), defaults.get(), typeInfo, typeInfo._name.view() ), typeInfo._name.c_str() );
+            SW_EXPECT_TRUE_MSG( sw::JSONFieldsTestAccess::readProperties( object, instance.get(), defaults.get(), typeInfo, typeInfo._name.view() ), typeInfo._name.c_str() );
             const expected<string> text = JSONSerializer::serialize( instance.get(), typeInfo );
             SW_REQUIRE_TRUE_MSG( text.has_value(), typeInfo._name.c_str() );
             JSONDocument serialized;

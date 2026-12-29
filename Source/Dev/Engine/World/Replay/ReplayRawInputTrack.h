@@ -68,11 +68,6 @@ namespace sw
          */
         void seekTo( InputSubsystem& input, uint32 frameIndex );
 
-        /** @brief 프레임마다 `RawInput` 덩이 하나를 @p outFile 에 더합니다. */
-        void writeChunks( ReplayFile& outFile ) const;
-        /** @brief @p file 의 `RawInput` 덩이를 프레임 순서로 읽습니다(다른 트랙은 건너뜁니다). 덩이가 깨졌으면 로그를 남기고 false 이며 이 트랙은 그대로입니다. */
-        [[nodiscard]] bool readChunks( const ReplayFile& file, string_view sourceName );
-
         /**
          * @brief 원시 입력 트랙만 든 `.swreplay` 로 저장합니다. 이 실행의 빌드 id(`ModuleRegistrationHostSubsystem::findThisBuildID`)가 없으면 로그를 남기고 false 입니다.
          * @details 부르는 곳은 개발 도구(`BugReport::capture` · 에디터 입력 맵 에셋 저장)다.
@@ -94,6 +89,14 @@ namespace sw
         float32 getTotalDuration() const;
 
         const vector<ReplayRawInputFrame>& getFrames() const { return _frames; }
+
+    private:
+        friend struct ReplayRawInputTrackTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 프레임마다 `RawInput` 덩이 하나를 @p outFile 에 더합니다. */
+        void writeChunks( ReplayFile& outFile ) const;
+        /** @brief @p file 의 `RawInput` 덩이를 프레임 순서로 읽습니다(다른 트랙은 건너뜁니다). 덩이가 깨졌으면 로그를 남기고 false 이며 이 트랙은 그대로입니다. */
+        [[nodiscard]] bool readChunks( const ReplayFile& file, string_view sourceName );
 
     private:
         vector<ReplayRawInputFrame> _frames;

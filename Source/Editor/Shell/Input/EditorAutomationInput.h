@@ -184,8 +184,6 @@ namespace sw::editor
         [[nodiscard]] static bool moveByOffset( const float2& offset );
         /** @brief 레이블의 @p anchor 위치로 옮겨 @p button 을 놓는 이벤트를 넣습니다. 레이블이 사라졌으면(누름이 팝업을 닫았다) 그 자리에서 놓고 false 입니다 — 그래도 놓아야 버튼이 눌린 채 남지 않는다. */
         static bool releaseTag( string_view key, const float2& anchor, int32 button );
-        /** @brief 붙잡기를 풀고 포인터를 화면 밖으로 치웁니다 — 테스트가 끝날 때 다음 테스트의 호버를 흐리지 않게 한다. */
-        static void moveMouseAway();
         static void releaseMouseHold();
         /** @brief 앞 단계가 넣은 이벤트가 아직 ImGui 에 다 들어가지 않았으면 true 입니다. 입력 단계는 앞 입력이 다 들어간 뒤에 자리를 본다. */
         [[nodiscard]] static bool hasPendingEvents();
@@ -222,7 +220,11 @@ namespace sw::editor
         static void sampleClosedFrame();
 
     private:
+        friend struct EditorAutomationInputTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 마우스를 옮깁니다. @p viewportID 가 0 이 아니면 그 뷰포트를 커서 아래 뷰포트로 알립니다. 입구(`pressMark` · `releaseTag` · `moveMouseAway` · `moveByOffset`)만 부른다. */
         static void moveMouse( const float2& position, uint32 viewportID = 0 );
+        /** @brief 붙잡기를 풀고 포인터를 화면 밖으로 치웁니다 — 테스트가 끝날 때 다음 테스트의 호버를 흐리지 않게 한다. */
+        static void moveMouseAway();
     };
 } // namespace sw::editor

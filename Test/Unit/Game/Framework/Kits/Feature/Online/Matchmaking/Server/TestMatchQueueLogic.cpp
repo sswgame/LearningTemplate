@@ -4,6 +4,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
@@ -29,6 +30,31 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/FakeLiveEventQuery.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+
+namespace sw
+{
+    /** @struct MatchServerRosterTestAccess @brief `MatchServerRoster` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MatchServerRosterTestAccess
+    {
+        static int32 getExpectedCount( const MatchServerRoster& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            return static_cast<int32>( self._accountToExpires.size() );
+        }
+    };
+
+    /** @struct MatchQueueLogicTestAccess @brief `MatchQueueLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MatchQueueLogicTestAccess
+    {
+        static int32 getQueuedTicketCount( const MatchQueueLogic& self, string_view modeID )
+        {
+            const MatchQueueLogic::ModeState* const pState = self.findModeState( modeID );
+            return pState != nullptr ? pState->_maker.getTicketCount() : 0;
+        }
+        static bool isAuthority( const MatchQueueLogic& self, string_view modeID ) { return self.isAuthority( modeID ); }
+        static bool hasMode( const MatchQueueLogic& self, string_view modeID ) { return self.hasMode( modeID ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMatchQueueLogic )
 
@@ -355,8 +381,8 @@ namespace
             _game.start( _serverA._router, kNow );
             _serverA.update( kNow );
             updateBoth( kNow );
-            SW_REQUIRE_TRUE( _serverA._queue.isAuthority( "duel" ) );
-            SW_REQUIRE_TRUE( _serverB._queue.isAuthority( "duel" ) == false );
+            SW_REQUIRE_TRUE( MatchQueueLogicTestAccess::isAuthority( _serverA._queue, "duel" ) );
+            SW_REQUIRE_TRUE( MatchQueueLogicTestAccess::isAuthority( _serverB._queue, "duel" ) == false );
         }
     };
 
@@ -445,7 +471,7 @@ namespace
             SW_EXPECT_TRUE( _pair._serverB._queue.initialize( dependenciesB, modes ) );
             _pair._serverA.update( kNow );
             _pair.updateBoth( kNow );
-            SW_EXPECT_TRUE( _pair._serverA._queue.isAuthority( "duel" ) );
+            SW_EXPECT_TRUE( MatchQueueLogicTestAccess::isAuthority( _pair._serverA._queue, "duel" ) );
         }
 
         ~PartyPairWorld()
@@ -486,9 +512,9 @@ SW_TEST_CASE( MatchQueueLogicTest, InitializeChecksModes )
     SW_EXPECT_FALSE( world._server._queue.initialize( world._server.makeDependencies(), vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "rated", 1, "rating" ) } ) );
 
     SW_REQUIRE_TRUE( world._server._queue.initialize( world._server.makeDependencies(), vector<MatchModeDef>{ MatchQueueTestUtil::makeMode( "Bad Mode" ), MatchQueueTestUtil::makeMode( "duel" ) } ) );
-    SW_EXPECT_FALSE( world._server._queue.hasMode( "Bad Mode" ) );
-    SW_EXPECT_TRUE( world._server._queue.hasMode( "duel" ) );
-    SW_EXPECT_TRUE( world._server._queue.isAuthority( "duel" ) ); // 버스가 없으면 항상 권한이다
+    SW_EXPECT_FALSE( MatchQueueLogicTestAccess::hasMode( world._server._queue, "Bad Mode" ) );
+    SW_EXPECT_TRUE( MatchQueueLogicTestAccess::hasMode( world._server._queue, "duel" ) );
+    SW_EXPECT_TRUE( MatchQueueLogicTestAccess::isAuthority( world._server._queue, "duel" ) ); // 버스가 없으면 항상 권한이다
 }
 
 /** @brief [MatchQueueLogicTest] 줄 서기 · 빠지기: 모르는 모드 · 틀린 지역은 거절, 두 번 서면 AlreadyQueued, 빠지면 Cancelled 를 받고 다시 설 수 있다. 티켓 id 위쪽은 서버 id 다 */
@@ -507,7 +533,7 @@ SW_TEST_CASE( MatchQueueLogicTest, JoinAndLeave )
     SW_EXPECT_TRUE( joined._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( kServerA, joined._ticketID >> 32 );
     SW_EXPECT_EQUAL( 1, queue.getLocalTicketCount() );
-    SW_EXPECT_EQUAL( 1, queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 1, MatchQueueLogicTestAccess::getQueuedTicketCount( queue, "duel" ) );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::AlreadyQueued );
 
     queue.leaveQueue( kBob, 8 );
@@ -519,12 +545,12 @@ SW_TEST_CASE( MatchQueueLogicTest, JoinAndLeave )
     const vector<MatchQueueNotification> cancelledList = world._server.takeNotifications();
     SW_REQUIRE_EQUAL( size_t( 1 ), cancelledList.size() );
     SW_EXPECT_TRUE( cancelledList[0]._assignment._result == MatchQueueResult::Cancelled );
-    SW_EXPECT_EQUAL( 0, queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( queue, "duel" ) );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
 
     queue.removeAccount( kAlice ); // 떠나도 같이 빠진다
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
-    SW_EXPECT_EQUAL( 0, queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( queue, "duel" ) );
 }
 
 /** @brief [MatchQueueLogicTest] 모르는 모드의 줄 서기 · 로비는 거절하고 모드 표에 그 모드를 더하지 않는다(결함: 모드 표의 `operator[]` 가 기본 규칙의 모드를 끼워 넣었다) */
@@ -545,7 +571,7 @@ SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
     SW_EXPECT_TRUE( results[0]._assignment._result == MatchQueueResult::NoServer );
 
-    SW_EXPECT_FALSE( queue.hasMode( "nope" ) );
+    SW_EXPECT_FALSE( MatchQueueLogicTestAccess::hasMode( queue, "nope" ) );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok ); // 등록한 모드는 그대로 받는다
 }
@@ -766,8 +792,8 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityRunsMatchesAcrossServers )
     SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
     world._serverB.poll( kNow );
     world._serverA.poll( kNow );
-    SW_EXPECT_EQUAL( 2, world._serverA._queue.getQueuedTicketCount( "duel" ) );
-    SW_EXPECT_EQUAL( 0, world._serverB._queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 2, MatchQueueLogicTestAccess::getQueuedTicketCount( world._serverA._queue, "duel" ) );
+    SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( world._serverB._queue, "duel" ) );
 
     world.updateBoth( kNow + Duration::fromMilliseconds( 1 ) );
     const vector<MatchQueueNotification> listA = world._serverA.takeNotifications();
@@ -815,12 +841,12 @@ SW_TEST_CASE( MatchQueueLogicTest, CancelReachesAuthorityOverBus )
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
     world._serverA.poll( kNow );
-    SW_EXPECT_EQUAL( 1, world._serverA._queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 1, MatchQueueLogicTestAccess::getQueuedTicketCount( world._serverA._queue, "duel" ) );
 
     world._serverB._queue.leaveQueue( kBob, 8 );
     SW_EXPECT_EQUAL( 1, world._serverB._queue.getLocalTicketCount() ); // 권한 서버의 확인을 기다린다
     world._serverA.poll( kNow );
-    SW_EXPECT_EQUAL( 0, world._serverA._queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( world._serverA._queue, "duel" ) );
     world._serverB.poll( kNow );
     SW_EXPECT_EQUAL( 0, world._serverB._queue.getLocalTicketCount() );
     SW_EXPECT_TRUE( world._serverB.takeCompletion()._result == MatchmakingResult::Ok );
@@ -886,16 +912,16 @@ SW_TEST_CASE( MatchQueueLogicTest, AuthorityFailsOverAndLostTicketsTimeOut )
     world.start( vector<MatchModeDef>{ MatchQueueTestUtil::makeMode() } );
     SW_EXPECT_TRUE( world._serverB.join( kBob )._result == MatchmakingResult::Ok );
     world._serverA.poll( kNow );
-    SW_EXPECT_EQUAL( 1, world._serverA._queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 1, MatchQueueLogicTestAccess::getQueuedTicketCount( world._serverA._queue, "duel" ) );
 
     world._cache._clock.advance( test::MatchmakingTestPolicy::makeQueue()._leaseTTL + sw::Duration::fromMilliseconds( 1 ) );
     const UnixMilliseconds takeover = kNow + test::MatchmakingTestPolicy::makeQueue()._leaseTTL + Duration::fromMilliseconds( 1 );
     world._serverB.update( takeover ); // A 는 돌지 않는다
-    SW_EXPECT_TRUE( world._serverB._queue.isAuthority( "duel" ) );
+    SW_EXPECT_TRUE( MatchQueueLogicTestAccess::isAuthority( world._serverB._queue, "duel" ) );
 
     world._serverA.update( takeover ); // 돌아온 A 는 비교 후 쓰기에 진다
-    SW_EXPECT_FALSE( world._serverA._queue.isAuthority( "duel" ) );
-    SW_EXPECT_EQUAL( 0, world._serverA._queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_FALSE( MatchQueueLogicTestAccess::isAuthority( world._serverA._queue, "duel" ) );
+    SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( world._serverA._queue, "duel" ) );
 
     SW_EXPECT_TRUE( world._serverB.takeNotifications().empty() );
     const UnixMilliseconds deadline = kNow + kMaxWait + ( test::MatchmakingTestPolicy::makeQueue()._noServerGiveUp + test::MatchmakingTestPolicy::makeQueue()._resultGrace );
@@ -1390,7 +1416,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LeavingWhileThePartyTicketIsWrittenLeavesNoTi
     SW_EXPECT_EQUAL( uint64( 8 ), completions[1]._requestTag );
     SW_EXPECT_TRUE( completions[1]._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( 0, queue.getLocalTicketCount() );
-    SW_EXPECT_EQUAL( 0, queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( queue, "duel" ) );
 
     SW_EXPECT_TRUE( party.joinAndWait( kAlice )._result == MatchmakingResult::Ok );
 }
@@ -1520,7 +1546,7 @@ SW_TEST_CASE( MatchQueueLogicTest, CancelFromAnotherServerReachesAReservedTicket
             SW_EXPECT_TRUE( serverB.takeCompletion()._result == MatchmakingResult::NotQueued );
         }
         world._pair.updateBoth( kNow );
-        SW_EXPECT_EQUAL( 0, serverA._queue.getQueuedTicketCount( "duel" ) );
+        SW_EXPECT_EQUAL( 0, MatchQueueLogicTestAccess::getQueuedTicketCount( serverA._queue, "duel" ) );
         SW_EXPECT_EQUAL( 0, serverB._queue.getLocalTicketCount() );
 
         vector<MatchQueueCompletion> completions;
@@ -1558,7 +1584,7 @@ SW_TEST_CASE( MatchQueueLogicTest, MissingRatingIsLoadedBeforeQueueing )
     const MatchQueueCompletion joined = world._server.takeCompletion();
     SW_EXPECT_TRUE( joined._result == MatchmakingResult::Ok );
     SW_EXPECT_EQUAL( uint64( 7 ), joined._requestTag );
-    SW_EXPECT_EQUAL( 1, queue.getQueuedTicketCount( "duel" ) );
+    SW_EXPECT_EQUAL( 1, MatchQueueLogicTestAccess::getQueuedTicketCount( queue, "duel" ) );
     SW_EXPECT_EQUAL( 0, stats._retainedMap[kAlice] );
 }
 
@@ -1807,12 +1833,12 @@ SW_TEST_CASE( MatchQueueLogicTest, AcceptedPlayersNeverExceedTheSeats )
     world._server.update( kNow + Duration::fromMilliseconds( 2 ) );
     agent.update( kNow + Duration::fromMilliseconds( 3 ) );
     world._server.poll( kNow + Duration::fromMilliseconds( 3 ) );
-    SW_EXPECT_EQUAL( 4, agent.getExpectedCount() );
+    SW_EXPECT_EQUAL( 4, MatchServerRosterTestAccess::getExpectedCount( agent ) );
 
     // 맵이 두 사람만 받는다 — 앞 경기는 자리를 새 경기에 넘겼다. 정원은 디렉터리에 올릴 설명에도 실린다.
     sender.setPlayerCapacity( 2 );
     SW_EXPECT_EQUAL( 2, descriptor._capacity );
-    SW_EXPECT_EQUAL( 2, agent.getExpectedCount() );
+    SW_EXPECT_EQUAL( 2, MatchServerRosterTestAccess::getExpectedCount( agent ) );
     SW_EXPECT_FALSE( agent.isAccepted( kAlice ) );
     SW_EXPECT_TRUE( agent.isAccepted( kCarol ) );
     SW_EXPECT_TRUE( agent.isAccepted( kDave ) );
@@ -1821,7 +1847,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AcceptedPlayersNeverExceedTheSeats )
     SW_EXPECT_FALSE( agent.isAccepted( kCarol ) );                                                                        // 자리를 맡긴 사람은 되돌아오지 않는다
     SW_EXPECT_TRUE( agent.isAccepted( kDave ) );
     SW_EXPECT_TRUE( sender.submitPlayerLeft( kDave, kNow + Duration::fromMilliseconds( 5 ) ) == MatchmakingResult::NotQueued ); // 경기가 비었다
-    SW_EXPECT_EQUAL( 0, agent.getExpectedCount() );
+    SW_EXPECT_EQUAL( 0, MatchServerRosterTestAccess::getExpectedCount( agent ) );
     agent.shutdown();
 }
 
@@ -1937,8 +1963,8 @@ SW_TEST_CASE( MatchQueueLogicTest, ClockSteppingBackKeepsTheLease )
     world._serverA.update( stepped );
     world._cache._clock.advance( Duration::fromMilliseconds( 2 ) ); // 처음 잡은 임대라면 끝났다
     world._serverB.update( kNow + leaseTTL );
-    SW_EXPECT_TRUE( world._serverA._queue.isAuthority( "duel" ) );
-    SW_EXPECT_FALSE( world._serverB._queue.isAuthority( "duel" ) );
+    SW_EXPECT_TRUE( MatchQueueLogicTestAccess::isAuthority( world._serverA._queue, "duel" ) );
+    SW_EXPECT_FALSE( MatchQueueLogicTestAccess::isAuthority( world._serverB._queue, "duel" ) );
 }
 
 SW_TEST_FILE_END()

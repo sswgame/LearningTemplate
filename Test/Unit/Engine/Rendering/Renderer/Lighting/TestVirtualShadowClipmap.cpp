@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
 
@@ -10,6 +11,16 @@
 #include "Engine/System/Config/RHIBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct VirtualShadowClipmapTestAccess @brief `VirtualShadowClipmap` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VirtualShadowClipmapTestAccess
+    {
+        static bool   isPageResident( const VirtualShadowClipmap& self, uint32 level, int32 pageX, int32 pageY ) { return ContainerUtil::contains( self._slotMap, VirtualShadowClipmap::makeKey( level, pageX, pageY ) ); }
+        static uint32 computeResolutionBias( const array<uint32, VirtualShadowClipmap::kLevelCount>& requestCounts, uint32 previousBias ) { return VirtualShadowClipmap::computeResolutionBias( requestCounts, previousBias ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestVirtualShadowClipmap )
 using namespace sw;
@@ -79,7 +90,7 @@ SW_TEST_CASE( VirtualShadowClipmapTest, CoarseLevelIsImmediateAndFineLevelsAreBu
     SW_EXPECT_EQUAL( clipmap.getResidentPageCount(), static_cast<uint32>( clipmap.getPageDraws().size() ) );
     for ( const sw::VirtualShadowPageDraw& draw : clipmap.getPageDraws() )
     {
-        SW_EXPECT_TRUE( clipmap.isPageResident( draw._level, draw._pageX, draw._pageY ) );
+        SW_EXPECT_TRUE( VirtualShadowClipmapTestAccess::isPageResident( clipmap, draw._level, draw._pageX, draw._pageY ) );
     }
 
     clipmap.update( input );
@@ -144,7 +155,7 @@ SW_TEST_CASE( VirtualShadowClipmapTest, PoolEvictsTheOldestPages )
         SW_EXPECT_TRUE( clipmap.isActive() );
         SW_EXPECT_TRUE( clipmap.getResidentPageCount() <= sw::VirtualShadowClipmap::kPoolSlotCount );
     }
-    SW_EXPECT_FALSE( clipmap.isPageResident( first._level, first._pageX, first._pageY ) );
+    SW_EXPECT_FALSE( VirtualShadowClipmapTestAccess::isPageResident( clipmap, first._level, first._pageX, first._pageY ) );
 }
 
 /**
@@ -229,12 +240,12 @@ SW_TEST_CASE( VirtualShadowClipmapTest, ResolutionBiasRisesAtOnceAndFallsWithHea
     using Clipmap = sw::VirtualShadowClipmap;
     constexpr uint32 kPool = Clipmap::kPoolSlotCount;
     using Counts           = sw::array<uint32, Clipmap::kLevelCount>;
-    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ 10, 10, 10, 10 }, 0u ), 0u );
-    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ kPool, 10, 10, 10 }, 0u ), 1u );
+    SW_EXPECT_EQUAL( VirtualShadowClipmapTestAccess::computeResolutionBias( Counts{ 10, 10, 10, 10 }, 0u ), 0u );
+    SW_EXPECT_EQUAL( VirtualShadowClipmapTestAccess::computeResolutionBias( Counts{ kPool, 10, 10, 10 }, 0u ), 1u );
     // 고운 레벨을 다시 받으면 풀의 3/4 를 넘는다 — 그대로 둔다
-    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ kPool - 40u, 10, 10, 10 }, 1u ), 1u );
-    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ 20, 10, 10, 10 }, 1u ), 0u );
-    SW_EXPECT_EQUAL( Clipmap::computeResolutionBias( Counts{ kPool, kPool, kPool, kPool }, 0u ), Clipmap::kLevelCount - 1u );
+    SW_EXPECT_EQUAL( VirtualShadowClipmapTestAccess::computeResolutionBias( Counts{ kPool - 40u, 10, 10, 10 }, 1u ), 1u );
+    SW_EXPECT_EQUAL( VirtualShadowClipmapTestAccess::computeResolutionBias( Counts{ 20, 10, 10, 10 }, 1u ), 0u );
+    SW_EXPECT_EQUAL( VirtualShadowClipmapTestAccess::computeResolutionBias( Counts{ kPool, kPool, kPool, kPool }, 0u ), Clipmap::kLevelCount - 1u );
 }
 
 /**

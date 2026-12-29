@@ -15,6 +15,21 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorCommandSubsystemTestAccess @brief `EditorCommandSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorCommandSubsystemTestAccess
+    {
+        static void registerCommands( EditorCommandSubsystem& self, vector<EditorCommandDesc> descs ) { self.registerCommands( std::move( descs ) ); }
+    };
+
+    /** @struct EditorCommandTargetTestAccess @brief `EditorCommandTarget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorCommandTargetTestAccess
+    {
+        static bool hasSingleSelection( const EditorCommandTarget& self ) { return self._selectedIDs.size() == 1; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorCommandRequest )
 
 using namespace sw;
@@ -34,14 +49,14 @@ SW_TEST_CASE( EditorCommandRequestTest, SceneEditsWaitForGameStep )
     uiCommand._edit   = EditorCommandEdit::NoScene;
     uiCommand._action = [&uiRunCount]( const EditorCommandTarget& /*target*/ )
     { ++uiRunCount; };
-    registry.registerCommands( { uiCommand } );
+    EditorCommandSubsystemTestAccess::registerCommands( registry, { uiCommand } );
 
     EditorCommandDesc sceneCommand;
     sceneCommand._id          = "test.sceneEdit";
     sceneCommand._edit        = EditorCommandEdit::Scene;
     sceneCommand._sceneAction = [&sceneRunCount]( const EditorCommandTarget& /*target*/, EditorTransaction& /*transaction*/ )
     { ++sceneRunCount; };
-    registry.registerCommands( { sceneCommand } );
+    EditorCommandSubsystemTestAccess::registerCommands( registry, { sceneCommand } );
 
     SW_EXPECT_TRUE( registry.request( "test.window", EditorCommandTarget::none() ) );
     SW_EXPECT_EQUAL( 1u, uiRunCount );
@@ -66,7 +81,7 @@ SW_TEST_CASE( EditorCommandRequestTest, MenusReadThePublishedEnabledState )
     command._action           = []( const EditorCommandTarget& /*target*/ ) {};
     command._enabledPredicate = [&bCanRun]( const EditorCommandTarget& /*target*/ )
     { return bCanRun; };
-    registry.registerCommands( { command } );
+    EditorCommandSubsystemTestAccess::registerCommands( registry, { command } );
 
     SW_EXPECT_FALSE( registry.isEnabledInSnapshot( 0 ) ); // 아직 내지 않았다
 
@@ -85,7 +100,7 @@ SW_TEST_CASE( EditorCommandRequestTest, MenusReadThePublishedEnabledState )
     other._id     = "test.other";
     other._edit   = EditorCommandEdit::NoScene;
     other._action = []( const EditorCommandTarget& /*target*/ ) {};
-    registry.registerCommands( { other } );
+    EditorCommandSubsystemTestAccess::registerCommands( registry, { other } );
     SW_EXPECT_FALSE( registry.isEnabledInSnapshot( 0 ) ); // 등록부가 바뀌면 낡은 값을 읽지 않는다
     registry.publishEnabledState();
     SW_EXPECT_TRUE( registry.isEnabledInSnapshot( 0 ) );
@@ -106,8 +121,8 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     single._contextMenuOrder = 20;
     single._action           = []( const EditorCommandTarget& /*target*/ ) {};
     single._enabledPredicate = []( const EditorCommandTarget& target )
-    { return target.hasSingleSelection(); };
-    registry.registerCommands( { single } );
+    { return EditorCommandTargetTestAccess::hasSingleSelection( target ); };
+    EditorCommandSubsystemTestAccess::registerCommands( registry, { single } );
 
     EditorCommandDesc always;
     always._id               = "test.copy";
@@ -115,14 +130,14 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     always._contextMenu      = EditorCommandTargetType::GameObject;
     always._contextMenuOrder = 10;
     always._action           = []( const EditorCommandTarget& /*target*/ ) {};
-    registry.registerCommands( { always } );
+    EditorCommandSubsystemTestAccess::registerCommands( registry, { always } );
 
     EditorCommandDesc otherType;
     otherType._id          = "test.assetOnly";
     otherType._edit        = EditorCommandEdit::NoScene;
     otherType._contextMenu = EditorCommandTargetType::Asset;
     otherType._action      = []( const EditorCommandTarget& /*target*/ ) {};
-    registry.registerCommands( { otherType } );
+    EditorCommandSubsystemTestAccess::registerCommands( registry, { otherType } );
 
     EditorCommandTarget target{};
     target._type           = EditorCommandTargetType::GameObject;

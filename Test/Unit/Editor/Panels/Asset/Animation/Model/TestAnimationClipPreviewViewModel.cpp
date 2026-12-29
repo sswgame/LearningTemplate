@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct AnimationClipPreviewViewModelTestAccess @brief `AnimationClipPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationClipPreviewViewModelTestAccess
+    {
+        static float32 wrapPlayTime( float32 stateTime, float32 length, LoopMode loopMode ) { return AnimationClipPreviewViewModel::wrapPlayTime( stateTime, length, loopMode ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestAnimationClipPreviewViewModel )
 
 using namespace sw;
@@ -16,11 +25,11 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( AnimationClipPreviewViewModelTest, FoldPlayTimeFollowsTheLoopMode )
 {
-    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModel::wrapPlayTime( 2.5f, 2.0f, LoopMode::Once ), 1e-5f );
-    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModel::wrapPlayTime( 2.0f, 2.0f, LoopMode::Once ), 1e-5f );
-    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModel::wrapPlayTime( 0.5f, 2.0f, LoopMode::Once ), 1e-5f );
-    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModel::wrapPlayTime( 2.5f, 2.0f, LoopMode::Loop ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, AnimationClipPreviewViewModel::wrapPlayTime( 4.0f, 2.0f, LoopMode::Loop ), 1e-5f );
+    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModelTestAccess::wrapPlayTime( 2.5f, 2.0f, LoopMode::Once ), 1e-5f );
+    SW_EXPECT_NEAR( 2.0f, AnimationClipPreviewViewModelTestAccess::wrapPlayTime( 2.0f, 2.0f, LoopMode::Once ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModelTestAccess::wrapPlayTime( 0.5f, 2.0f, LoopMode::Once ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, AnimationClipPreviewViewModelTestAccess::wrapPlayTime( 2.5f, 2.0f, LoopMode::Loop ), 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, AnimationClipPreviewViewModelTestAccess::wrapPlayTime( 4.0f, 2.0f, LoopMode::Loop ), 1e-5f );
 }
 
 SW_TEST_FILE_END()

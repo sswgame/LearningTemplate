@@ -1,9 +1,27 @@
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Game/Framework/Runtime/Gameplay/Match/ObjectiveUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Match/PayloadComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct ObjectiveUtilTestAccess @brief `ObjectiveUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ObjectiveUtilTestAccess
+    {
+        static float32 computeCrowdScale( int32 count ) { return ObjectiveUtil::computeCrowdScale( count ); }
+    };
+
+    /** @struct PayloadComponentTestAccess @brief `PayloadComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PayloadComponentTestAccess
+    {
+        static float3  samplePath( const vector<float3>& points, float32 distance ) { return PayloadComponent::samplePath( points, distance ); }
+        static float32 computePathLength( const vector<float3>& points ) { return PayloadComponent::computePathLength( points ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestObjectiveUtil )
 
@@ -19,10 +37,10 @@ SW_TEST_CASE( ObjectiveRulesTest, CaptureNeedsOneSideAlone )
 
 SW_TEST_CASE( ObjectiveRulesTest, MorePeopleCaptureFasterUpToCap )
 {
-    SW_EXPECT_EQUAL( 0.0f, sw::ObjectiveUtil::computeCrowdScale( 0 ) );
-    SW_EXPECT_EQUAL( 1.0f, sw::ObjectiveUtil::computeCrowdScale( 1 ) );
-    SW_EXPECT_EQUAL( 1.5f, sw::ObjectiveUtil::computeCrowdScale( 3 ) );
-    SW_EXPECT_EQUAL( 1.5f, sw::ObjectiveUtil::computeCrowdScale( 9 ) );
+    SW_EXPECT_EQUAL( 0.0f, sw::ObjectiveUtilTestAccess::computeCrowdScale( 0 ) );
+    SW_EXPECT_EQUAL( 1.0f, sw::ObjectiveUtilTestAccess::computeCrowdScale( 1 ) );
+    SW_EXPECT_EQUAL( 1.5f, sw::ObjectiveUtilTestAccess::computeCrowdScale( 3 ) );
+    SW_EXPECT_EQUAL( 1.5f, sw::ObjectiveUtilTestAccess::computeCrowdScale( 9 ) );
 }
 
 SW_TEST_CASE( ObjectiveRulesTest, EnemyDrainsOwnProgressBeforeFilling )
@@ -48,11 +66,11 @@ SW_TEST_CASE( ObjectiveRulesTest, PayloadStopsForBlockerAndRollsBackWhenLeft )
 SW_TEST_CASE( ObjectiveRulesTest, PayloadPathFollowsSegments )
 {
     const sw::vector<sw::float3> points{ sw::float3{ 2.0f, 0.0f, 0.0f }, sw::float3{ 2.0f, 0.0f, 2.0f } };
-    SW_EXPECT_EQUAL( 4.0f, sw::PayloadComponent::computePathLength( points ) );
-    const sw::float3 middle = sw::PayloadComponent::samplePath( points, 3.0f );
+    SW_EXPECT_EQUAL( 4.0f, sw::PayloadComponentTestAccess::computePathLength( points ) );
+    const sw::float3 middle = sw::PayloadComponentTestAccess::samplePath( points, 3.0f );
     SW_EXPECT_EQUAL( 2.0f, middle._x );
     SW_EXPECT_EQUAL( 1.0f, middle._z );
-    SW_EXPECT_EQUAL( 2.0f, sw::PayloadComponent::samplePath( points, 100.0f )._z );
+    SW_EXPECT_EQUAL( 2.0f, sw::PayloadComponentTestAccess::samplePath( points, 100.0f )._z );
 }
 
 SW_TEST_FILE_END()

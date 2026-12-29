@@ -10,6 +10,7 @@
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
 #include "Engine/World/Destruction/DestructionProfile.h"
+#include "Engine/World/Destruction/DestructionState.h"
 #include "Engine/World/Destruction/Fracture/FractureAsset.h"
 #include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
@@ -17,6 +18,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+
+namespace sw::editor
+{
+    /** @struct DestructionPreviewViewModelTestAccess @brief `DestructionPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DestructionPreviewViewModelTestAccess
+    {
+        static void             appendOverlayLines( const FractureAsset& asset, vector_reference<const BoneTransform> poses, const DestructionState* pState, bool bPieces, bool bLinks, vector<DestructionPreviewLine>& inoutLines ) { DestructionPreviewViewModel::appendOverlayLines( asset, poses, pState, bPieces, bLinks, inoutLines ); }
+        static expected<string> makeFractureOverrideText( const FractureSettings& base, int32 pieceCount, int32 seed ) { return DestructionPreviewViewModel::makeFractureOverrideText( base, pieceCount, seed ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestDestructionPreviewViewModel )
 
@@ -267,7 +278,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
     // 상태를 시작하기 전(자세 없음) — 쪼개기 전 자리다
     const vector<BoneTransform>    noPoses;
     vector<DestructionPreviewLine> lines;
-    DestructionPreviewViewModel::appendOverlayLines( asset, noPoses, nullptr, true, true, lines );
+    DestructionPreviewViewModelTestAccess::appendOverlayLines( asset, noPoses, nullptr, true, true, lines );
     SW_REQUIRE_EQUAL( size_t{ 25 }, lines.size() ); // 12 × 2 + 1
     SW_EXPECT_TRUE( lines[0]._bLink == SW_FALSE );
     SW_EXPECT_TRUE( lines.back()._bLink == SW_TRUE );
@@ -279,12 +290,12 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
     poses[0]._translation = asset._graph._nodes[0]._centroid;
     poses[1]._translation = asset._graph._nodes[1]._centroid + float3{ 0.0f, 2.0f, 0.0f };
     lines.clear();
-    DestructionPreviewViewModel::appendOverlayLines( asset, poses, nullptr, false, true, lines );
+    DestructionPreviewViewModelTestAccess::appendOverlayLines( asset, poses, nullptr, false, true, lines );
     SW_REQUIRE_EQUAL( size_t{ 1 }, lines.size() );
     SW_EXPECT_NEAR( 0.5f, lines[0]._from._y, 1e-5f );
     SW_EXPECT_NEAR( 2.5f, lines[0]._to._y, 1e-5f );
     lines.clear();
-    DestructionPreviewViewModel::appendOverlayLines( asset, poses, nullptr, true, false, lines );
+    DestructionPreviewViewModelTestAccess::appendOverlayLines( asset, poses, nullptr, true, false, lines );
     SW_REQUIRE_EQUAL( size_t{ 24 }, lines.size() );
     float32 highest = 0.0f;
     for ( const DestructionPreviewLine& line : lines )
@@ -296,7 +307,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, OverlayLinesFollowThePiecePoses )
     // 사라진 파편(배율 0)은 상자도 연결도 그리지 않는다
     poses[1]._scale = float3{ 0.0f, 0.0f, 0.0f };
     lines.clear();
-    DestructionPreviewViewModel::appendOverlayLines( asset, poses, nullptr, true, true, lines );
+    DestructionPreviewViewModelTestAccess::appendOverlayLines( asset, poses, nullptr, true, true, lines );
     SW_EXPECT_EQUAL( size_t{ 12 }, lines.size() );
 }
 
@@ -311,7 +322,7 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, FractureOverrideTextCarriesEveryF
     base._volume        = FractureVolume::Hull;
     base._clusterRadius = 0.8f;
     base._levelCounts.push_back( 4 );
-    const expected<string> text = DestructionPreviewViewModel::makeFractureOverrideText( base, 24, 7 );
+    const expected<string> text = DestructionPreviewViewModelTestAccess::makeFractureOverrideText( base, 24, 7 );
     SW_REQUIRE_TRUE( text.has_value() );
     const PropertyReadResult<FractureSettings> read = JSONFields::readText<FractureSettings>( *text, "DestructionPreviewViewModelTest" );
     SW_REQUIRE_TRUE( read._bValid );
@@ -324,13 +335,13 @@ SW_TEST_CASE( DestructionPreviewViewModelTest, FractureOverrideTextCarriesEveryF
     SW_EXPECT_EQUAL( base._sliceCounts[0], read._value._sliceCounts[0] );
 
     const FractureSettings defaults{};
-    const expected<string> defaultText = DestructionPreviewViewModel::makeFractureOverrideText( defaults, static_cast<int32>( defaults._pieceCount ), static_cast<int32>( defaults._seed ) );
+    const expected<string> defaultText = DestructionPreviewViewModelTestAccess::makeFractureOverrideText( defaults, static_cast<int32>( defaults._pieceCount ), static_cast<int32>( defaults._seed ) );
     SW_REQUIRE_TRUE( defaultText.has_value() );
     SW_EXPECT_TRUE( defaultText->find( "\"pieces\"" ) != string::npos );
 
-    SW_EXPECT_FALSE( DestructionPreviewViewModel::makeFractureOverrideText( base, 0, 7 ).has_value() );
-    SW_EXPECT_FALSE( DestructionPreviewViewModel::makeFractureOverrideText( base, 24, 0 ).has_value() );
-    SW_EXPECT_FALSE( DestructionPreviewViewModel::makeFractureOverrideText( base, static_cast<int32>( FractureSettings::kMaxPieceCount ) + 1, 7 ).has_value() );
+    SW_EXPECT_FALSE( DestructionPreviewViewModelTestAccess::makeFractureOverrideText( base, 0, 7 ).has_value() );
+    SW_EXPECT_FALSE( DestructionPreviewViewModelTestAccess::makeFractureOverrideText( base, 24, 0 ).has_value() );
+    SW_EXPECT_FALSE( DestructionPreviewViewModelTestAccess::makeFractureOverrideText( base, static_cast<int32>( FractureSettings::kMaxPieceCount ) + 1, 7 ).has_value() );
 }
 
 /** @brief [DestructionPreviewViewModelTest] 대상 메시를 정하기 전에는 다시 쪼갤 원본이 없다 — 서비스를 찾지 않고 상태 줄에 까닭을 두고 거절한다 */

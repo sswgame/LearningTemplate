@@ -65,8 +65,6 @@ namespace sw
          */
         [[nodiscard]] FUNCTION( DevCommand = "online.connect", Tooltip = "Connect the online session to the server in gamesettings" )
         expected<void> connect();
-        /** @brief 전송과 보안을 직접 골라 연결합니다(테스트 · `startLocalServer`). @p pTransport 는 빌려 쓰고 세션보다 오래 삽니다. */
-        [[nodiscard]] expected<void> connectTo( IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address );
         /**
          * @brief 이 프로세스 안에 서버 조립을 세우고 평문 루프백으로 붙습니다(개발 구성만). @p serverConfigPath 는 전용 서버의 `-server-config` 와 같은 파일이고 옆의 온라인 설정을 함께 읽습니다.
          * @return 배포 구성이거나, 서버 코드가 없는 구성(Client)이거나, 설정을 읽지 못하거나, 키트가 서지 못하면 오류입니다.
@@ -79,8 +77,6 @@ namespace sw
 
         /** @brief 지금 시각으로 `updateAt` 을 부릅니다. 연결이 없으면 바로 돌아옵니다. `GameInstance::update` 가 프레임마다 부릅니다. */
         void update();
-        /** @brief 서비스 연결(전송 · 요청 시한 · 다시 연결)과 안에 세운 서버를 돌립니다. */
-        void updateAt( MonotonicMilliseconds now );
 
         /** @brief 올라온 키트 클라이언트 @p T 입니다. 그 키트를 싣지 않았으면 nullptr 입니다. */
         template <class T>
@@ -113,6 +109,8 @@ namespace sw
         int32 getClientCount() const { return static_cast<int32>( _clients.size() ); }
 
     private:
+        friend struct OnlineSessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct ClientEntry
         {
             unique_ptr<OnlineClientService> _client{};
@@ -120,6 +118,10 @@ namespace sw
         };
 
         [[nodiscard]] OnlineClientService* findByType( uint64 typeHash ) const;
+        /** @brief 전송과 보안을 직접 골라 연결합니다(테스트 · `startLocalServer`). @p pTransport 는 빌려 쓰고 세션보다 오래 삽니다. */
+        [[nodiscard]] expected<void> connectTo( IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address );
+        /** @brief 서비스 연결(전송 · 요청 시한 · 다시 연결)과 안에 세운 서버를 돌립니다. */
+        void updateAt( MonotonicMilliseconds now );
 
     private:
         const GameSettings&            _settings;

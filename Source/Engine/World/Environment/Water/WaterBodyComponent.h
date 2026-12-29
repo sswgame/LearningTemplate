@@ -128,14 +128,6 @@ namespace sw
         /** @brief 오너가 움직였다고 표시만 합니다(여러 스레드에서 불린다). 다음 틱이 틱 뒤로 다시 만들기를 미룹니다. */
         void onWorldTransformUpdated() override;
 
-        /** @brief 수면 메시를 다시 만들고(지형 깊이 포함) 머티리얼 값을 싣습니다. 등록 전이면 아무것도 하지 않습니다. */
-        void rebuildSurface();
-
-        /**
-         * @brief 월드 (x, z) 의 수면 높이(월드 y)를 구합니다. 이 물이 덮지 않는 위치면 false 를 반환합니다.
-         * @param time 파도 시간입니다. 음수면 현재 시간(`getWaveTime`)을 씁니다.
-         */
-        [[nodiscard]] bool tryComputeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) const;
         /**
          * @brief 월드 (x, z) 의 물 흐름 속도(m/s, 수평)를 구합니다. 덮지 않는 위치면 false 를 반환합니다.
          * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽, 꺾인 점에서는 두 구간의 평균), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
@@ -157,15 +149,6 @@ namespace sw
         /** @brief 가파름과 속력이 함께 정하는 거친 정도(0..1)입니다. */
         static float32 computeRapidTurbulence( float32 steepness, float32 speed );
         float32        getFlowSpeed() const { return _flowSpeed; }
-        /**
-         * @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다.
-         * @details 물속(`MaskChannel::Underwater`)을 끈 마스크 볼륨 안이면 수면 아래여도 false 다(배 선체 안). 부력은 수면 높이 질의를 따로 써 영향받지 않는다.
-         */
-        bool isUnderwater( const float3& worldPosition, float32& outDepth ) const;
-        /** @brief 이 물이 덮는 위치(파도 없는 기준면 기준)면 true 를 반환합니다. */
-        bool containsPosition( float32 worldX, float32 worldZ ) const;
-        /** @brief 파도 값 넷(방향, 파장, 진폭 × 진폭 배율, 가파름)을 반환합니다. 셰이더에 싣는 값과 같습니다. */
-        void getWaveVectors( float4 ( &outWaves )[WaterWaveMath::kMaxWaveCount] ) const;
         /** @brief 지금 파도 시간(초)입니다. */
         float32 getWaveTime() const { return _waveTime; }
         /** @brief 파도 시간을 정합니다(테스트와 시퀀서용). 다음 틱부터 그 값에서 쌓입니다. */
@@ -185,8 +168,6 @@ namespace sw
         [[nodiscard]] static bool tryGetUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
         /** @brief 바다 격자가 @p halfExtent 를 덮는 데 드는 LOD 단 수입니다(1 .. `kOceanMaxLevelCount`). */
         static uint32 computeOceanLevelCount( float32 halfExtent, float32 cellSize );
-        /** @brief 시점 @p viewPosition 을 따라 바다 격자를 옮길 자리입니다 — 가장 거친 셀 크기의 배수라 옮겨도 정점이 물 위에서 미끄러지지 않는다. y 는 수면 원점 높이입니다. */
-        float3 computeOceanCenter( const float3& viewPosition ) const;
         /** @brief @p manager 의 바다 격자를 시점 @p viewPosition 아래로 옮깁니다(그리기만, 질의는 그대로). 게임 스레드, 틱 밖에서 부릅니다. */
         static void followView( const GameObjectManager& manager, const float3& viewPosition );
         /** @brief @p manager 의 물 가운데 월드 (x, z) 를 덮는 첫 물입니다. 빌린 포인터입니다. */
@@ -234,10 +215,6 @@ namespace sw
         WaterBodyShape       getShape() const { return _shape; }
         const float2&        getSize() const { return _size; }
         float32              getCellSize() const { return _cellSize; }
-        /** @brief 쿠킹이 구운 수면 메시입니다(씬마다 파일 하나). 비었으면 쿠킹하지 않은 물입니다. */
-        const AssetRef<MeshAssetFormat>& getBakedSurface() const { return _bakedSurface; }
-        /** @brief 구운 수면 메시에서 이 물의 구간 이름입니다. */
-        const hashed_string& getBakedSection() const { return _bakedSection; }
 
     protected:
         void onRegister( GameObjectManager& manager ) override;
@@ -246,6 +223,8 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
+        friend struct WaterBodyComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 구운 수면(있으면) 또는 미리보기가 지은 수면 메시입니다. 둘 다 없으면 오류를 한 번 남기고 nullptr 입니다. 지형 깊이를 구웠는지(`_bBuiltOnTerrain`)도 정한다. */
         shared_ptr<Mesh> loadSurfaceMesh();
         /** @brief 파도를 뺀 수면 바운드 반지름(오너 원점 기준)입니다. 저장된 모양에서 구한다 — 구운 수면도 같은 값이다. */
@@ -274,6 +253,24 @@ namespace sw
          * @details const 매니저의 명령 버퍼로 걸어서 틱(강 경로 원천 `SplineRiverPathComponent::onTick`)에서 불러도 쓰기 가능한 매니저를 꺼내지 않는다.
          */
         void queueRebuild( const GameObjectManager& manager );
+        /** @brief 수면 메시를 다시 만들고(지형 깊이 포함) 머티리얼 값을 싣습니다. 등록 전이면 아무것도 하지 않습니다. */
+        void rebuildSurface();
+        /**
+         * @brief 월드 (x, z) 의 수면 높이(월드 y)를 구합니다. 이 물이 덮지 않는 위치면 false 를 반환합니다.
+         * @param time 파도 시간입니다. 음수면 현재 시간(`getWaveTime`)을 씁니다.
+         */
+        [[nodiscard]] bool tryComputeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) const;
+        /**
+         * @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다.
+         * @details 물속(`MaskChannel::Underwater`)을 끈 마스크 볼륨 안이면 수면 아래여도 false 다(배 선체 안). 부력은 수면 높이 질의를 따로 써 영향받지 않는다.
+         */
+        bool isUnderwater( const float3& worldPosition, float32& outDepth ) const;
+        /** @brief 이 물이 덮는 위치(파도 없는 기준면 기준)면 true 를 반환합니다. */
+        bool containsPosition( float32 worldX, float32 worldZ ) const;
+        /** @brief 파도 값 넷(방향, 파장, 진폭 × 진폭 배율, 가파름)을 반환합니다. 셰이더에 싣는 값과 같습니다. */
+        void getWaveVectors( float4 ( &outWaves )[WaterWaveMath::kMaxWaveCount] ) const;
+        /** @brief 시점 @p viewPosition 을 따라 바다 격자를 옮길 자리입니다 — 가장 거친 셀 크기의 배수라 옮겨도 정점이 물 위에서 미끄러지지 않는다. y 는 수면 원점 높이입니다. */
+        float3 computeOceanCenter( const float3& viewPosition ) const;
 
     private:
         PROPERTY( Category = "Water", DisplayName = "Shape" )

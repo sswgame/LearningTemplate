@@ -3,10 +3,22 @@
 // 서버 대상 키트라 `UnitTests.Server`(서버 실행 파일)가 돌린다.
 #include "pch.h"
 
+#include "Core/Time/TimePointFwd.h"
+
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/Matchmaker.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct MatchmakerTestAccess @brief `Matchmaker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MatchmakerTestAccess
+    {
+        static bool  hasTicket( const Matchmaker& self, uint64 ticketID ) { return self.hasTicket( ticketID ); }
+        static int32 computeRatingWindow( const Matchmaker& self, const MatchTicket& ticket, UnixMilliseconds now ) { return self.computeRatingWindow( ticket, now ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMatchmaker )
 
@@ -63,10 +75,10 @@ SW_TEST_CASE( MatchMakerTest, RatingWindowWidensPerSecondAndStopsAtTheCap )
 {
     const Matchmaker  maker  = makeMaker( 2, 1 );
     const MatchTicket ticket = makeTicket( 1, 1500, "eu", 0 );
-    SW_EXPECT_EQUAL( 100, maker.computeRatingWindow( ticket, UnixMilliseconds{ 0 } ) );
-    SW_EXPECT_EQUAL( 100, maker.computeRatingWindow( ticket, UnixMilliseconds{ 999 } ) );
-    SW_EXPECT_EQUAL( 200, maker.computeRatingWindow( ticket, UnixMilliseconds{ 4000 } ) );
-    SW_EXPECT_EQUAL( 300, maker.computeRatingWindow( ticket, UnixMilliseconds{ 1000000 } ) );
+    SW_EXPECT_EQUAL( 100, MatchmakerTestAccess::computeRatingWindow( maker, ticket, UnixMilliseconds{ 0 } ) );
+    SW_EXPECT_EQUAL( 100, MatchmakerTestAccess::computeRatingWindow( maker, ticket, UnixMilliseconds{ 999 } ) );
+    SW_EXPECT_EQUAL( 200, MatchmakerTestAccess::computeRatingWindow( maker, ticket, UnixMilliseconds{ 4000 } ) );
+    SW_EXPECT_EQUAL( 300, MatchmakerTestAccess::computeRatingWindow( maker, ticket, UnixMilliseconds{ 1000000 } ) );
 }
 
 /** @brief [MatchMakerTest] 범위 밖 모드(음수 초당 넓힘 · 0 대기)는 시작을 거절한다. 음수 넓힘은 창을 좁혀 매칭이 끝내 안 되고, 0 대기는 줄을 서자마자 시간 초과다 */
@@ -101,8 +113,8 @@ SW_TEST_CASE( MatchMakerTest, TicketsWithinTheWindowFormAMatch )
     SW_EXPECT_EQUAL( size_t( 2 ), matches[0]._teams.size() );
     SW_EXPECT_EQUAL( string( "eu" ), matches[0]._region );
     SW_EXPECT_EQUAL( uint64( 0 ), matches[0]._matchID ); // 경기 id 는 서버에 하나인 발급기(`MatchQueueLogic`)가 매긴다
-    SW_EXPECT_TRUE( maker.hasTicket( 3 ) );
-    SW_EXPECT_FALSE( maker.hasTicket( 1 ) || maker.hasTicket( 2 ) );
+    SW_EXPECT_TRUE( MatchmakerTestAccess::hasTicket( maker, 3 ) );
+    SW_EXPECT_FALSE( MatchmakerTestAccess::hasTicket( maker, 1 ) || MatchmakerTestAccess::hasTicket( maker, 2 ) );
     SW_EXPECT_TRUE( timedOutList.empty() );
 }
 
@@ -202,7 +214,7 @@ SW_TEST_CASE( MatchMakerTest, BackfillFillsOneTeamsOpenSlot )
     SW_EXPECT_EQUAL( uint64( 2 ), backfilledList[0]._ticket._ticketID );
     SW_EXPECT_EQUAL( 0, backfilledList[0]._team );
     SW_EXPECT_EQUAL( 0, getBackfillCount( maker ) );
-    SW_EXPECT_TRUE( maker.hasTicket( 1 ) );
+    SW_EXPECT_TRUE( MatchmakerTestAccess::hasTicket( maker, 1 ) );
 }
 
 /** @brief [MatchMakerTest] 실력 차는 int32 로 빼지 않는다 — 통계를 int32 끝까지 자른 두 실력의 차가 감겨 창 안으로 들어오면 안 된다(경기 · 백필 모두) */
@@ -245,7 +257,7 @@ SW_TEST_CASE( MatchMakerTest, CandidatesComeByRatingDistanceThenAge )
     SW_REQUIRE_EQUAL( size_t( 2 ), matches[0]._tickets.size() );
     SW_EXPECT_EQUAL( uint64( 1 ), matches[0]._tickets[0]._ticketID );
     SW_EXPECT_EQUAL( uint64( 3 ), matches[0]._tickets[1]._ticketID );
-    SW_EXPECT_TRUE( maker.hasTicket( 2 ) && maker.hasTicket( 5 ) );
+    SW_EXPECT_TRUE( MatchmakerTestAccess::hasTicket( maker, 2 ) && MatchmakerTestAccess::hasTicket( maker, 5 ) );
 }
 
 /** @brief [MatchMakerTest] 늦게 온 오래된 티켓이 앵커 · 백필의 앞이다 — 대기열은 넣을 때 기다린 순을 지키고 처리마다 다시 정렬하지 않는다 */
@@ -274,7 +286,7 @@ SW_TEST_CASE( MatchMakerTest, OutOfOrderTicketsKeepTheAgeOrder )
     backfillMaker.processBackfills( UnixMilliseconds{ 1000 }, backfilledList );
     SW_REQUIRE_EQUAL( size_t( 1 ), backfilledList.size() );
     SW_EXPECT_EQUAL( uint64( 8 ), backfilledList[0]._ticket._ticketID );
-    SW_EXPECT_TRUE( backfillMaker.hasTicket( 7 ) );
+    SW_EXPECT_TRUE( MatchmakerTestAccess::hasTicket( backfillMaker, 7 ) );
 }
 
 /** @brief [MatchMakerTest] 티켓이 그대로면 창이 닿는 시각까지 앵커를 다시 짜 보지 않고, 그 시각에 바로 묶는다(결함: 틱마다 모드마다 앵커 전부를 다시 훑었다) */

@@ -97,8 +97,6 @@ namespace sw
         void waitIdle( RHIWaitIdleReason reason );
         /** @brief 렌더 스레드가 받은 패킷을 모두 끝낼 때까지 기다립니다(장치 대기는 하지 않습니다). 렌더 스레드 자신이 부르면 곧바로 돌아옵니다. */
         void pollPackets();
-        /** @brief 호출한 스레드에서 패킷 하나를 처리합니다. */
-        void executeInline( RenderFramePacket& packet );
         /**
          * @brief @p command 를 렌더 스레드에서 실행하고 끝날 때까지 기다립니다(언리얼 `ENQUEUE_RENDER_COMMAND` + `FlushRenderingCommands`). 게임 스레드에서 부릅니다.
          * @details 받은 패킷을 먼저 끝낸 뒤 실행한다. 워커가 없으면(인라인 실행) 부른 스레드가 컨텍스트를 잡고 실행한다 — 그때는 그 스레드가 패킷을 실행하는 스레드다.
@@ -130,10 +128,6 @@ namespace sw
         /** @brief 프레임의 `beginFrame` 바로 앞 훅을 겁니다(렌더 스레드가 부른다). */
         void setBeginFrameHook( BeginFrameHookDelegate hook );
 
-        /** @brief 워커가 돌고 있으면 true 를 반환합니다. */
-        bool isRunning() const { return _bRunning.load( std::memory_order_acquire ); }
-        /** @brief 디바이스가 붙어 있으면 true 를 반환합니다. */
-        bool isBound() const { return _pDevice != nullptr; }
         /** @brief 붙은 디바이스입니다(없으면 nullptr). 렌더 쪽 일은 이 디바이스로 `executeAndWait` 안에서 한다. */
         IRHIDevice* getDevice() const { return _pDevice; }
         /** @brief 패킷을 그리는 주 렌더러입니다(없으면 nullptr). 렌더 스레드 객체 — `executeAndWait` 의 명령 안에서만 만진다. */
@@ -158,6 +152,8 @@ namespace sw
         void setPresentInterval( uint32 interval ) { _presentInterval.store( interval, std::memory_order_release ); }
 
     private:
+        friend struct RenderThreadTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 렌더 스레드 루프입니다. 패킷을 꺼내 executePacket 합니다. */
         void threadMain();
         /** @brief 패킷을 실행하고, 중단되더라도 postPresent 훅이 호출되도록 보장합니다. 패킷 실행 역할(`_packetThread`)의 진입점입니다. */
@@ -213,6 +209,8 @@ namespace sw
          *          스레드가 도는 중에 따로 바꾸는 세터를 두지 않는다(렌더 스레드가 읽는 포인터를 다른 스레드가 덮는 모양을 쓸 수 없게).
          */
         [[nodiscard]] bool linkInline( IRHIDevice* pDevice, FrameRenderer* pFrameRenderer, OffscreenSceneRenderers* pOffscreenRenderers );
+        /** @brief 호출한 스레드에서 패킷 하나를 처리합니다. */
+        void executeInline( RenderFramePacket& packet );
 
     private:
         IRHIDevice*              _pDevice;

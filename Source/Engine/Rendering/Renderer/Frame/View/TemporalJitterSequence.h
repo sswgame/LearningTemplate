@@ -53,8 +53,6 @@ namespace sw
          *        (언리얼은 카메라 컷에서 TAA 표본 번호를 0 으로). 추가 뷰는 원점을 옮기지 않고 주 시점의 위상을 따른다.
          */
         void restart() { _originFrame = _frame + 1u; }
-        /** @brief 표본 @p sampleIndex(0 부터 — 바퀴는 부르는 쪽이 돈다)의 픽셀 오프셋입니다. 각 성분은 -0.5 .. 0.5 입니다(Halton(2, 3) 의 sampleIndex + 1 번째). */
-        [[nodiscard]] static float2 getPixelOffset( uint32 sampleIndex );
         /**
          * @brief 표본 @p sampleIndex 에서 디더 문턱을 옮길 값(0 ~ 1)입니다. Halton(2) 의 sampleIndex 번째라 첫 표본은 0 이고, 8 표본이 1/8 칸을 고르게 덮는다.
          * @details 셰이더가 `g_TemporalJitter.z` 로 받아 Bayer 문턱에 더한다(binding.hlsli `Appearance::clipDither`). 누적이 프레임마다 다른 픽셀을 섞어 디더가 반투명처럼 보인다(언리얼 DitherTemporalAA).
@@ -71,6 +69,12 @@ namespace sw
          * @details 행벡터 규약(`mul( v, M )`)이라 클립 x · y 는 M 의 0 · 1 열과의 내적, w 는 3 열과의 내적이다.
          */
         [[nodiscard]] static float4x4 applyToViewProjection( const float4x4& viewProj, const float2& ndcOffset );
+
+    private:
+        friend struct TemporalJitterSequenceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 표본 @p sampleIndex(0 부터 — 바퀴는 부르는 쪽이 돈다)의 픽셀 오프셋입니다. 각 성분은 -0.5 .. 0.5 입니다(Halton(2, 3) 의 sampleIndex + 1 번째). */
+        [[nodiscard]] static float2 getPixelOffset( uint32 sampleIndex );
 
     private:
         static uint32 resolveCycle( uint32 phaseCount ) { return phaseCount > 0u ? phaseCount : kSampleCount; }

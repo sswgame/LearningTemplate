@@ -130,6 +130,14 @@ namespace sw
         /** @brief 경로가 메시 에셋(`.mesh`)을 가리키는지 확인합니다. 내장 도형 이름("Cube" 등)은 해당하지 않습니다. */
         static bool isMeshAssetPath( string_view path );
 
+        /** @brief 내용을 @p path 에 씁니다(부모 폴더를 만듭니다). */
+        [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const MeshAssetData& data );
+        /** @brief 에셋 경로(또는 OS 절대 경로)의 `.mesh` 를 읽습니다. 팩 파일과 느슨한 파일 모두 `AssetPaths` 로 읽습니다. */
+        [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, MeshAssetData& outData );
+
+    private:
+        friend struct MeshAssetFormatTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 내용을 `.mesh` 바이트로 만듭니다. 경계 반지름과 탄젠트는 정점에서 구합니다(받은 탄젠트는 쓰지 않습니다). */
         static void makeBytes( const MeshAssetData& data, vector<uint8>& outBytes );
         /**
@@ -137,10 +145,5 @@ namespace sw
          * @details 머리의 경계 반지름은 검사만 하고 내주지 않는다. 메시는 정점으로 상자 중심 기준 반지름을 다시 구한다(`Mesh::getBoundingRadius`).
          */
         [[nodiscard]] static bool readFromBytes( const uint8* pData, size_t size, MeshAssetData& outData );
-
-        /** @brief 내용을 @p path 에 씁니다(부모 폴더를 만듭니다). */
-        [[nodiscard]] static bool saveToFile( const AbsolutePath& absPath, const MeshAssetData& data );
-        /** @brief 에셋 경로(또는 OS 절대 경로)의 `.mesh` 를 읽습니다. 팩 파일과 느슨한 파일 모두 `AssetPaths` 로 읽습니다. */
-        [[nodiscard]] static bool loadFromAsset( const AssetID& assetID, MeshAssetData& outData );
     };
 } // namespace sw

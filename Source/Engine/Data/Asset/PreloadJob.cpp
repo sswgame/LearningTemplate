@@ -142,11 +142,6 @@ namespace sw
         return _state->_completedCount >= _assetPaths.size();
     }
 
-    const vector<string>& PreloadJob::getFailedAssets() const
-    {
-        return _state->_failedList;
-    }
-
     AssetPinSet::AssetPinSet( uint64 budgetBytes )
         : _entryMap{}
         , _budgetBytes{ budgetBytes }
@@ -196,11 +191,6 @@ namespace sw
     {
         _entryMap.clear();
         _pinnedBytes = 0;
-    }
-
-    bool AssetPinSet::contains( string_view path ) const
-    {
-        return _entryMap.find( PathUtil::normalizePath( path ).str() ) != nullptr;
     }
 
     void AssetPinSet::evictOverBudget()

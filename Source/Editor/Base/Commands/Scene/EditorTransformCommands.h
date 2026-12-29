@@ -46,12 +46,6 @@ namespace sw::editor
         static bool pasteCopiedComponentValues( const EditorWorkspaceSubsystem& workspace, Component* pTargetComp );
         /** @brief 작업 공간 클립보드의 타입으로 @p pTargetObject 에 새 컴포넌트를 붙이고 값(XML)을 적용합니다. 값을 읽지 못하면 경고하고 기본값 컴포넌트로 둡니다. */
         static Component* pasteCopiedComponentAsNew( const EditorWorkspaceSubsystem& workspace, GameObject* pTargetObject );
-        /**
-         * @brief 이름으로 저장하는 프리셋의 파일 이름을 만듭니다. 프리셋 폴더 안의 `<타입>_<이름>.preset.xml` 입니다. 인스펙터의 프리셋 목록이 이 규칙으로 찾습니다.
-         * @details 저장하는 쪽과 목록을 읽는 쪽이 이 함수 하나를 쓴다. 이름이 파일 이름 한 마디가 아니면(`PathUtil::isPlainFileName` — 구분자 · `:` · `..`) 빈 글이다.
-         *          이름은 사용자가 친 글이라 그대로 이으면 "../x" 가 프리셋 폴더 밖에 쓴다.
-         */
-        static string makeComponentPresetFileName( const Component* pComp, string_view presetName );
         /** @brief `makeComponentPresetFileName` 규칙을 따른 이 컴포넌트 타입의 프리셋이면 그 이름을, 아니면 빈 문자열을 반환합니다. 경로를 받아도 됩니다. */
         static string getComponentPresetName( const Component* pComp, string_view presetFilePath );
         /** @brief 컴포넌트 프리셋을 이름으로 프리셋 폴더에 저장합니다(`makeComponentPresetFileName`). 이름에 경로 글자가 있으면 경고를 남기고 `Refused`, 폴더를 찾지 못하면 오류를 남기고 `Failed` 입니다. */
@@ -72,5 +66,15 @@ namespace sw::editor
         static void alignSelectedObjects( CoordinateAxis axis, AlignType type );
         /** @brief 선택한 오브젝트들을 월드 축 하나를 따라 양 끝 사이에 같은 간격으로 배치합니다. 셋보다 적으면 아무것도 하지 않습니다. */
         static void distributeSelectedObjects( CoordinateAxis axis );
+
+    private:
+        friend struct EditorTransformCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 이름으로 저장하는 프리셋의 파일 이름을 만듭니다. 프리셋 폴더 안의 `<타입>_<이름>.preset.xml` 입니다. 인스펙터의 프리셋 목록이 이 규칙으로 찾습니다.
+         * @details 저장하는 쪽과 목록을 읽는 쪽이 이 함수 하나를 쓴다. 이름이 파일 이름 한 마디가 아니면(`PathUtil::isPlainFileName` — 구분자 · `:` · `..`) 빈 글이다.
+         *          이름은 사용자가 친 글이라 그대로 이으면 "../x" 가 프리셋 폴더 밖에 쓴다.
+         */
+        static string makeComponentPresetFileName( const Component* pComp, string_view presetName );
     };
 } // namespace sw::editor

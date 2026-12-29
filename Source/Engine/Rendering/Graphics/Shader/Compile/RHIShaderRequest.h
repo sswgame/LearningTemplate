@@ -65,15 +65,6 @@ namespace sw
     struct SW_API RHIShaderRequest
     {
         /**
-         * @brief 그래픽스 파이프라인 디스크립터를 해석합니다.
-         * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_shaderDefines` 은 붙는 스테이지 모두에 같이 붙고,
-         *          RT 0 개 + 뎁스 테스트면 뎁스 전용이라 픽셀 스테이지가 없고(경로가 있어도), RT 수는 뎁스 전용이면 0
-         *          아니면 1 이상으로 정규화합니다.
-         *          셰이더 메시지 define(`kGPUMessagesDefine`)만은 @p capabilities 의 `_bVertexPipelineShaderWrites` 가 거짓이면 픽셀 스테이지에만 남는다.
-         *          참인 D3D11 장치면 링의 레지스터를 렌더 타깃 뒤로 옮기는 define(`kGPUMessagesBehindTargetsDefine`)이 함께 붙는다.
-         */
-        static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities );
-        /**
          * @brief 그래픽스 스테이지 요청 @p inoutStage 의 define 을 장치 능력 @p capabilities 에 맞춥니다(`resolveGraphics` 가 스테이지마다 부른다).
          * @details 장치마다 달라지는 define 은 이 함수 하나다. 실행은 셰이더를 컴파일하지 않으므로 개발 셰이더 굽기(`ShaderBatchCooker`)가 같은 함수로 그 변형도 굽는다 —
          *          여기에 규칙을 더하면 굽기가 따라온다.
@@ -99,6 +90,18 @@ namespace sw
         /** @brief 컴퓨트 PSO 앞단의 본문입니다(`resolveCompute` → 컴파일). 실패면 오류 로그와 false 입니다. */
         [[nodiscard]] static bool populateComputeStage( string_view shaderPath, string_view entryPoint, const vector<string>& defines, RHIBackend targetFormat, RHICompiledShaderStage& outStage );
 
+    private:
+        friend struct RHIShaderRequestTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 그래픽스 파이프라인 디스크립터를 해석합니다.
+         * @details 규칙: 진입점이 비면 스테이지 기본값(VSMain/PSMain)을 쓰고, `_shaderDefines` 은 붙는 스테이지 모두에 같이 붙고,
+         *          RT 0 개 + 뎁스 테스트면 뎁스 전용이라 픽셀 스테이지가 없고(경로가 있어도), RT 수는 뎁스 전용이면 0
+         *          아니면 1 이상으로 정규화합니다.
+         *          셰이더 메시지 define(`kGPUMessagesDefine`)만은 @p capabilities 의 `_bVertexPipelineShaderWrites` 가 거짓이면 픽셀 스테이지에만 남는다.
+         *          참인 D3D11 장치면 링의 레지스터를 렌더 타깃 뒤로 옮기는 define(`kGPUMessagesBehindTargetsDefine`)이 함께 붙는다.
+         */
+        static RHIGraphicsShaderRequest resolveGraphics( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities );
         /**
          * @brief 정점 셰이더가 실제로 읽는 정점 속성을 `constant::render::MeshVertexTable::getAttributes` 의 인덱스 비트로 반환합니다(리플렉션의 시맨틱 이름으로 대조합니다).
          * @details 셰이더는 모두 `VertexInput` 을 선언하지만 컴파일러가 쓰지 않는 입력을 제거하므로(풀스크린 셰이더의 노멀, UV), PSO 가 테이블 전체를
@@ -106,7 +109,6 @@ namespace sw
          *          빼는 쪽만 이 마스크로 한다. 리플렉션은 SPIR-V, DXIL, DXBC 모두 된다.
          */
         static uint32 computeConsumedVertexAttributeMask( const ShaderReflectionData& vertexReflection );
-
         /**
          * @brief 속성 마스크(`computeConsumedVertexAttributeMask`)가 읽는 정점 버퍼 슬롯을 비트(1 << 슬롯)로 반환합니다. 0 이면 정점 입력이 없는 셰이더입니다.
          * @details PSO 가 이 값을 들고 드로우마다 그 슬롯에 버퍼가 걸렸는지 본다(`RHIDrawDiagnostics::validateVertexSlotsBound`). 입력 레이아웃도 읽는 속성만으로 만든다 —

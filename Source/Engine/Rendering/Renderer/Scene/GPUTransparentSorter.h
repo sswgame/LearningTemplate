@@ -83,15 +83,6 @@ namespace sw
             return keyA._candidateIndex < keyB._candidateIndex;
         }
         /**
-         * @brief 메시 투명 배치(첫 인스턴스의 키)를 입자 그리기(방출기 위치의 키)보다 먼저 그리면 true 입니다. 레이어 키와 깊이가 같으면 배치가 먼저입니다.
-         * @details 두 키의 후보 번호는 서로 다른 목록의 번호라 비교하지 않는다. 그래서 같은 레이어 · 깊이의 순서는 "메시 먼저" 로 고정한다(결정적).
-         */
-        static bool isBatchDrawnBeforeParticle( const GPUTransparentSortKey& batchKey, const GPUTransparentSortKey& particleKey )
-        {
-            const int32 layerOrder = batchKey.compareLayer( particleKey );
-            return layerOrder != 0 ? layerOrder < 0 : batchKey._depth >= particleKey._depth;
-        }
-        /**
          * @brief 입자 그리기마다 투명 배치 순서 안의 자리를 정합니다(메시 투명과 입자의 교차 정렬).
          * @param batchHeadKeys 그리는 순서로 놓인 배치마다 가장 먼저 그리는 인스턴스의 키. 순서가 `isDrawnBefore` 와 맞아야 한다(정렬된 꼬리를 자른 배치라 그렇다).
          *                         키를 모르는 배치(꼬리 밖)는 `kNoBatchHeadLayer` 레이어로 둔다 — 모든 입자가 그 앞에 선다.
@@ -171,6 +162,19 @@ namespace sw
          * @param outTailSlots 꼬리 길이만큼 채운다(앞 내용은 지운다)
          */
         static void computeViewTailSlots( vector_reference<const uint32> ranks, uint32 tailBase, vector_reference<const GPUMeshBatch> batches, vector<uint32>& outTailSlots );
+
+    private:
+        friend struct GPUTransparentSorterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 메시 투명 배치(첫 인스턴스의 키)를 입자 그리기(방출기 위치의 키)보다 먼저 그리면 true 입니다. 레이어 키와 깊이가 같으면 배치가 먼저입니다.
+         * @details 두 키의 후보 번호는 서로 다른 목록의 번호라 비교하지 않는다. 그래서 같은 레이어 · 깊이의 순서는 "메시 먼저" 로 고정한다(결정적).
+         */
+        static bool isBatchDrawnBeforeParticle( const GPUTransparentSortKey& batchKey, const GPUTransparentSortKey& particleKey )
+        {
+            const int32 layerOrder = batchKey.compareLayer( particleKey );
+            return layerOrder != 0 ? layerOrder < 0 : batchKey._depth >= particleKey._depth;
+        }
 
     private:
         /**

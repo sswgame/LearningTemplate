@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Report/Server/ServiceReportStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestUserContentService )
@@ -146,7 +147,7 @@ namespace
         }
 
         int32 countContentRows() { return _rig._database.countRecords( UserContentStoreLogic::getContentTable() ); }
-        int32 countReports() { return _rig._database.countRecords( ServiceReportStore::getTable() ); }
+        int32 countReports() { return _rig._database.countRecords( ServiceReportStoreTestAccess::getTable() ); }
     };
 } // namespace
 

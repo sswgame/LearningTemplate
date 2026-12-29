@@ -4,11 +4,11 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
@@ -18,7 +18,17 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+
+namespace sw
+{
+    /** @struct ExplosiveBarrelComponentTestAccess @brief `ExplosiveBarrelComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExplosiveBarrelComponentTestAccess
+    {
+        static void stepOnce( ExplosiveBarrelComponent& self ) { self.stepOnce(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGimmickDamageHealth )
 
@@ -34,7 +44,7 @@ namespace
             GameObject* pObject = manager.createGameObject( hashed_string( "Unit" ) );
             pObject->addComponent<SceneComponent>()->setLocalPosition( position );
             AbilitySystemComponent* pStats = pObject->addComponent<AbilitySystemComponent>();
-            return pStats != nullptr && pStats->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() ) != nullptr ? pStats : nullptr;
+            return pStats != nullptr && AbilitySystemComponentTestAccess::addAttributeSet( *pStats, test::CombatAttributeTestUtil::makeCombatAttributeSet() ) != nullptr ? pStats : nullptr;
         }
 
         static float32 getHealth( const AbilitySystemComponent& stats ) { return stats.getAttributeValue( CombatAttributes::health() ).value_or( -1.0f ); }
@@ -93,7 +103,7 @@ SW_TEST_CASE( GimmickDamageHealthTest, ExplosionReachesHealthSourceInRadius )
     manager.beginPlay();
 
     pTrigger->applyDamage( 50.0f ); // 기본 체력 30 을 넘는다
-    pBlast->stepOnce();
+    ExplosiveBarrelComponentTestAccess::stepOnce( *pBlast );
     SW_REQUIRE_TRUE( pBlast->hasExploded() );
     SW_EXPECT_NEAR( 60.0f, Internal::getHealth( *pNear ), 1.0e-4f );
     SW_EXPECT_NEAR( 100.0f, Internal::getHealth( *pFar ), 1.0e-4f );
@@ -114,12 +124,12 @@ SW_TEST_CASE( GimmickDamageHealthTest, RestoredBarrelStandsAgain )
     manager.beginPlay();
 
     pTrigger->applyDamage( 50.0f );
-    pBlast->stepOnce();
+    ExplosiveBarrelComponentTestAccess::stepOnce( *pBlast );
     SW_REQUIRE_TRUE( pBlast->hasExploded() );
 
     pTrigger->applyDamage( 50.0f ); // 터진 뒤 쌓인 피해
     pBlast->restore();
-    pBlast->stepOnce();
+    ExplosiveBarrelComponentTestAccess::stepOnce( *pBlast );
     SW_EXPECT_FALSE( pBlast->hasExploded() );
     SW_EXPECT_EQUAL( 0.0f, pBlast->getDamageTaken() );
 }
@@ -135,7 +145,7 @@ SW_TEST_CASE( GimmickDamageHealthTest, ConsumedBlastSurvivesSaveAndLoad )
     SW_REQUIRE_TRUE( pTrigger != nullptr && pBlast != nullptr );
     manager.beginPlay();
     pTrigger->applyDamage( 50.0f );
-    pBlast->stepOnce();
+    ExplosiveBarrelComponentTestAccess::stepOnce( *pBlast );
     SW_REQUIRE_TRUE( pBlast->hasExploded() );
 
     for ( const bool bExpected : { true, false } )

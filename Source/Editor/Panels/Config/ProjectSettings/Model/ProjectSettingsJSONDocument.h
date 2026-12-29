@@ -102,8 +102,6 @@ namespace sw::editor
 
         /** @brief @p absolutePath 를 읽어 트리를 만듭니다. 읽지 못하거나 JSON 이 틀리면 그 이유이고 문서는 닫힌다. */
         [[nodiscard]] expected<void> open( const DiskPath& absolutePath );
-        /** @brief 글 @p text 를 파일 @p absolutePath 의 내용으로 열어 트리를 만듭니다(`open` 의 본체 — 테스트가 디스크 없이 부른다). */
-        [[nodiscard]] expected<void> openText( const DiskPath& absolutePath, string_view text );
         /** @brief 연 파일의 편집본 글 @p text 를 저장하지 않은 편집으로 엽니다(자동 저장 사본 복원 — 저장 기준은 디스크 글 그대로다). 열려 있지 않거나 글이 틀리면 false 이고 문서는 그대로입니다. */
         [[nodiscard]] bool restoreText( string_view text );
         /** @brief 파일을 다시 읽어 편집을 버립니다. */
@@ -155,6 +153,8 @@ namespace sw::editor
         [[nodiscard]] bool removeChild( uint32 parentNode, size_t childIndex );
 
     private:
+        friend struct ProjectSettingsJSONDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         uint32 appendNode( const JSONValue& value, string_view key );
         uint32 appendEmptyLike( uint32 sampleNode, string_view key );
         /** @brief 원문 @p inoutPosition 부터 노드 @p node 의 범위를 찾아 적고 그 끝으로 옮깁니다. 트리와 원문이 어긋나면(겹친 키 등) false 입니다. */
@@ -165,6 +165,8 @@ namespace sw::editor
         [[nodiscard]] bool appendChangedContainerText( uint32 node, string& inoutText ) const;
         /** @brief 범위가 없는 노드 @p node 를 파일 들여쓰기로 씁니다. */
         [[nodiscard]] bool appendSerializedText( uint32 node, string_view lineIndent, string& inoutText ) const;
+        /** @brief 글 @p text 를 파일 @p absolutePath 의 내용으로 열어 트리를 만듭니다(`open` 의 본체 — 테스트가 디스크 없이 부른다). */
+        [[nodiscard]] expected<void> openText( const DiskPath& absolutePath, string_view text );
 
     private:
         using CaptureDelegate = EditorDocumentState<vector<ProjectSettingsJSONNode>>::CaptureDelegate;

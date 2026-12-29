@@ -173,11 +173,6 @@ namespace sw
         /** @brief 지금 시작할 수 있는지만 봅니다. 시작하지도 값을 치르지도 않습니다(화면이 줄을 켜고 끄는 데 씁니다). */
         [[nodiscard]] TrainingResult evaluateStart( const hashed_string& drillID );
         [[nodiscard]] TrainingResult start( const hashed_string& drillID );
-        /**
-         * @brief 게임을 끈 동안의 방치 수련입니다. @p away 를 상한(`_offlineCap`)까지 진행해 끝난 과정의 보상을 주고, 반복이면 비용 · 피로가 되는 동안 다시 시작합니다.
-         * @details 시험 과정은 표적 기록이 있어야 해 진행하지 않습니다. 남은 시간은 쉬며 피로를 뺍니다.
-         */
-        void advanceOffline( Duration away );
         /** @brief 개발 명령 `train.away <object> <seconds>` — 게임을 끈 시간을 흉내 냅니다. */
         FUNCTION( DevCommand = "train.away", Tooltip = "Advance training as if the game had been closed for the given seconds" )
         bool simulateAway( float32 seconds );
@@ -218,6 +213,8 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
     private:
+        friend struct TrainingComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const TrainingDrillDef* findDrill( const hashed_string& drillID ) const;
         TrainingDummyComponent* findTrialDummy( const TrainingDrillDef& drill ) const;
         bool                    isTrainerNear( const TrainingDrillDef& drill ) const;
@@ -225,6 +222,11 @@ namespace sw
         /** @brief 시간이 다 된 과정을 끝내고(반복이면 다시 시작) 보상을 줍니다. 틱 뒤에 부릅니다. */
         void finishDrill();
         void onSaveGameLoaded( const SaveGameLoadedEvent& event );
+        /**
+         * @brief 게임을 끈 동안의 방치 수련입니다. @p away 를 상한(`_offlineCap`)까지 진행해 끝난 과정의 보상을 주고, 반복이면 비용 · 피로가 되는 동안 다시 시작합니다.
+         * @details 시험 과정은 표적 기록이 있어야 해 진행하지 않습니다. 남은 시간은 쉬며 피로를 뺍니다.
+         */
+        void advanceOffline( Duration away );
 
     private:
         PROPERTY( Category = "Training", DisplayName = "Drills" )

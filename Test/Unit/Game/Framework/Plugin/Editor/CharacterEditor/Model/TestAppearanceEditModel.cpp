@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModelTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceEditModel )
 
@@ -89,7 +90,7 @@ SW_TEST_CASE( AppearanceEditModelTest, AParamWithoutAGroupHasNoPartner )
 {
     const CustomizationParamDef nose = makeSlider( "nose", "", 1.0f );
     const CustomizationParamDef chin = makeSlider( "chin", "", 1.0f );
-    SW_EXPECT_FALSE( AppearanceEditModel::isSymmetryPartner( nose, chin ) );
+    SW_EXPECT_FALSE( AppearanceEditModelTestAccess::isSymmetryPartner( nose, chin ) );
 }
 
 // 세트 장착은 슬롯이 새로 생기거나 아이템이 달라질 때만 변경이다. 같은 세트를 다시 장착하면 무변경이고 되돌리기 단계도 남지 않는다.

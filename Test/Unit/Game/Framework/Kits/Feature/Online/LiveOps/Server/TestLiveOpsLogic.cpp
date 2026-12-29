@@ -2,6 +2,8 @@
 // 규칙 표는 LiveEventRulesTest 가 본다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Time/TimePointFwd.h"
+
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsClient.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveOpsLogic.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
@@ -12,6 +14,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct LiveOpsLogicTestAccess @brief `LiveOpsLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LiveOpsLogicTestAccess
+    {
+        static bool tryGetParameter( const LiveOpsLogic& self, string_view eventID, string_view key, string& outValue ) { return self.tryGetParameter( eventID, key, outValue ); }
+        static void setEvent( LiveOpsLogic& self, const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) { self.setEvent( definition, instigator, memo, now, requestTag ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLiveOpsLogic )
 
@@ -80,7 +93,7 @@ namespace
 
         LiveOpsServiceResult setEvent( const LiveEventDef& definition, UnixMilliseconds now = kStart )
         {
-            _service.setEvent( definition, makeGM(), "memo", now, 5 );
+            LiveOpsLogicTestAccess::setEvent( _service, definition, makeGM(), "memo", now, 5 );
             poll();
             return takeResult();
         }
@@ -163,11 +176,11 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
     SW_EXPECT_TRUE( fixture._service.isEventActive( "spring.sale", kPlayer, "kr", 0, kStart ) );
     SW_EXPECT_FALSE( fixture._service.isEventActive( "none", kPlayer, "kr", 0, kStart ) );
 
-    const uint64 hashBefore = fixture._database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     LiveEventDef bad        = LiveOpsTestUtil::makeEvent();
     bad._end                = bad._start;
     SW_EXPECT_TRUE( fixture.setEvent( bad ).hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 
     fixture._service.removeEvent( "none", makeGM(), "m", kStart, 6 );
     fixture.poll();
@@ -185,13 +198,13 @@ SW_TEST_CASE( LiveOpsLogicTest, PutReloadRemove )
 SW_TEST_CASE( LiveOpsLogicTest, StoreFailuresKeepPreviousState )
 {
     LiveOpsFixture fixture;
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( fixture.setEvent( LiveOpsTestUtil::makeEvent() ) == LiveOpsResult::Ok );
     fixture.update( kStart );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
 
-    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectRead );
     fixture.update( kStart + kReloadPeriod );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.active( "kr", kStart ).size() );
     SW_EXPECT_EQUAL( 0, fixture._service.getPendingCount() );
@@ -209,7 +222,7 @@ SW_TEST_CASE( LiveOpsLogicTest, MissedChangeIsReadAfterTheConfiguredPeriod )
     dependencies._eventStartGrace   = kStartGrace;
     LiveOpsLogic otherServer; // 버스 없이 같은 저장소에 쓴다
     otherServer.initialize( dependencies );
-    otherServer.setEvent( LiveOpsTestUtil::makeEvent(), makeGM(), "memo", kStart, 5 );
+    LiveOpsLogicTestAccess::setEvent( otherServer, LiveOpsTestUtil::makeEvent(), makeGM(), "memo", kStart, 5 );
     fixture.poll();
     vector<LiveOpsCompletion> completions;
     otherServer.takeCompletions( completions );
@@ -324,14 +337,14 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     fixture.update( kStart );
 
     string value;
-    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "percent", value ) );
+    SW_REQUIRE_TRUE( LiveOpsLogicTestAccess::tryGetParameter( fixture._service, "spring.sale", "percent", value ) );
     SW_EXPECT_EQUAL( string( "30" ), value );
-    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "plain", value ) );
+    SW_REQUIRE_TRUE( LiveOpsLogicTestAccess::tryGetParameter( fixture._service, "spring.sale", "plain", value ) );
     SW_EXPECT_EQUAL( string( "literal" ), value );
-    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "missing", value ) );
+    SW_REQUIRE_TRUE( LiveOpsLogicTestAccess::tryGetParameter( fixture._service, "spring.sale", "missing", value ) );
     SW_EXPECT_EQUAL( string( "@no.such.key" ), value );
-    SW_EXPECT_FALSE( fixture._service.tryGetParameter( "spring.sale", "none", value ) );
-    SW_EXPECT_FALSE( fixture._service.tryGetParameter( "none", "percent", value ) );
+    SW_EXPECT_FALSE( LiveOpsLogicTestAccess::tryGetParameter( fixture._service, "spring.sale", "none", value ) );
+    SW_EXPECT_FALSE( LiveOpsLogicTestAccess::tryGetParameter( fixture._service, "none", "percent", value ) );
 }
 
 /**
@@ -349,7 +362,7 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersDoNotResolveHiddenRemoteConfig )
     fixture.update( kStart );
 
     string value;
-    SW_REQUIRE_TRUE( fixture._service.tryGetParameter( "spring.sale", "leak", value ) );
+    SW_REQUIRE_TRUE( LiveOpsLogicTestAccess::tryGetParameter( fixture._service, "spring.sale", "leak", value ) );
     SW_EXPECT_EQUAL( string( "@server.secret" ), value );
 }
 

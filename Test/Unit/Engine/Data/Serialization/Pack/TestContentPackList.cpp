@@ -9,6 +9,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ContentPackListTestAccess @brief `ContentPackList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentPackListTestAccess
+    {
+        static const string& getGamePackRoot( const ContentPackList& self ) { return self.getGamePackRoot(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestContentPackList )
 
 using namespace sw;
@@ -78,7 +87,7 @@ SW_TEST_CASE( ContentPackListTest, SharedCasesMatchThePythonTool )
         }
         SW_EXPECT_TRUE_MSG( actualList == expectedList, name.c_str() );
         SW_EXPECT_TRUE_MSG( actualAutomations == expectedAutomations, name.c_str() );
-        SW_EXPECT_EQUAL( expectedList.front(), list->getGamePackRoot() );
+        SW_EXPECT_EQUAL( expectedList.front(), ContentPackListTestAccess::getGamePackRoot( *list ) );
     }
 }
 

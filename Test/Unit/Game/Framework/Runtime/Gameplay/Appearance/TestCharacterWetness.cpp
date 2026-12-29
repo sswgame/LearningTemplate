@@ -8,14 +8,15 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterWetnessSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterBodyDynamicsComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterWetnessComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterWetnessSystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCharacterWetness )
 
@@ -42,11 +43,11 @@ namespace
 SW_TEST_CASE( CharacterWetnessTest, SystemRunsRegisteredExposureComponents )
 {
     GameObjectManager manager;
-    SW_EXPECT_TRUE( CharacterWetnessSystem::find( manager ) == nullptr );
+    SW_EXPECT_TRUE( manager.findFrameSystem<CharacterWetnessSystem>() == nullptr );
     GameObject*                pBody     = manager.createGameObject( hashed_string( "Body" ) );
     CharacterWetnessComponent* pExposure = pBody->addComponent<CharacterWetnessComponent>();
     SW_REQUIRE_TRUE( pExposure != nullptr );
-    CharacterWetnessSystem* pSystem = CharacterWetnessSystem::find( manager );
+    CharacterWetnessSystem* pSystem = manager.findFrameSystem<CharacterWetnessSystem>();
     SW_REQUIRE_TRUE( pSystem != nullptr ); // 첫 노출 컴포넌트가 등록될 때 붙는다
     pSystem->runFramePass( manager );      // 틱이 쌓은 시간이 없다 — 외형이 없어도 아무것도 하지 않고 지난다(편집 모드와 같은 길)
     SW_EXPECT_EQUAL( 0.0f, pExposure->getSubmersion() );
@@ -180,13 +181,13 @@ SW_TEST_CASE( CharacterWetnessTest, SkinIsClassifiedByMaterial )
     {
         const shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ pPath } ), pPath );
-        SW_EXPECT_TRUE_MSG( CharacterAppearanceComponent::isSkinMaterial( *material ), pPath );
+        SW_EXPECT_TRUE_MSG( CharacterAppearanceComponentTestAccess::isSkinMaterial( *material ), pPath );
     }
     for ( const utf8* pPath : kNotSkins )
     {
         const shared_ptr<Material> material = Material::create();
         SW_REQUIRE_TRUE_MSG( material->loadFromAsset( AssetID{ pPath } ), pPath );
-        SW_EXPECT_FALSE_MSG( CharacterAppearanceComponent::isSkinMaterial( *material ), pPath );
+        SW_EXPECT_FALSE_MSG( CharacterAppearanceComponentTestAccess::isSkinMaterial( *material ), pPath );
     }
 }
 

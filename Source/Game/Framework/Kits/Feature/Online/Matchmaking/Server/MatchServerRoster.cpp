@@ -277,10 +277,4 @@ namespace sw
             _bReadRequested = SW_TRUE; // 한 틱에 목록 읽기 하나뿐이다(기다리는 읽기가 있으면 더 내지 않는다)
         return bAccepted;
     }
-
-    int32 MatchServerRoster::getExpectedCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<int32>( _accountToExpires.size() );
-    }
 } // namespace sw

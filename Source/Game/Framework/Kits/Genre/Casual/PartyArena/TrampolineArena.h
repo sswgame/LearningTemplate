@@ -263,8 +263,6 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        /** @brief 콤보 @p combo 일 때 튀는 높이를 반환합니다. */
-        float32 computeBounceHeight( int32 combo ) const;
         /** @brief 이번 라운드 점수를 사람 순서로 반환합니다. */
         void computeRoundScores( vector<int32>& outScores ) const;
 
@@ -278,6 +276,8 @@ namespace sw
         void                   pollEvents( vector<TrampolineEvent>& outEvents );
 
     private:
+        friend struct TrampolineArenaTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         float3 makeSpawnPosition( int32 player ) const;
         void   updatePlayer( int32 player, StepSeconds step );
         /** @brief 트램펄린에 눌린 동안 점프 입력을 모으고, 눌림이 끝나면 닿은 순간을 목표로 판정해 띄웁니다. */
@@ -298,6 +298,8 @@ namespace sw
         [[nodiscard]] bool takeItem( int32 player, const hashed_string& itemID );
         void               applyItem( int32 player, const ItemDef& def, const PartyItemFragment& party );
         void               pushEvent( TrampolineEvent::Type type, int32 player, optional<int32> other, int32 value );
+        /** @brief 콤보 @p combo 일 때 튀는 높이를 반환합니다. */
+        float32 computeBounceHeight( int32 combo ) const;
 
     private:
         PROPERTY( CustomState )

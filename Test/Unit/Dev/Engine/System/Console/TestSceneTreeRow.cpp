@@ -4,6 +4,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SceneTreeRowTestAccess @brief `SceneTreeRow` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneTreeRowTestAccess
+    {
+        static optional<SceneTreeRow> tryParseLine( string_view line ) { return SceneTreeRow::tryParseLine( line ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSceneTreeRow )
 
 using namespace sw;
@@ -44,14 +53,14 @@ SW_TEST_CASE( SceneTreeRowTest, NamesWithSeparatorsRoundTrip )
 // 칸 수 · id · 켜짐 값 · 이스케이프가 틀린 줄은 읽지 않는다 — 다른 형식의 답을 조용히 빈 하이어라키로 읽지 않는다.
 SW_TEST_CASE( SceneTreeRowTest, MalformedLinesAreRejected )
 {
-    SW_EXPECT_TRUE( SceneTreeRow::tryParseLine( "1\tA\t\t1\tX" ).has_value() );
-    SW_EXPECT_FALSE( SceneTreeRow::tryParseLine( "1 A parent=- active=1 components=X" ).has_value() ); // 옛 형식
-    SW_EXPECT_FALSE( SceneTreeRow::tryParseLine( "1\tA\t\t1" ).has_value() );                          // 칸이 모자란다
-    SW_EXPECT_FALSE( SceneTreeRow::tryParseLine( "1\tA\t\t1\tX\tY" ).has_value() );                    // 칸이 남는다
-    SW_EXPECT_FALSE( SceneTreeRow::tryParseLine( "x\tA\t\t1\tX" ).has_value() );                       // id 가 수가 아니다
-    SW_EXPECT_FALSE( SceneTreeRow::tryParseLine( "1\tA\t\tyes\tX" ).has_value() );                     // 켜짐은 0 · 1
-    SW_EXPECT_FALSE( SceneTreeRow::tryParseLine( "1\tA\\q\t\t1\tX" ).has_value() );                    // 모르는 이스케이프
-    SW_EXPECT_FALSE( SceneTreeRow::tryParseLine( "1\tA\\\t\t1\tX" ).has_value() );                     // 칸 끝에 홀로 남은 역슬래시
+    SW_EXPECT_TRUE( SceneTreeRowTestAccess::tryParseLine( "1\tA\t\t1\tX" ).has_value() );
+    SW_EXPECT_FALSE( SceneTreeRowTestAccess::tryParseLine( "1 A parent=- active=1 components=X" ).has_value() ); // 옛 형식
+    SW_EXPECT_FALSE( SceneTreeRowTestAccess::tryParseLine( "1\tA\t\t1" ).has_value() );                          // 칸이 모자란다
+    SW_EXPECT_FALSE( SceneTreeRowTestAccess::tryParseLine( "1\tA\t\t1\tX\tY" ).has_value() );                    // 칸이 남는다
+    SW_EXPECT_FALSE( SceneTreeRowTestAccess::tryParseLine( "x\tA\t\t1\tX" ).has_value() );                       // id 가 수가 아니다
+    SW_EXPECT_FALSE( SceneTreeRowTestAccess::tryParseLine( "1\tA\t\tyes\tX" ).has_value() );                     // 켜짐은 0 · 1
+    SW_EXPECT_FALSE( SceneTreeRowTestAccess::tryParseLine( "1\tA\\q\t\t1\tX" ).has_value() );                    // 모르는 이스케이프
+    SW_EXPECT_FALSE( SceneTreeRowTestAccess::tryParseLine( "1\tA\\\t\t1\tX" ).has_value() );                     // 칸 끝에 홀로 남은 역슬래시
     SW_EXPECT_FALSE( SceneTreeRow::tryParseReply( "objects 1\n1 A parent=- active=1 components=X\n" ).has_value() );
 }
 

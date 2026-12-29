@@ -153,8 +153,6 @@ namespace sw::editor
         [[nodiscard]] bool isSyncedWith( uint32 generation, uint32 textRevision ) const { return generation == _syncedGeneration && textRevision == _syncedTextRevision; }
         /** @brief 명령을 다시 만든 때의 등록 줄 세대와 현지화 글 판을 적습니다. */
         void markSynced( uint32 generation, uint32 textRevision );
-        /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */
-        void registerCommands( vector<EditorCommandDesc> descs );
 
         /** @brief id 로 커맨드를 찾습니다. 없으면 nullptr 입니다. */
         const EditorCommandDesc* find( string_view commandID ) const;
@@ -300,6 +298,8 @@ namespace sw::editor
         static void appendRegistrations( EditorCommandSubsystem& registry, EditorCommandInfoSet& texts );
 
     private:
+        friend struct EditorCommandSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `_commands` 의 메뉴 경로와 순서 필드에서 `_menus` 를 다시 만듭니다. */
         void rebuildMenus();
         /** @brief `isEnabled` 의 몸통입니다. 편집 허용 답(@p bSceneEditsAllowed)을 부른 쪽이 준다 — 값 묶음(`publishEnabledState`)은 명령마다 세션을 다시 찾지 않고 한 번 묻는다. */
@@ -339,6 +339,9 @@ namespace sw::editor
             else
                 return &ignoreTargetSceneAction<TFunction>;
         }
+
+        /** @brief 커맨드 여럿을 등록하고 메뉴를 한 번만 다시 만듭니다(등록 줄 전체를 올리는 길). 하나씩 올리면 메뉴 정렬이 명령 수만큼 돈다. id 가 빈 것은 건너뜁니다. */
+        void registerCommands( vector<EditorCommandDesc> descs );
 
     private:
         /** @brief `request` 가 게임 스레드에 넘긴 명령 하나입니다. */

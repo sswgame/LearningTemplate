@@ -37,10 +37,6 @@ namespace sw
         uint32 getCapacity() const { return _ring.getCapacity(); }
         /** @brief 지금 들어 있는 칸 수입니다(용량 이하). */
         uint32 getCount() const { return _ring.size(); }
-        /** @brief 가장 오래된 것부터 센 @p index 번째 칸을 돌려줍니다. 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
-        /** @brief 가장 새 칸입니다. 비어 있으면 false 입니다. */
-        [[nodiscard]] bool tryGetLatest( ServerFrameSample& outSample ) const;
 
         /**
          * @brief 가장 새 칸부터 최대 @p maxTicks 칸을 오래된 순서로 @p pOutText 에 씁니다(`tick=N body_us=N connections=N dropped=N` 한 줄씩, 앞에 머리 한 줄).
@@ -57,6 +53,12 @@ namespace sw
         void writeReport( string& outText, string_view reason, string_view sessionID, string_view extraText ) const;
 
     private:
+        /** @brief 가장 오래된 것부터 센 @p index 번째 칸을 돌려줍니다. 범위 밖이면 false 입니다. */
+        [[nodiscard]] bool tryGetSample( uint32 index, ServerFrameSample& outSample ) const;
+
+    private:
+        friend struct ServerFrameHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RingBuffer<ServerFrameSample, kRingDynamicCapacity> _ring;
     };
 } // namespace sw

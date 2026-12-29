@@ -7,6 +7,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct EconomyShopPurchaseProviderTestAccess @brief `EconomyShopPurchaseProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EconomyShopPurchaseProviderTestAccess
+    {
+        static bool               tryMakeOffer( const OfferDef& def, ShopOffer& outOffer ) { return EconomyShopPurchaseProvider::tryMakeOffer( def, outOffer ); }
+        static ShopPurchaseStatus evaluateReply( const OfferDef& def, int32 count, const vector<LedgerBalance>& beforeList, const OnlineResult<EconomyPurchaseReply>& result ) { return EconomyShopPurchaseProvider::evaluateReply( def, count, beforeList, result ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestEconomyShopProvider )
 
 using namespace sw;
@@ -62,27 +72,27 @@ SW_TEST_CASE( EconomyShopProviderTest, RandomOfferAcceptsOnlyADisclosedDrop )
     def._drops.push_back( drop );
 
     ShopOffer row{};
-    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::tryMakeOffer( def, row ) );
+    SW_REQUIRE_TRUE( EconomyShopPurchaseProviderTestAccess::tryMakeOffer( def, row ) );
     SW_EXPECT_EQUAL( string( "cur.gem x1 50.0%, item.hat x1 50.0%" ), row._oddsText );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 1 ) } ) ) == ShopPurchaseStatus::Succeeded );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.wood", 1 ) } ) ) == ShopPurchaseStatus::Unverified );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 1 ) } ) ) == ShopPurchaseStatus::Succeeded );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.wood", 1 ) } ) ) == ShopPurchaseStatus::Unverified );
 }
 
 /** @brief [EconomyShopProviderTest] 값 × 수만큼 줄고 지급 × 수만큼 는 성공 답만 Succeeded 다 */
 SW_TEST_CASE( EconomyShopProviderTest, SucceededOnlyWhenTheReplyMatchesTheOffer )
 {
     const OfferDef def = makeGemOffer();
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { makeBalance( "cur.gold", 50 ), makeBalance( "cur.gem", 2 ) } ) ) ==
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 2, makeBefore(), makeReply( { makeBalance( "cur.gold", 50 ), makeBalance( "cur.gem", 2 ) } ) ) ==
                     ShopPurchaseStatus::Succeeded );
     // 값이 덜 빠졌다 · 지급이 더 왔다 · 무관한 자산이 섞였다 · 값 화폐가 답에 없다 · 범위 밖 — 모두 대조 실패
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 2 ) } ) ) ==
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 2, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 2 ) } ) ) ==
                     ShopPurchaseStatus::Unverified );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 9 ) } ) ) ==
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.gem", 9 ) } ) ) ==
                     ShopPurchaseStatus::Unverified );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.vip", 1 ) } ) ) ==
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", 150 ), makeBalance( "cur.vip", 1 ) } ) ) ==
                     ShopPurchaseStatus::Unverified );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gem", 1 ) } ) ) == ShopPurchaseStatus::Unverified );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", LedgerConstant::kMaxAmount + 1 ) } ) ) ==
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gem", 1 ) } ) ) == ShopPurchaseStatus::Unverified );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( { makeBalance( "cur.gold", LedgerConstant::kMaxAmount + 1 ) } ) ) ==
                     ShopPurchaseStatus::Unverified );
 }
 
@@ -97,33 +107,33 @@ SW_TEST_CASE( EconomyShopProviderTest, IssuedEquipmentInstancesMatchTheGrant )
     const LedgerBalance next = makeBalance( "item.hat-00000000000000ac", 1 );
     const LedgerBalance cape = makeBalance( "item.cape-00000000000000ad", 1 );
 
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat, next } ) ) == ShopPurchaseStatus::Succeeded );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat } ) ) == ShopPurchaseStatus::Unverified );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat, cape } ) ) == ShopPurchaseStatus::Unverified );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat, next } ) ) == ShopPurchaseStatus::Succeeded );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat } ) ) == ShopPurchaseStatus::Unverified );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 2, makeBefore(), makeReply( { gold, hat, cape } ) ) == ShopPurchaseStatus::Unverified );
 }
 
 /** @brief [EconomyShopProviderTest] 업무 결과와 공통 오류는 상태로 옮기고, 클라이언트는 재화를 되돌리지 않는다(답만 옮긴다) */
 SW_TEST_CASE( EconomyShopProviderTest, BusinessResultsAndErrorsMapToStatus )
 {
     const OfferDef def = makeGemOffer();
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( {}, EconomyResult::LimitReached ) ) == ShopPurchaseStatus::LimitReached );
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), makeReply( {}, EconomyResult::NotOnSale ) ) == ShopPurchaseStatus::Rejected );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( {}, EconomyResult::LimitReached ) ) == ShopPurchaseStatus::LimitReached );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), makeReply( {}, EconomyResult::NotOnSale ) ) == ShopPurchaseStatus::Rejected );
     OnlineResult<EconomyPurchaseReply> insufficient = makeReply( {} );
     insufficient._errorCode                         = OnlineError::kInsufficientFunds;
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), insufficient ) == ShopPurchaseStatus::NotEnoughMoney );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), insufficient ) == ShopPurchaseStatus::NotEnoughMoney );
     OnlineResult<EconomyPurchaseReply> overCap = makeReply( {} );
     overCap._errorCode                         = OnlineError::kCapExceeded;
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), overCap ) == ShopPurchaseStatus::Rejected );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), overCap ) == ShopPurchaseStatus::Rejected );
     OnlineResult<EconomyPurchaseReply> unavailable = makeReply( {} );
     unavailable._errorCode                         = OnlineError::kUnavailable;
-    SW_EXPECT_TRUE( EconomyShopPurchaseProvider::evaluateReply( def, 1, makeBefore(), unavailable ) == ShopPurchaseStatus::ServerError );
+    SW_EXPECT_TRUE( EconomyShopPurchaseProviderTestAccess::evaluateReply( def, 1, makeBefore(), unavailable ) == ShopPurchaseStatus::ServerError );
 }
 
 /** @brief [EconomyShopProviderTest] 화면에는 값 하나인 가상 화폐 상품만 싣는다 — 결제 상품 · 값 둘 · 지급 없음은 뺀다 */
 SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
 {
     ShopOffer offer{};
-    SW_REQUIRE_TRUE( EconomyShopPurchaseProvider::tryMakeOffer( makeGemOffer(), offer ) );
+    SW_REQUIRE_TRUE( EconomyShopPurchaseProviderTestAccess::tryMakeOffer( makeGemOffer(), offer ) );
     SW_EXPECT_EQUAL( string( "gem_from_gold" ), offer._offerID );
     SW_EXPECT_EQUAL( int64( 100 ), offer._unitPrice );
     SW_EXPECT_EQUAL( 5, offer._maxCount );
@@ -135,11 +145,11 @@ SW_TEST_CASE( EconomyShopProviderTest, OnlyOneVirtualPriceOffersAreShown )
     product._storeName = "apple";
     product._productID = "com.x.gem";
     realMoney._products.push_back( product );
-    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( realMoney, offer ) );
+    SW_EXPECT_FALSE( EconomyShopPurchaseProviderTestAccess::tryMakeOffer( realMoney, offer ) );
 
     OfferDef twoPrices = makeGemOffer();
     twoPrices._prices.push_back( twoPrices._prices[0] );
-    SW_EXPECT_FALSE( EconomyShopPurchaseProvider::tryMakeOffer( twoPrices, offer ) );
+    SW_EXPECT_FALSE( EconomyShopPurchaseProviderTestAccess::tryMakeOffer( twoPrices, offer ) );
 }
 
 SW_TEST_FILE_END()

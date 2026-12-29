@@ -80,12 +80,16 @@ namespace sw
          */
         [[nodiscard]] bool readNumber( float64& outValue );
 
-        /** @brief 지금 위치의 줄 · 열입니다(둘 다 1 부터, 열은 UTF-8 글자 수 — `StringUtil::getLineAndColumn`). */
-        void getLineAndColumn( uint32& outLine, uint32& outColumn ) const;
         /** @brief 지금 위치의 읽기 오류입니다. 종류는 `InvalidArgument`, 대상은 `line N, column M` 입니다. @p pMessage 는 리터럴이어야 한다. */
         [[nodiscard]] Error makeError( const utf8* pMessage ) const;
         /** @brief @p reason 뒤에 지금 위치(` (line N, column M)`)를 붙인 글입니다. 오류를 글로 들고 다니는 파서가 쓴다. */
         [[nodiscard]] string formatError( string_view reason ) const;
+
+    private:
+        friend struct TextCursorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 위치의 줄 · 열입니다(둘 다 1 부터, 열은 UTF-8 글자 수 — `StringUtil::getLineAndColumn`). */
+        void getLineAndColumn( uint32& outLine, uint32& outColumn ) const;
 
     private:
         string_view _text{};

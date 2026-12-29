@@ -499,9 +499,6 @@ namespace sw
         uint32 getGlTextureName( RHITextureHandle texture ) const;
 
     private:
-        // ------------------------------------------------------------------------------
-        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
-        // ------------------------------------------------------------------------------
     public:
         RHIPipelineStateHandle          createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages ) override;
         RHIPipelineStateHandle          createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label ) override;

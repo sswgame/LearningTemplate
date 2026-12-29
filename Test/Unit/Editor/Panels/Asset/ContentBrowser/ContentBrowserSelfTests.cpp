@@ -2,23 +2,25 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/Path/PathKey.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/EditorSelfTestCase.h"
-#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
-#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 #include "Editor/Panels/Asset/ContentBrowser/ContentBrowserPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
+#include "Editor/Shell/GUI/Panel/Model/EditorPanelTitles.h"
 
-#include "Engine/System/Config/GameConfig.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/System/Config/GameConfig.h"
+
+#include "Unit/Editor/Panels/Asset/ContentBrowser/ContentBrowserPanelTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -95,7 +97,7 @@ namespace sw::editor
                             testState.removeProbeFolder( context );
                             return test::TestStep::Done;
                         }
-                        pPanel->openFolder( testState._folderAbs );
+                        sw::editor::ContentBrowserPanelTestAccess::openFolder( *pPanel, testState._folderAbs );
                         testState.enterPhase( kPhaseWaitListing, stepIndex );
                         return test::TestStep::Continue;
                     }
@@ -106,30 +108,30 @@ namespace sw::editor
                         {
                             // 원본 임포트가 도는 동안의 지우기는 거절된다(`DeleteRefusedImportBusy`) — 시작 때 걸린 임포트가 끝난 뒤에 지운다.
                             const bool bImportBusy = editor::EditorSubsystem::getSubsystem<AssetHotReloadSubsystem>().isImportBusy();
-                            const bool bListed     = pPanel->getEntryCount() == 1 && pPanel->isFolderRefreshPending() == false;
+                            const bool bListed     = sw::editor::ContentBrowserPanelTestAccess::getEntryCount( *pPanel ) == 1 && sw::editor::ContentBrowserPanelTestAccess::isFolderRefreshPending( *pPanel ) == false;
                             if ( bListed == false || bImportBusy )
                             {
                                 if ( testState.hasPhaseTimedOut( stepIndex ) )
                                 {
                                     fixed_string<constant::buffer::kMax512> text;
-                                    formatTruncated( text, "the self test folder listing never arrived (entries %#, refresh pending %#, import busy %#, folder %#)", pPanel->getEntryCount(),
-                                                  pPanel->isFolderRefreshPending(), bImportBusy, testState._folderAbs.str() );
+                                    formatTruncated( text, "the self test folder listing never arrived (entries %#, refresh pending %#, import busy %#, folder %#)", sw::editor::ContentBrowserPanelTestAccess::getEntryCount( *pPanel ),
+                                                     sw::editor::ContentBrowserPanelTestAccess::isFolderRefreshPending( *pPanel ), bImportBusy, testState._folderAbs.str() );
                                     (void)context.expect( false, text.c_str() );
                                     testState.enterPhase( kPhaseCleanup, stepIndex );
                                 }
                                 return test::TestStep::Continue;
                             }
                             // 우클릭 Delete 와 같은 경로로 확인 모달을 열고 확인한다.
-                            pPanel->requestDeleteAsset( testState._folderAbs.join( kDeletedFileName ) );
-                            (void)context.expect( pPanel->confirmDeleteAsset(), "confirming the delete did not delete the asset" );
+                            sw::editor::ContentBrowserPanelTestAccess::requestDeleteAsset( *pPanel, testState._folderAbs.join( kDeletedFileName ) );
+                            (void)context.expect( sw::editor::ContentBrowserPanelTestAccess::confirmDeleteAsset( *pPanel ), "confirming the delete did not delete the asset" );
                             // 파일 감시도 같은 변경을 알리지만 프레임이 지난 뒤다. 지운 직후 바로 다시 읽어야 한다.
-                            (void)context.expect( pPanel->isFolderRefreshPending(), "deleting an asset did not refresh the folder listing" );
+                            (void)context.expect( sw::editor::ContentBrowserPanelTestAccess::isFolderRefreshPending( *pPanel ), "deleting an asset did not refresh the folder listing" );
                             testState.enterPhase( kPhaseWaitDeleted, stepIndex );
                             return test::TestStep::Continue;
                         }
                         case kPhaseWaitDeleted:
                         {
-                            if ( pPanel->getEntryCount() != 0 || pPanel->isFolderRefreshPending() )
+                            if ( sw::editor::ContentBrowserPanelTestAccess::getEntryCount( *pPanel ) != 0 || sw::editor::ContentBrowserPanelTestAccess::isFolderRefreshPending( *pPanel ) )
                             {
                                 if ( testState.hasPhaseTimedOut( stepIndex ) )
                                 {
@@ -146,7 +148,7 @@ namespace sw::editor
                         }
                         case kPhaseWaitAdded:
                         {
-                            if ( pPanel->getEntryCount() != 1 )
+                            if ( sw::editor::ContentBrowserPanelTestAccess::getEntryCount( *pPanel ) != 1 )
                             {
                                 if ( testState.hasPhaseTimedOut( stepIndex ) )
                                 {
@@ -231,7 +233,7 @@ namespace sw::editor
                         {
                             if ( phaseStepCount < kStabilityStepCount )
                                 return test::TestStep::Continue;
-                            pPanel->clearFolderTreeCache();
+                            sw::editor::ContentBrowserPanelTestAccess::clearFolderTreeCache( *pPanel );
                             testState._scanCountAtStart = editor::EditorSubsystem::getSubsystem<EditorAssetSubsystem>().getFolderScanCount().get();
                             testState._phase            = kPhaseWarmUp;
                             testState._phaseStartStep   = stepIndex;
@@ -279,7 +281,7 @@ namespace sw::editor
                     if ( context.getStepIndex() == 0 )
                         return test::TestStep::WaitStable;
                     const string& packRoot = editor::EditorSubsystem::getSubsystem<const GameConfig>()._packRoot.get();
-                    (void)context.expect( pPanel->hasRoot( packRoot ), "the active game pack is not a content root" );
+                    (void)context.expect( sw::editor::ContentBrowserPanelTestAccess::hasRoot( *pPanel, packRoot ), "the active game pack is not a content root" );
                     // 게임 루트는 활성 게임이 싣는 팩(허브 + 미니게임 팩, `ContentPackList`)이고 공용 팩은 세지 않는다. 다른 게임의 팩이 끼면 수가 늘어난다.
                     uint32 gamePackCount = 0;
                     for ( const string& gamePackRoot : EditorPaths::collectGamePackRoots() )
@@ -288,7 +290,7 @@ namespace sw::editor
                         if ( ContentPackList::isSharedPack( packName ) )
                             continue;
                         ++gamePackCount;
-                        (void)context.expect( pPanel->hasRoot( packName ), "a pack of the active game is not a content root" );
+                        (void)context.expect( sw::editor::ContentBrowserPanelTestAccess::hasRoot( *pPanel, packName ), "a pack of the active game is not a content root" );
                     }
                     (void)context.expect( pPanel->getGameRootCount() == gamePackCount, "the content browser lists game packs other than the active one" );
                     return test::TestStep::Done;

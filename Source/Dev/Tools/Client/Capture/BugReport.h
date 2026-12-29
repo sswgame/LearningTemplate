@@ -70,8 +70,6 @@ namespace sw
         uint32  _inputFrameCount{ 0 };    ///< 담은 세션 입력 기록의 프레임 수(0 이면 기록 없음)
         float32 _inputSeconds{ 0.0f };    ///< 담은 세션 입력 기록의 길이(초)
 
-        /** @brief `<folder>/info.txt` 를 씁니다. */
-        [[nodiscard]] bool writeInfo( const AbsolutePath& folder ) const;
         /** @brief `<folder>/info.txt` 를 읽습니다. 모르는 키는 건너뜁니다. 파일이 없으면 false 입니다. */
         [[nodiscard]] static bool readInfo( const AbsolutePath& folder, BugReport& outReport );
         /**
@@ -106,6 +104,12 @@ namespace sw
          * @details 빈 칸(기록하지 못한 값)은 대조하지 않는다. 입력 재생(`bugreport.replay`)은 다른 칸이 있으면 경고를 남기고 재생한다 — 결정론 재생을 약속하지 않는다.
          */
         static vector<string> findEnvironmentMismatches( const BugReport& recorded, const BugReport& current );
+
+    private:
+        friend struct BugReportTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `<folder>/info.txt` 를 씁니다. */
+        [[nodiscard]] bool writeInfo( const AbsolutePath& folder ) const;
     };
 
     /**

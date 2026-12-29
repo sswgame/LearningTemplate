@@ -467,17 +467,4 @@ namespace sw
         };
         BVHTree3DInternal::collectOverlapping( _nodes, _rootIndex, sphereIntersects, outHandles );
     }
-
-    size_t BVHTree3D::getHandleCount() const
-    {
-        // 미룬 동안은 `build` 가 지은 그대로다 — 잎 N 개에 노드 2N - 1 개.
-        return _bHandleMapPending == SW_TRUE ? ( _nodes.size() + 1 ) / 2 : _handleToNode.size();
-    }
-
-    int32 BVHTree3D::getTreeHeight() const
-    {
-        if ( _rootIndex == constant::invalid_index::kInt32 )
-            return 0;
-        return _nodes[static_cast<size_t>( _rootIndex )]._height;
-    }
 } // namespace sw

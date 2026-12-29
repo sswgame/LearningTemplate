@@ -12,12 +12,14 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 엔진 서비스를 직접 쓴다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
+#include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
-#include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Client/Flow/GameSessionCommands.h"
 #include "Game/Framework/Client/Flow/LoadingScreenSubsystem.h"
@@ -30,10 +32,21 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 namespace sw
 {
+    /** @struct LoadingScreenSubsystemTestAccess @brief `LoadingScreenSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoadingScreenSubsystemTestAccess
+    {
+        static bool      loadTipsFromAsset( const AssetID& assetID, vector<string>& outTips ) { return LoadingScreenSubsystem::loadTipsFromAsset( assetID, outTips ); }
+        static bool      beginLoading( LoadingScreenSubsystem& self ) { return self.beginLoading(); }
+        static void      update( LoadingScreenSubsystem& self, float32 deltaSeconds, bool bLoading, optional<float32> loadProgress, ScreenTransitionSubsystem& transition ) { self.update( deltaSeconds, bLoading, std::move( loadProgress ), transition ); }
+        static UIScreen* findLoadingScreen( const LoadingScreenSubsystem& self ) { return self.findLoadingScreen(); }
+        static bool      isShowingLoadFailure( const LoadingScreenSubsystem& self ) { return self.isShowingLoadFailure(); }
+    };
+
     /** @brief 시작(onBeginPlay)한 수를 칸에 세는 컴포넌트입니다(게임 모드 시작의 대역) — 칸이 씬 문서와 스냅숏에 실려, 본 인스턴스가 몇 번째 시작인지 보인다. */
     REFLECT( HideInMenu )
     struct PlayStartCountTestComponent : public Component
@@ -111,18 +124,18 @@ SW_TEST_CASE( GameFlowTest, TipsAssetIsReadOnceUntilTheFileChanges )
     SW_REQUIRE_TRUE( FileUtil::writeFile( tipsPath, string_view( R"(<LoadingTips><Tip text="first"/></LoadingTips>)" ) ).has_value() );
 
     vector<string> tips;
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
-    const CacheStatsCounters* const pStats = CacheStats::getOrCreate( "LoadingTipsRead" ).getCounters();
+    SW_REQUIRE_TRUE( LoadingScreenSubsystemTestAccess::loadTipsFromAsset( tipsID, tips ) );
+    const CacheStatsCounters* const pStats = CacheStatsHandleTestAccess::getCounters( CacheStats::getOrCreate( "LoadingTipsRead" ) );
     SW_REQUIRE_TRUE( pStats != nullptr );
     const uint64 missCount = pStats->getMissCount();
 
     tips.clear();
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystemTestAccess::loadTipsFromAsset( tipsID, tips ) );
     SW_EXPECT_EQUAL( missCount, pStats->getMissCount() );
     SW_EXPECT_EQUAL( size_t( 1 ), tips.size() );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( tipsPath, string_view( R"(<LoadingTips><Tip text="first"/><Tip text="second"/></LoadingTips>)" ) ).has_value() );
-    SW_REQUIRE_TRUE( LoadingScreenSubsystem::loadTipsFromAsset( tipsID, tips ) );
+    SW_REQUIRE_TRUE( LoadingScreenSubsystemTestAccess::loadTipsFromAsset( tipsID, tips ) );
     SW_EXPECT_EQUAL( missCount + 1, pStats->getMissCount() );
     SW_EXPECT_EQUAL( size_t( 2 ), tips.size() );
 }
@@ -132,12 +145,12 @@ SW_TEST_CASE( GameFlowTest, LoadingScreenWithoutUISystem )
 {
     LoadingScreenSubsystem controller;
     SW_EXPECT_NULL( controller.getUISubsystem() );
-    SW_EXPECT_FALSE( controller.beginLoading() );
+    SW_EXPECT_FALSE( LoadingScreenSubsystemTestAccess::beginLoading( controller ) );
     SW_EXPECT_FALSE( controller.isShowing() );
-    SW_EXPECT_NULL( controller.findLoadingScreen() );
+    SW_EXPECT_NULL( LoadingScreenSubsystemTestAccess::findLoadingScreen( controller ) );
 
     ScreenTransitionSubsystem transition;
-    controller.update( 0.5f, false, sw::optional<float32>{ 0.5f }, transition );
+    LoadingScreenSubsystemTestAccess::update( controller, 0.5f, false, sw::optional<float32>{ 0.5f }, transition );
     SW_EXPECT_NEAR( 0.0f, controller.getShownSeconds(), 1.0e-6f );
     SW_EXPECT_NEAR( 0.0f, transition.getFade().getOverlayAlpha(), 1.0e-6f );
     SW_EXPECT_NULL( controller.findFadeScreen() );
@@ -145,7 +158,7 @@ SW_TEST_CASE( GameFlowTest, LoadingScreenWithoutUISystem )
     SW_REQUIRE_TRUE( transition.beginTransition( Delegate<void()>{}, Duration::fromSeconds( 0.1 ), Duration::fromSeconds( 0.1 ) ).has_value() );
     transition.update( 0.05f ); // 어두워지는 중이어도 패널을 열 UI 가 없다
     SW_EXPECT_TRUE( transition.getFade().getOverlayAlpha() > 0.0f );
-    controller.update( 0.5f, false, sw::nullopt, transition );
+    LoadingScreenSubsystemTestAccess::update( controller, 0.5f, false, sw::nullopt, transition );
     SW_EXPECT_NULL( controller.findFadeScreen() );
     SW_EXPECT_TRUE( controller.getCurrentTip().empty() );
 }
@@ -162,10 +175,10 @@ SW_TEST_CASE( GameFlowTest, FailedSceneLoadWithoutUISystem )
     SceneLoadCompletedEvent failed;
     failed._bSuccess = false;
     GameEventUtil::send( failed );
-    SW_EXPECT_FALSE( controller.isShowingLoadFailure() );
+    SW_EXPECT_FALSE( LoadingScreenSubsystemTestAccess::isShowingLoadFailure( controller ) );
     controller.shutdownSubsystem();
     GameEventUtil::send( failed );
-    SW_EXPECT_FALSE( controller.isShowingLoadFailure() );
+    SW_EXPECT_FALSE( LoadingScreenSubsystemTestAccess::isShowingLoadFailure( controller ) );
 }
 
 /** @brief [GameFlowTest] 저장 · 불러오기 실패 이벤트는 UI 가 없는 호스트(전용 서버 · 헤드리스)에서 아무 화면도 열지 않고, 컨트롤러가 내려간 뒤에는 받지 않는다 */

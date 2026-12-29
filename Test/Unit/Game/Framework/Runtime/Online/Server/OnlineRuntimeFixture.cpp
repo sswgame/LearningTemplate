@@ -11,6 +11,7 @@
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Unit/Engine/System/Config/ConfigSubsystemTestAccess.h"
 
 namespace sw::test
 {
@@ -44,7 +45,7 @@ namespace sw::test
     expected<void> OnlineRuntimeFixture::fromConfig( string_view serverJSON, string_view onlineJSON, UnixMilliseconds serverNow )
     {
         ConfigSubsystem manager;
-        if ( manager.loadConfigFromDetachedText<ServerConfig>( string( serverJSON ), "OnlineRuntimeFixture.server" ) == false || manager.loadConfigFromDetachedText<OnlineServerConfig>( string( onlineJSON ), "OnlineRuntimeFixture.online" ) == false )
+        if ( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<ServerConfig>( manager, string( serverJSON ), "OnlineRuntimeFixture.server" ) == false || sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<OnlineServerConfig>( manager, string( onlineJSON ), "OnlineRuntimeFixture.online" ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the server or online config text could not be read" } );
         OnlineServerRuntimeDesc settings;
         settings._config      = *manager.getConfig<OnlineServerConfig>();

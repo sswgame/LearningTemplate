@@ -9,6 +9,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct TranslationMemoryTestAccess @brief `TranslationMemory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TranslationMemoryTestAccess
+    {
+        static float32        computeSimilarity( string_view lhs, string_view rhs ) { return TranslationMemory::computeSimilarity( lhs, rhs ); }
+        static const string&  getCulture( const TranslationMemory& self ) { return self._culture; }
+        static size_t         getEntryCount( const TranslationMemory& self ) { return self._sourceToText.size(); }
+        static expected<void> loadFromDetachedText( TranslationMemory& self, string_view xmlText, string_view sourceName ) { return self.loadFromDetachedText( xmlText, sourceName ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTranslationMemory )
 
 // TranslationMemoryTest — 번역 메모리의 일치: 같은 원문은 그대로, 정규화가 같거나 비슷한 원문은 근사 일치, 너무 다르면 없음. 유사도는 글자 단위, XML 왕복(nogpu).
@@ -37,14 +49,14 @@ SW_TEST_CASE( TranslationMemoryTest, ExactNormalizedAndFuzzyMatches )
     SW_EXPECT_EQUAL( sw::string( "진행 상황을 저장할까요?" ), match._text );
 
     SW_EXPECT_FALSE( memory.tryGetBestMatch( "Completely different words", match ) );
-    SW_EXPECT_NEAR( 0.0f, sw::TranslationMemory::computeSimilarity( "abc", "xyz" ), 0.001 );
-    SW_EXPECT_NEAR( 0.75f, sw::TranslationMemory::computeSimilarity( "가나다라", "가나다마" ), 0.001 ); // 글자 단위(바이트가 아니다)
+    SW_EXPECT_NEAR( 0.0f, sw::TranslationMemoryTestAccess::computeSimilarity( "abc", "xyz" ), 0.001 );
+    SW_EXPECT_NEAR( 0.75f, sw::TranslationMemoryTestAccess::computeSimilarity( "가나다라", "가나다마" ), 0.001 ); // 글자 단위(바이트가 아니다)
     SW_EXPECT_EQUAL( sw::string( "Open the door" ), memory.findSourceOfText( "문을 연다" ) );
 
     sw::TranslationMemory reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( memory.saveToString(), "tm" ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), reloaded.getEntryCount() );
-    SW_EXPECT_EQUAL( memory.getCulture(), reloaded.getCulture() );
+    SW_REQUIRE_TRUE( sw::TranslationMemoryTestAccess::loadFromDetachedText( reloaded, memory.saveToString(), "tm" ) );
+    SW_EXPECT_EQUAL( size_t( 2 ), sw::TranslationMemoryTestAccess::getEntryCount( reloaded ) );
+    SW_EXPECT_EQUAL( sw::TranslationMemoryTestAccess::getCulture( memory ), sw::TranslationMemoryTestAccess::getCulture( reloaded ) );
 }
 
 /**
@@ -56,14 +68,14 @@ SW_TEST_CASE( TranslationMemoryTest, EmptyRoundTripsAndMissingValuesAreRejected 
     sw::TranslationMemory empty;
     empty.setCulture( "ko" );
     sw::TranslationMemory reloaded;
-    SW_REQUIRE_TRUE( reloaded.loadFromDetachedText( empty.saveToString(), "tm" ) );
-    SW_EXPECT_EQUAL( size_t( 0 ), reloaded.getEntryCount() );
+    SW_REQUIRE_TRUE( sw::TranslationMemoryTestAccess::loadFromDetachedText( reloaded, empty.saveToString(), "tm" ) );
+    SW_EXPECT_EQUAL( size_t( 0 ), sw::TranslationMemoryTestAccess::getEntryCount( reloaded ) );
 
     (void)reloaded.addPair( "a", "가" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
-    SW_EXPECT_FALSE( reloaded.loadFromDetachedText( R"(<TranslationMemory culture="ko" />)", "tm" ) );
-    SW_EXPECT_FALSE( reloaded.loadFromDetachedText( R"(<TranslationMemory culture="ko"><entries><entry source="a" /></entries></TranslationMemory>)", "tm" ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), reloaded.getEntryCount() );
+    SW_EXPECT_FALSE( sw::TranslationMemoryTestAccess::loadFromDetachedText( reloaded, R"(<TranslationMemory culture="ko" />)", "tm" ) );
+    SW_EXPECT_FALSE( sw::TranslationMemoryTestAccess::loadFromDetachedText( reloaded, R"(<TranslationMemory culture="ko"><entries><entry source="a" /></entries></TranslationMemory>)", "tm" ) );
+    SW_EXPECT_EQUAL( size_t( 1 ), sw::TranslationMemoryTestAccess::getEntryCount( reloaded ) );
 }
 
 SW_TEST_FILE_END()

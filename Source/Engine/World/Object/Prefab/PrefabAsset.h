@@ -101,8 +101,6 @@ namespace sw
         [[nodiscard]] bool load( const AssetID& assetID, SerializeFormat format );
         /** @brief 저작 원본(XML, GUID 참조 포함)을 읽습니다. */
         [[nodiscard]] bool loadFromSourceFile( const AssetID& assetID );
-        /** @brief @p path 의 파일 형식입니다(접미사 칸). 프리팹 접미사가 아니면 비어 있습니다. */
-        [[nodiscard]] static optional<SerializeFormat> findFileFormat( string_view path );
         /**
          * @brief 디스크 파일에서 프리팹 원본을 로드합니다(`.prefab.xml`). 에셋 id 로 풀지 않고 팩을 보지 않습니다.
          * @details 소스 트리를 디스크로 훑은 쿠커 · 테스트용입니다 — 콘텐츠 루트 안 절대 경로를 `load` 에 넣으면 팩 전용 구성이 거절합니다.
@@ -198,7 +196,8 @@ namespace sw
         bool hasSourceNestedInstances() const;
 
     private:
-        friend class PrefabCache; // 스폰 원형은 캐시만 짓는다(`createSpawnTemplate`, 로드 · 펼치기 끝). 그 뒤 상태를 바꾸는 setter 는 원형을 버린다(`discardSpawnTemplate`)
+        friend struct PrefabAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class PrefabCache;            // 스폰 원형은 캐시만 짓는다(`createSpawnTemplate`, 로드 · 펼치기 끝). 그 뒤 상태를 바꾸는 setter 는 원형을 버린다(`discardSpawnTemplate`)
 
         /**
          * @brief 스폰 원형을 짓습니다 — 루트 상태와 펼친 중첩 노드의 상태 글을 노드마다 한 번 읽어 바이너리로 둡니다. 상태를 읽지 못하면 오류를 남기고 false 입니다.
@@ -229,6 +228,8 @@ namespace sw
         [[nodiscard]] bool tryMakeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const;
         /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
         bool hasResolvedNestedInstances() const;
+        /** @brief @p path 의 파일 형식입니다(접미사 칸). 프리팹 접미사가 아니면 비어 있습니다. */
+        [[nodiscard]] static optional<SerializeFormat> findFileFormat( string_view path );
 
     private:
         string                     _name;

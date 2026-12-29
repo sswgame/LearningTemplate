@@ -63,16 +63,6 @@ namespace sw
         static_assert( sizeof( kTraits ) / sizeof( kTraits[0] ) == static_cast<size_t>( ReflectBuiltinIndex::kCount ), "kTraits must have one row per ReflectBuiltins.xxx type" );
 
         /**
-         * @brief Layout 이 none 인 State 줄 가운데 상태 직렬화 · 상태 해시가 손으로 싣는 줄입니다. 목록은 여기 하나다 — `StateIO::reflected` · `Component::hashCombineState` ·
-         *        테스트의 값 바꾸기가 이 줄마다 손 처리기를 둔다.
-         */
-        static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex )
-        {
-            return builtinIndex == ReflectBuiltinIndex::kbool || builtinIndex == ReflectBuiltinIndex::kstring || builtinIndex == ReflectBuiltinIndex::khashed_string ||
-                   builtinIndex == ReflectBuiltinIndex::kGameObjectHandle || builtinIndex == ReflectBuiltinIndex::kDuration || builtinIndex == ReflectBuiltinIndex::kTagID;
-        }
-
-        /**
          * @brief State 줄이 실릴 길이 있는지입니다 — num · f32 · i32 · angle 은 Layout 으로, none 은 손 처리기로(모양마다의 길은 `ReflectBuiltinTraits::getStateForm`). State 가 아닌 줄은 참이다.
          *        `ReflectedValue.cpp` 가 줄마다 `static_assert` 로 본다.
          */
@@ -91,6 +81,19 @@ namespace sw
         static constexpr ReflectBuiltinTraits get( const ReflectBuiltinIndex builtinIndex )
         {
             return builtinIndex < ReflectBuiltinIndex::kCount ? kTraits[static_cast<size_t>( builtinIndex )] : ReflectBuiltinTraits{ ReflectBuiltinLayout::None, None };
+        }
+
+    private:
+        friend struct ReflectBuiltinTraitTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief Layout 이 none 인 State 줄 가운데 상태 직렬화 · 상태 해시가 손으로 싣는 줄입니다. 목록은 여기 하나다 — `StateIO::reflected` · `Component::hashCombineState` ·
+         *        테스트의 값 바꾸기가 이 줄마다 손 처리기를 둔다.
+         */
+        static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex )
+        {
+            return builtinIndex == ReflectBuiltinIndex::kbool || builtinIndex == ReflectBuiltinIndex::kstring || builtinIndex == ReflectBuiltinIndex::khashed_string ||
+                   builtinIndex == ReflectBuiltinIndex::kGameObjectHandle || builtinIndex == ReflectBuiltinIndex::kDuration || builtinIndex == ReflectBuiltinIndex::kTagID;
         }
     };
 

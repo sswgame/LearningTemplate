@@ -104,8 +104,6 @@ namespace sw
             SW_ASSERT( capacity > 0 && "a bounded queue needs room for one item" );
         }
 
-        size_t getCapacity() const { return _capacity; }
-
         /** @brief 용량이 남았으면 쌓고 true, 찼으면 쌓지 않고 false 입니다. */
         [[nodiscard]] bool push( T&& item )
         {
@@ -114,11 +112,6 @@ namespace sw
                 return false;
             Base::_pendingList.push_back( std::move( item ) );
             return true;
-        }
-        [[nodiscard]] bool push( const T& item )
-        {
-            T copy( item );
-            return push( std::move( copy ) );
         }
 
     private:

@@ -47,11 +47,6 @@ namespace sw
         void assignUnit( GameObjectHandle gameMode, RTSUnitID unitID, float32 modelWidth );
 
         /**
-         * @brief 이 뷰의 메시 자리와 디렉터가 지금 가진 유닛 자리의 수평 거리입니다(감시 값 `Skirmish.ViewLagMax` 가 쓴다). 비교할 수 없으면(유닛이 없거나 아직 자리를 맞추기 전) -1 입니다.
-         * @details 뷰가 디렉터보다 뒤 그룹에서 돌면 한 프레임이 끝났을 때 0 이다. 앞 그룹에서 돌면 유닛이 움직인 만큼 뒤처진다 — 그룹 순서를 지키는지 시나리오가 본다.
-         */
-        float32 measureViewLag() const;
-        /**
          * @brief 활성 씬의 모든 유닛 뷰 가운데 가장 큰 `measureViewLag` 입니다. 잰 뷰가 하나도 없으면(뷰가 없거나 모두 비교 불가) 값이 없다.
          * @details 값이 없으면 감시 값이 실패해 시나리오가 빈 측정으로 통과하지 못한다. 씬 전체를 읽는 감시 값이라 대상 없이 부르는 정적 함수다.
          */
@@ -59,6 +54,15 @@ namespace sw
         static optional<float32> findViewLagMax();
         /** @brief 따라가는 유닛입니다(배정 전이면 무효). */
         RTSUnitID getUnitID() const { return _unitID; }
+
+    private:
+        friend struct RTSUnitViewComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 이 뷰의 메시 자리와 디렉터가 지금 가진 유닛 자리의 수평 거리입니다(감시 값 `Skirmish.ViewLagMax` 가 쓴다). 비교할 수 없으면(유닛이 없거나 아직 자리를 맞추기 전) -1 입니다.
+         * @details 뷰가 디렉터보다 뒤 그룹에서 돌면 한 프레임이 끝났을 때 0 이다. 앞 그룹에서 돌면 유닛이 움직인 만큼 뒤처진다 — 그룹 순서를 지키는지 시나리오가 본다.
+         */
+        float32 measureViewLag() const;
 
     private:
         PROPERTY( Category = "Unit", DisplayName = "Air Height", Tooltip = "Flying units hover this high", Units = m )

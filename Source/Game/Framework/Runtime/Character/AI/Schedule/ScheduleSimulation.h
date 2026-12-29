@@ -194,7 +194,6 @@ namespace sw
          * @return 설정이 선언된 범위 밖이거나 @p absoluteMinute 가 음수이면 오류를 남기고 false 입니다. 시스템은 그대로입니다.
          */
         [[nodiscard]] bool initialize( const ScheduleCatalog& catalog, const ScheduleSimulationRules& settings, int32 absoluteMinute );
-        void               shutdown();
 
         /** @brief 시계의 지금까지 시간을 흘립니다. */
         void update( const WorldClock& clock );
@@ -255,7 +254,6 @@ namespace sw
          */
         ScheduleConditionResult evaluateBlock( int32 npcIndex, int32 day, const ScheduleCondition& sourceCondition, uint32 sourceKey, const ScheduleBlockDef& block,
                                                int32 blockIndex ) const;
-        bool                    isAppointmentMet( const hashed_string& appointmentID ) const;
         bool                    isAppointmentBroken( const hashed_string& appointmentID ) const;
         int32                   getMinute() const { return _minute; }
         const ScheduleCatalog*  getCatalog() const { return _pCatalog; }
@@ -286,6 +284,8 @@ namespace sw
         static int32 toMinuteOfDay( int32 absoluteMinute ) { return absoluteMinute % constant::time::kMinutesPerDay; }
 
     private:
+        friend struct ScheduleSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct NPCState
         {
             TagContainer            _tags{};
@@ -375,6 +375,8 @@ namespace sw
         void updateNearRoutes();
         void popExpiredInterruptions( int32 npcIndex, int32 minute );
         void resumeNPC( int32 npcIndex );
+        void shutdown();
+        bool isAppointmentMet( const hashed_string& appointmentID ) const;
 
     private:
         const ScheduleCatalog*            _pCatalog;

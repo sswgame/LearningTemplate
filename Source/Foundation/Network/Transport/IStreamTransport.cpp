@@ -27,10 +27,4 @@ namespace sw
             released.swap( _heldBytes );
         return released;
     }
-
-    void StreamReceiveHold::clear()
-    {
-        _heldBytes.secureZero();
-        _bPaused = SW_FALSE;
-    }
 } // namespace sw

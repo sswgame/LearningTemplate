@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackendTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 SW_TEST_FILE_BEGIN( TestLocalPlatformServices )
@@ -171,7 +172,7 @@ SW_TEST_CASE( LocalPlatformServicesTest, CorruptSlotLoadsThePreviousGeneration )
         platform->update();
     } // 소멸이 남은 쓰기를 마친다
     const uint8 garbageArray[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackend{ fixture._root }.makeSlotPath( LocalPlatformServices::kStatsSlot ), garbageArray, sizeof( garbageArray ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileLocalStoreBackendTestAccess::makeSlotPath( FileLocalStoreBackend{ fixture._root }, LocalPlatformServices::kStatsSlot ), garbageArray, sizeof( garbageArray ) ).has_value() );
     unique_ptr<LocalPlatformServices> restarted;
     {
         SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );

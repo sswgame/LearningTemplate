@@ -119,17 +119,6 @@ namespace sw
             return params;
         }
 
-        /**
-         * @brief 아카이브 객체 섹션(`Archive::serializeObject`)의 바이너리 본문을 @p codec 으로 압축합니다. 바이너리만 받고, 텍스트 형식에 주면 쓰지 않고 오류다.
-         * @details 직렬화기(`BinarySerializer`)는 이 칸을 보지 않는다 — 압축은 본문을 다 쓴 뒤 섹션 단위로 한다(언리얼 `FArchive::SerializeCompressed` 자리).
-         */
-        [[nodiscard]] constexpr SerializeWriteParams withCompression( const CompressionCodecType codec ) const
-        {
-            SerializeWriteParams params = *this;
-            params._compression         = codec;
-            return params;
-        }
-
         [[nodiscard]] constexpr bool                             hasVersionHeader() const { return _bVersionHeader != 0; }
         [[nodiscard]] constexpr uint32                           getVersion() const { return _version; }
         [[nodiscard]] constexpr const vector<SchemaOrphanValue>* getUnknown() const { return _pUnknownList; }
@@ -137,6 +126,8 @@ namespace sw
         [[nodiscard]] constexpr CompressionCodecType             getCompression() const { return _compression; }
 
     private:
+        friend struct SerializeWriteParamsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const vector<SchemaOrphanValue>* _pUnknownList{ nullptr };
         uint32                           _version{ 0 };
         uint8                            _indentSpaces{ 0 };
@@ -287,10 +278,56 @@ namespace sw
     /** @brief 세 포맷(XML · JSON · 바이너리)이 함께 쓰는 버전 읽기 · 강제 변환 · 스크래치 인스턴스입니다. */
     struct SW_API SchemaReadUtil
     {
+
         // ------------------------------------------------------------------------------
-        // 2) 스크래치 인스턴스: 임시 버퍼 생성과 파괴
-        //    $ctor 가 있으면 placement new 와 _destroyInstance 를 쓰고, 없으면 멤버별로 처리한다
+        // 3) 강제 변환: 바이너리와 텍스트 강제 변환
         // ------------------------------------------------------------------------------
+
+        /**
+         * @brief 기록 타입이 다른 바이너리 페이로드를 프로퍼티 하나에 강제 변환해 씁니다(`SchemaReadUtil::tryCoerceBinaryPayload` 의 프로퍼티 판). @p instance 는 프로퍼티를 가진 객체의 주소입니다.
+         * @details 비트필드는 주소를 가질 수 없어 임시 bool 에 옮긴 뒤 그 비트만 씁니다(`PropertySerializer::applyPropertyBinary` 와 같다). 예전에는 태그 스트림
+         *          읽기가 `getRawPointer` 로 그 바이트 주소를 꺼내 bool 을 통째로 써, 같은 바이트의 다른 비트필드가 지워졌다.
+         * @return `SchemaReadUtil::tryCoerceBinaryPayload` 와 같습니다.
+         */
+        [[nodiscard]] static FieldReadResult tryCoercePropertyBinary( const PropertyInfo& prop, MutableObjectAddress instance, const uint8* pPayload, size_t payloadSize,
+                                                                      const SerializeContext& context, const hashed_string& wireTypeName, BinaryWireVersion wireVersion );
+
+        /**
+         * @brief 바이너리 태그의 기록 타입 해시를 이름으로 바꿔 반환합니다. 등록된 타입(원본 이름) 또는 enum(정규 이름)이며, 모르면 빈 이름입니다.
+         * @details 타입과 enum 이 한 해시 표(`TypeRegistry::findWireTypeNameByHash`)에 있다. 기록 타입을 몰라 크기로 짐작하면 열거자 이름
+         *          해시(4 바이트)가 int32 나 float32 로 그대로 읽힌다.
+         */
+        static hashed_string findWireTypeName( uint32 wireTypeHash );
+
+        /** @brief `SchemaReadUtil::parseTextValueCoerced` 의 묶음 판입니다 — @p pBinding 은 @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)이고 nullptr 이면 이름으로 찾습니다. */
+        [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
+                                                         const SerializeContext& context );
+
+        /**
+         * @brief 버전 읽기(`SerializeReadParams::versioned`)의 공통 절차입니다. 세 포맷이 함께 씁니다.
+         *
+         * @param streamVersion `SchemaVersionSource::Stream` 이면 본문 앞에서 이미 읽은 판입니다. `Payload` 면 쓰지 않습니다(판은 soft 읽기가 본문에서 낸다).
+         * @return 판이 @p currentVersion 과 같고 읽었으면 true 입니다. 읽은 판은 돌려주지 않는다 — 성공이면 @p currentVersion 이고, 다른 판의 거절은 `Schema.VersionMismatch` 로그가 판을 적는다.
+         * @param softDeserialize (대상, 타입, orphan 수집함, 버전 출력)을 받아 성공 여부를 반환합니다.
+         *                        `Stream` 포맷은 버전 출력을 건드리지 않습니다.
+         * @details 처리 순서는 다음과 같다. 현재 타입으로 soft 역직렬화하고, 버전을 확정한 다음 `SchemaReadUtil::finishVersionedRead` 를 부른다.
+         *          판이 현재 판과 다르면 이관하지 않고 실패한다.
+         */
+        [[nodiscard]] static bool runVersionedDeserialize( uint32 streamVersion, MutableObjectAddress instance, const TypeInfo& typeInfo,
+                                                           uint32 currentVersion, SchemaVersionSource versionSource, SchemaOrphanPolicy orphanPolicy,
+                                                           const SoftDeserializeFunction& softDeserialize );
+
+        /**
+         * @brief JSON · XML `deserialize` 의 버전 읽기(`SerializeReadParams::versioned`)입니다. `SchemaReadUtil::runVersionedDeserialize` 를 부르고 결과를 `SerializeRead` 로 가릅니다.
+         * @details orphan 정책은 엄격도가 정한다. `Soft` 는 경고하고 버리고(`SchemaOrphanPolicy::Ignore`), `Strict` 는 거절한다(`Reject`).
+         * @return 본문을 못 읽었으면 `NotParsed`, 판이 다르면 `VersionMismatch`, 판은 같은데 읽지 못했으면 `Rejected` 입니다.
+         */
+        [[nodiscard]] static SerializeRead runPayloadVersionedRead( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params,
+                                                                    const PayloadSoftReadFunction& softRead );
+
+    private:
+        friend struct SchemaReadUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 임시 스크래치 버퍼를 만듭니다.
          * @details `$ctor` 가 있으면 객체 전체를 placement new 로 만들고 `_destroyInstance` 로 짝을 맞춰 파괴한다.
@@ -298,9 +335,16 @@ namespace sw
          *          `$ctor` 가 있는 중첩 REFLECT 타입만 생성하고 파괴하며, 나머지는 0 인 채로 둔다.
          */
         static void* createScratchInstance( const TypeInfo& typeInfo, vector<uint8>& storages );
-
         /** @brief 스크래치 인스턴스를 파괴합니다. */
         static void destroyScratchInstance( void* pInstance, const TypeInfo& typeInfo );
+
+        /**
+         * @brief 텍스트를 프로퍼티 하나에 강제 변환해 씁니다(`SchemaReadUtil::parseTextValueCoerced` 의 프로퍼티 판). @p instance 는 프로퍼티를 가진 객체의 주소입니다.
+         * @details 비트필드는 값 주소가 없어(`PropertyInfo::getRawPointer`) 임시 bool 에 읽은 뒤 그 비트만 씁니다.
+         * @return 읽지 못하거나 값 주소가 없으면 false 이고 값은 그대로입니다.
+         */
+        [[nodiscard]] static bool applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString,
+                                                            const SerializeContext& context );
 
         /**
          * @brief 버전 읽기(`SerializeReadParams::versioned`)의 마지막 단계입니다. 읽은 판이 현재 판과 정확히 같은지, orphan 이 정책(@p orphanPolicy)에 맞는지 판정합니다.
@@ -313,9 +357,6 @@ namespace sw
         [[nodiscard]] static bool finishVersionedRead( uint32 fromVersion, uint32 currentVersion, const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& orphans,
                                                        SchemaOrphanPolicy orphanPolicy );
 
-        // ------------------------------------------------------------------------------
-        // 3) 강제 변환: 바이너리와 텍스트 강제 변환
-        // ------------------------------------------------------------------------------
         /**
          * @brief 기록 타입과 대상 타입이 값으로만 옮기는 쌍인지 확인합니다. 기록 타입을 아는 스칼라에서 다른 스칼라나 문자열로, 또는 기록 타입이 다른 enum 인 경우입니다.
          * @details 이 쌍은 `SchemaReadUtil::tryCoerceBinaryPayload` 가 기록 값의 텍스트(스칼라는 수, enum 은 열거자 이름)를 대상 타입으로 다시 읽어 옮기고, 못 옮기면 실패한다.
@@ -346,61 +387,10 @@ namespace sw
                                                                      BinaryWireVersion       wireVersion = kCurrentBinaryWireVersion );
 
         /**
-         * @brief 기록 타입이 다른 바이너리 페이로드를 프로퍼티 하나에 강제 변환해 씁니다(`SchemaReadUtil::tryCoerceBinaryPayload` 의 프로퍼티 판). @p instance 는 프로퍼티를 가진 객체의 주소입니다.
-         * @details 비트필드는 주소를 가질 수 없어 임시 bool 에 옮긴 뒤 그 비트만 씁니다(`PropertySerializer::applyPropertyBinary` 와 같다). 예전에는 태그 스트림
-         *          읽기가 `getRawPointer` 로 그 바이트 주소를 꺼내 bool 을 통째로 써, 같은 바이트의 다른 비트필드가 지워졌다.
-         * @return `SchemaReadUtil::tryCoerceBinaryPayload` 와 같습니다.
-         */
-        [[nodiscard]] static FieldReadResult tryCoercePropertyBinary( const PropertyInfo& prop, MutableObjectAddress instance, const uint8* pPayload, size_t payloadSize,
-                                                                      const SerializeContext& context, const hashed_string& wireTypeName, BinaryWireVersion wireVersion );
-
-        /**
-         * @brief 바이너리 태그의 기록 타입 해시를 이름으로 바꿔 반환합니다. 등록된 타입(원본 이름) 또는 enum(정규 이름)이며, 모르면 빈 이름입니다.
-         * @details 타입과 enum 이 한 해시 표(`TypeRegistry::findWireTypeNameByHash`)에 있다. 기록 타입을 몰라 크기로 짐작하면 열거자 이름
-         *          해시(4 바이트)가 int32 나 float32 로 그대로 읽힌다.
-         */
-        static hashed_string findWireTypeName( uint32 wireTypeHash );
-
-        /**
          * @brief 텍스트 토큰을 대상 타입으로 파싱합니다(따옴표 제거, 숫자와 문자열 사이의 강제 변환).
          * @details 쓰는 곳은 값 하나 자체의 주소입니다(`MutableValueAddress`). 프로퍼티 값에 쓰려면 `SchemaReadUtil::applyPropertyTextCoerced` 를 씁니다(비트필드는 값 주소가 없습니다).
          */
         [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
                                                          const SerializeContext& context );
-
-        /** @brief `SchemaReadUtil::parseTextValueCoerced` 의 묶음 판입니다 — @p pBinding 은 @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)이고 nullptr 이면 이름으로 찾습니다. */
-        [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
-                                                         const SerializeContext& context );
-
-        /**
-         * @brief 텍스트를 프로퍼티 하나에 강제 변환해 씁니다(`SchemaReadUtil::parseTextValueCoerced` 의 프로퍼티 판). @p instance 는 프로퍼티를 가진 객체의 주소입니다.
-         * @details 비트필드는 값 주소가 없어(`PropertyInfo::getRawPointer`) 임시 bool 에 읽은 뒤 그 비트만 씁니다.
-         * @return 읽지 못하거나 값 주소가 없으면 false 이고 값은 그대로입니다.
-         */
-        [[nodiscard]] static bool applyPropertyTextCoerced( const PropertyInfo& prop, MutableObjectAddress instance, string_view valueString,
-                                                            const SerializeContext& context );
-
-        /**
-         * @brief 버전 읽기(`SerializeReadParams::versioned`)의 공통 절차입니다. 세 포맷이 함께 씁니다.
-         *
-         * @param streamVersion `SchemaVersionSource::Stream` 이면 본문 앞에서 이미 읽은 판입니다. `Payload` 면 쓰지 않습니다(판은 soft 읽기가 본문에서 낸다).
-         * @return 판이 @p currentVersion 과 같고 읽었으면 true 입니다. 읽은 판은 돌려주지 않는다 — 성공이면 @p currentVersion 이고, 다른 판의 거절은 `Schema.VersionMismatch` 로그가 판을 적는다.
-         * @param softDeserialize (대상, 타입, orphan 수집함, 버전 출력)을 받아 성공 여부를 반환합니다.
-         *                        `Stream` 포맷은 버전 출력을 건드리지 않습니다.
-         * @details 처리 순서는 다음과 같다. 현재 타입으로 soft 역직렬화하고, 버전을 확정한 다음 `SchemaReadUtil::finishVersionedRead` 를 부른다.
-         *          판이 현재 판과 다르면 이관하지 않고 실패한다.
-         */
-        [[nodiscard]] static bool runVersionedDeserialize( uint32 streamVersion, MutableObjectAddress instance, const TypeInfo& typeInfo,
-                                                           uint32 currentVersion, SchemaVersionSource versionSource, SchemaOrphanPolicy orphanPolicy,
-                                                           const SoftDeserializeFunction& softDeserialize );
-
-        /**
-         * @brief JSON · XML `deserialize` 의 버전 읽기(`SerializeReadParams::versioned`)입니다. `SchemaReadUtil::runVersionedDeserialize` 를 부르고 결과를 `SerializeRead` 로 가릅니다.
-         * @details orphan 정책은 엄격도가 정한다. `Soft` 는 경고하고 버리고(`SchemaOrphanPolicy::Ignore`), `Strict` 는 거절한다(`Reject`).
-         * @return 본문을 못 읽었으면 `NotParsed`, 판이 다르면 `VersionMismatch`, 판은 같은데 읽지 못했으면 `Rejected` 입니다.
-         */
-        [[nodiscard]] static SerializeRead runPayloadVersionedRead( MutableObjectAddress instance, const TypeInfo& typeInfo, const SerializeReadParams& params,
-                                                                    const PayloadSoftReadFunction& softRead );
     };
-
 } // namespace sw

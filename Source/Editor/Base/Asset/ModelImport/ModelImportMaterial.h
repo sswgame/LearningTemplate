@@ -92,14 +92,6 @@ namespace sw::editor
         [[nodiscard]] static bool writePBRMaterial( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
 
         /**
-         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 머티리얼 글로 줄입니다. 이름은 @p fileStem 입니다.
-         * @details 두 글은 같은 견본을 읽어 고친 것이라 안 고친 속성의 글자가 같다. 칸 형식은 적지 않는다 — 셰이더 리플렉션이 정한다.
-         * @return 글을 읽지 못하면 false 입니다.
-         */
-        [[nodiscard]] static bool tryMakeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText );
-        /** @brief 리맵한 슬롯의 글입니다 — 손 머티리얼 @p materialReference(GUID 참조)를 부모로 가리키고 차이가 없다. */
-        [[nodiscard]] static string makeRemapMaterialText( string_view fileStem, string_view materialReference );
-        /**
          * @brief 모델의 슬롯 머티리얼 하나(`makeSlotPath`)를 씁니다. 값은 견본과 다른 칸만 적는다(`tryMakeMaterialDeltaText`). 쓰지 못하면 false 입니다.
          * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_materialRemaps`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼을 가리키고 만든 값은 쓰지 않는다(유니티 externalObjects).
          *          서술은 부른 쪽이 모델마다 한 번 읽고, 읽지 못하면 리맵을 버리지 않고 임포트를 멈춘다.
@@ -120,5 +112,17 @@ namespace sw::editor
          * @brief 원본 경로에서 원본 텍스처 폴더를 구합니다(`Content/<x>/raw/models/<y>.vrm` → `Content/<x>/raw/textures/<y>`, 작업 도메인 사본도 같다). 원본 트리의 `models/` 아래가 아니면 빈 경로입니다.
          */
         static AbsolutePath makeRawTextureFolder( const AbsolutePath& sourcePath );
+
+    private:
+        friend struct ModelImportMaterialTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 머티리얼 글로 줄입니다. 이름은 @p fileStem 입니다.
+         * @details 두 글은 같은 견본을 읽어 고친 것이라 안 고친 속성의 글자가 같다. 칸 형식은 적지 않는다 — 셰이더 리플렉션이 정한다.
+         * @return 글을 읽지 못하면 false 입니다.
+         */
+        [[nodiscard]] static bool tryMakeMaterialDeltaText( string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, string& outText );
+        /** @brief 리맵한 슬롯의 글입니다 — 손 머티리얼 @p materialReference(GUID 참조)를 부모로 가리키고 차이가 없다. */
+        [[nodiscard]] static string makeRemapMaterialText( string_view fileStem, string_view materialReference );
     };
 } // namespace sw::editor

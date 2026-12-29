@@ -2,18 +2,25 @@
 // 리플렉션 XML 수집 케이스는 손으로 만든 타입을 전역 TypeRegistry 에 영구히 올려야 해 아직 옮기지 않았다(반사 테스트 타입 자리로 옮길 일).
 #include "pch.h"
 
-#include "Editor/Base/Localization/TextGatherer.h"
-
 #include "Core/Registry/RegistrationList.h"
+
+#include "Editor/Base/Localization/TextGatherer.h"
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Text/Localization/LocalizationProject.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Localization/TextGathererTestAccess.h"
 
 namespace sw
 {
+    /** @struct TextGatherReportTestAccess @brief `TextGatherReport` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextGatherReportTestAccess
+    {
+        static bool hasTextChanges( const TextGatherReport& self ) { return self._addedList.empty() == false || self._changedList.empty() == false || self._removedList.empty() == false; }
+    };
+
     /** @brief 수집 테스트의 동작 칸 구조체입니다. 글 칸 하나는 번역하고 하나는 번역하지 않는다. */
     REFLECT( HideInMenu )
     struct TextGathererTestHintParams
@@ -42,7 +49,7 @@ namespace
     {
         static const sw::GatheredText* tryGetText( const sw::TextGatherer& gatherer, sw::string_view key )
         {
-            for ( const sw::GatheredText& text : gatherer.getTexts() )
+            for ( const sw::GatheredText& text : sw::TextGathererTestAccess::getTexts( gatherer ) )
             {
                 if ( text._key == key )
                     return &text;
@@ -94,7 +101,7 @@ SW_TEST_CASE( TextGathererTest, CodeScannerReadsLiteralMacroCalls )
     sw::TextGatherer gatherer;
     gatherer.gatherCodeText( kSource, "Source/Test/Probe.cpp" );
 
-    SW_EXPECT_EQUAL( size_t( 5 ), gatherer.getTexts().size() );
+    SW_EXPECT_EQUAL( size_t( 5 ), sw::TextGathererTestAccess::getTexts( gatherer ).size() );
     const sw::GatheredText* pBought = TextGathererTestInternal::tryGetText( gatherer, "Menu.Bought" ); // 메시지는 키만 가리킨다 — 표에 없으면 병합이 오류로 멈춘다
     SW_REQUIRE_NOT_NULL( pBought );
     SW_EXPECT_TRUE( pBought->_type == sw::GatheredTextType::KeyReference );
@@ -113,7 +120,7 @@ SW_TEST_CASE( TextGathererTest, CodeScannerReadsLiteralMacroCalls )
     SW_EXPECT_NULL( TextGathererTestInternal::tryGetText( gatherer, "String.Literal" ) );
 
     // 리터럴이 아닌 키는 오류로 알린다(줄 번호 포함) — 수집할 수 없는 글이 조용히 빠지지 않게.
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "Probe.cpp:10", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "Probe.cpp:10", sw::LogLevel::Error ) );
 }
 
 /**
@@ -163,11 +170,11 @@ SW_TEST_CASE( TextGathererTest, EnumeratorDisplayNamesAreGatheredUnderEnumKeys )
     SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherPartial.Named" ) );
 
     // 한 열거자라도 글을 적었으면 나머지도 적어야 한다 — 빠진 줄을 짚는다(16 번째 줄). ENUM() 없는 열거형은 키를 만들 이름이 없어 오류다.
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "GatherPartial::Missing", sw::LogLevel::Error ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "GatherTypes.h:16", sw::LogLevel::Error ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "'GatherUnreflected' has ENUMERATOR( DisplayName ) but no ENUM()", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "GatherPartial::Missing", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "GatherTypes.h:16", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "'GatherUnreflected' has ENUMERATOR( DisplayName ) but no ENUM()", sw::LogLevel::Error ) );
     SW_EXPECT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Enum.GatherUnreflected.Shown" ) );
-    SW_EXPECT_EQUAL( size_t( 2 ), gatherer.getIssues().size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), sw::TextGathererTestAccess::getIssues( gatherer ).size() );
 }
 
 /**
@@ -176,8 +183,8 @@ SW_TEST_CASE( TextGathererTest, EnumeratorDisplayNamesAreGatheredUnderEnumKeys )
 SW_TEST_CASE( TextGathererTest, TextThatIsNotLocalizedIsNotGathered )
 {
     sw::TextGatherer gatherer;
-    gatherer.gatherReflectedXML( R"(<UIDocument><BoxPanel><TextWidget _text="Debug Title" _bLocalized="false"/><TextWidget _text="Start Game"/><TextWidget _text="Quit Game" _bLocalized="true"/></BoxPanel></UIDocument>)",
-                                 "engine/ui/test.ui.xml" );
+    sw::TextGathererTestAccess::gatherReflectedXML( gatherer, R"(<UIDocument><BoxPanel><TextWidget _text="Debug Title" _bLocalized="false"/><TextWidget _text="Start Game"/><TextWidget _text="Quit Game" _bLocalized="true"/></BoxPanel></UIDocument>)",
+                                                    "engine/ui/test.ui.xml" );
     SW_EXPECT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Debug Title" ) );
     SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Start Game" ) );
     SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Quit Game" ) );
@@ -191,8 +198,8 @@ SW_TEST_CASE( TextGathererTest, ConflictingOrBrokenSourceIsAnError )
     sw::TextGatherer gatherer;
     gatherer.gatherCodeText( R"(a = SW_LOCTEXT( "UI", "Ok", "OK" ); b = SW_LOCTEXT( "UI", "Ok", "Okay" ); c = SW_LOCTEXT( "UI", "Bad", "{n, plural, one {x}}" );)",
                              "Probe.cpp" );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "two different source texts", sw::LogLevel::Error ) );
-    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( gatherer.getIssues(), "not a valid message pattern", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "two different source texts", sw::LogLevel::Error ) );
+    SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( sw::TextGathererTestAccess::getIssues( gatherer ), "not a valid message pattern", sw::LogLevel::Error ) );
     const sw::GatheredText* pOk = TextGathererTestInternal::tryGetText( gatherer, "UI.Ok" );
     SW_REQUIRE_NOT_NULL( pOk );
     SW_EXPECT_EQUAL( sw::string( "OK" ), pOk->_source );
@@ -237,7 +244,7 @@ SW_TEST_CASE( TextGathererTest, MergeReportsAddedChangedRemovedAndKeepsManualRow
     SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._addedList, "Welcome, traveler!" ) );
     SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._changedList, "Menu.Start" ) );
     SW_EXPECT_TRUE( TextGathererTestInternal::contains( report._removedList, "Menu.Gone" ) );
-    SW_EXPECT_TRUE( report.hasTextChanges() );
+    SW_EXPECT_TRUE( sw::TextGatherReportTestAccess::hasTextChanges( report ) );
     SW_EXPECT_TRUE( report.hasErrors() ); // settings.unknown
     SW_EXPECT_TRUE( TextGathererTestInternal::hasIssueContaining( report._issues, "settings.unknown", sw::LogLevel::Error ) );
 
@@ -274,7 +281,7 @@ SW_TEST_CASE( TextGathererTest, KeyOnlyMacrosGatherReferencesAndNeverWriteSource
 
     sw::TextGatherer gatherer;
     gatherer.gatherCodeText( kSource, "Source/Test/Probe.cpp" );
-    SW_EXPECT_EQUAL( size_t( 3 ), gatherer.getTexts().size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), sw::TextGathererTestAccess::getTexts( gatherer ).size() );
     const sw::GatheredText* pKnown = TextGathererTestInternal::tryGetText( gatherer, "EditorTip.Known" );
     SW_REQUIRE_NOT_NULL( pKnown );
     SW_EXPECT_TRUE( pKnown->_type == sw::GatheredTextType::KeyReference );
@@ -307,9 +314,9 @@ SW_TEST_CASE( TextGathererTest, TextChangesCountAddedChangedOrRemovedRows )
 {
     sw::TextGatherReport report;
     report._unchangedCount = 4;
-    SW_EXPECT_FALSE( report.hasTextChanges() );
+    SW_EXPECT_FALSE( sw::TextGatherReportTestAccess::hasTextChanges( report ) );
     report._removedList.push_back( "Menu.Gone" );
-    SW_EXPECT_TRUE( report.hasTextChanges() );
+    SW_EXPECT_TRUE( sw::TextGatherReportTestAccess::hasTextChanges( report ) );
 }
 
 /**
@@ -346,14 +353,14 @@ SW_TEST_CASE( TextGathererTest, GatherErrorsKeepStaleRows )
 SW_TEST_CASE( TextGathererTest, ActionListArgumentsAreGatheredByTheirSchema )
 {
     sw::TextGatherer gatherer;
-    gatherer.gatherReflectedXML( R"xml(<TriggerComponent _onEnter="test.gatherhint(text=&quot;Open the gate, then run; quickly&quot;, style=big plain words); test.gatherhint(Press E to talk)"/>)xml",
-                                 "hub/test.scene.xml" );
+    sw::TextGathererTestAccess::gatherReflectedXML( gatherer, R"xml(<TriggerComponent _onEnter="test.gatherhint(text=&quot;Open the gate, then run; quickly&quot;, style=big plain words); test.gatherhint(Press E to talk)"/>)xml",
+                                                    "hub/test.scene.xml" );
     const sw::GatheredText* pQuoted = TextGathererTestInternal::tryGetText( gatherer, "Open the gate, then run; quickly" );
     SW_REQUIRE_NOT_NULL( pQuoted );
     SW_EXPECT_EQUAL( sw::string( "test.gatherhint._text" ), pQuoted->_context );
     SW_EXPECT_NOT_NULL( TextGathererTestInternal::tryGetText( gatherer, "Press E to talk" ) );
     SW_EXPECT_NULL( TextGathererTestInternal::tryGetText( gatherer, "big plain words" ) );
-    SW_EXPECT_TRUE( gatherer.getIssues().empty() );
+    SW_EXPECT_TRUE( sw::TextGathererTestAccess::getIssues( gatherer ).empty() );
 }
 
 SW_TEST_FILE_END()

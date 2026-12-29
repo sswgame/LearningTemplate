@@ -4,6 +4,8 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 
+#include "Engine/Base/WorldOrigin.h"
+
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/InterestReplicationPolicy.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationClient.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
@@ -11,9 +13,9 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestFixture.h"
-#include "Engine/Base/WorldOrigin.h"
+#include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 
 SW_TEST_FILE_BEGIN( TestInterestReplicationPolicy )
 
@@ -133,14 +135,14 @@ namespace
                 NetChannelType channel      = NetChannelType::Unreliable;
                 while ( cluster.getServer().receiveMessage( connectionID, channel, buffer ) )
                 {
-                    (void)server.handleMessage( connectionID, buffer ); // 클라이언트의 확인 — 판의 결과는 해시가 본다
+                    (void)INetMessageHandlerTestAccess::handleMessage( server, connectionID, buffer ); // 클라이언트의 확인 — 판의 결과는 해시가 본다
                 }
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
                     while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
                     {
                         hashes[static_cast<size_t>( index )] = mixBytes( hashes[static_cast<size_t>( index )], buffer );
-                        (void)replications[static_cast<size_t>( index )].handleMessage( 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
+                        (void)INetMessageHandlerTestAccess::handleMessage( replications[static_cast<size_t>( index )], 0, buffer ); // 받은 스냅샷 — 판의 결과는 해시가 본다
                     }
                     replications[static_cast<size_t>( index )].onPollFinished();
                 }

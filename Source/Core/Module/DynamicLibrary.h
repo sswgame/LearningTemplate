@@ -121,8 +121,6 @@ namespace sw
          * @details 떼어 낸 스레드가 아직 그 라이브러리의 코드를 돌 수 있을 때 쓴다(언로드 뒤 남은 몇 명령이 빈 주소를 돈다). 리로드는 새 사본을 따로 싣으므로 옛 사본만 남는다.
          */
         static bool pinLibraryContaining( const void* pAddress );
-        /** @brief 주소 @p pAddress 를 담은 이미지의 모듈 이름(접두어 · 확장자 없는 파일 이름)입니다. 실행 파일이면 그 이름이고, 찾지 못하면 비어 있습니다. */
-        [[nodiscard]] static string findImageNameContaining( const void* pAddress );
         /**
          * @brief 주소 @p pAddress 를 담은 로드된 이미지의 기준 주소입니다(Windows 는 모듈 핸들과 같다). 참조 수는 바꾸지 않고, 찾지 못하면 nullptr 입니다.
          * @details 주소로 모듈을 찾는 Windows 호출(`GetModuleHandleExW( FROM_ADDRESS )`)은 이 함수와 `pinLibraryContaining` 에만 둔다. 할당하지 않아 크래시 보고에서도 부른다.
@@ -172,10 +170,15 @@ namespace sw
 #endif // SW_WITH_DYNAMIC_MODULES
 
     private:
+        friend struct DynamicLibraryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         constexpr explicit DynamicLibrary( void* pOSHandle ) noexcept
             : _pOSHandle{ pOSHandle }
         {
         }
+
+        /** @brief 주소 @p pAddress 를 담은 이미지의 모듈 이름(접두어 · 확장자 없는 파일 이름)입니다. 실행 파일이면 그 이름이고, 찾지 못하면 비어 있습니다. */
+        [[nodiscard]] static string findImageNameContaining( const void* pAddress );
 
     private:
         void* _pOSHandle{ nullptr };

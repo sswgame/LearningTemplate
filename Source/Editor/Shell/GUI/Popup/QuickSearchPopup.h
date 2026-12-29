@@ -55,17 +55,14 @@ namespace sw::editor
         static bool isOpen();
         /** @brief 팝업이 열려 있고 파일 목록(일 스레드)이 아직 안 왔으면 true 입니다. 자동화 시계 잡기 조건이 읽습니다(`QuickSearchPopup.cpp`). */
         static bool isIndexing();
-        /**
-         * @brief 결과 줄의 종류 표시(`[Material]`) 열 폭입니다. 두 목록의 배지와 에셋 종류 등록 표 전부의 가장 넓은 폭이다(지금 글꼴, ImGui 프레임 안에서).
-         * @details 파일 색인은 일 스레드에서 늦게 와서 온 에셋만 재면 첫 글자를 칠 즈음 이름 열이 한 번 밀린다. 색인과 무관하게 같은 값이어야 한다(자체 테스트 `quickOpen.columnIgnoresTheIndex`).
-         */
-        static float32 measureBadgeColumn( const vector<EditorSearchItem>& items, const vector<EditorSearchItem>& tailItems );
 
     protected:
         void drawContent( bool& bInOutKeepOpen ) override;
         void onOpen() override;
 
     private:
+        friend struct QuickSearchPopupTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void rebuildIndex();
         void pollFileIndex();
         /** @brief Quick Open 의 결과 줄을 그립니다. 줄을 눌렀으면 그 줄을 고르고 true 를 반환합니다. 목록이 비면 색인 중인지에 따라 안내를 그립니다. */
@@ -80,6 +77,11 @@ namespace sw::editor
         static void open( QuickSearchMode mode );
         /** @brief 같은 입구로 열려 있으면 닫고, 아니면 @p mode 입구로 엽니다. */
         static void toggle( QuickSearchMode mode );
+        /**
+         * @brief 결과 줄의 종류 표시(`[Material]`) 열 폭입니다. 두 목록의 배지와 에셋 종류 등록 표 전부의 가장 넓은 폭이다(지금 글꼴, ImGui 프레임 안에서).
+         * @details 파일 색인은 일 스레드에서 늦게 와서 온 에셋만 재면 첫 글자를 칠 즈음 이름 열이 한 번 밀린다. 색인과 무관하게 같은 값이어야 한다(자체 테스트 `quickOpen.columnIgnoresTheIndex`).
+         */
+        static float32 measureBadgeColumn( const vector<EditorSearchItem>& items, const vector<EditorSearchItem>& tailItems );
 
     private:
         vector<EditorSearchItem>                _items;     ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다

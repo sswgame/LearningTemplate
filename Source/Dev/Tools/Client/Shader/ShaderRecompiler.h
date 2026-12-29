@@ -95,6 +95,9 @@ namespace sw
          */
         void reportPipelineKept( const RHIPipelineStateDesc& desc, string_view label );
 
+    private:
+        friend struct ShaderRecompilerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 되돌린 PSO 의 줄 가운데 셰이더가 @p changedPaths 에 든 것을 @p inoutFailures 에서 지웁니다(경로는 `ShaderBindingLayoutCache::matchesShaderPath` 로 견준다).
          * @details 묶음이 렌더러에 알리기 전에 부른다 — 렌더 스레드가 그 PSO 를 다시 만들어 보고 또 지면 다시 알리는데, 그 알림은 묶음이 끝나기 전에도 온다(뒤에 지우면 새 줄을 지운다).

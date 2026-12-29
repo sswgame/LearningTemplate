@@ -60,11 +60,6 @@ namespace sw
         _refundBuffer.takeAll( outNotifications );
     }
 
-    void FakeReceiptValidator::pushRefund( string_view transactionID, UnixMilliseconds refunded )
-    {
-        _refundBuffer.push( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refunded ) );
-    }
-
     void FakeReceiptValidator::submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds /*now*/ )
     {
         // 결과가 영수증 글로 정해진다 — 시각을 보지 않는다

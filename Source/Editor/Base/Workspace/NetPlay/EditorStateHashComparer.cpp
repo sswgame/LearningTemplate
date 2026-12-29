@@ -217,11 +217,6 @@ namespace sw::editor
         return 0 <= sourceIndex && sourceIndex < kSourceCount ? _clientProcesses[sourceIndex] : int32{ constant::invalid_index::kInt32 };
     }
 
-    bool EditorStateHashComparer::hasChannelOrigin( int32 sourceIndex ) const
-    {
-        return 0 <= sourceIndex && sourceIndex < kSourceCount && _channels[sourceIndex]._bValid;
-    }
-
     bool EditorStateHashComparer::compareObjects( uint64 leftTick, const vector<GameObjectHash>& leftList, uint64 rightTick, const vector<GameObjectHash>& rightList )
     {
         if ( leftTick != rightTick )

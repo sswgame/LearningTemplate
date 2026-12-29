@@ -318,15 +318,15 @@ namespace sw
         const MatchState&              getMatch() const { return _match; }
         /** @brief 팀의 남은 전력 게이지입니다. 비용을 무시하는 팀은 `kUnlimitedGauge` 입니다. */
         int32 getTeamGauge( int32 team ) const;
-        /** @brief 켜진 스킬들의 배율 곱입니다("attack", "defense", "speed", "boostRegen", "downResist"). */
-        float32 computeModifier( int32 pilot, const hashed_string& name ) const;
-        bool    isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
+        bool  isMatchEnded() const { return _match.getPhase() == MatchPhase::Ended; }
         /** @brief 지금 모드에서 그 종류의 무기 슬롯 번호(메카 전체 번호, `MechPilot::_weaponStates` 의 자리)입니다. 없으면 비어 있습니다. */
         optional<int32> findSlot( const MechPilot& pilot, MechWeaponType type ) const;
         /** @brief @p other 가 @p team 의 적이고 지금 맞힐 수 있는지 반환합니다(근접, 광선, 탄, 록온 후보, 게임 모드의 봇이 같은 판정을 씁니다). */
         bool isEnemyTarget( int32 team, int32 other ) const;
 
     private:
+        friend struct MechArenaSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         MechArenaSimulation( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog, const MoveCatalog& moveCatalog );
 
         void step( StepSeconds step );
@@ -371,6 +371,8 @@ namespace sw
         int32           countActiveSkills( const MechPilot& pilot ) const;
         bool            isTargetable( int32 pilot ) const;
         void            pushEvent( MechArenaEvent::Type type, optional<int32> pilot, optional<int32> other, float32 value, const hashed_string& id );
+        /** @brief 켜진 스킬들의 배율 곱입니다("attack", "defense", "speed", "boostRegen", "downResist"). */
+        float32 computeModifier( int32 pilot, const hashed_string& name ) const;
 
     private:
         PROPERTY( CustomState )

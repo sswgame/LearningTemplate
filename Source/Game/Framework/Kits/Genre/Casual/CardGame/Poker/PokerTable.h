@@ -52,12 +52,16 @@ namespace sw
 
         static constexpr uint8 kAceHigh = 14;
 
-        /** @brief 정확히 5장의 족보를 판정합니다. */
-        static PokerHandValue evaluateFive( const Card* pCard );
         /** @brief @p count 장(5..7) 중 가장 센 5장을 판정합니다. 5장보다 적으면 점수 0 인 빈 결과를 반환합니다. */
         static PokerHandValue evaluateBest( const Card* pCard, int32 count );
         /** @brief 음수이면 @p lhs 가 약하고, 0 이면 무승부이고, 양수이면 @p lhs 가 센 것입니다. */
         static int32 compareHands( const PokerHandValue& lhs, const PokerHandValue& rhs );
+
+    private:
+        friend struct PokerHandValueTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 정확히 5장의 족보를 판정합니다. */
+        static PokerHandValue evaluateFive( const Card* pCard );
     };
 
     class Archive;
@@ -194,8 +198,6 @@ namespace sw
         /** @brief 주어진 덱(맨 위부터 나눕니다)으로 판을 엽니다. 테스트와 리플레이용입니다. 홀과 보드를 다 깔 장수가 없는 덱도 거절합니다. */
         [[nodiscard]] bool startHandWithDeck( const CardPile& deck );
 
-        /** @brief 차례인 @p seat 의 행동을 처리합니다. 규칙에 어긋나면(차례가 아님, 체크 불가, 최소 레이즈 미달, 다시 열리지 않은 레이즈, 칩 부족) false 를 반환하고 아무것도 바꾸지 않습니다. */
-        [[nodiscard]] bool act( int32 seat, PokerActionType type, int32 amount = 0 );
         /** @brief 중계로 받은 행동을 적용합니다(`_type` 는 PokerActionType 이고 `_amount` 를 함께 씁니다). */
         [[nodiscard]] bool applyAction( int32 seat, const CardAction& action );
 
@@ -210,13 +212,13 @@ namespace sw
         PokerStreet      getStreet() const { return _street; }
         int32            getCurrentSeat() const { return _currentSeat; }
         /** @brief 지금 레이즈하려면 최소한 이만큼(레이즈 투)을 걸어야 합니다. */
-        int32 getMinRaiseTo() const { return _currentBet + _lastRaiseSize; }
-        /** @brief @p seat 에게 레이즈가 열려 있으면 true 입니다. 이미 행동했고 온전한 레이즈보다 적게 맞춰야 하면(모자란 올인) 닫혀 있습니다. */
-        bool            canRaise( int32 seat ) const;
+        int32           getMinRaiseTo() const { return _currentBet + _lastRaiseSize; }
         int32           computePotTotal() const;
         const CardPile& getBoard() const { return _board; }
 
     private:
+        friend struct PokerTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         [[nodiscard]] bool openHand();
         /** @brief @p fromSeat 다음(시계 방향)의 @p filter 에 맞는 자리입니다. 없으면 비어 있습니다. */
         optional<int32> findNextSeat( int32 fromSeat, PokerSeatFilter filter ) const;
@@ -228,6 +230,10 @@ namespace sw
         void            dealBoard( int32 count );
         void            finishShowdown();
         void            finishUncontested( int32 winnerSeat );
+        /** @brief 차례인 @p seat 의 행동을 처리합니다. 규칙에 어긋나면(차례가 아님, 체크 불가, 최소 레이즈 미달, 다시 열리지 않은 레이즈, 칩 부족) false 를 반환하고 아무것도 바꾸지 않습니다. */
+        [[nodiscard]] bool act( int32 seat, PokerActionType type, int32 amount = 0 );
+        /** @brief @p seat 에게 레이즈가 열려 있으면 true 입니다. 이미 행동했고 온전한 레이즈보다 적게 맞춰야 하면(모자란 올인) 닫혀 있습니다. */
+        bool canRaise( int32 seat ) const;
 
     private:
         PROPERTY( RuntimeState )

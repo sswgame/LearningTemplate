@@ -1,10 +1,10 @@
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Asset/Image/DDSFormat.h"
 #include "Engine/Data/Asset/Image/DDSLoader.h"
@@ -12,6 +12,17 @@
 #include "Engine/Data/Asset/Image/TextureMipLayout.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Asset/Image/DDSFormatTestAccess.h"
+
+namespace sw
+{
+    /** @struct DDSLoaderTestAccess @brief `DDSLoader` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DDSLoaderTestAccess
+    {
+        static span<const DDSLegacyFourCC>  getLegacyFourCCTable() { return DDSLoader::getLegacyFourCCTable(); }
+        static span<const DDSLegacyRGBMask> getLegacyRGBMaskTable() { return DDSLoader::getLegacyRGBMaskTable(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestDDSLoader )
 
@@ -246,8 +257,8 @@ SW_TEST_CASE( DDSLoaderTest, LegacyHeadersMapToDXGIFormats )
     }
 
     // 표를 돌려주는 함수는 읽기가 쓰는 표 그대로다
-    SW_EXPECT_EQUAL( size_t( 15 ), DDSLoader::getLegacyFourCCTable().size() );
-    SW_EXPECT_EQUAL( size_t( 4 ), DDSLoader::getLegacyRGBMaskTable().size() );
+    SW_EXPECT_EQUAL( size_t( 15 ), DDSLoaderTestAccess::getLegacyFourCCTable().size() );
+    SW_EXPECT_EQUAL( size_t( 4 ), DDSLoaderTestAccess::getLegacyRGBMaskTable().size() );
 }
 
 /**
@@ -332,20 +343,20 @@ SW_TEST_CASE( DDSLoaderTest, InconsistentHeadersFail )
  */
 SW_TEST_CASE( DDSLoaderTest, FormatSizeTableCoversTheLegacyTables )
 {
-    for ( const auto& [dxgiFormat, row] : DDSFormat::getFormatTable() )
+    for ( const auto& [dxgiFormat, row] : DDSFormatTestAccess::getFormatTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
         formatstring( text, "DXGI %# has a bad block", dxgiFormat );
         SW_EXPECT_TRUE_MSG( row._blockBytes > 0, text );
         SW_EXPECT_TRUE_MSG( ( row._blockWidth == 1 && row._blockHeight == 1 ) || ( row._blockWidth == 4 && row._blockHeight == 4 ), text );
     }
-    for ( const DDSLegacyFourCC& row : DDSLoader::getLegacyFourCCTable() )
+    for ( const DDSLegacyFourCC& row : DDSLoaderTestAccess::getLegacyFourCCTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
         formatstring( text, "legacy FourCC maps to DXGI %# which has no size", row._dxgiFormat );
         SW_EXPECT_TRUE_MSG( DDSFormat::findRow( row._dxgiFormat ) != nullptr, text );
     }
-    for ( const DDSLegacyRGBMask& row : DDSLoader::getLegacyRGBMaskTable() )
+    for ( const DDSLegacyRGBMask& row : DDSLoaderTestAccess::getLegacyRGBMaskTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
         formatstring( text, "legacy RGB mask maps to DXGI %# which has no size", row._dxgiFormat );

@@ -210,8 +210,6 @@ namespace sw
         void markInstanceDirty( PrimitiveBatch* pBatch, uint32 index );
         /** @brief 인스턴스 배치의 항목 목록입니다. 메시 칸 영역 뒤에 이어지는 프리미티브들이고, 빈 항목(`_pBatch` 널)은 지운 배치의 자리입니다. */
         const vector<PrimitiveInstanceEntry>& getInstanceEntries() const { return _instanceEntries; }
-        /** @brief 프리미티브 번호 공간의 크기입니다(메시 칸 영역 + 인스턴스 항목 목록, 빈 칸 포함). */
-        uint32 getSlotCount() const { return static_cast<uint32>( _primitives.size() + _instanceEntries.size() ); }
         /** @brief 살아 있는 칸 수입니다(등록된 메시 + 등록된 배치의 항목 — 빈 칸은 세지 않는다). 디버그 HUD 가 읽습니다. */
         uint32 getLiveSlotCount() const;
         /**
@@ -248,6 +246,12 @@ namespace sw
         void removeLODPrimitive( MeshComponent* pMesh );
         /** @brief LOD 단계가 여럿인 메시를 그리는 프리미티브들입니다(게임 스레드). 번호로 나눠 읽을 수 있고, 빼면 끝 원소가 그 자리로 옵니다. */
         const vector<MeshComponent*>& getLODPrimitives() const { return _lodPrimitives; }
+
+    private:
+        friend struct PrimitiveRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 프리미티브 번호 공간의 크기입니다(메시 칸 영역 + 인스턴스 항목 목록, 빈 칸 포함). */
+        uint32 getSlotCount() const { return static_cast<uint32>( _primitives.size() + _instanceEntries.size() ); }
 
     private:
         /** @brief 에셋을 기다리는 컴포넌트 하나입니다. */

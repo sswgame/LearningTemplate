@@ -167,9 +167,8 @@ namespace sw
         static EconomyServiceResult refundPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyRefundInput& input,
                                                     EconomyPurchaseReply& outReply );
         /** @brief 값을 치르고 지급 자산을 받는 계정의 우편함에 넣습니다. 값 · 우편 · 구매 한도가 한 트랜잭션이며 사유는 "shop.gift" 입니다. */
-        static EconomyServiceResult                                 giftPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyGiftInput& input,
-                                                                                  EconomyPurchaseReply& outReply );
-        static const ServiceRecordTable<EconomyRefundCursorRecord>& getRefundCursorTable(); ///< "econ_refund_cursor" — 키는 스토어 이름, 값은 환불 조회의 기준 시각
+        static EconomyServiceResult giftPurchase( IServiceStoreConnection& connection, const CurrencyCatalog& currencies, const OfferCatalog& offers, const EconomyGiftInput& input,
+                                                  EconomyPurchaseReply& outReply );
         /**
          * @brief 영수증 상태 표입니다(키 = 지급 분개 키 `rcpt.<스토어>/<거래 id>`). 보존 정리가 지우지 않는다.
          * @details 거래 하나의 상태(지급 · 지급 전 환불 · 환불 회수 · 청약철회)가 레코드 하나라서 지급과 환불 · 철회가 서로 이 레코드의 버전을 커밋 조건으로 건다 —
@@ -270,5 +269,10 @@ namespace sw
          */
         [[nodiscard]] static optional<EconomyServiceResult> stageAndCommit( ServiceCommitAttempt& attempt, ServiceTransaction& inoutTransaction, const LedgerTransferRequest& request,
                                                                             LedgerTransferResult& outLedger );
+
+    private:
+        friend struct EconomyStoreLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        static const ServiceRecordTable<EconomyRefundCursorRecord>& getRefundCursorTable(); ///< "econ_refund_cursor" — 키는 스토어 이름, 값은 환불 조회의 기준 시각
     };
 } // namespace sw

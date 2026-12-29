@@ -221,15 +221,4 @@ namespace sw
         }
         return foundList;
     }
-
-    vector<string> MaterialTagIndex::findDrawnByPass( const MaterialPassFilter& filter ) const
-    {
-        vector<string> foundList;
-        for ( const MaterialTagEntry& entry : _entries )
-        {
-            if ( filter.shouldDraw( &entry._defines ) )
-                foundList.push_back( entry._reference );
-        }
-        return foundList;
-    }
 } // namespace sw

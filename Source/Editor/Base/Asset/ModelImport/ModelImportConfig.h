@@ -163,22 +163,12 @@ namespace sw::editor
         /** @brief 파일에서 설정을 읽습니다. 규칙 파일은 필수다 — 없거나 읽지 못하면 오류를 남기고 false 입니다(규칙 없이 임포트하면 결과가 말없이 바뀐다). */
         [[nodiscard]] bool loadFromFile( const AbsolutePath& configPath );
 
-        /** @brief 글에서 설정을 읽습니다. 글은 JSON 입니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙도 오류입니다. */
-        [[nodiscard]] bool load( string_view text );
-
-        /**
-         * @brief 원본 id(예: "raw/game/x/models/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.
-         * @details 규칙 둘 이상이 맞으면 순서로 고르지 않고 `_error` 를 채웁니다. 호출부는 오류를 전해야 합니다(`[[nodiscard]]`).
-         */
-        [[nodiscard]] ModelImportRuleMatch findMatchingRule( string_view relativePath ) const;
-
         /**
          * @brief `findMatchingRule` 로 고른 규칙에 그 에셋 서술의 임포트 예외 @p overrides 를 마지막 층으로 읽습니다(규칙 파일과 같은 파서 — 같은 키 · 같은 검증).
          * @details 모르는 키 · 틀린 값 · 규칙을 고르는 칸(`name` · `filter`)은 `_error` 다(임포트 오류). 해석한 규칙이 원본 해시에 들어 예외를 고치면 그 에셋만 다시 임포트한다.
          */
         [[nodiscard]] ModelImportRuleMatch resolveRule( string_view relativePath, const vector<AssetImportOverride>& overrides ) const;
 
-        const vector<ModelImportRule>& getRules() const { return _rules; }
         /**
          * @brief 조건 있는 규칙 중 @p assetPaths(콘텐츠 루트 기준 원본 경로 — `findMatchingRule` 이 받는 경로) 어느 것에도 맞지 않는 규칙의 이름입니다.
          * @details 그런 규칙은 죽은 패턴이다 — 원본 폴더를 옮기며 패턴만 남은 것이 조용히 기본 규칙으로 임포트된다. 일괄 임포트가 문제로 알려 설정을 고치게 한다. 조건 없는 규칙(나머지)은 보지 않는다.
@@ -189,6 +179,17 @@ namespace sw::editor
         static AbsolutePath makeDefaultConfigPath();
 
     private:
+        /** @brief 글에서 설정을 읽습니다. 글은 JSON 입니다. 모르는 키 · 값, 숫자 세 개가 아닌 `translation`, 객체가 아닌 규칙도 오류입니다. */
+        [[nodiscard]] bool load( string_view text );
+        /**
+         * @brief 원본 id(예: "raw/game/x/models/a.glb")에 맞는 규칙을 반환합니다. 맞는 규칙이 없으면 기본 규칙(`_bMatched` 거짓)입니다.
+         * @details 규칙 둘 이상이 맞으면 순서로 고르지 않고 `_error` 를 채웁니다. 호출부는 오류를 전해야 합니다(`[[nodiscard]]`).
+         */
+        [[nodiscard]] ModelImportRuleMatch findMatchingRule( string_view relativePath ) const;
+
+    private:
+        friend struct ModelImportConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 칸을 읽은 규칙의 LOD 순서 · 경로 조건 · 코덱 이름을 보고, 경로 조건을 비교할 꼴로 다듬습니다. 규칙 파일과 서술의 예외가 함께 쓴다. 틀리면 오류를 남기고 false 입니다. */
         [[nodiscard]] static bool normalizeRule( ModelImportRule& inoutRule, string_view source );
 

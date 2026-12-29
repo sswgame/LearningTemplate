@@ -76,14 +76,6 @@ namespace sw
          */
         static constexpr uint32 kEditorIdleStabilityFrames = 3;
 
-        /** @brief 입력에서 상태를 정합니다. 실행 인자가 고른 상태(FullSpeed · 자동화 · 서버)가 창 · 에디터 상태보다 앞선다. */
-        [[nodiscard]] static FramePacingState resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames );
-        /**
-         * @brief 배경 상한이 허락하는 다음 프레임 시작 시각입니다.
-         * @return @p frameRateLimit 이 0 이하면(상한 없음) @p frameStart 그대로입니다.
-         */
-        [[nodiscard]] static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit );
-
         /** @brief 프레임 맨 앞에서 부릅니다. 배경 상한이 재는 시작 시각입니다. */
         void markFrameStart();
         /** @brief 프레임 입력(에디터 UI 갱신 뒤)이 모이면 부릅니다. 조용한 프레임 수를 세고 `gv_framePacing` 과 함께 상태를 정합니다. */
@@ -95,6 +87,17 @@ namespace sw
         FramePacingState getState() const { return _state; }
         /** @brief 이번 프레임의 초당 프레임 상한입니다. 0 이하면 상한이 없습니다(배경 상태만 `gv_backgroundFrameRate` 를 받는다). */
         int32 getFrameRateLimit() const { return _frameRateLimit; }
+
+    private:
+        friend struct FramePacerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 입력에서 상태를 정합니다. 실행 인자가 고른 상태(FullSpeed · 자동화 · 서버)가 창 · 에디터 상태보다 앞선다. */
+        [[nodiscard]] static FramePacingState resolve( const FramePacingInputs& inputs, FramePacingRequest request, uint32 editorQuietFrames );
+        /**
+         * @brief 배경 상한이 허락하는 다음 프레임 시작 시각입니다.
+         * @return @p frameRateLimit 이 0 이하면(상한 없음) @p frameStart 그대로입니다.
+         */
+        [[nodiscard]] static MonotonicNanoseconds computeBackgroundDeadline( MonotonicNanoseconds frameStart, int32 frameRateLimit );
 
     private:
         MonotonicNanoseconds _frameStart{};

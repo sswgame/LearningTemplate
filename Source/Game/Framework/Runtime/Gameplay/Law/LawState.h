@@ -143,8 +143,6 @@ namespace sw
         uint32 reportCrime( const hashed_string& crimeID, const hashed_string& regionID );
         /** @brief 목격자를 처치하거나 위협했음을 알립니다. 지운 신고 대기가 있으면 true 를 반환합니다(이미 신고했으면 늦은 것입니다). */
         bool silenceWitness( uint64 witnessID );
-        /** @brief 법이 지금 플레이어를 보고 있는지 나타냅니다(보이는 동안 수배가 식지 않습니다). 모르는 지역이면 아무것도 하지 않습니다. */
-        void setSeenByLaw( const hashed_string& regionID, bool bSeen );
         /**
          * @brief 지금 수배를 쫓는 보안관이 @p position 의 플레이어를 보는지 판정해 `setSeenByLaw` 에 넣습니다.
          * @details @p position 에 가까운 보안관부터 추적 단계의 `_lawmen` 수만큼만 봅니다(수배가 없으면 아무도 찾지 않는다). 거리가 같으면 개체 번호가 작은 쪽이 먼저라 후보의 차례에 매이지 않습니다.
@@ -219,6 +217,8 @@ namespace sw
         };
 
     private:
+        friend struct LawStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RegionRecord*       findRecordMutable( const hashed_string& regionID );
         const RegionRecord* findRecord( const hashed_string& regionID ) const;
         RegionRecord&       getOrCreateRecord( const hashed_string& regionID );
@@ -230,6 +230,9 @@ namespace sw
         void setWantedLevel( RegionRecord& record, int32 wantedLevel );
         void pushEvent( LawEvent::Type type, const hashed_string& regionID, int32 value, uint32 incidentID = 0,
                         const hashed_string& crimeID = hashed_string{}, uint64 witnessID = 0 );
+
+        /** @brief 법이 지금 플레이어를 보고 있는지 나타냅니다(보이는 동안 수배가 식지 않습니다). 모르는 지역이면 아무것도 하지 않습니다. */
+        void setSeenByLaw( const hashed_string& regionID, bool bSeen );
 
     private:
         PROPERTY( RuntimeState )

@@ -92,19 +92,8 @@ namespace sw
                 float3{_max._x + amount, _max._y + amount, _max._z + amount}
             };
         }
-        /** @brief 상자 안에서 @p point 에 가장 가까운 점입니다(안이면 그 점 — 언리얼 `FBox::GetClosestPointTo`). */
-        float3 getClosestPoint( const float3& point ) const noexcept { return point.clamped( _min, _max ); }
-        /** @brief 상자까지의 거리 제곱입니다(안이면 0 — 언리얼 `FBox::ComputeSquaredDistanceToPoint`). */
-        float32 getDistanceSquared( const float3& point ) const noexcept { return float3::getDistanceSquared( point, getClosestPoint( point ) ); }
         /** @brief 축마다의 길이(max − min)입니다. 유효하지 않으면 0 입니다(언리얼 `FBox::GetSize`). */
         float3 getSize() const noexcept { return isValid() ? ( _max - _min ) : float3{ 0.0f, 0.0f, 0.0f }; }
-        /** @brief 점이 AABB 안에 있는지 반환합니다. */
-        bool contains( const float3& point ) const noexcept
-        {
-            return _min._x <= point._x && point._x <= _max._x &&
-                   _min._y <= point._y && point._y <= _max._y &&
-                   _min._z <= point._z && point._z <= _max._z;
-        }
 
         /** @brief 다른 AABB 와 겹치는지 반환합니다. */
         bool intersects( const AABB& other ) const noexcept
@@ -123,5 +112,11 @@ namespace sw
                                     MathUtil::max( MathUtil::abs( _min._z ), MathUtil::abs( _max._z ) ) };
             return farCorner.getLength();
         }
+
+    private:
+        friend struct AABBTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 상자 안에서 @p point 에 가장 가까운 점입니다(안이면 그 점 — 언리얼 `FBox::GetClosestPointTo`). */
+        float3 getClosestPoint( const float3& point ) const noexcept { return point.clamped( _min, _max ); }
     };
 } // namespace sw

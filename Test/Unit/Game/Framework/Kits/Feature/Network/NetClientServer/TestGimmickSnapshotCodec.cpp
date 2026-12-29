@@ -13,6 +13,28 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"
 
+namespace sw
+{
+    /** @struct GimmickStateSnapshotTestAccess @brief `GimmickStateSnapshot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickStateSnapshotTestAccess
+    {
+        static uint64 makeOwnerKey( const hashed_string& objectName ) { return GimmickStateSnapshot::makeOwnerKey( objectName ); }
+    };
+
+    /** @struct GimmickSnapshotCodecTestAccess @brief `GimmickSnapshotCodec` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickSnapshotCodecTestAccess
+    {
+        static uint32 encode( ReplicationServer& server, const GimmickStateSnapshot& state, uint32 firstNetObjectID, NetObjectTypeID typeID ) { return GimmickSnapshotCodec::encode( server, state, firstNetObjectID, typeID ); }
+        static uint32 decode( const NetSnapshot& snapshot, uint32 firstNetObjectID, NetObjectTypeID typeID, GimmickStateSnapshot& outState ) { return GimmickSnapshotCodec::decode( snapshot, firstNetObjectID, typeID, outState ); }
+    };
+
+    /** @struct NetSnapshotTestAccess @brief `NetSnapshot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetSnapshotTestAccess
+    {
+        static void sortNetObjects( NetSnapshot& self ) { self.sortNetObjects(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGimmickSnapshotCodec )
 
 // 기믹 상태 ↔ 스냅샷 복제 객체 — 작은 회로는 조각 하나, 큰 회로는 여러 조각으로 실리고 모아 읽으면 같은 상태다. 조각이 빠진 회로 · 다른 종류 번호의 복제 객체 · 읽지 못하는 조각은 건너뛴다.
@@ -53,7 +75,7 @@ namespace
             ReplicationServer server;
             SW_EXPECT_TRUE( server.initialize( nullptr, ReplicationServerDesc{} ) );
             server.beginTick( 1 );
-            SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( server, state, kFirstNetObjectID, typeID ) );
+            SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodecTestAccess::encode( server, state, kFirstNetObjectID, typeID ) );
             server.endTick();
             return test::ReplicationTestAccess::readWorld( server );
         }
@@ -108,7 +130,7 @@ namespace
         {
             using Internal = GimmickSnapshotCodecTestInternal;
             _server.beginTick( tick );
-            SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::encode( _server, state, Internal::kFirstNetObjectID, Internal::kTypeID ) );
+            SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodecTestAccess::encode( _server, state, Internal::kFirstNetObjectID, Internal::kTypeID ) );
             if ( pExtraChunk != nullptr )
                 _server.setNetObject( Internal::kFirstNetObjectID + GimmickSnapshotCodec::kMaxChunksPerCircuit * 8u, Internal::kTypeID, *pExtraChunk );
             _server.endTick();
@@ -130,7 +152,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, SmallAndChunkedCircuitsRoundTrip )
     SW_EXPECT_TRUE( Internal::countNetObjectsInRange( snapshot, 1 ) > 1 );
 
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodecTestAccess::decode( snapshot, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, received._entries.size() );
     SW_EXPECT_EQUAL( uint64{ 11 }, received._entries[0]._ownerKey );
     SW_EXPECT_EQUAL( 3u, received._entries[0]._state._stepIndex );
@@ -161,7 +183,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, MissingChunkSkipsOnlyThatCircuit )
     }
 
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 1u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 1u, GimmickSnapshotCodecTestAccess::decode( snapshot, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, received._entries.size() );
     SW_EXPECT_EQUAL( uint64{ 11 }, received._entries[0]._ownerKey );
 }
@@ -175,10 +197,10 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, OtherTypeAndOutOfRangeNetObjectsAreIgnor
     NetObjectState outside{ {}, Internal::kFirstNetObjectID - 1, Internal::kTypeID };
     outside._buffer.assign( GimmickSnapshotCodec::kChunkHeaderBytes + 4, 0 );
     snapshot._netObjects.push_back( outside );
-    snapshot.sortNetObjects();
+    NetSnapshotTestAccess::sortNetObjects( snapshot );
 
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( snapshot, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodecTestAccess::decode( snapshot, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
     SW_EXPECT_TRUE( received._entries.empty() );
 }
 
@@ -189,7 +211,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, ClientDoorFollowsTheServerOverTheWire )
     GimmickReplicationTestFixture fixture;
     GimmickDoorCircuit        server;
     GimmickDoorCircuit        client;
-    const uint64              ownerKey = GimmickStateSnapshot::makeOwnerKey( hashed_string( "Door" ) );
+    const uint64                  ownerKey = GimmickStateSnapshotTestAccess::makeOwnerKey( hashed_string( "Door" ) );
 
     server._circuit.setTriggerValue( server._signal, 1.0f );
     for ( int32 step = 0; step < 1000 && server.isOpened() == false; ++step )
@@ -209,7 +231,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, ClientDoorFollowsTheServerOverTheWire )
     const NetSnapshot* pLatest = fixture._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodec::decode( *pLatest, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 0u, GimmickSnapshotCodecTestAccess::decode( *pLatest, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
     const GimmickStateEntry* pReceived = received.findEntry( ownerKey );
     SW_REQUIRE_NOT_NULL( pReceived );
     SW_REQUIRE_TRUE( client._circuit.loadState( pReceived->_state, GimmickStateMatch::Exact )._bApplied );
@@ -225,7 +247,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, UnreadableChunkIsRefusedOverTheWire )
     GimmickDoorCircuit        server;
     GimmickStateSnapshot      state;
     GimmickStateEntry&        entry = state._entries.emplace_back();
-    entry._ownerKey                 = GimmickStateSnapshot::makeOwnerKey( hashed_string( "Door" ) );
+    entry._ownerKey                     = GimmickStateSnapshotTestAccess::makeOwnerKey( hashed_string( "Door" ) );
     server._circuit.saveState( entry._state );
 
     vector<uint8> garbage( 8, uint8{ 0x55 } ); // 회로 키
@@ -240,7 +262,7 @@ SW_TEST_CASE( GimmickSnapshotCodecTest, UnreadableChunkIsRefusedOverTheWire )
     const NetSnapshot* pLatest = fixture._client.getLatest();
     SW_REQUIRE_NOT_NULL( pLatest );
     GimmickStateSnapshot received;
-    SW_EXPECT_EQUAL( 1u, GimmickSnapshotCodec::decode( *pLatest, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
+    SW_EXPECT_EQUAL( 1u, GimmickSnapshotCodecTestAccess::decode( *pLatest, Internal::kFirstNetObjectID, Internal::kTypeID, received ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, received._entries.size() );
     SW_EXPECT_EQUAL( entry._ownerKey, received._entries[0]._ownerKey );
     SW_EXPECT_NULL( received.findEntry( 0x5555555555555555ull ) );

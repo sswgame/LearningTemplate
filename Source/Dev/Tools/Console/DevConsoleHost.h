@@ -50,12 +50,13 @@ namespace sw
          */
         [[nodiscard]] bool pollStandardInputCommands();
 
-        /** @brief `-gv_devConsoleExec` 글을 `;` 로 명령마다 나눕니다. `"…"` 안의 `;` 는 나누지 않는다(따옴표는 명령에 남아 콘솔 낱말 나누기가 뗀다). */
-        [[nodiscard]] SW_DEV_TOOLS_API static vector<string_view> splitStartupCommands( string_view commandText );
-
     private:
+        friend struct DevConsoleHostTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 표준 입력의 종료 아닌 줄을 개발 콘솔에 넘깁니다. */
         void submitStandardInputCommand( string_view command );
+        /** @brief `-gv_devConsoleExec` 글을 `;` 로 명령마다 나눕니다. `"…"` 안의 `;` 는 나누지 않는다(따옴표는 명령에 남아 콘솔 낱말 나누기가 뗀다). */
+        [[nodiscard]] SW_DEV_TOOLS_API static vector<string_view> splitStartupCommands( string_view commandText );
 
     private:
         unique_ptr<DevConsoleController> _devConsoleController;

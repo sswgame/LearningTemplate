@@ -126,20 +126,6 @@ namespace sw
             VectorUtil::sort( outStays, &isEarlierKey ); // 해시 표 순서에 기대지 않는다
         }
 
-        /** @brief 두 오브젝트 사이(트리거 여부 · 차원이 다른 쌍을 모두 더해) 지금 겹친 바디 쌍 수입니다(테스트 · 감시 값). */
-        uint32 getBodyPairCount( uint64 objectA, uint64 objectB ) const
-        {
-            const uint64 first  = objectA < objectB ? objectA : objectB;
-            const uint64 second = objectA < objectB ? objectB : objectA;
-            uint32       count  = 0;
-            for ( const auto& [key, state] : _pairMap )
-            {
-                if ( key._first == first && key._second == second )
-                    count += static_cast<uint32>( state._count );
-            }
-            return count;
-        }
-
         /** @brief 오브젝트 @p object 가 낀 겹친 오브젝트 쌍 수입니다 — 트리거 여부 · 차원이 다른 쌍은 따로 센다(감시 값 `Physics.OverlapCount`). */
         uint32 getOverlapCount( uint64 object ) const
         {
@@ -175,6 +161,8 @@ namespace sw
         }
 
     private:
+        friend struct PhysicsOverlapTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 오브젝트 쌍 열쇠입니다. 바디 핸들이 아니라 오브젝트 id 에 트리거 · 차원 깃발까지 들어 바디 쌍 열쇠(`PhysicsBodyPairKey`)와 신원이 다르다. */
         struct PairKey
         {

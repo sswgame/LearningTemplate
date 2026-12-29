@@ -11,6 +11,17 @@
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Lighting/ReflectionProbeAssetTestAccess.h"
+
+namespace sw
+{
+    /** @struct OctahedralRadianceMapTestAccess @brief `OctahedralRadianceMap` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OctahedralRadianceMapTestAccess
+    {
+        static void           makeBytes( const OctahedralRadianceMap& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
+        static expected<void> readFromBytes( OctahedralRadianceMap& self, const uint8* pData, size_t size ) { return self.readFromBytes( pData, size ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionProbeAsset )
 
@@ -46,7 +57,7 @@ namespace
         static vector<uint8> makeBytes()
         {
             vector<uint8> byteList;
-            makeAsset().makeBytes( byteList );
+            ReflectionProbeAssetTestAccess::makeBytes( makeAsset(), byteList );
             return byteList;
         }
 
@@ -75,7 +86,7 @@ namespace
         {
             const ReflectionProbeAsset before = makeAsset();
             ReflectionProbeAsset       asset  = before;
-            SW_EXPECT_FALSE( asset.readFromBytes( byteList.data(), byteList.size() ) );
+            SW_EXPECT_FALSE( ReflectionProbeAssetTestAccess::readFromBytes( asset, byteList.data(), byteList.size() ) );
             SW_EXPECT_EQUAL( before._resolution, asset._resolution );
             SW_EXPECT_EQUAL( before._levelCount, asset._levelCount );
             SW_EXPECT_EQUAL( before._texels.size(), asset._texels.size() );
@@ -205,7 +216,7 @@ namespace
                     for ( uint32 x = 0; x < kResolution; ++x )
                     {
                         const float32 reference = integrateReference( source, filtered.computeTexelDirection( x, y ), filtered.computeLevelRoughness( level ) );
-                        const float32 value     = filtered._texels[filtered.computeTexelIndex( level, x, y )]._x;
+                        const float32 value     = filtered._texels[ReflectionProbeAssetTestAccess::computeTexelIndex( filtered, level, x, y )]._x;
                         const float32 error     = MathUtil::abs( value - reference ) / reference;
                         errorSum += static_cast<float64>( error );
                         ++errorCount;
@@ -229,7 +240,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, BytesRoundTrip )
     SW_EXPECT_EQUAL( static_cast<uint32>( 'P' ), static_cast<uint32>( byteList[3] ) );
 
     ReflectionProbeAsset asset;
-    SW_REQUIRE_TRUE( asset.readFromBytes( byteList.data(), byteList.size() ) );
+    SW_REQUIRE_TRUE( ReflectionProbeAssetTestAccess::readFromBytes( asset, byteList.data(), byteList.size() ) );
     SW_EXPECT_TRUE( ValidationContext::validateToExpected( asset, {} ).has_value() );
     SW_EXPECT_NEAR( 2.0f, asset._capturePosition._y, 0.0f );
     SW_EXPECT_EQUAL( source._resolution, asset._resolution );
@@ -261,7 +272,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, TrailingBytesAreRejected )
 SW_TEST_CASE( ReflectionProbeAssetTest, NullBytesAreRejected )
 {
     ReflectionProbeAsset asset = Util::makeAsset();
-    SW_EXPECT_FALSE( asset.readFromBytes( nullptr, 1024 ) );
+    SW_EXPECT_FALSE( ReflectionProbeAssetTestAccess::readFromBytes( asset, nullptr, 1024 ) );
     SW_EXPECT_EQUAL( Util::makeAsset()._texels.size(), asset._texels.size() );
 }
 
@@ -358,11 +369,11 @@ SW_TEST_CASE( ReflectionProbeAssetTest, TexelIndexOrder )
     ReflectionProbeAsset asset;
     asset._resolution = 4;
     asset._levelCount = 2;
-    SW_EXPECT_EQUAL( 0u, asset.computeTexelIndex( 0, 0, 0 ) );
-    SW_EXPECT_EQUAL( 3u, asset.computeTexelIndex( 0, 3, 0 ) );
-    SW_EXPECT_EQUAL( 4u, asset.computeTexelIndex( 0, 0, 1 ) );
-    SW_EXPECT_EQUAL( 16u, asset.computeTexelIndex( 1, 0, 0 ) );
-    SW_EXPECT_EQUAL( 31u, asset.computeTexelIndex( 1, 3, 3 ) );
+    SW_EXPECT_EQUAL( 0u, ReflectionProbeAssetTestAccess::computeTexelIndex( asset, 0, 0, 0 ) );
+    SW_EXPECT_EQUAL( 3u, ReflectionProbeAssetTestAccess::computeTexelIndex( asset, 0, 3, 0 ) );
+    SW_EXPECT_EQUAL( 4u, ReflectionProbeAssetTestAccess::computeTexelIndex( asset, 0, 0, 1 ) );
+    SW_EXPECT_EQUAL( 16u, ReflectionProbeAssetTestAccess::computeTexelIndex( asset, 1, 0, 0 ) );
+    SW_EXPECT_EQUAL( 31u, ReflectionProbeAssetTestAccess::computeTexelIndex( asset, 1, 3, 3 ) );
 }
 
 /** @brief [ReflectionProbeAssetTest] 옥타헤드럴은 +Y 가 가운데이고 -Y 가 귀퉁이다. 접고 펴면 방향이 돌아온다(아래 반구 · 축 위의 접힌 자리 포함). 식은 셰이더와 한 벌이다 */
@@ -429,13 +440,13 @@ SW_TEST_CASE( ReflectionProbeAssetTest, SampleLevelStaysInItsLevel )
     };
     for ( const float3& direction : directions )
     {
-        SW_EXPECT_TRUE( Util::isNear( float3{ 1.0f, 0.0f, 0.0f }, asset.sampleLevel( 0, direction ), 0.0001f ) );
-        SW_EXPECT_TRUE( Util::isNear( float3{ 0.0f, 2.0f, 0.0f }, asset.sampleLevel( 1, direction ), 0.0001f ) );
+        SW_EXPECT_TRUE( Util::isNear( float3{ 1.0f, 0.0f, 0.0f }, ReflectionProbeAssetTestAccess::sampleLevel( asset, 0, direction ), 0.0001f ) );
+        SW_EXPECT_TRUE( Util::isNear( float3{ 0.0f, 2.0f, 0.0f }, ReflectionProbeAssetTestAccess::sampleLevel( asset, 1, direction ), 0.0001f ) );
     }
 
     // 쌍선형: +Y 는 사각형 가운데라 둘레 네 텍셀의 평균이다.
-    asset._texels[asset.computeTexelIndex( 0, 1, 1 )] = float3{ 5.0f, 0.0f, 0.0f };
-    SW_EXPECT_NEAR( 2.0f, asset.sampleLevel( 0, float3{ 0.0f, 1.0f, 0.0f } )._x, 0.0001f );
+    asset._texels[ReflectionProbeAssetTestAccess::computeTexelIndex( asset, 0, 1, 1 )] = float3{ 5.0f, 0.0f, 0.0f };
+    SW_EXPECT_NEAR( 2.0f, ReflectionProbeAssetTestAccess::sampleLevel( asset, 0, float3{ 0.0f, 1.0f, 0.0f } )._x, 0.0001f );
 }
 
 /** @brief [ReflectionProbeAssetTest] 저장은 없는 폴더를 만들고 같은 바이트를 쓴다 */
@@ -511,7 +522,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterRoughnessLevelsFromAFilledBaseLeve
     ReflectionProbeAsset data = Util::makeAsset();
     SW_EXPECT_FALSE( data.allocate( float3{}, ReflectionProbeAsset::kMaxResolution + 1u, 3 ) );
     SW_EXPECT_TRUE( data._texels.empty() );
-    SW_EXPECT_FALSE( data.filterRoughnessLevels( 8, Util::kMipCount ) ); // 빈 데이터
+    SW_EXPECT_FALSE( ReflectionProbeAssetTestAccess::filterRoughnessLevels( data, 8, Util::kMipCount ) ); // 빈 데이터
 
     SW_REQUIRE_TRUE( data.allocate( float3{}, 8, 3 ) );
     for ( uint32 y = 0; y < data._resolution; ++y )
@@ -524,19 +535,19 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterRoughnessLevelsFromAFilledBaseLeve
             const float2 uv = ReflectionProbeAsset::encodeOctahedral( direction );
             SW_EXPECT_NEAR( ( static_cast<float32>( x ) + 0.5f ) / 8.0f, uv._x, 1.0e-4f );
             SW_EXPECT_NEAR( ( static_cast<float32>( y ) + 0.5f ) / 8.0f, uv._y, 1.0e-4f );
-            data._texels[data.computeTexelIndex( 0, x, y )] = direction._y >= 0.0f ? float3{ 1.0f, 1.0f, 1.0f } : float3{};
+            data._texels[ReflectionProbeAssetTestAccess::computeTexelIndex( data, 0, x, y )] = direction._y >= 0.0f ? float3{ 1.0f, 1.0f, 1.0f } : float3{};
         }
     }
-    SW_EXPECT_FALSE( data.filterRoughnessLevels( 0, Util::kMipCount ) );
-    SW_REQUIRE_TRUE( data.filterRoughnessLevels( 32, Util::kMipCount ) );
+    SW_EXPECT_FALSE( ReflectionProbeAssetTestAccess::filterRoughnessLevels( data, 0, Util::kMipCount ) );
+    SW_REQUIRE_TRUE( ReflectionProbeAssetTestAccess::filterRoughnessLevels( data, 32, Util::kMipCount ) );
     const float3 up{ 0.0f, 1.0f, 0.0f };
     const float3 down{ 0.0f, -1.0f, 0.0f };
-    SW_EXPECT_TRUE( data.sampleLevel( 2, up )._x > 0.6f );
-    SW_EXPECT_TRUE( data.sampleLevel( 2, down )._x < 0.4f );
+    SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( data, 2, up )._x > 0.6f );
+    SW_EXPECT_TRUE( ReflectionProbeAssetTestAccess::sampleLevel( data, 2, down )._x < 0.4f );
     // 가장 거친 단계는 반구를 넓게 섞는다 — 지평선은 위와 아래의 사이다.
-    const float32 horizon = data.sampleLevel( 2, float3{ 1.0f, 0.0f, 0.0f } )._x;
-    SW_EXPECT_TRUE( horizon > data.sampleLevel( 2, down )._x );
-    SW_EXPECT_TRUE( horizon < data.sampleLevel( 2, up )._x );
+    const float32 horizon = ReflectionProbeAssetTestAccess::sampleLevel( data, 2, float3{ 1.0f, 0.0f, 0.0f } )._x;
+    SW_EXPECT_TRUE( horizon > ReflectionProbeAssetTestAccess::sampleLevel( data, 2, down )._x );
+    SW_EXPECT_TRUE( horizon < ReflectionProbeAssetTestAccess::sampleLevel( data, 2, up )._x );
 }
 
 /** @brief [ReflectionProbeAssetTest] 단계 0 의 각 방향은 그쪽을 보는 면의 빛이다 */
@@ -555,12 +566,12 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterFoldsEachDirectionFromItsFace )
 
     ReflectionProbeAsset data;
     SW_REQUIRE_TRUE( ReflectionProbeAsset::makeFromFaces( float3{}, faces, 16, 2, 4, Util::kMipCount, data ) );
-    SW_EXPECT_NEAR( 1.0f, data.sampleLevel( 0, float3{ 1.0f, 0.0f, 0.0f } )._x, 0.001f );
-    SW_EXPECT_NEAR( 2.0f, data.sampleLevel( 0, float3{ -1.0f, 0.0f, 0.0f } )._x, 0.001f );
-    SW_EXPECT_NEAR( 3.0f, data.sampleLevel( 0, float3{ 0.0f, 1.0f, 0.0f } )._x, 0.001f );
-    SW_EXPECT_NEAR( 4.0f, data.sampleLevel( 0, float3{ 0.0f, -1.0f, 0.0f } )._x, 0.001f );
-    SW_EXPECT_NEAR( 5.0f, data.sampleLevel( 0, float3{ 0.0f, 0.0f, 1.0f } )._x, 0.001f );
-    SW_EXPECT_NEAR( 6.0f, data.sampleLevel( 0, float3{ 0.0f, 0.0f, -1.0f } )._x, 0.001f );
+    SW_EXPECT_NEAR( 1.0f, ReflectionProbeAssetTestAccess::sampleLevel( data, 0, float3{ 1.0f, 0.0f, 0.0f } )._x, 0.001f );
+    SW_EXPECT_NEAR( 2.0f, ReflectionProbeAssetTestAccess::sampleLevel( data, 0, float3{ -1.0f, 0.0f, 0.0f } )._x, 0.001f );
+    SW_EXPECT_NEAR( 3.0f, ReflectionProbeAssetTestAccess::sampleLevel( data, 0, float3{ 0.0f, 1.0f, 0.0f } )._x, 0.001f );
+    SW_EXPECT_NEAR( 4.0f, ReflectionProbeAssetTestAccess::sampleLevel( data, 0, float3{ 0.0f, -1.0f, 0.0f } )._x, 0.001f );
+    SW_EXPECT_NEAR( 5.0f, ReflectionProbeAssetTestAccess::sampleLevel( data, 0, float3{ 0.0f, 0.0f, 1.0f } )._x, 0.001f );
+    SW_EXPECT_NEAR( 6.0f, ReflectionProbeAssetTestAccess::sampleLevel( data, 0, float3{ 0.0f, 0.0f, -1.0f } )._x, 0.001f );
 }
 
 /** @brief [ReflectionProbeAssetTest] 거칠수록 빛이 번진다 — 위만 밝은 둘레에서 마지막 단계의 위쪽은 1 보다 어둡고 0 보다 밝다 */
@@ -580,8 +591,8 @@ SW_TEST_CASE( ReflectionProbeAssetTest, RougherLevelsBlurTheLight )
     ReflectionProbeAsset data;
     SW_REQUIRE_TRUE( ReflectionProbeAsset::makeFromFaces( float3{}, faces, 16, 3, 64, Util::kMipCount, data ) );
     const float3  up{ 0.0f, 1.0f, 0.0f };
-    const float32 sharp = data.sampleLevel( 0, up )._x;
-    const float32 rough = data.sampleLevel( 2, up )._x;
+    const float32 sharp = ReflectionProbeAssetTestAccess::sampleLevel( data, 0, up )._x;
+    const float32 rough = ReflectionProbeAssetTestAccess::sampleLevel( data, 2, up )._x;
     SW_EXPECT_NEAR( 1.0f, sharp, 0.001f );
     SW_EXPECT_TRUE( 0.01f < rough && rough < 0.99f );
 }
@@ -673,13 +684,13 @@ SW_TEST_CASE( ReflectionProbeAssetTest, RadianceMapBytesRoundTripAndRejectBadInp
     SW_REQUIRE_TRUE( source.assignBase( 4, std::move( texelList ) ) );
     SW_REQUIRE_TRUE( source.buildMips( 3 ) );
     vector<uint8> byteList;
-    source.makeBytes( byteList );
+    OctahedralRadianceMapTestAccess::makeBytes( source, byteList );
     SW_REQUIRE_EQUAL( size_t{ 12 + 16 * 12 }, byteList.size() );
     SW_EXPECT_EQUAL( static_cast<uint32>( 'S' ), static_cast<uint32>( byteList[0] ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( 'M' ), static_cast<uint32>( byteList[3] ) );
 
     OctahedralRadianceMap read;
-    SW_REQUIRE_TRUE( read.readFromBytes( byteList.data(), byteList.size() ) );
+    SW_REQUIRE_TRUE( OctahedralRadianceMapTestAccess::readFromBytes( read, byteList.data(), byteList.size() ) );
     SW_EXPECT_EQUAL( 1u, read.getMipCount() ); // 밉 사슬은 파일에 없다
     SW_EXPECT_EQUAL( 4u, read.getResolution() );
     SW_EXPECT_NEAR( 15.0f, read._mips[0]._texels[15]._x, 0.0f );
@@ -687,15 +698,15 @@ SW_TEST_CASE( ReflectionProbeAssetTest, RadianceMapBytesRoundTripAndRejectBadInp
     // 진 다시 읽기는 앞서 읽은 밉 0 을 그대로 둔다.
     for ( size_t length = 0; length < byteList.size(); ++length )
     {
-        SW_EXPECT_FALSE( read.readFromBytes( byteList.data(), length ) );
+        SW_EXPECT_FALSE( OctahedralRadianceMapTestAccess::readFromBytes( read, byteList.data(), length ) );
         SW_EXPECT_EQUAL( 1u, read.getMipCount() );
     }
     vector<uint8> badMagic = byteList;
     badMagic[0]            = 'X';
-    SW_EXPECT_FALSE( read.readFromBytes( badMagic.data(), badMagic.size() ) );
+    SW_EXPECT_FALSE( OctahedralRadianceMapTestAccess::readFromBytes( read, badMagic.data(), badMagic.size() ) );
     vector<uint8> badResolution = byteList;
     Util::patchUint32( badResolution, 8, OctahedralRadianceMap::kMaxResolution + 1u );
-    SW_EXPECT_FALSE( read.readFromBytes( badResolution.data(), badResolution.size() ) );
+    SW_EXPECT_FALSE( OctahedralRadianceMapTestAccess::readFromBytes( read, badResolution.data(), badResolution.size() ) );
     SW_EXPECT_EQUAL( 1u, read.getMipCount() );
     SW_EXPECT_EQUAL( 4u, read.getResolution() );
 }
@@ -724,7 +735,7 @@ SW_TEST_CASE( ReflectionProbeAssetTest, FilterReadsTheBaseLevelFromTheMatchingMi
     {
         for ( uint32 x = 0; x < 8u; ++x )
         {
-            const float32 filtered = data._texels[data.computeTexelIndex( 0, x, y )]._x;
+            const float32 filtered = data._texels[ReflectionProbeAssetTestAccess::computeTexelIndex( data, 0, x, y )]._x;
             const float32 average  = source._mips[1]._texels[y * 8u + x]._x;
             wrongTexelCount += MathUtil::abs( filtered - average ) < 1.0e-3f && MathUtil::abs( average - 0.5f ) < 0.25f ? 0u : 1u;
         }

@@ -962,12 +962,6 @@ namespace sw
         return languages;
     }
 
-    vector<string> LocalizationSubsystem::getLookupChain() const
-    {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        return _lookupCultures;
-    }
-
     TextDirection LocalizationSubsystem::getTextDirection() const
     {
         ScopedSharedLock<shared_mutex> lock{ _mutex };

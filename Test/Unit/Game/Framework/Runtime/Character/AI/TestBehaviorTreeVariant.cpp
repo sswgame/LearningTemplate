@@ -11,6 +11,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Game/Framework/Runtime/Character/AI/BehaviorTreeAssetTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBehaviorTreeVariant )
 
@@ -55,7 +56,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
     XTestUtil::declareFlags();
     test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kBaseTree, "base.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( asset, XTestUtil::kBaseTree, "base.bt.xml", source ) );
     GameFlags flags;
     XTestUtil::tickOnce( asset.getTree(), flags );
     SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "rested" ) ) );
@@ -81,7 +82,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, BaseTreeReplacesBranchByID )
   </Selector>
 </BehaviorTree>)XML";
     BehaviorTreeAsset     asset;
-    SW_REQUIRE_TRUE( asset.loadFromDetachedText( kChild, "child.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( asset, kChild, "child.bt.xml", source ) );
     GameFlags flags;
     XTestUtil::tickOnce( asset.getTree(), flags );
     SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "shouted" ) ) ); // 앞에 끼운 가지가 먼저 성공했다
@@ -89,7 +90,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, BaseTreeReplacesBranchByID )
 
     SW_EXPECT_LOG( "BehaviorTreeAsset.NamesUnknownTaskRegistered" );
     BehaviorTreeAsset broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<BehaviorTree><Action task="no.such.action"/></BehaviorTree>)", "broken.bt.xml", source ) );
+    SW_EXPECT_FALSE( BehaviorTreeAssetTestAccess::loadFromDetachedText( broken, R"(<BehaviorTree><Action task="no.such.action"/></BehaviorTree>)", "broken.bt.xml", source ) );
 }
 
 /** @brief [BehaviorTreeVariantTest] `<SubTree tree>` 는 읽을 때 펼치고 자기 자신을 넣으면 오류다. `<SubTree slot>` 은 러너가 채운 트리를 돌린다 */
@@ -101,7 +102,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     source.add( "loop.bt.xml", R"(<BehaviorTree><Sequence><SubTree tree="loop.bt.xml"/></Sequence></BehaviorTree>)" );
 
     BehaviorTreeAsset expanded;
-    SW_REQUIRE_TRUE( expanded.loadFromDetachedText( R"(<BehaviorTree><Sequence><SubTree tree="rest.bt.xml"/></Sequence></BehaviorTree>)", "host.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( expanded, R"(<BehaviorTree><Sequence><SubTree tree="rest.bt.xml"/></Sequence></BehaviorTree>)", "host.bt.xml", source ) );
     SW_EXPECT_EQUAL( 2, expanded.getTree().getNodeCount() ); // 펼친 노드가 그 자리에 있다 — 실행에는 하위 트리 노드가 없다
     GameFlags flags;
     XTestUtil::tickOnce( expanded.getTree(), flags );
@@ -109,12 +110,12 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
 
     SW_EXPECT_LOG( "BehaviorTreeAsset.SubTreeCycle" );
     BehaviorTreeAsset cycle;
-    SW_EXPECT_FALSE( cycle.loadFromDetachedText( R"(<BehaviorTree><SubTree tree="loop.bt.xml"/></BehaviorTree>)", "cycle.bt.xml", source ) );
+    SW_EXPECT_FALSE( BehaviorTreeAssetTestAccess::loadFromDetachedText( cycle, R"(<BehaviorTree><SubTree tree="loop.bt.xml"/></BehaviorTree>)", "cycle.bt.xml", source ) );
 
     BehaviorTreeAsset host;
-    SW_REQUIRE_TRUE( host.loadFromDetachedText( R"(<BehaviorTree><Sequence><SubTree slot="combat"/></Sequence></BehaviorTree>)", "slot.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( host, R"(<BehaviorTree><Sequence><SubTree slot="combat"/></Sequence></BehaviorTree>)", "slot.bt.xml", source ) );
     BehaviorTreeAsset fill;
-    SW_REQUIRE_TRUE( fill.loadFromDetachedText( R"(<BehaviorTree><Action task="flag.set" flag="fought"/></BehaviorTree>)", "fill.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( fill, R"(<BehaviorTree><Action task="flag.set" flag="fought"/></BehaviorTree>)", "fill.bt.xml", source ) );
     GameFlags       slotFlags;
     GameplayContext world;
     world.set<GameFlagsContextKey>( &slotFlags );

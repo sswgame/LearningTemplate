@@ -60,11 +60,6 @@ namespace sw
 
         CombatAttributeSet();
 
-        /** @brief 체력이 0 에 닿을 때 보내는 게임플레이 이벤트 태그("Event.Death")입니다. */
-        static TagID getDeathEventTag();
-        /** @brief 피해를 받을 때마다 보내는 게임플레이 이벤트 태그("Event.Hit")입니다. */
-        static TagID getHitEventTag();
-
         void preAttributeChange( const hashed_string& name, float32& inoutNewValue ) override;
         void preAttributeBaseChange( const hashed_string& name, float32& inoutNewBase ) override;
         void postAttributeChange( const hashed_string& name, float32 oldValue, float32 newValue ) override;
@@ -73,6 +68,8 @@ namespace sw
         void postFatalDamage() override;
 
     private:
+        friend struct CombatAttributeSetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 체력과 마나를 최대치 안으로, 최대치와 이동 속도를 0 이상으로 자릅니다. current 와 base 에 똑같이 적용합니다. */
         void clampCombatValue( const hashed_string& name, float32& inoutValue ) const;
         /** @brief 메타 피해를 체력으로 옮깁니다. */
@@ -81,6 +78,10 @@ namespace sw
         void applyIncomingHealing( const AttributeModCallbackData& data );
         /** @brief 체력이 0 에 닿은 처음 한 번을 처리합니다. 태그를 붙이고, 어빌리티를 취소하고, 이벤트를 냅니다. */
         void handleOutOfHealth( GameObjectHandle instigator );
+        /** @brief 체력이 0 에 닿을 때 보내는 게임플레이 이벤트 태그("Event.Death")입니다. */
+        static TagID getDeathEventTag();
+        /** @brief 피해를 받을 때마다 보내는 게임플레이 이벤트 태그("Event.Hit")입니다. */
+        static TagID getHitEventTag();
 
     private:
         uint8 _bApplyingDamage : 1; ///< 메타 피해를 체력으로 옮기는 중이다 — 쓰러짐은 피격 이벤트 뒤에 `applyIncomingDamage` 가 낸다(피격 → 죽음 순서)

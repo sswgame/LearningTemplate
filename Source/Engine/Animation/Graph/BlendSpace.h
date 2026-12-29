@@ -70,8 +70,6 @@ namespace sw
         uint32 getSampleCount() const { return static_cast<uint32>( _samples.size() ); }
         /** @brief 표본 목록입니다. 1D 면 x 오름차순입니다. */
         const vector<BlendSpaceSample>& getSamples() const { return _samples; }
-        /** @brief 2D 삼각분할입니다. 1D 이거나 표본이 넓이를 이루지 못하면 비어 있습니다. */
-        const vector<BlendSpaceTriangle>& getTriangles() const { return _triangles; }
         /** @brief 2D 표본이 넓이를 이뤄 삼각형이 하나라도 있는지입니다. 표본이 둘 이상인 2D 는 이것이 참이어야 한다(그래프 로드가 막는다). */
         bool hasArea() const { return _triangles.empty() == false; }
         /** @brief 두 표본이 정규화 격자에서 같은 자리인지입니다(1D 는 x 만). 겹친 표본은 늘 가중치 0 이라 그래프 로드가 막는다. */
@@ -93,6 +91,8 @@ namespace sw
         static void foldToHeaviest( vector<float32>& inoutWeights, float32 blendWeight );
 
     private:
+        friend struct BlendSpaceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 2D 면 들로네 삼각분할을 표본에서 다시 굽습니다. 1D 이거나 축 범위가 없으면 비웁니다. */
         void rebuildTriangulation();
         /** @brief 2D 가중치입니다. 파라미터를 품은 삼각형의 무게중심, 바깥이면 가장 가까운 변입니다. */

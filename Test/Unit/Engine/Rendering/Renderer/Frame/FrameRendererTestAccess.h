@@ -19,5 +19,6 @@ namespace sw
         static const FramePSOManager& getPSOManager( const FrameRenderer& renderer ) { return test::ReflectedFieldRead::readReference<FramePSOManager>( renderer, kPSOManagerField ); }
         /** @brief @p renderer 의 HDR 화면 출력 인코딩입니다. */
         static const FrameDisplayEncode& getDisplayEncode( const FrameRenderer& renderer ) { return test::ReflectedFieldRead::readReference<FrameDisplayEncode>( renderer, kDisplayEncodeField ); }
+        static FrameRendererStatus       getStatus( const FrameRenderer& self ) { return self._status; }
     };
 } // namespace sw

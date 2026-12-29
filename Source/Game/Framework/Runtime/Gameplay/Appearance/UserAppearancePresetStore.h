@@ -84,13 +84,15 @@ namespace sw
 
         /** @brief 로컬 저장 슬롯의 본문 바이트(프리셋 파일 글)를 씁니다. 글을 만들지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 프리셋 파일 글을 만듭니다. 이름 · 코드에 잘못된 UTF-8 이 있으면 오류입니다(`JSONSerializer::serialize`). */
-        [[nodiscard]] expected<string> saveToText() const;
         /** @brief 텍스트에서 읽습니다. JSON 이 아니거나 판이 지금과 다르면 false 이고 목록은 그대로입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view text );
 
     private:
+        friend struct UserAppearancePresetStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         UserAppearancePresetRecord* findMutablePreset( string_view name );
+        /** @brief 프리셋 파일 글을 만듭니다. 이름 · 코드에 잘못된 UTF-8 이 있으면 오류입니다(`JSONSerializer::serialize`). */
+        [[nodiscard]] expected<string> saveToText() const;
 
     private:
         vector<UserAppearancePresetRecord> _presets;

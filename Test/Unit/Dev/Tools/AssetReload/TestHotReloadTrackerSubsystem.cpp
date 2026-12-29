@@ -1,13 +1,14 @@
 // 리로드 결과 집계 — 경로마다 마지막 상태, 낡음(실패 뒤 이전 값), 고정 용량, 표 글.
 #include "pch.h"
 
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/AssetReload/HotReloadTrackerSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestHotReloadTrackerSubsystem )
 
@@ -18,11 +19,11 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, TracksStaleAndApplied )
 {
     HotReloadTrackerSubsystem tracker;
     tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::NotTracked );
-    SW_EXPECT_TRUE( tracker.copyEntries().empty() );
+    SW_EXPECT_TRUE( HotReloadTrackerSubsystemTestAccess::copyEntries( tracker ).empty() );
 
     tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
     tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::Failed, "bad key\nsecond line" );
-    vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    vector<HotReloadTrackerEntry> entries = HotReloadTrackerSubsystemTestAccess::copyEntries( tracker );
     SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
     SW_EXPECT_TRUE( entries[0].isStale() );
     SW_EXPECT_EQUAL( uint32( 2 ), entries[0]._attemptCount );
@@ -32,7 +33,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, TracksStaleAndApplied )
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
 
     tracker.record( HotReloadType::Config, "C:/p/Config/a.json", ReloadResult::Reloaded );
-    entries = tracker.copyEntries();
+    entries = HotReloadTrackerSubsystemTestAccess::copyEntries( tracker );
     SW_EXPECT_FALSE( entries[0].isStale() );
     SW_EXPECT_TRUE( entries[0]._reason.empty() );
     SW_EXPECT_EQUAL( uint64( 3 ), entries[0]._appliedSequence );
@@ -45,7 +46,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, ReportOrdersAndFilters )
     HotReloadTrackerSubsystem tracker;
     tracker.record( HotReloadType::Asset, "game/a.material", ReloadResult::Reloaded );
     tracker.record( HotReloadType::Shader, "engine/shaders/a.hlsl", ReloadResult::Failed, "error X3000" );
-    const vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    const vector<HotReloadTrackerEntry> entries = HotReloadTrackerSubsystemTestAccess::copyEntries( tracker );
     SW_REQUIRE_EQUAL( size_t( 2 ), entries.size() );
     SW_EXPECT_TRUE( entries[0]._source == HotReloadType::Shader );
 
@@ -68,7 +69,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, CapacityEvictsOldest )
         formatstring( path, "game/%#", index );
         tracker.record( HotReloadType::Asset, path.view(), ReloadResult::Reloaded );
     }
-    const vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    const vector<HotReloadTrackerEntry> entries = HotReloadTrackerSubsystemTestAccess::copyEntries( tracker );
     SW_EXPECT_EQUAL( size_t( HotReloadTrackerSubsystem::kMaxPathCount ), entries.size() );
     for ( const HotReloadTrackerEntry& entry : entries )
     {
@@ -88,11 +89,11 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
                                                     ReloadBatchResult{"scratch/s/shaders/glow.hlsl",                         {}, ReloadBatchResultType::Unchanged},
                                                     ReloadBatchResult{  "engine/shaders/other.hlsl",                         {}, ReloadBatchResultType::Unchanged}
     } );
-    SW_EXPECT_TRUE( tracker.isStale( HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
+    SW_EXPECT_TRUE( HotReloadTrackerSubsystemTestAccess::isStale( tracker, HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.countStale() );
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.getFailedCount() );                         // 파일 하나의 실패다
     SW_EXPECT_EQUAL( uint32( 1 ), tracker.getAttemptCount( HotReloadType::Shader ) ); // 바뀌지 않은 낡지 않은 파일은 적지 않는다
-    vector<HotReloadTrackerEntry> entries = tracker.copyEntries();
+    vector<HotReloadTrackerEntry> entries = HotReloadTrackerSubsystemTestAccess::copyEntries( tracker );
     SW_REQUIRE_EQUAL( size_t( 1 ), entries.size() );
     SW_EXPECT_EQUAL( string( "PSMain: undeclared" ), entries[0]._reason );
 
@@ -108,7 +109,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
                                                     ReloadBatchResult{"scratch/s/shaders/glow.hlsl",            {}, ReloadBatchResultType::Reloaded},
                                                     ReloadBatchResult{"scratch/s/shaders/glow.hlsl", "VSMain: bad",   ReloadBatchResultType::Failed}
     } );
-    SW_EXPECT_TRUE( tracker.isStale( HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
+    SW_EXPECT_TRUE( HotReloadTrackerSubsystemTestAccess::isStale( tracker, HotReloadType::Shader, "scratch/s/shaders/glow.hlsl" ) );
 }
 
 SW_TEST_FILE_END()

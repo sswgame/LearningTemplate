@@ -1,11 +1,22 @@
 // GPUCullLayoutTest — 컬링 슬롯들이 나눠 쓰는 버퍼의 구간(`GPUCullLayout`)이 겹치지 않고 빈틈없이 이어지는지 봅니다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
+
 #include "Engine/Rendering/Graphics/RHI/Command/RHIDrawIndexedIndirectCommand.h"
 #include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct GPUCullLayoutTestAccess @brief `GPUCullLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUCullLayoutTestAccess
+    {
+        static constexpr uint32 computeBlockStart( uint32 visibleBase, uint32 batchIndex ) { return ( visibleBase >> SW_CULL_COMPACT_BLOCK_SHIFT ) + batchIndex; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGPUCullLayout )
 
@@ -56,7 +67,7 @@ SW_TEST_CASE( GPUCullLayoutTest, CompactBlocksDoNotOverlap )
     uint32           nextFree      = 0u; // 앞 배치 블록의 끝
     for ( uint32 batchIndex = 0; batchIndex < kBatchCount; ++batchIndex )
     {
-        const uint32 blockStart = GPUCullLayout::computeBlockStart( visibleBase, batchIndex );
+        const uint32 blockStart = GPUCullLayoutTestAccess::computeBlockStart( visibleBase, batchIndex );
         const uint32 blockCount = ( capacities[batchIndex] + 63u ) / 64u;
         SW_EXPECT_TRUE( blockStart >= nextFree );
         nextFree = blockStart + blockCount;

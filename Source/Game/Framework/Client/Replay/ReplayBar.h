@@ -58,8 +58,6 @@ namespace sw
         bool   isOpen() const { return _bOpen != SW_FALSE; }
         bool   isPaused() const { return _bPaused != SW_FALSE; }
         uint32 getTicksPerFrame() const { return _ticksPerFrame; }
-        /** @brief 배속 버튼이 고를 다음 단계입니다. 2 의 거듭제곱으로 올라가고 상한을 넘으면 1 로 돌아갑니다(0 · 단계 사이 값은 그 위 단계). */
-        static uint32 findNextTicksPerFrame( uint32 ticksPerFrame );
 
         // 막대 문서의 단추가 내는 화면 명령이다. 명령 하나는 함수 하나이고 문서의 `_command` 글은 `Replay.` 뒤에 함수 이름을 붙인 것이다(`UIScreen::runCommand`).
         // 명령을 더하면 여기 함수 하나를 더한다 — `open` 이 이 형식의 반사 함수마다 명령을 받는다.
@@ -79,6 +77,8 @@ namespace sw
         void dismiss() { markClosed(); }
 
     private:
+        friend struct ReplayBarTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 화면의 위젯이 낸 명령 `Replay.<이름>` 을 받아 그 이름의 명령 함수를 부릅니다. */
         void onCommand( const hashed_string& command, Widget& source );
         /** @brief 사용자가 슬라이더를 끌어 바꾼 값을 탐색 목표로 삼습니다(`update` 가 맞춘 값은 건너뛴다). */
@@ -88,6 +88,8 @@ namespace sw
         void updateLabels();
         /** @brief 막대를 닫힌 상태로 둡니다(닫기 단추 · 뒤로 가기 · `close` 가 함께 쓴다). 막대로 건 일시정지를 풉니다. */
         void markClosed();
+        /** @brief 배속 버튼이 고를 다음 단계입니다. 2 의 거듭제곱으로 올라가고 상한을 넘으면 1 로 돌아갑니다(0 · 단계 사이 값은 그 위 단계). */
+        static uint32 findNextTicksPerFrame( uint32 ticksPerFrame );
 
     private:
         ReplaySubsystem*     _pReplay;

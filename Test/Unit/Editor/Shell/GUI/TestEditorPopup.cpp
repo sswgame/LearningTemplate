@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorPopupTestAccess @brief `EditorPopup` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorPopupTestAccess
+    {
+        static void open( EditorPopup& self ) { self.open(); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorPopup )
 
 namespace
@@ -31,7 +40,7 @@ namespace
 SW_TEST_CASE( EditorPopupTest, WindowCloseRequestClosesPopup )
 {
     ClosingPopup popup;
-    popup.open();
+    sw::editor::EditorPopupTestAccess::open( popup );
     SW_REQUIRE_TRUE( popup.isOpen() );
 
     popup.draw();

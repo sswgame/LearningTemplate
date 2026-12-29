@@ -12,6 +12,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct PlanarReflectionComponentTestAccess @brief `PlanarReflectionComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlanarReflectionComponentTestAccess
+    {
+        static optional<CameraWindowView> computeView( const float4x4& mirrorWorld, const float3& viewerEye ) { return PlanarReflectionComponent::computeView( mirrorWorld, viewerEye ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPlanarReflection )
 
 // PlanarReflectionTest — 평면 거울: 반사 카메라의 화면 네 귀가 거울의 네 귀와 맞는지. 디바이스 없음(nogpu).
@@ -74,8 +83,8 @@ SW_TEST_CASE( PlanarReflectionTest, CaptureCameraFramesExactlyTheMirror )
 SW_TEST_CASE( PlanarReflectionTest, EyeOnThePlaneHasNoView )
 {
     const sw::float4x4       mirrorWorld = sw::float4x4::makeTrs( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 1.0f, 1.0f, 1.0f } );
-    SW_EXPECT_FALSE( sw::PlanarReflectionComponent::computeView( mirrorWorld, sw::float3{ 5.0f, 0.0f, 0.0f } ).has_value() );
-    const sw::optional<sw::CameraWindowView> view = sw::PlanarReflectionComponent::computeView( mirrorWorld, sw::float3{ 0.0f, 0.0f, 3.0f } );
+    SW_EXPECT_FALSE( sw::PlanarReflectionComponentTestAccess::computeView( mirrorWorld, sw::float3{ 5.0f, 0.0f, 0.0f } ).has_value() );
+    const sw::optional<sw::CameraWindowView> view = sw::PlanarReflectionComponentTestAccess::computeView( mirrorWorld, sw::float3{ 0.0f, 0.0f, 3.0f } );
     SW_REQUIRE_TRUE( view.has_value() );
     SW_EXPECT_NEAR( -3.0f, view->_eye._z, 1e-4f );
 }

@@ -603,23 +603,6 @@ namespace sw::editor
         }
     }
 
-    bool OutputLogPanel::isMessageInSnapshot( string_view message ) const
-    {
-        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        return VectorUtil::containsBy<&LogEntry::_message>( _drawSnapshots, message );
-    }
-
-    bool OutputLogPanel::isMessageVisible( string_view message ) const
-    {
-        _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다
-        for ( const LogEntry* pEntry : _visibleList )
-        {
-            if ( pEntry != nullptr && pEntry->_message == message )
-                return true;
-        }
-        return false;
-    }
-
     void OutputLogPanel::clearEntries()
     {
         _uiThread.assertHeld(); // 패널을 그리는 UI 스레드에서 불린다

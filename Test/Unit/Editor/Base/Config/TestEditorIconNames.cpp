@@ -17,6 +17,15 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorIconGlyphTableTestAccess @brief `EditorIconGlyphTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorIconGlyphTableTestAccess
+    {
+        static bool parseCodepoint( string_view text, uint16& outCodepoint ) { return EditorIconGlyphTable::parseCodepoint( text, outCodepoint ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorIconNames )
 
 using namespace sw;
@@ -110,9 +119,9 @@ SW_TEST_CASE( EditorIconNames, BrokenTablesAreNotRead )
     const vector<uint16> expectedList{ 0xE003, 0xE003, 0xE060, 0xE060, 0 };
     SW_EXPECT_TRUE( table.getGlyphRanges() == expectedList );
     uint16 codepoint{ 0 };
-    SW_EXPECT_FALSE( EditorIconGlyphTable::parseCodepoint( "U+e003", codepoint ) ); // 대문자만
-    SW_EXPECT_FALSE( EditorIconGlyphTable::parseCodepoint( "U+10000", codepoint ) );
-    SW_EXPECT_TRUE( EditorIconGlyphTable::parseCodepoint( "U+E003", codepoint ) && codepoint == 0xE003 );
+    SW_EXPECT_FALSE( EditorIconGlyphTableTestAccess::parseCodepoint( "U+e003", codepoint ) ); // 대문자만
+    SW_EXPECT_FALSE( EditorIconGlyphTableTestAccess::parseCodepoint( "U+10000", codepoint ) );
+    SW_EXPECT_TRUE( EditorIconGlyphTableTestAccess::parseCodepoint( "U+E003", codepoint ) && codepoint == 0xE003 );
 }
 
 SW_TEST_FILE_END()

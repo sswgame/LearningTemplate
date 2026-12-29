@@ -71,8 +71,6 @@ namespace sw
         const ChannelSettings& getPolicy() const { return _policy; }
         const ChannelDef*      findDef( uint32 number ) const;
         uint32                 getChannelOf( AccountID accountID ) const;
-        /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
-        uint32 getQueuedChannel( AccountID accountID ) const;
         /** @brief @p result 에 계정의 지금 자리와 대기를 채운 본문입니다. 응답과 알림은 모두 이것으로 만듭니다. */
         ChannelReply makeReply( AccountID accountID, ChannelResult result ) const;
         /** @brief 계정이 앉았거나 대기 중이면 그 상태입니다(결과는 대기면 `Queued`, 아니면 `Ok`). 채널 밖이면 비어 있습니다. */
@@ -97,6 +95,8 @@ namespace sw
         void makeEntries( vector<ChannelEntry>& outEntries ) const;
 
     private:
+        friend struct ChannelLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 함께 앉기를 기다리는 묶음입니다. */
         struct Waiting
         {
@@ -159,6 +159,8 @@ namespace sw
         int32 findIndex( uint32 number ) const;
         void  move( AccountID accountID, uint32 to );
         bool  hasRoom( int32 index, const vector<AccountID>& members, uint32 number ) const;
+        /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
+        uint32 getQueuedChannel( AccountID accountID ) const;
 
     private:
         ChannelSettings                        _policy;

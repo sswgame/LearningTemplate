@@ -157,14 +157,11 @@ namespace sw
         int32 getReward() const { return getHaggle().isClosed() ? getHaggle().getFinalReward() : getHaggle().getOffer(); }
         FUNCTION( Watch = "MonsterHunt.Reward", Tooltip = "Current offer, or the settled reward once the haggling closed" )
         optional<int32> findReward() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getReward ); }
-        /** @brief 사냥하는 괴물의 도감 지식 단계입니다. 열린 판에서만 부른다. */
-        int32 getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }
         FUNCTION( Watch = "MonsterHunt.Knowledge", Tooltip = "Bestiary knowledge level of the hunted monster" )
         optional<int32> findKnowledge() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getKnowledge ); }
         /** @brief 조사한 단서 수입니다. */
-        int32                      getFoundClueCount() const { return _foundClueCount; }
-        const MonsterHuntMutagens& getMutagens() const { return requireRun()._mutagens; }
-        const SkillTreeState&      getSkills() const { return _skills; }
+        int32                 getFoundClueCount() const { return _foundClueCount; }
+        const SkillTreeState& getSkills() const { return _skills; }
         /** @brief 계약 퀘스트를 마쳤으면 1 입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.QuestDone", Tooltip = "1 when the quest of the contract is completed" )
         optional<int32> findQuestDone() const;
@@ -244,6 +241,8 @@ namespace sw
         bool               isWalkPhase() const override { return isAlive(); }
 
     private:
+        friend struct MonsterHuntGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 씬 데이터의 id 가 모두 카탈로그에 있는지 봅니다. 모르는 id 가 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool validateSetup() const;
         /** @brief 받은 피해를 쌓고, 문턱을 넘으면 괴물이 분노합니다. */
@@ -297,6 +296,9 @@ namespace sw
         const MonsterHuntHaggle&        getHaggle() const { return requireRun()._haggle; }
         const MonsterHuntBestiary&      getBestiary() const { return requireRun()._bestiary; }
         const MonsterHuntAlchemy&       getAlchemy() const { return requireRun()._alchemy; }
+        /** @brief 사냥하는 괴물의 도감 지식 단계입니다. 열린 판에서만 부른다. */
+        int32                      getKnowledge() const { return getBestiary().getKnowledge( _monster.key() ); }
+        const MonsterHuntMutagens& getMutagens() const { return requireRun()._mutagens; }
 
     private:
         PROPERTY( Category = "Contract", DisplayName = "Contract", Tooltip = "Contract id (catalog)" )

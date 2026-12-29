@@ -7,6 +7,7 @@
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGPUCompactSegments )
 
@@ -34,7 +35,7 @@ namespace
     vector<uint32> collectSegments( const vector<GPUMeshBatch>& batches, const vector<GPUMeshBatchBinding>& bindings, uint32 opaqueCount )
     {
         vector<uint32> segmentCounts;
-        GPUScene::collectCompactSegments( vector_reference<const GPUMeshBatch>( batches ), vector_reference<const GPUMeshBatchBinding>( bindings ), opaqueCount, segmentCounts );
+        GPUSceneTestAccess::collectCompactSegments( vector_reference<const GPUMeshBatch>( batches ), vector_reference<const GPUMeshBatchBinding>( bindings ), opaqueCount, segmentCounts );
         return segmentCounts;
     }
 } // namespace

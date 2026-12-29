@@ -10,6 +10,9 @@
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlightTestAccess.h"
+#include "Unit/Engine/Rendering/Renderer/Frame/Execute/FrameRecorderTestAccess.h"
+#include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 
 SW_TEST_FILE_BEGIN( TestGPUBatchHighlightMask )
@@ -24,7 +27,7 @@ namespace
         static GPUInstance makeInstance( InstanceHighlightStyle style )
         {
             GPUInstance instance{};
-            instance._highlight = GPUInstanceHighlight::pack( style, float3{ 1.0f, 0.5f, 0.0f } );
+            instance._highlight = GPUInstanceHighlightTestAccess::pack( style, float3{ 1.0f, 0.5f, 0.0f } );
             return instance;
         }
         static uint8 bit( InstanceHighlightStyle style ) { return static_cast<uint8>( EnumUtil::bit<uint32>( style ) ); }
@@ -46,7 +49,7 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, MaskIsTheOrOfInstanceStylesAndLODLevels
     const vector<GPUInstance>  instances{ Util::makeInstance( InstanceHighlightStyle::None ), Util::makeInstance( InstanceHighlightStyle::Outline ),
                                              Util::makeInstance( InstanceHighlightStyle::OccludedFill ), Util::makeInstance( InstanceHighlightStyle::None ) };
     vector<uint8>              masks;
-    const uint8                sceneMask = GPUSceneBuilder::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch>( batches ), orderSlots, instances, masks );
+    const uint8                sceneMask = GPUSceneBuilderTestAccess::computeBatchHighlightMasks( vector_reference<const GPUMeshBatch>( batches ), orderSlots, instances, masks );
 
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( masks.size() ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( Util::bit( InstanceHighlightStyle::Outline ) ), static_cast<uint32>( masks[0] ) );
@@ -76,13 +79,13 @@ SW_TEST_CASE( GPUBatchHighlightMaskTest, HighlightPassesSkipBatchesWithoutTheirS
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( opaquePass ) );
     SW_EXPECT_EQUAL( static_cast<uint32>( occludedPass ), static_cast<uint32>( maskPass ) );
 
-    SW_EXPECT_FALSE( FrameRecorder::shouldDrawHighlightBatch( outlinePass, plain ) );
-    SW_EXPECT_FALSE( FrameRecorder::shouldDrawHighlightBatch( occludedPass, plain ) );
-    SW_EXPECT_TRUE( FrameRecorder::shouldDrawHighlightBatch( outlinePass, outlined ) );
-    SW_EXPECT_FALSE( FrameRecorder::shouldDrawHighlightBatch( occludedPass, outlined ) );
-    SW_EXPECT_TRUE( FrameRecorder::shouldDrawHighlightBatch( occludedPass, silhouette ) );
-    SW_EXPECT_FALSE( FrameRecorder::shouldDrawHighlightBatch( outlinePass, silhouette ) );
-    SW_EXPECT_TRUE( FrameRecorder::shouldDrawHighlightBatch( opaquePass, plain ) );
+    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( outlinePass, plain ) );
+    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( occludedPass, plain ) );
+    SW_EXPECT_TRUE( FrameRecorderTestAccess::shouldDrawHighlightBatch( outlinePass, outlined ) );
+    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( occludedPass, outlined ) );
+    SW_EXPECT_TRUE( FrameRecorderTestAccess::shouldDrawHighlightBatch( occludedPass, silhouette ) );
+    SW_EXPECT_FALSE( FrameRecorderTestAccess::shouldDrawHighlightBatch( outlinePass, silhouette ) );
+    SW_EXPECT_TRUE( FrameRecorderTestAccess::shouldDrawHighlightBatch( opaquePass, plain ) );
 }
 
 SW_TEST_FILE_END()

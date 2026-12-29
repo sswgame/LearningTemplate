@@ -16,6 +16,21 @@
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct SkeletonMirrorTableTestAccess @brief `SkeletonMirrorTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkeletonMirrorTableTestAccess
+    {
+        static bool loadFromDetachedText( SkeletonMirrorTable& self, string_view xml, string_view sourceLabel ) { return self.loadFromDetachedText( xml, sourceLabel ); }
+    };
+
+    /** @struct AnimationPoseNodeSetTestAccess @brief `AnimationPoseNodeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationPoseNodeSetTestAccess
+    {
+        static uint32 getNodeCount( const AnimationPoseNodeSet& self ) { return static_cast<uint32>( self._entries.size() ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAnimationPoseNode )
 
 using namespace sw;
@@ -274,7 +289,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorSwapsPairedBonesAcrossTheAxis )
 {
     const Skeleton      skeleton = Util::makeArmSkeleton();
     SkeletonMirrorTable table;
-    SW_REQUIRE_TRUE( table.loadFromDetachedText( R"(<SkeletonMirrorTable><_pairs><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_pairs></SkeletonMirrorTable>)", "arms" ) );
+    SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( table, R"(<SkeletonMirrorTable><_pairs><SkeletonMirrorPair _bone="arm_l" _mirroredBone="arm_r" /></_pairs></SkeletonMirrorTable>)", "arms" ) );
     vector<uint32> mirroredList;
     SW_REQUIRE_TRUE( table.tryMakeBoneMap( skeleton, mirroredList, "arms" ) );
     SW_REQUIRE_EQUAL( size_t{ 4 }, mirroredList.size() );
@@ -335,7 +350,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
     (void)second.addBone( hashed_string( "spine" ), 0, test::PlayableTestUtil::makeBoneTransform( float3{ 0.0f, 1.0f, 0.0f } ) );
 
     SkeletonMirrorTable table;
-    SW_REQUIRE_TRUE( table.loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( table, Util::kArmMirrorTable, "arms" ) );
     vector<uint32> mirroredList;
     SW_REQUIRE_TRUE( table.tryMakeBoneMap( first, mirroredList, "arms" ) );
 
@@ -378,7 +393,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorRecomputesTheFrameOffsetWhenTheRefere
 SW_TEST_CASE( AnimationPoseNodeTest, MirrorBoneMapRebuildsForAReplacedSkeletonAtTheSameAddress )
 {
     shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
-    SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( *table, Util::kArmMirrorTable, "arms" ) );
     SkeletonMirrorBoneMap boneMap;
     boneMap.setTable( table );
     Skeleton              skeleton = Util::makeArmSkeleton();
@@ -453,7 +468,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, MirrorTableRejectsBadPairs )
         SkeletonMirrorTable                      table;
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "<SkeletonMirrorTable><_pairs>%#</_pairs></SkeletonMirrorTable>", pPairs );
-        return table.loadFromDetachedText( text.view(), "bad" ) && table.tryMakeBoneMap( skeleton, mirroredList, "bad" );
+        return SkeletonMirrorTableTestAccess::loadFromDetachedText( table, text.view(), "bad" ) && table.tryMakeBoneMap( skeleton, mirroredList, "bad" );
     };
     SW_EXPECT_LOG( "SkeletonMirrorTable.UnknownBone" );
     SW_EXPECT_FALSE( build( R"(<SkeletonMirrorPair _bone="arm_l" _mirroredBone="leg_r" />)" ) );
@@ -484,7 +499,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
 
     const Skeleton                  skeleton = Util::makeArmSkeleton();
     shared_ptr<SkeletonMirrorTable> table    = make_shared<SkeletonMirrorTable>();
-    SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( *table, Util::kArmMirrorTable, "arms" ) );
     SkeletonMirrorBoneMap boneMap;
     boneMap.setTable( table );
     const vector<uint32>* pMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
@@ -522,7 +537,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, GraphMirrorStateEvaluatesThroughTheNodeSet 
     SW_EXPECT_TRUE( Util::isSameRotation( quaternion::makeFromAxisAngle( float3{ 0.0f, 0.0f, 1.0f }, -0.5f ), pose.getBoneTransform( 2u )._rotation ) );
 
     // 표를 다시 읽으면(내용 토큰이 바뀐다) 짝 번호 표를 다시 만든다 — 짝이 없어진 표는 모든 본이 자기 자신이다.
-    SW_REQUIRE_TRUE( table->loadFromDetachedText( "<SkeletonMirrorTable><_pairs></_pairs></SkeletonMirrorTable>", "arms" ) );
+    SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( *table, "<SkeletonMirrorTable><_pairs></_pairs></SkeletonMirrorTable>", "arms" ) );
     pMirrored = boneMap.getOrCreateBoneMap( skeleton, "arms" );
     SW_REQUIRE_NOT_NULL( pMirrored );
     SW_EXPECT_EQUAL( 1u, ( *pMirrored )[1] );
@@ -542,7 +557,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodeInputCanBeALaterPoseNode )
                                                  "</nodes></AnimationGraphAsset>" ) );
     AnimationPoseNodeSet poseNodes;
     SW_REQUIRE_TRUE( poseNodes.rebuild( graph, clipSource ) );
-    SW_EXPECT_EQUAL( 2u, poseNodes.getNodeCount() );
+    SW_EXPECT_EQUAL( 2u, AnimationPoseNodeSetTestAccess::getNodeCount( poseNodes ) );
     SW_EXPECT_NOT_NULL( poseNodes.findNode( hashed_string( "Outer" ) ) );
 
     AnimationGraphAsset cycle;
@@ -552,7 +567,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, PoseNodeInputCanBeALaterPoseNode )
                                                  "</nodes></AnimationGraphAsset>" ) );
     SW_EXPECT_LOG( "AnimationPoseNode.PoseNodeInputNot" );
     SW_EXPECT_FALSE( poseNodes.rebuild( cycle, clipSource ) );
-    SW_EXPECT_EQUAL( 0u, poseNodes.getNodeCount() );
+    SW_EXPECT_EQUAL( 0u, AnimationPoseNodeSetTestAccess::getNodeCount( poseNodes ) );
 }
 
 /**
@@ -616,7 +631,7 @@ SW_TEST_CASE( AnimationPoseNodeTest, SkeletalMeshGivesTheMirrorBoneMap )
     SW_EXPECT_NULL( pMesh->getOrCreateMirroredBones() ); // 표 없음
 
     shared_ptr<SkeletonMirrorTable> table = make_shared<SkeletonMirrorTable>();
-    SW_REQUIRE_TRUE( table->loadFromDetachedText( Util::kArmMirrorTable, "arms" ) );
+    SW_REQUIRE_TRUE( SkeletonMirrorTableTestAccess::loadFromDetachedText( *table, Util::kArmMirrorTable, "arms" ) );
     SkeletalMeshMirrorTestAccess::setMirrorTable( *pMesh, table );
     const vector<uint32>* pMirrored = pMesh->getOrCreateMirroredBones();
     SW_REQUIRE_NOT_NULL( pMirrored );

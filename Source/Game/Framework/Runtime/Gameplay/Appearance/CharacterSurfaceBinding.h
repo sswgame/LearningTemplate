@@ -59,13 +59,12 @@ namespace sw
             float32            _floor{ 0.0f }; ///< 몸 전체에 걸린 값
         };
 
-        /** @brief 사각형 [@p rectMin, @p rectMax) 의 칸마다 값(도장과 바닥 가운데 큰 것, 최댓값 → 255)을 둔 RGBA8 픽셀을 만듭니다(비우고 채움, 행 우선). */
-        static void makeMaskPixels( const MaskSlot ( &slots )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
-                                    vector<uint8>& outPixels );
         /** @brief 쥔 마스크 텍스처를 모두 놓습니다. */
         void releaseTextures();
 
     private:
+        friend struct CharacterSurfaceBindingTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 만들어 둔 마스크 텍스처 하나입니다. */
         struct MaskTexture
         {
@@ -79,6 +78,10 @@ namespace sw
 
         /** @brief 파라미터 이름 표(`_channelNames` · `_regionNames`)를 채널 · 영역 · 덩어리 수에 맞춥니다. 같으면 아무것도 하지 않는다. */
         void populateParameterNames( const vector<SurfaceChannelDef>& channels, uint32 regionCount, uint32 chunkCount );
+
+        /** @brief 사각형 [@p rectMin, @p rectMax) 의 칸마다 값(도장과 바닥 가운데 큰 것, 최댓값 → 255)을 둔 RGBA8 픽셀을 만듭니다(비우고 채움, 행 우선). */
+        static void makeMaskPixels( const MaskSlot ( &slots )[SurfaceChannelDef::kMaskSlotsPerTexture], uint32 resolution, const int2& rectMin, const int2& rectMax,
+                                    vector<uint8>& outPixels );
 
     private:
         vector<MaskTexture>   _maskTextures;

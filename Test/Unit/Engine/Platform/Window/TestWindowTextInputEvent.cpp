@@ -3,8 +3,8 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Core/InputKeyTable.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Window/AndroidInputConnectionState.h"
 #include "Engine/Platform/Window/CallbackInputWindow.h"
 #include "Engine/Platform/Window/GenericWindow.h"
@@ -13,6 +13,7 @@
 #include "Engine/Platform/Window/WindowTextInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Engine/Platform/Window/FakeWindow.h"
 
@@ -210,7 +211,7 @@ SW_TEST_CASE( WindowTextInputTest, ClientsShareTheInputMethod )
 SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput = &input;
 
@@ -241,7 +242,7 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
     input.endFrame();
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
 
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -250,7 +251,7 @@ SW_TEST_CASE( WindowTextInputTest, CompositionThenCommitReachesTheFocusOwner )
 SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput                          = &input;
     const Subscription commitSubscription = input.registerTextInputCallback( SW_DELEGATE_METHOD( InputSubsystem::TextInputDelegate, &WindowTextInputTestUtil::onCommit, &util ), InputKeyboardFocus::Game );
@@ -270,7 +271,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
     SW_EXPECT_TRUE( util._committed == longText );
     SW_EXPECT_TRUE( util._commitCount > 1 );
 
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -279,7 +280,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCommitIsSplitOnCharacterBoundaries )
 SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput = &input;
     const Subscription compositionSubscription =
@@ -294,7 +295,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
     event._type = WindowTextInputType::Composition;
     event._text = longText;
     input.postWindowTextInput( event );
-    input.postTextComposition( string_view{} );
+    InputSubsystemTestAccess::postTextComposition( input, string_view{} );
     input.beginFrame( RealSeconds{ 0.016f } );
     input.endFrame();
 
@@ -302,7 +303,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
     SW_EXPECT_TRUE( util._compositions[0] == longText );
     SW_EXPECT_TRUE( util._compositions[1].empty() );
 
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -312,7 +313,7 @@ SW_TEST_CASE( WindowTextInputTest, LongCompositionArrivesWholeOnce )
 SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     WindowTextInputTestUtil util;
     util._pInput = &input;
 
@@ -360,7 +361,7 @@ SW_TEST_CASE( WindowTextInputTest, AndroidConnectionReachesTheFocusOwner )
     SW_EXPECT_TRUE( util._compositions[4].empty() );
     SW_EXPECT_TRUE( util._committed == "\xED\x95\x9C" );
 
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**

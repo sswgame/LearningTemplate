@@ -2,6 +2,7 @@
 // 정수 틱 재생(속도 · 역방향 · 반복 · 왕복 · 범위 · 건너뛰기)과 발화 규칙(문턱을 지날 때마다 한 번).
 #include "pch.h"
 
+#include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
@@ -12,6 +13,13 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Audio/Interface/ISoundPlayer.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayer.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/Gameplay/Sequencer/TweenComponent.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
@@ -20,19 +28,42 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
-#include "Engine/Gameplay/Sequencer/SequencePlayer.h"
-#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
-#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
-#include "Engine/Gameplay/Sequencer/TweenComponent.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
-#include "Core/Container/EnumArray.h"
+namespace sw
+{
+    /** @struct TweenComponentTestAccess @brief `TweenComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TweenComponentTestAccess
+    {
+        static void play( TweenComponent& self, const TweenDesc& desc ) { self.play( desc ); }
+    };
+
+    /** @struct SequencePlayerTestAccess @brief `SequencePlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SequencePlayerTestAccess
+    {
+        static int32 getPlaybackStart( const SequencePlayer& self ) { return self._rangeStart; }
+        static int32 getPlaybackEnd( const SequencePlayer& self ) { return self._rangeEnd; }
+    };
+
+    /** @struct SequencePlaybackHistoryTestAccess @brief `SequencePlaybackHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SequencePlaybackHistoryTestAccess
+    {
+        static void clear( SequencePlaybackHistory& self )
+        {
+            self._entries.clear();
+        }
+        static uint64 getRecordedCount( const SequencePlaybackHistory& self ) { return self._recordedCount; }
+
+        static const SequenceHistoryEntry* findLatest( const SequencePlaybackHistory& self )
+        {
+            return self._entries.empty() ? nullptr : &self._entries.back();
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSequencePlayback )
 
@@ -375,7 +406,7 @@ SW_TEST_CASE( SequencePlaybackTest, AnimatorOverrideIsOwnedBySpan )
     const AnimationClip                 source{};
     GameObjectManager                   manager;
     SkeletalAnimatorComponent*          pAnimator = manager.createGameObject( hashed_string( "Hero" ) )->addComponent<SkeletalAnimatorComponent>();
-    const SharedAssetRef<AnimationClip> clip      = SharedAssetRef<AnimationClip>::borrow( &source );
+    const SharedAssetRef<AnimationClip> clip      = SharedAssetRefTestAccess::borrow( &source );
     SW_REQUIRE_FALSE( pAnimator->isAnimationActive() );
     uint64       firstID  = 0;
     uint64       secondID = 0;
@@ -425,8 +456,8 @@ SW_TEST_CASE( SequencePlaybackTest, OverlappingAnimatorOverridesBlendByWeightRat
     uint64       frame    = 0;
     const auto   evaluate = [&]( float32 weight ) -> float32
     {
-        pAnimator->setSequencerOverride( firstID, SharedAssetRef<AnimationClip>::borrow( &clips[0] ), 0.0f, weight );
-        pAnimator->setSequencerOverride( secondID, SharedAssetRef<AnimationClip>::borrow( &clips[1] ), 0.0f, weight );
+        pAnimator->setSequencerOverride( firstID, SharedAssetRefTestAccess::borrow( &clips[0] ), 0.0f, weight );
+        pAnimator->setSequencerOverride( secondID, SharedAssetRefTestAccess::borrow( &clips[1] ), 0.0f, weight );
         ++frame;
         SW_EXPECT_TRUE( pMesh->beginAnimationFrame( 0.016f, frame, frame ) );
         for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
@@ -451,13 +482,13 @@ SW_TEST_CASE( SequencePlaybackTest, HistoryIsBounded )
         history.record( SequenceHistoryType::Event, static_cast<int32>( index ), 0, "Beat" );
     }
     SW_EXPECT_EQUAL( SequencePlaybackHistory::kCapacity, history.getCount() );
-    SW_EXPECT_EQUAL( uint64{ SequencePlaybackHistory::kCapacity + 5 }, history.getRecordedCount() );
+    SW_EXPECT_EQUAL( uint64{ SequencePlaybackHistory::kCapacity + 5 }, SequencePlaybackHistoryTestAccess::getRecordedCount( history ) );
     SW_EXPECT_EQUAL( 5, history.getEntry( 0 )._frame );
-    SW_REQUIRE_NOT_NULL( history.findLatest() );
-    SW_EXPECT_EQUAL( static_cast<int32>( SequencePlaybackHistory::kCapacity + 4 ), history.findLatest()->_frame );
-    history.clear();
+    SW_REQUIRE_NOT_NULL( SequencePlaybackHistoryTestAccess::findLatest( history ) );
+    SW_EXPECT_EQUAL( static_cast<int32>( SequencePlaybackHistory::kCapacity + 4 ), SequencePlaybackHistoryTestAccess::findLatest( history )->_frame );
+    SequencePlaybackHistoryTestAccess::clear( history );
     SW_EXPECT_EQUAL( 0u, history.getCount() );
-    SW_EXPECT_TRUE( history.findLatest() == nullptr );
+    SW_EXPECT_TRUE( SequencePlaybackHistoryTestAccess::findLatest( history ) == nullptr );
 }
 
 // 일시정지한 갱신은 빈 구간이다 — 예전에는 플레이어의 "이전 프레임" 이 그대로 남아 직전에 지난 이벤트 · 카메라 신호가 매 틱 다시 났다(P0-12).
@@ -660,8 +691,8 @@ SW_TEST_CASE( SequencePlaybackTest, PlaybackRangeLimitsThePlayback )
     SW_REQUIRE_EQUAL( size_t( 1 ), firedList.size() );
     SW_EXPECT_EQUAL( 5, firedList[0] );
     player.setAsset( asset ); // 에셋을 다시 주면 전체 범위다
-    SW_EXPECT_EQUAL( 0, player.getPlaybackStart() );
-    SW_EXPECT_EQUAL( 10, player.getPlaybackEnd() );
+    SW_EXPECT_EQUAL( 0, SequencePlayerTestAccess::getPlaybackStart( player ) );
+    SW_EXPECT_EQUAL( 10, SequencePlayerTestAccess::getPlaybackEnd( player ) );
 }
 
 /** @brief [SequencePlaybackTest] 끝으로 건너뛰기는 점프다 — 구간이 없어 사이 이벤트를 쏘지 않고, 끝 프레임에 멈춘다(역방향이면 처음 프레임) */
@@ -1360,7 +1391,7 @@ SW_TEST_CASE( SequencePlaybackTest, TweenComponentEasesAndChains )
     SW_EXPECT_EQUAL( 2u, finishedCount );
 
     // 반복하는 bool 은 바퀴 가운데에서 켜진다
-    pTween->play( blink );
+    TweenComponentTestAccess::play( *pTween, blink );
     step( 2.0f );
     SW_EXPECT_EQUAL( 0.0f, read( "_bUseTemperature" ) );
     step( 4.0f );

@@ -86,8 +86,6 @@ namespace sw::editor
         [[nodiscard]] bool syncSubject( Scene* pScene, string_view assetPath, float3& outCenter, float32& outRadius );
         /** @brief 고른 LOD 를 @p pScene 의 LOD 시스템에 고정합니다(Auto 면 화면 크기로 고른다). */
         void applyLODChoice( Scene* pScene ) const;
-        /** @brief @p pScene 의 메시 컴포넌트입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
-        [[nodiscard]] MeshComponent* findSubject( Scene* pScene ) const;
         /** @brief 미리보기 씬 @p pScene 의 메시 LOD 표 값을 모읍니다(@p outState 를 비우고 채운다). */
         void gatherLOD( Scene* pScene, MeshPreviewLODState& outState ) const;
 
@@ -105,6 +103,8 @@ namespace sw::editor
         void setGroomWidth( Scene* pScene, float32 width ) const;
 
     private:
+        friend struct MeshPreviewViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ToolAssetLoadResult readDocument( string_view path, string& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, string&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief @p pScene 의 대상 오브젝트에 붙인 가닥 컴포넌트입니다. 씬이 없거나 그룸을 걸지 않았으면 nullptr 입니다(이 호출 안에서만 씁니다). */
@@ -113,6 +113,8 @@ namespace sw::editor
         void showDocument( MeshComponent& mesh, string_view assetPath );
         /** @brief 건 그룸의 점을 모두 담는 경계 구(여유 포함)입니다. 그룸을 읽지 못했으면 false 이고 상태 줄에 남깁니다. */
         [[nodiscard]] bool tryGetGroomFrameSphere( float3& outCenter, float32& outRadius );
+        /** @brief @p pScene 의 메시 컴포넌트입니다. 씬이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
+        [[nodiscard]] MeshComponent* findSubject( Scene* pScene ) const;
 
     private:
         GameObjectHandle                   _subject;            ///< `populateScene` 이 놓은 오브젝트(이름으로 다시 찾지 않는다)

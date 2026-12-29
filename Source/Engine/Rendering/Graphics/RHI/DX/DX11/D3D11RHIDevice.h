@@ -476,9 +476,6 @@ namespace sw
         bool pollDeviceLost();
 
     private:
-        // ------------------------------------------------------------------------------
-        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
-        // ------------------------------------------------------------------------------
     public:
         [[nodiscard]] AsyncLoadState pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool           takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;

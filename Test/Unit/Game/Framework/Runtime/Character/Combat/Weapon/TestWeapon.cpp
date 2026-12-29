@@ -15,6 +15,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct ResolvedShotTestAccess @brief `ResolvedShot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ResolvedShotTestAccess
+    {
+        static float32 computeFalloffScale( const ResolvedShot& self, float32 distance ) { return self.computeFalloffScale( distance ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestWeapon )
 
 // WeaponTest — 피해 공식(거리 감쇠 · 머리 · 방어)과 총 한 자루의 상태(연사 속도 · 재장전 · 반자동 · 소리 · 상태 왕복). 정의는 구조체로 직접 준다(nogpu).
@@ -73,9 +82,9 @@ namespace
 SW_TEST_CASE( WeaponTest, DamageFormula )
 {
     const ResolvedShot shot = ResolvedShot::resolve( WeaponTestUtil::makeRound(), {}, {} );
-    SW_EXPECT_EQUAL( 1.0f, shot.computeFalloffScale( 5.0f ) );
-    SW_EXPECT_EQUAL( 0.75f, shot.computeFalloffScale( 20.0f ) );
-    SW_EXPECT_EQUAL( 0.5f, shot.computeFalloffScale( 100.0f ) );
+    SW_EXPECT_EQUAL( 1.0f, ResolvedShotTestAccess::computeFalloffScale( shot, 5.0f ) );
+    SW_EXPECT_EQUAL( 0.75f, ResolvedShotTestAccess::computeFalloffScale( shot, 20.0f ) );
+    SW_EXPECT_EQUAL( 0.5f, ResolvedShotTestAccess::computeFalloffScale( shot, 100.0f ) );
     SW_EXPECT_EQUAL( 15.0f, shot.computeDamage( 20.0f, false ) );
     SW_EXPECT_EQUAL( 30.0f, shot.computeDamage( 20.0f, true ) );
 

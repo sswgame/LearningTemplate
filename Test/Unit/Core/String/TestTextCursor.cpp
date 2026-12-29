@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct TextCursorTestAccess @brief `TextCursor` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextCursorTestAccess
+    {
+        static void getLineAndColumn( const TextCursor& self, uint32& outLine, uint32& outColumn ) { self.getLineAndColumn( outLine, outColumn ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTextCursor )
 
 using namespace sw;
@@ -66,7 +75,7 @@ SW_TEST_CASE( TextCursorTest, ReportsLineAndColumn )
     cursor.setPosition( cursor.getText().find( 'c' ) );
     uint32 line   = 0;
     uint32 column = 0;
-    cursor.getLineAndColumn( line, column );
+    TextCursorTestAccess::getLineAndColumn( cursor, line, column );
     SW_EXPECT_EQUAL( 2u, line );
     SW_EXPECT_EQUAL( 2u, column );
 

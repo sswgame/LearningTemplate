@@ -5,6 +5,7 @@
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestVirtualInput )
@@ -246,7 +247,7 @@ SW_TEST_CASE( VirtualInputScriptTest, OverlappingSpansReleaseOnce )
 SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     VirtualInputScript lower;
     lower.addEvent( 1, RawInputEvent::makeKeyDown( Key::A ) ); // 덮여 있는 동안의 이벤트는 내지 않는다
     lower.addEvent( 2, RawInputEvent::makeKeyDown( Key::B ) );
@@ -274,14 +275,14 @@ SW_TEST_CASE( VirtualInputAttachmentTest, LowerSourceResumes )
     }
     SW_EXPECT_FALSE( input.isVirtualInputAttached() );
     SW_EXPECT_FALSE( input.isOSInputSuppressed() );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [VirtualInputAttachmentTest] 아래 붙임이 풀리면 위 붙임도 떨어지고 그 구독은 무효가 된다(시나리오가 끝나면 그 시나리오가 부른 재생도 끝난다) */
 SW_TEST_CASE( VirtualInputAttachmentTest, ReleasingLowerEndsUpper )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     VirtualInputScript lower;
     VirtualInputScript upper;
     Subscription       lowerAttachment = input.attachVirtualInput( lower );
@@ -297,7 +298,7 @@ SW_TEST_CASE( VirtualInputAttachmentTest, ReleasingLowerEndsUpper )
     const Subscription again = input.attachVirtualInput( upper );
     upperAttachment.reset(); // 무효가 된 옛 구독은 새 붙임을 떼지 않는다
     SW_EXPECT_TRUE( input.isVirtualInputAttached( upper ) );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
     SW_EXPECT_FALSE( again.isActive() );
 }
 
@@ -306,14 +307,14 @@ SW_TEST_CASE( VirtualInputAttachmentTest, SameSourceIsRefused )
 {
     SW_EXPECT_LOG( "InputSubsystem.VirtualInputAlreadyAttached" );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     VirtualInputScript script;
     const Subscription first  = input.attachVirtualInput( script );
     const Subscription second = input.attachVirtualInput( script );
     SW_EXPECT_TRUE( first.isActive() );
     SW_EXPECT_FALSE( second.isActive() );
     SW_EXPECT_TRUE( input.findTopVirtualInput() == &script );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

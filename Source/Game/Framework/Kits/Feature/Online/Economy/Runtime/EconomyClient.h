@@ -43,8 +43,6 @@ namespace sw
     public:
         EconomyClient();
 
-        /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. */
-        void applyBalances( const vector<LedgerBalance>& balances, EconomyBalanceUpdate update );
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
         /**
@@ -102,6 +100,8 @@ namespace sw
         void onClientAccountChanged( OnlineServiceClient& client ) override;
 
     private:
+        friend struct EconomyClientTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 아직 보내지 않은 마모입니다. */
         struct PendingWear
         {
@@ -120,6 +120,8 @@ namespace sw
         void applyStash( const EconomyStashReply& reply );
         /** @brief @p balances 에서 자산 id 글이 @p assetID 인 줄의 수량입니다. 없으면 0 입니다. */
         static int64 getAmount( const vector<LedgerBalance>& balances, string_view assetID );
+        /** @brief 잔액을 캐시에 넣습니다. 다른 키트 응답의 잔액도 게임이 이 함수로 넘깁니다. */
+        void applyBalances( const vector<LedgerBalance>& balances, EconomyBalanceUpdate update );
 
     private:
         vector<LedgerBalance>       _balances;

@@ -106,13 +106,6 @@ namespace sw
         /** @brief `requestAssetPath` 를 이 자리에서 기다린 `resolveRequested` 입니다(쿠킹 · 바운드 계산처럼 메시를 그 자리에서 쓰는 곳). */
         static shared_ptr<Mesh> loadAssetOrPrimitive( string_view meshID, MeshCPUAccess cpuAccess );
 
-        /**
-         * @brief 사용 중인 메시를 파일에서 제자리에서 다시 읽습니다. 그 메시를 가진 컴포넌트 모두가 새 정점을 봅니다.
-         * @details 틱 밖(게임 스레드)에서만 부릅니다. 바꾸기 전에 에셋 워커를 끝내고(`AssetManager::finishPendingAssetJobs`) 렌더 스레드를 비운다 — 다른 스레드가 읽는 중에 덮지 않는다.
-         *          `Mesh::setVertices` 가 내용 번호를 바꾸므로 정점 풀과 업로드 큐가 다시 업로드합니다.
-         * @return 사용 중이었고 다시 읽었으면 true. 아무도 쓰지 않거나 읽을 수 없으면(옛 정점 그대로) false 입니다.
-         */
-        [[nodiscard]] static bool reloadShared( string_view path );
         /** @brief 다시 읽기 전에 기다릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr). 붙은 디바이스가 있으면 정점을 바꾸기 전에 렌더 스레드를 비운다(`flushRenderThread`) — 옛 정점 버퍼는 지연 해제가 GPU 뒤로 미룬다. */
         void linkDevice( IRHIDevice* pDevice );
 
@@ -137,6 +130,17 @@ namespace sw
         void clear() override;
         /** @brief `.mesh` 경로면 `request` 의 로드 작업(곧 메시)을 토큰 겸 로드로 내줍니다. 아니면 빈 토큰입니다. */
         AssetPin pinAsset( string_view relativePath ) override;
+
+    private:
+        friend struct MeshCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 사용 중인 메시를 파일에서 제자리에서 다시 읽습니다. 그 메시를 가진 컴포넌트 모두가 새 정점을 봅니다.
+         * @details 틱 밖(게임 스레드)에서만 부릅니다. 바꾸기 전에 에셋 워커를 끝내고(`AssetManager::finishPendingAssetJobs`) 렌더 스레드를 비운다 — 다른 스레드가 읽는 중에 덮지 않는다.
+         *          `Mesh::setVertices` 가 내용 번호를 바꾸므로 정점 풀과 업로드 큐가 다시 업로드합니다.
+         * @return 사용 중이었고 다시 읽었으면 true. 아무도 쓰지 않거나 읽을 수 없으면(옛 정점 그대로) false 입니다.
+         */
+        [[nodiscard]] static bool reloadShared( string_view path );
 
     private:
         /** @brief `request` 와 `load` 의 본문입니다. 새 로드를 @p placement 에서 시작합니다(동기 API 는 이 자리에서 읽는다 — `TaskExecutionThread`). */

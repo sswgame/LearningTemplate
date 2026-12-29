@@ -177,50 +177,11 @@ namespace sw
         return ServiceStoreResult::Ok;
     }
 
-    void MemoryServiceDatabase::armFault( ServiceStoreFault fault, int32 skipCount )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        _armedFault     = fault;
-        _faultSkipCount = MathUtil::max( skipCount, 0 );
-    }
-
-    uint64 MemoryServiceDatabase::getCommitCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _commitCount;
-    }
-
     int32 MemoryServiceDatabase::countRecords( const hashed_string& table ) const
     {
         ScopedLock<mutex> lock{ _mutex };
         const auto        tableIt = _tableMap.find( table );
         return tableIt == _tableMap.end() ? 0 : static_cast<int32>( tableIt->second.size() );
-    }
-
-    uint64 MemoryServiceDatabase::computeContentHash() const
-    {
-        ScopedLock<mutex>     lock{ _mutex };
-        vector<hashed_string> tables;
-        tables.reserve( _tableMap.size() );
-        for ( const auto& [table, entries] : _tableMap )
-        {
-            if ( entries.empty() == false )
-                tables.push_back( table );
-        }
-        VectorUtil::sort( tables, HashedStringLexicalLess{} );
-        // 칸마다 길이를 앞에 둔다. 이어 붙이기만 하면 키 "ab" + 값 "c" 와 키 "a" + 값 "bc" 가 같은 해시가 된다.
-        Hasher hasher;
-        for ( const hashed_string& table : tables )
-        {
-            hasher.add( table );
-            for ( const auto& [key, entry] : _tableMap.find( table )->second )
-            {
-                hasher.add( key, TextCase::Exact );
-                hasher.add( static_cast<uint64>( entry._bytes.size() ) );
-                hasher.add( entry._bytes.reveal().data(), entry._bytes.size() );
-            }
-        }
-        return hasher.finish();
     }
 
     bool MemoryServiceDatabase::consumeFault( ServiceStoreFault fault )

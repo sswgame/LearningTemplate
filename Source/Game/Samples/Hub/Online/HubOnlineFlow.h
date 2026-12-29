@@ -200,13 +200,9 @@ namespace sw
         /** @brief 순위표가 클라이언트 제출이라 거절한 수입니다. */
         int32 getRefusedScoreCount() const { return _refusedScoreCount; }
 
-        /**
-         * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다.
-         * @details 까닭 없이 서버가 닫은 것(`Remote`)은 추방이나 같은 계정의 다른 접속일 수 있다 — 저절로 다시 붙으면 두 쪽이 서로 밀어낸다.
-         */
-        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification );
-
     private:
+        friend struct HubOnlineFlowTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void onMailList( const OnlineResult<MailboxListReply>& result );
         void onClaimAll( const OnlineResult<MailboxClaimReply>& result );
         void onParcelSent( const OnlineResult<MailboxParcelReply>& result );
@@ -265,6 +261,11 @@ namespace sw
         void reconnectHub( OnlineSessionSubsystem& session );
         /** @brief 매치를 잊습니다(줄 · 배정 · 떠나온 허브). */
         void clearMatch();
+        /**
+         * @brief 잃은 허브에 다시 붙을지입니다 — 시간 초과 · 줄 넘침(회선 · 서버가 죽음, 앱이 멈춘 동안 밀림)과 서버 재시작이면 붙고, 점검 · 운영자 종료 · 추방이면 붙지 않습니다.
+         * @details 까닭 없이 서버가 닫은 것(`Remote`)은 추방이나 같은 계정의 다른 접속일 수 있다 — 저절로 다시 붙으면 두 쪽이 서로 밀어낸다.
+         */
+        static bool shouldReconnectHub( NetDisconnectReason reason, const optional<NetShutdownNotification>& notification );
 
     private:
         vector<AccountClientReply>              _replyScratchList;

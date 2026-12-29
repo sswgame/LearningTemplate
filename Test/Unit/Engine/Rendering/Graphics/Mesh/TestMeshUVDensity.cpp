@@ -40,39 +40,15 @@ namespace
     };
 } // namespace
 
-/** @brief [MeshUVDensityTest] 2 m 사각형에 UV 0..1 이면 UV 한 단위가 2 m, UV 를 네 번 되풀이하면 0.5 m 다 */
-SW_TEST_CASE( MeshUVDensityTest, DensityIsMeshLengthPerUVUnit )
+/** @brief [MeshUVDensityTest] 메시는 정점을 받을 때 UV 한 단위의 길이를 든다 */
+SW_TEST_CASE( MeshUVDensityTest, MeshKeepsTheDensityOfItsVertices )
 {
     vector<MeshVertex> vertices;
     vector<uint32>     indices;
-    MeshUVDensityTestUtil::makeQuad( 2.0f, 1.0f, vertices, indices );
-    SW_EXPECT_NEAR( 2.0, Mesh::computeUVDensity( vertices, indices ), 1e-5 );
-    MeshUVDensityTestUtil::makeQuad( 2.0f, 4.0f, vertices, indices );
-    SW_EXPECT_NEAR( 0.5, Mesh::computeUVDensity( vertices, indices ), 1e-5 );
-}
-
-/** @brief [MeshUVDensityTest] UV 가 한 점이면(펼치지 않았다) 0 이고, 메시가 정점을 받을 때 같은 값을 든다 */
-SW_TEST_CASE( MeshUVDensityTest, MeshWithoutUVsHasZeroDensity )
-{
-    vector<MeshVertex> vertices;
-    vector<uint32>     indices;
-    MeshUVDensityTestUtil::makeQuad( 2.0f, 0.0f, vertices, indices );
-    SW_EXPECT_NEAR( 0.0, Mesh::computeUVDensity( vertices, indices ), 1e-9 );
-
     MeshUVDensityTestUtil::makeQuad( 3.0f, 1.0f, vertices, indices );
     const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
     SW_REQUIRE_TRUE( mesh->setGeometryWithTangents( vector<MeshVertex>( vertices ), vector<uint32>( indices ) ) );
     SW_EXPECT_NEAR( 3.0, mesh->getUVDensity(), 1e-5 );
-}
-
-/** @brief [MeshUVDensityTest] 평균 변 길이는 평균 넓이 정삼각형의 변이다 — 2 m 사각형(넓이 2 인 삼각형 둘)이면 √(4 × 2 / √3), 삼각형이 없으면 0 */
-SW_TEST_CASE( MeshUVDensityTest, MeanEdgeLengthFollowsTriangleArea )
-{
-    vector<MeshVertex> vertices;
-    vector<uint32>     indices;
-    MeshUVDensityTestUtil::makeQuad( 2.0f, 1.0f, vertices, indices );
-    SW_EXPECT_NEAR( 2.149140, Mesh::computeMeanEdgeLength( vertices, indices ), 1e-4 );
-    SW_EXPECT_NEAR( 0.0, Mesh::computeMeanEdgeLength( vertices, vector<uint32>{} ), 1e-9 );
 }
 
 SW_TEST_FILE_END()

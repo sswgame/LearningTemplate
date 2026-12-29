@@ -17,6 +17,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
+namespace sw::editor
+{
+    /** @struct MeshPreviewViewModelTestAccess @brief `MeshPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MeshPreviewViewModelTestAccess
+    {
+        static MeshComponent* findSubject( const MeshPreviewViewModel& self, Scene* pScene ) { return self.findSubject( pScene ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestMeshPreviewViewModel )
 
 using namespace sw;
@@ -49,7 +58,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, NoSceneHasNoSubject )
     MeshPreviewViewModel model;
     float3               center{};
     float32              radius = 0.0f;
-    SW_EXPECT_NULL( model.findSubject( nullptr ) );
+    SW_EXPECT_NULL( MeshPreviewViewModelTestAccess::findSubject( model, nullptr ) );
     SW_EXPECT_FALSE( model.syncSubject( nullptr, "common/models/a.mesh", center, radius ) );
     model.applyLODChoice( nullptr ); // 씬이 없으면 아무것도 하지 않는다
     MeshPreviewLODState state;
@@ -67,7 +76,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, PopulatedSubjectWithoutAMesh )
     Scene                scene( "MeshPreviewTest" );
     MeshPreviewViewModel model;
     model.populateScene( scene );
-    SW_REQUIRE_NOT_NULL( model.findSubject( &scene ) );
+    SW_REQUIRE_NOT_NULL( MeshPreviewViewModelTestAccess::findSubject( model, &scene ) );
     MeshPreviewLODState state;
     model.gatherLOD( &scene, state );
     SW_EXPECT_TRUE( state._bHasSubject == SW_TRUE );
@@ -121,7 +130,7 @@ SW_TEST_CASE( MeshPreviewViewModelTest, GroomDocumentShowsStrandsAndFramesThem )
     SW_EXPECT_TRUE( radius > 1.8f ); // 반 대각선(1.80 m)에 여유를 곱한 값이다
     SW_EXPECT_FALSE( model.syncSubject( &scene, groomID, center, radius ) ); // 카메라는 한 번만 맞춘다
 
-    MeshComponent* const pMesh = model.findSubject( &scene );
+    MeshComponent* const pMesh = MeshPreviewViewModelTestAccess::findSubject( model, &scene );
     SW_REQUIRE_NOT_NULL( pMesh );
     SW_EXPECT_FALSE( pMesh->isVisible() );
     SW_EXPECT_NOT_NULL( pMesh->getOwner().getComponent<StrandHairComponent>() );

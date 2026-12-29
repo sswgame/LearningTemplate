@@ -270,24 +270,6 @@ namespace sw
         link._bOverride        = SW_TRUE;
     }
 
-    void NetEmulationTransport::clearConditions( const NetAddress& to )
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        LinkState* const  pLink = findLink( to );
-        if ( pLink == nullptr )
-            return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
-        pLink->_conditions = _defaultConditions;
-        pLink->_bOverride  = SW_FALSE;
-        removeIdleLinkLocked( to );
-    }
-
-    NetEmulationConditions NetEmulationTransport::findConditions( const NetAddress& to ) const
-    {
-        ScopedLock<mutex>      lock{ _mutex };
-        const LinkState* const pLink = findLink( to );
-        return pLink != nullptr ? pLink->_conditions : _defaultConditions;
-    }
-
     bool NetEmulationTransport::send( const NetAddress& to, const uint8* pData, int32 size )
     {
         const bool bCannotSend = _pInner == nullptr || pData == nullptr || size <= 0;
@@ -478,12 +460,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _stats;
-    }
-
-    size_t NetEmulationTransport::getQueuedCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _pendingList.size();
     }
 
     NetEmulationTransport::LinkState* NetEmulationTransport::findLink( const NetAddress& to )

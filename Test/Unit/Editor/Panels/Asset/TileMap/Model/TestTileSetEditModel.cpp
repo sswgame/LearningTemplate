@@ -12,6 +12,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
+namespace sw::editor
+{
+    /** @struct TileSetEditModelTestAccess @brief `TileSetEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TileSetEditModelTestAccess
+    {
+        static void validate( const TileSetEditModel& self, ValidationContext& context ) { self.validate( context ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestTileSetEditModel )
 
 using namespace sw;
@@ -137,7 +146,7 @@ SW_TEST_CASE( TileSetEditModelTest, ViolationsAreShownNotSaved )
     SW_EXPECT_FALSE( model.removeSelectedRule() );
     SW_REQUIRE_TRUE( model.setAtlasGrid( 2, 2 ) ); // 셀 5 가 밖이다
     ValidationContext issues;
-    model.validate( issues );
+    TileSetEditModelTestAccess::validate( model, issues );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( issues.getIssues().size() ) );
     SW_EXPECT_EQUAL( string_view( "_brushes[0]" ), issues.getIssues()[0]._propertyName.view() );
     // 되돌리기 글은 위반이 든 채로 돌아온다(편집 중의 상태).

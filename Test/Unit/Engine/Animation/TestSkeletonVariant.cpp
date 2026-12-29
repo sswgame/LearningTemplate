@@ -10,14 +10,28 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Data/Content/AssetID.h"
-#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Animation/Skeletal/SkeletonTestAccess.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+
+namespace sw
+{
+    /** @struct SkeletonVariantTestAccess @brief `SkeletonVariant` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkeletonVariantTestAccess
+    {
+        static string toXML( const SkeletonVariant& self )
+        {
+            return XMLSerializer::serialize( &self, *SkeletonVariant::StaticType() );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSkeletonVariant )
 
@@ -74,7 +88,7 @@ SW_TEST_CASE( SkeletonVariantTest, AddedBonesKeepBaseNumbersAndLayout )
     variant._addedBones.push_back( Util::makeAdded( "hair1", "hair0" ) ); // 앞서 더한 본도 부모가 된다
 
     Skeleton merged;
-    SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonTestAccess::applyVariant( merged, variant, base, "test" ) );
     SW_REQUIRE_EQUAL( 5u, merged.getBoneCount() );
     for ( uint32 boneIndex = 0; boneIndex < base.getBoneCount(); ++boneIndex )
     {
@@ -104,7 +118,7 @@ SW_TEST_CASE( SkeletonVariantTest, MeshFitsByBoneLayoutNotByCount )
     SkeletonVariant variant{};
     variant._addedBones.push_back( Util::makeAdded( "hair0", "bone2" ) );
     Skeleton merged;
-    SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonTestAccess::applyVariant( merged, variant, base, "test" ) );
 
     MeshSkinBinding baseMesh = MeshSkinBinding::makeIdentity( 3u );
     baseMesh._layoutHash     = base.getHierarchyHash( 3u );
@@ -142,7 +156,7 @@ SW_TEST_CASE( SkeletonVariantTest, BadDifferencesAreRejected )
     SkeletonVariant unknownBone{};
     unknownBone._boneOverrides.push_back( Util::makeOverride( "nope", 2.0f, RetargetTranslationMode::None ) );
     SW_EXPECT_LOG( "Skeleton.VariantOverrideUnknownBone" );
-    SW_EXPECT_FALSE( merged.applyVariant( unknownBone, base, "test" ) );
+    SW_EXPECT_FALSE( SkeletonTestAccess::applyVariant( merged, unknownBone, base, "test" ) );
     SW_EXPECT_EQUAL( 0u, merged.getBoneCount() );
 
     SkeletonVariant duplicate{};
@@ -150,13 +164,13 @@ SW_TEST_CASE( SkeletonVariantTest, BadDifferencesAreRejected )
     SkeletonVariant unknownParent{};
     unknownParent._addedBones.push_back( Util::makeAdded( "hair0", "nope" ) );
     SW_EXPECT_LOG( "Skeleton.VariantAddedBoneInvalid" );
-    SW_EXPECT_FALSE( merged.applyVariant( duplicate, base, "test" ) );
-    SW_EXPECT_FALSE( merged.applyVariant( unknownParent, base, "test" ) );
+    SW_EXPECT_FALSE( SkeletonTestAccess::applyVariant( merged, duplicate, base, "test" ) );
+    SW_EXPECT_FALSE( SkeletonTestAccess::applyVariant( merged, unknownParent, base, "test" ) );
 
     SkeletonVariant noPelvis{};
     noPelvis._boneOverrides.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::ScaleByPelvisHeight ) );
     SW_EXPECT_LOG( "Skeleton.VariantPelvisInvalid" );
-    SW_EXPECT_FALSE( merged.applyVariant( noPelvis, base, "test" ) );
+    SW_EXPECT_FALSE( SkeletonTestAccess::applyVariant( merged, noPelvis, base, "test" ) );
 
     SkeletonVariant badSocket{};
     SkeletonSocket  socket{};
@@ -164,7 +178,7 @@ SW_TEST_CASE( SkeletonVariantTest, BadDifferencesAreRejected )
     socket._parentBone = hashed_string( "nope" );
     badSocket._sockets.push_back( socket );
     SW_EXPECT_LOG( "Skeleton.SocketNamesUnknownBone" );
-    SW_EXPECT_FALSE( merged.applyVariant( badSocket, base, "test" ) );
+    SW_EXPECT_FALSE( SkeletonTestAccess::applyVariant( merged, badSocket, base, "test" ) );
 }
 
 /**
@@ -183,7 +197,7 @@ SW_TEST_CASE( SkeletonVariantTest, ClipRulesFollowTranslationMode )
     scaled._scale               = float3{ 2.0f, 2.0f, 2.0f };
     variant._boneOverrides.push_back( scaled );
     Skeleton merged;
-    SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonTestAccess::applyVariant( merged, variant, base, "test" ) );
     SW_EXPECT_TRUE( merged.hasClipRules() );
     SW_EXPECT_FALSE( base.hasClipRules() );
     SW_EXPECT_NEAR( 2.0f, merged.getBone( 1u )._referencePose._translation._y, 1e-6f );
@@ -216,7 +230,7 @@ SW_TEST_CASE( SkeletonVariantTest, BaseClipPlaysOnVariant )
     variant._boneOverrides.push_back( Util::makeOverride( "bone1", 2.0f, RetargetTranslationMode::None ) );
     variant._addedBones.push_back( Util::makeAdded( "hair0", "bone2" ) );
     Skeleton merged;
-    SW_REQUIRE_TRUE( merged.applyVariant( variant, base, "test" ) );
+    SW_REQUIRE_TRUE( SkeletonTestAccess::applyVariant( merged, variant, base, "test" ) );
 
     vector<optional<uint32>> trackToBone;
     SW_REQUIRE_TRUE( clip.tryMakeTrackToBoneMap( merged, trackToBone ) );
@@ -271,7 +285,7 @@ SW_TEST_CASE( SkeletonVariantTest, FilesRoundTrip )
     SkeletonVariant variant{};
     variant._base = "base.skeleton.xml";
     XMLDocument document;
-    SW_REQUIRE_TRUE( document.parse( variant.toXML(), "test" ) );
+    SW_REQUIRE_TRUE( document.parse( SkeletonVariantTestAccess::toXML( variant ), "test" ) );
     SW_EXPECT_TRUE( static_cast<bool>( document.getRoot( "SkeletonVariant" ) ) );
 
     SkeletonVariant withSocket{};
@@ -281,9 +295,9 @@ SW_TEST_CASE( SkeletonVariantTest, FilesRoundTrip )
     withSocket._sockets.push_back( socket );
     withSocket._bPartial = SW_TRUE;
     Skeleton merged;
-    SW_REQUIRE_TRUE( merged.applyVariant( withSocket, Util::makeBase(), "test" ) );
+    SW_REQUIRE_TRUE( SkeletonTestAccess::applyVariant( merged, withSocket, Util::makeBase(), "test" ) );
 
-    const string xml = merged.toXML();
+    const string xml = SkeletonTestAccess::toXML( merged );
     SW_EXPECT_TRUE( xml.find( "_inverseBind" ) == string::npos );
     Skeleton read;
     SW_REQUIRE_TRUE( read.loadFromDetachedText( xml, "test" ) );
@@ -310,7 +324,7 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
     const string                    idBase = test::ScopedScratchDomain::makeID( "chain_base.skeleton.xml" ).str();
     const string                    idMid  = test::ScopedScratchDomain::makeID( "chain_mid.skeleton.xml" ).str();
     const string                    idLoop = test::ScopedScratchDomain::makeID( "chain_loop.skeleton.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "chain_base.skeleton.xml" ), Util::makeBase().toXML() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "chain_base.skeleton.xml" ), SkeletonTestAccess::toXML( Util::makeBase() ) ).has_value() );
 
     const auto writeScaled = [&]( const utf8* pFile, const string& baseID )
     {
@@ -320,7 +334,7 @@ SW_TEST_CASE( SkeletonVariantTest, ChainStacksThroughCommonBase )
         boneOverride._translationScale = 2.0f;
         variant._base                  = baseID;
         variant._boneOverrides.push_back( boneOverride );
-        return FileUtil::writeFile( domain.makeDiskPath( pFile ), variant.toXML() ).has_value();
+        return FileUtil::writeFile( domain.makeDiskPath( pFile ), SkeletonVariantTestAccess::toXML( variant ) ).has_value();
     };
     SW_REQUIRE_TRUE( writeScaled( "chain_mid.skeleton.xml", idBase ) );
     SW_REQUIRE_TRUE( writeScaled( "chain_leaf.skeleton.xml", idMid ) );
@@ -349,7 +363,7 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     using Util = SkeletonVariantTestUtil;
     const test::ScopedScratchDomain domain;
     const string                    idBase = test::ScopedScratchDomain::makeID( "cook_base.skeleton.xml" ).str();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "cook_base.skeleton.xml" ), Util::makeBase().toXML() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "cook_base.skeleton.xml" ), SkeletonTestAccess::toXML( Util::makeBase() ) ).has_value() );
 
     SkeletonVariant      variant{};
     SkeletonBoneOverride boneOverride{};
@@ -365,13 +379,13 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     DataInheritanceAssetSource source;
     string                     flatText;
     bool                       bComposed = false;
-    SW_REQUIRE_TRUE( AssetComposer::compose( variant.toXML(), "variant", AssetComposeContext::forPackCook( source ), flatText, bComposed ) );
+    SW_REQUIRE_TRUE( AssetComposer::compose( SkeletonVariantTestAccess::toXML( variant ), "variant", AssetComposeContext::forPackCook( source ), flatText, bComposed ) );
     SW_EXPECT_TRUE( bComposed );
     SW_EXPECT_TRUE( DataInheritance::findBasePath( flatText ).empty() );
 
     Skeleton fromSource;
     Skeleton fromCooked;
-    SW_REQUIRE_TRUE( fromSource.loadFromDetachedText( variant.toXML(), "variant" ) );
+    SW_REQUIRE_TRUE( fromSource.loadFromDetachedText( SkeletonVariantTestAccess::toXML( variant ), "variant" ) );
     SW_REQUIRE_TRUE( fromCooked.loadFromDetachedText( flatText, "cooked" ) );
     SW_EXPECT_EQUAL( fromSource.getBoneCount(), fromCooked.getBoneCount() );
     SW_EXPECT_EQUAL( fromSource.getHierarchyHash( fromSource.getBoneCount() ), fromCooked.getHierarchyHash( fromSource.getBoneCount() ) );
@@ -384,7 +398,7 @@ SW_TEST_CASE( SkeletonVariantTest, CookFlattensToAPlainSkeleton )
     SW_EXPECT_NEAR( fromSource.applyClipRule( 1, sampled )._translation._x, fromCooked.applyClipRule( 1, sampled )._translation._x, 0.0001f );
 
     // 평범한 스켈레톤의 글에는 이 칸이 없다 — 변형을 합친 결과에만 쓴다.
-    SW_EXPECT_TRUE( Util::makeBase().toXML().find( "_variantStates" ) == string::npos );
+    SW_EXPECT_TRUE( SkeletonTestAccess::toXML( Util::makeBase() ).find( "_variantStates" ) == string::npos );
 }
 
 SW_TEST_FILE_END()

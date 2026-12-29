@@ -186,11 +186,6 @@ namespace sw
     {
     public:
         /**
-         * @brief 텍스처 서술이 어느 항목에 속하는지 정합니다. 다섯 백엔드가 이 판정 하나를 씁니다.
-         * @details 트랜지언트 풀이 만든 것(`_bIsTransient`)이 먼저이고, 렌더 타깃, 깊이, UAV 면 RenderTarget, 나머지는 Texture 다.
-         */
-        static RHIMemoryType classifyTexture( const RHITextureDesc& desc );
-        /**
          * @brief 서술로 텍스처의 논리 바이트를 계산합니다(밉 전부 × 면 수). 할당 크기를 물을 수 없는 백엔드(DX11, GL)가 씁니다.
          * @return 포맷의 크기를 모르면 `kRHIMemoryUnknownBytes` 입니다.
          */
@@ -200,8 +195,6 @@ namespace sw
          * @details 두 라이브러리의 자세한 통계 JSON(`vmaBuildStatsString` · `D3D12MA::Allocator::BuildStatsString`)은 할당마다 `"Name": "..."` 을 같은 모양으로 적는다.
          */
         static void reportAllocatorLeaks( const utf8* pBackendName, uint32 liveCount, const utf8* pStatsJSON );
-        /** @brief 할당기 통계 JSON @p pStatsJSON(nullptr 이면 빈 것)의 할당 이름을 나온 차례로 모읍니다(이름 없는 할당은 들지 않는다). */
-        static vector<string> collectAllocatorStatsNames( const utf8* pStatsJSON );
         /** @brief 빈 추적기를 만듭니다. 기준은 Allocation 이고 드라이버 값은 "모름" 입니다. */
         RHIMemoryTracker();
         /** @brief 복사를 금지합니다. */
@@ -242,8 +235,6 @@ namespace sw
         /** @brief 백엔드가 자기 기준을 기록합니다(초기화 때 한 번). */
         void setSizeBasis( RHIMemorySizeBasis basis ) { _sizeBasis = basis; }
 
-        /** @brief 마지막으로 읽은 드라이버 값입니다. */
-        RHIMemoryBudget getDriverBudget() const;
         /** @brief 드라이버 값을 기록합니다(`IRHIDevice::refreshGPUMemoryBudget`). */
         void setDriverBudget( const RHIMemoryBudget& budget );
 
@@ -259,6 +250,8 @@ namespace sw
         void report( const utf8* pBackendName ) const;
 
     private:
+        friend struct RHIMemoryTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 키 하나가 올라 있는 동안 기억하는 값입니다. 해제는 이 값을 그대로 뺍니다. */
         struct LiveEntry
         {
@@ -272,6 +265,13 @@ namespace sw
         void recordEntry( const RHIMemoryKey& key, RHIMemoryType type, uint64 bytes, const RHITextureInfo& shape );
         /** @brief 추적기에서 항목 하나를 뺍니다. `_mutex` 를 잡고 부릅니다. */
         void subtractLocked( const LiveEntry& entry ) SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 텍스처 서술이 어느 항목에 속하는지 정합니다. 다섯 백엔드가 이 판정 하나를 씁니다.
+         * @details 트랜지언트 풀이 만든 것(`_bIsTransient`)이 먼저이고, 렌더 타깃, 깊이, UAV 면 RenderTarget, 나머지는 Texture 다.
+         */
+        static RHIMemoryType classifyTexture( const RHITextureDesc& desc );
+        /** @brief 할당기 통계 JSON @p pStatsJSON(nullptr 이면 빈 것)의 할당 이름을 나온 차례로 모읍니다(이름 없는 할당은 들지 않는다). */
+        static vector<string> collectAllocatorStatsNames( const utf8* pStatsJSON );
 
     private:
         mutable mutex                    _mutex;

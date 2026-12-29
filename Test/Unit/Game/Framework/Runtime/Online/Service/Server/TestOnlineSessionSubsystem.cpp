@@ -1,17 +1,30 @@
 #include "pch.h"
 
+#include "Core/Registry/RegistrationList.h"
+#include "Core/Time/TimePointFwd.h"
+
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineSessionSubsystem.h"
 
-#include "Core/Registry/RegistrationList.h"
-
-#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
-
+#include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
+#include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+
+namespace sw
+{
+    /** @struct OnlineSessionSubsystemTestAccess @brief `OnlineSessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OnlineSessionSubsystemTestAccess
+    {
+        static expected<void> connectTo( OnlineSessionSubsystem& self, IStreamTransport* pTransport, const OnlineClientSecurity& security, const NetAddress& address ) { return self.connectTo( pTransport, security, address ); }
+        static void           updateAt( OnlineSessionSubsystem& self, MonotonicMilliseconds now ) { self.updateAt( now ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestOnlineSessionSubsystem )
 
@@ -99,12 +112,12 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, ConnectsAndDisconnects )
     _settings._onlineRequestRetryLimit     = 3;
     unique_ptr<IStreamTransport> transport = fixture._network.createTransport();
     {
-        const expected<void> result = _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( fixture._server._port ) );
+        const expected<void> result = OnlineSessionSubsystemTestAccess::connectTo( _session, transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( fixture._server._port ) );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? string_view{} : result.error().message() );
     }
     for ( int32 round = 0; round < 8; ++round )
     {
-        _session.updateAt( kClock._clientTime );
+        OnlineSessionSubsystemTestAccess::updateAt( _session, kClock._clientTime );
         fixture._server.update( kClock._serverTime );
     }
     SW_EXPECT_TRUE( _session.isReady() );
@@ -126,10 +139,10 @@ SW_TEST_CASE_F( OnlineSessionSubsystemTest, FailedReconnectKeepsTheLiveConnectio
     test::OnlineTestFixture fixture;
     _settings._onlineRequestRetryLimit     = 3;
     unique_ptr<IStreamTransport> transport = fixture._network.createTransport();
-    SW_REQUIRE_TRUE( _session.connectTo( transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( fixture._server._port ) ).has_value() );
+    SW_REQUIRE_TRUE( OnlineSessionSubsystemTestAccess::connectTo( _session, transport.get(), OnlineClientSecurity::plaintextLoopback(), NetAddress::makeLoopback( fixture._server._port ) ).has_value() );
     for ( int32 round = 0; round < 8; ++round )
     {
-        _session.updateAt( kClock._clientTime );
+        OnlineSessionSubsystemTestAccess::updateAt( _session, kClock._clientTime );
         fixture._server.update( kClock._serverTime );
     }
     SW_REQUIRE_TRUE( _session.isReady() );

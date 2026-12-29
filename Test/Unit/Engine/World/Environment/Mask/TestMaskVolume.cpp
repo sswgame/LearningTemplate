@@ -2,15 +2,25 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct MaskVolumeComponentTestAccess @brief `MaskVolumeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaskVolumeComponentTestAccess
+    {
+        static bool containsPoint( const MaskVolumeComponent& self, const float3& worldPosition ) { return self.containsPoint( worldPosition ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMaskVolume )
 
@@ -47,18 +57,18 @@ SW_TEST_CASE( MaskVolumeTest, BoxFollowsComponentTransform )
     MaskVolumeComponent* pMask = MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 1.0f, 0.5f, 3.0f } ), MaskChannel::WaterSurface, float3{ 10.0f, 0.0f, 0.0f } );
     SW_REQUIRE_NOT_NULL( pMask );
 
-    SW_EXPECT_TRUE( pMask->containsPoint( float3{ 10.0f, 0.0f, 2.5f } ) );
-    SW_EXPECT_FALSE( pMask->containsPoint( float3{ 12.5f, 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( pMask->containsPoint( float3{ 10.0f, 0.6f, 0.0f } ) );
+    SW_EXPECT_TRUE( MaskVolumeComponentTestAccess::containsPoint( *pMask, float3{ 10.0f, 0.0f, 2.5f } ) );
+    SW_EXPECT_FALSE( MaskVolumeComponentTestAccess::containsPoint( *pMask, float3{ 12.5f, 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( MaskVolumeComponentTestAccess::containsPoint( *pMask, float3{ 10.0f, 0.6f, 0.0f } ) );
 
     pMask->setLocalRotation( float3{ 0.0f, MathUtil::kHalfPi, 0.0f } );
-    SW_EXPECT_TRUE( pMask->containsPoint( float3{ 12.5f, 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( pMask->containsPoint( float3{ 10.0f, 0.0f, 2.5f } ) );
+    SW_EXPECT_TRUE( MaskVolumeComponentTestAccess::containsPoint( *pMask, float3{ 12.5f, 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( MaskVolumeComponentTestAccess::containsPoint( *pMask, float3{ 10.0f, 0.0f, 2.5f } ) );
 
     pMask->setLocalRotation( float3{} );
     pMask->setLocalScale( float3{ 2.0f, 1.0f, 1.0f } );
-    SW_EXPECT_TRUE( pMask->containsPoint( float3{ 11.5f, 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( pMask->containsPoint( float3{ 12.5f, 0.0f, 0.0f } ) );
+    SW_EXPECT_TRUE( MaskVolumeComponentTestAccess::containsPoint( *pMask, float3{ 11.5f, 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( MaskVolumeComponentTestAccess::containsPoint( *pMask, float3{ 12.5f, 0.0f, 0.0f } ) );
 }
 
 /**
@@ -165,18 +175,18 @@ SW_TEST_CASE( MaskVolumeTest, UnderwaterChannelKeepsHullDry )
     pWater->setLocalPosition( float3{ 0.0f, 3.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-    pWater->rebuildSurface();
+    WaterBodyComponentTestAccess::rebuildSurface( *pWater );
 
     const float3 inHull{ 2.0f, 2.5f, 0.0f };
     const float3 outside{ 8.0f, 2.5f, 0.0f };
     float32      depth{ 0.0f };
     FogSettings  fog;
-    SW_EXPECT_TRUE( pWater->isUnderwater( inHull, depth ) );
+    SW_EXPECT_TRUE( WaterBodyComponentTestAccess::isUnderwater( *pWater, inHull, depth ) );
 
     SW_REQUIRE_NOT_NULL( MaskVolumeTestUtil::addMask( manager, VolumeShape::makeBox( float3{ 1.0f, 0.6f, 3.0f } ), MaskChannel::Underwater, float3{ 2.0f, 2.8f, 0.0f } ) );
-    SW_EXPECT_FALSE( pWater->isUnderwater( inHull, depth ) );
+    SW_EXPECT_FALSE( WaterBodyComponentTestAccess::isUnderwater( *pWater, inHull, depth ) );
     SW_EXPECT_FALSE( WaterBodyComponent::tryGetUnderwaterFog( manager, inHull, fog ) );
-    SW_EXPECT_TRUE( pWater->isUnderwater( outside, depth ) );
+    SW_EXPECT_TRUE( WaterBodyComponentTestAccess::isUnderwater( *pWater, outside, depth ) );
     SW_EXPECT_NEAR( 0.5f, depth, 1.0e-5f );
     SW_EXPECT_TRUE( WaterBodyComponent::tryGetUnderwaterFog( manager, outside, fog ) );
 }

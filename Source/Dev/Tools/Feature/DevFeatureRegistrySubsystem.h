@@ -63,8 +63,6 @@ namespace sw
         /** @brief 엔진 서비스가 선 뒤(true) · 내리기 전(false)에 개발 도구 호스트가 부릅니다. true 면 올라온 기능을 붙이고, false 면 모두 풀되 등록은 둔다. */
         void setEngineRunning( bool bRunning );
 
-        /** @brief 이름(대소문자 무시)의 기능이 붙어 있으면 true 입니다. */
-        bool isAttached( string_view name ) const;
         /** @brief 붙어 있는 기능 수입니다. */
         size_t getAttachedCount() const;
         /** @brief 붙은 기능들이 쥔 해제 토큰 수의 합입니다(떨어지면 0 이 되어야 한다 — 시나리오 감시 값). */
@@ -73,6 +71,8 @@ namespace sw
         uint64 getAttachTotal() const;
 
     private:
+        friend struct DevFeatureRegistrySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 붙은 기능 하나입니다. 붙이기가 졌으면 묶음이 비어 있고 다시 붙이지 않는다(같은 등록으로 되풀이해 지지 않게). */
         struct Attached
         {

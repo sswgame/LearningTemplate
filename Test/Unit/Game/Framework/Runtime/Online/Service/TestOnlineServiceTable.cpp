@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct OnlineProtocolEntryTestAccess @brief `OnlineProtocolEntry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OnlineProtocolEntryTestAccess
+    {
+        static uint64 computeNameOrderHash( const vector<string>& methodNames, const vector<string>& pushNames ) { return OnlineProtocolEntry::computeNameOrderHash( methodNames, pushNames ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestOnlineServiceTable )
 
 // OnlineServiceTableTest — 온라인 서비스의 와이어 표: 메서드 영역(메서드 · 알림 절반), 메서드 표의 번호(toMethod · toPush · toIndex),
@@ -98,13 +107,13 @@ SW_TEST_CASE( OnlineServiceTableTest, ServiceResultSeparatesDomainResultAndCommo
 SW_TEST_CASE( OnlineServiceTableTest, NameOrderHashSeesOrderAndListBoundaries )
 {
     using sw::OnlineProtocolEntry;
-    const uint64 base = OnlineProtocolEntry::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } );
-    SW_EXPECT_EQUAL( base, OnlineProtocolEntry::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } ) );
-    SW_EXPECT_NOT_EQUAL( base, OnlineProtocolEntry::computeNameOrderHash( { "Cancel", "Lock" }, { "Changed" } ) );
-    SW_EXPECT_NOT_EQUAL( base, OnlineProtocolEntry::computeNameOrderHash( { "Lock" }, { "Cancel", "Changed" } ) );
-    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeNameOrderHash( { "ab", "c" }, {} ), OnlineProtocolEntry::computeNameOrderHash( { "a", "bc" }, {} ) );
-    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeNameOrderHash( { "a" }, {} ), OnlineProtocolEntry::computeNameOrderHash( {}, { "a" } ) );
-    SW_EXPECT_NOT_EQUAL( OnlineProtocolEntry::computeNameOrderHash( {}, {} ), OnlineProtocolEntry::computeNameOrderHash( { "a" }, {} ) );
+    const uint64 base = sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } );
+    SW_EXPECT_EQUAL( base, sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Lock", "Cancel" }, { "Changed" } ) );
+    SW_EXPECT_NOT_EQUAL( base, sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Cancel", "Lock" }, { "Changed" } ) );
+    SW_EXPECT_NOT_EQUAL( base, sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "Lock" }, { "Cancel", "Changed" } ) );
+    SW_EXPECT_NOT_EQUAL( sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "ab", "c" }, {} ), sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "a", "bc" }, {} ) );
+    SW_EXPECT_NOT_EQUAL( sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "a" }, {} ), sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( {}, { "a" } ) );
+    SW_EXPECT_NOT_EQUAL( sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( {}, {} ), sw::OnlineProtocolEntryTestAccess::computeNameOrderHash( { "a" }, {} ) );
 }
 
 /**

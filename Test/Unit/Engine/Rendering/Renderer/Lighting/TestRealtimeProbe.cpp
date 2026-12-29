@@ -6,28 +6,51 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/World/Environment/Sky/SkyGradient.h"
+#include "Engine/Rendering/Graphics/Lighting/SceneVoxelGrid.h"
 #include "Engine/Rendering/Graphics/Lighting/SceneVoxelizeInput.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
+#include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
+#include "Engine/Rendering/Renderer/Lighting/SceneVoxelizer.h"
+#include "Engine/Rendering/Visual/Component/LightProbeVolumeComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Object/Component/AnimatedValue.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
-#include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
-#include "Engine/Rendering/Renderer/Lighting/RealtimeProbeUpdater.h"
-#include "Engine/Rendering/Renderer/Lighting/SceneVoxelizer.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/Rendering/Visual/Component/LightProbeVolumeComponent.h"
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/SH9ColorTestAccess.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Renderer/Lighting/LightProbeElementBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Lighting/SceneVoxelReference.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+
+namespace sw
+{
+    /** @struct RealtimeProbeUpdaterTestAccess @brief `RealtimeProbeUpdater` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RealtimeProbeUpdaterTestAccess
+    {
+        static void     planLayout( const vector<RealtimeProbeRequest>& requests, const RealtimeProbeHistoryAllocator& history, RealtimeProbeLayout& outLayout ) { RealtimeProbeUpdater::planLayout( requests, history, outLayout ); }
+        static SH9Color projectSky( const SkyGradient& sky, bool bHasSky ) { return RealtimeProbeUpdater::projectSky( sky, bHasSky ); }
+        static void     makeParamRows( const vector<RealtimeProbeRequest>& requests, const RealtimeProbeLayout& layout, const vector<uint32>& warmups, const SH9Color& sky, uint32 frameIndex, uint32 lightCount, vector<float4>& outRows ) { RealtimeProbeUpdater::makeParamRows( requests, layout, warmups, sky, frameIndex, lightCount, outRows ); }
+        static void     makeInputRows( const vector<RealtimeProbeRequest>& requests, const SH9Color& sky, vector_reference<const GPULight> lights, vector<float4>& outRows ) { RealtimeProbeUpdater::makeInputRows( requests, sky, lights, outRows ); }
+        static float32  computeError( const vector<RealtimeProbeRequest>& requests, uint32 accumulatedFrames ) { return RealtimeProbeUpdater::computeError( requests, accumulatedFrames ); }
+    };
+
+    /** @struct SceneVoxelizerTestAccess @brief `SceneVoxelizer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneVoxelizerTestAccess
+    {
+        static void collectDirtyRanges( const SceneVoxelizeInput& painted, const SceneVoxelizeInput& scene, vector<SceneVoxelGrid::CellRange>& outRanges ) { SceneVoxelizer::collectDirtyRanges( painted, scene, outRanges ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRealtimeProbe )
 
@@ -603,12 +626,12 @@ SW_TEST_CASE( SceneVoxelizerTest, PlanSharesMeshesAndRepaintsWholeOnShapeChange 
     sw::vector<sw::SceneVoxelGrid::CellRange> ranges;
     sw::SceneVoxelizeInput                    painted = scene;
     painted._emissionPalettes.push_back( 1u ); // 순위의 뜻이 달라진다
-    sw::SceneVoxelizer::collectDirtyRanges( painted, scene, ranges );
+    sw::SceneVoxelizerTestAccess::collectDirtyRanges( painted, scene, ranges );
     SW_REQUIRE_EQUAL( size_t( 1 ), ranges.size() );
     SW_EXPECT_EQUAL( scene._grid.getCellCount(), ranges[0].getCellCount() );
     painted                 = scene;
     painted._grid._cellSize = 2.0f;
-    sw::SceneVoxelizer::collectDirtyRanges( painted, scene, ranges );
+    sw::SceneVoxelizerTestAccess::collectDirtyRanges( painted, scene, ranges );
     SW_EXPECT_EQUAL( size_t( 1 ), ranges.size() );
 }
 
@@ -632,7 +655,7 @@ SW_TEST_CASE( RealtimeProbeTest, PlanLayoutAccumulatesOffsets )
     sw::RealtimeProbeHistoryAllocator history;
     SW_EXPECT_TRUE( history.assign( requests ) ); // 처음 — 용량이 생긴다
     sw::RealtimeProbeLayout layout;
-    sw::RealtimeProbeUpdater::planLayout( requests, history, layout );
+    sw::RealtimeProbeUpdaterTestAccess::planLayout( requests, history, layout );
     SW_REQUIRE_EQUAL( size_t( 2 ), layout._firstThreads.size() );
     SW_EXPECT_EQUAL( 0u, layout._firstThreads[0] );
     SW_EXPECT_EQUAL( 18u, layout._firstThreads[1] );
@@ -791,14 +814,14 @@ SW_TEST_CASE( RealtimeProbeTest, ProjectSkyConstantRadiance )
     sky._groundColor  = sw::float3{ 0.5f, 0.5f, 0.5f };
     sky._intensity    = 1.0f;
 
-    const sw::SH9Color projected = sw::RealtimeProbeUpdater::projectSky( sky, true );
+    const sw::SH9Color projected = sw::RealtimeProbeUpdaterTestAccess::projectSky( sky, true );
     const float32      expected  = 0.5f * 2.0f * sw::MathUtil::sqrt( sw::MathUtil::kPi );
     SW_EXPECT_NEAR( expected, projected._coefficients[0], 1.0e-3f );
     SW_EXPECT_NEAR( expected, projected._coefficients[2], 1.0e-3f );
     const sw::float3 up = projected.evaluateRadiance( sw::float3{ 0.0f, 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 0.5f, up._x, 0.02f );
 
-    const sw::SH9Color none = sw::RealtimeProbeUpdater::projectSky( sky, false );
+    const sw::SH9Color none = sw::RealtimeProbeUpdaterTestAccess::projectSky( sky, false );
     for ( float32 coefficient : none._coefficients )
     {
         SW_EXPECT_NEAR( 0.0f, coefficient, 0.0f );
@@ -827,11 +850,11 @@ SW_TEST_CASE( RealtimeProbeTest, BuildParamRowsFollowShaderLayout )
     sw::RealtimeProbeHistoryAllocator history;
     (void)history.assign( requests );
     sw::RealtimeProbeLayout layout;
-    sw::RealtimeProbeUpdater::planLayout( requests, history, layout );
-    const sw::SH9Color sky = sw::SH9Color::makeConstant( sw::float3{ 1.0f, 2.0f, 3.0f } );
+    sw::RealtimeProbeUpdaterTestAccess::planLayout( requests, history, layout );
+    const sw::SH9Color            sky = sw::SH9ColorTestAccess::makeConstant( sw::float3{ 1.0f, 2.0f, 3.0f } );
     const sw::vector<uint32>      warmups{ 3u };
     sw::vector<sw::float4>        rows;
-    sw::RealtimeProbeUpdater::makeParamRows( requests, layout, warmups, sky, 9u, 4u, rows );
+    sw::RealtimeProbeUpdaterTestAccess::makeParamRows( requests, layout, warmups, sky, 9u, 4u, rows );
 
     SW_REQUIRE_EQUAL( size_t( sw::RealtimeProbeUpdater::kHeaderRowCount + sw::RealtimeProbeUpdater::kVolumeRowCount ), rows.size() );
     SW_EXPECT_EQUAL( 1u, sw::BitUtil::floatToBits( rows[0]._x ) );                                 // 볼륨 수
@@ -913,7 +936,7 @@ SW_TEST_CASE( RealtimeProbeTest, EmissionWordsFollowOccupancy )
     sw::RealtimeProbeHistoryAllocator history;
     (void)history.assign( requests );
     sw::RealtimeProbeLayout layout;
-    sw::RealtimeProbeUpdater::planLayout( requests, history, layout );
+    sw::RealtimeProbeUpdaterTestAccess::planLayout( requests, history, layout );
     SW_REQUIRE_EQUAL( size_t( 2 ), layout._emissionWordOffsets.size() );
     SW_EXPECT_EQUAL( 2u, layout._emissionWordOffsets[0] );
     SW_EXPECT_EQUAL( 66u, layout._voxelWordOffsets[1] );
@@ -921,7 +944,7 @@ SW_TEST_CASE( RealtimeProbeTest, EmissionWordsFollowOccupancy )
     SW_EXPECT_EQUAL( 68u, layout._totalVoxelWords );
 
     sw::vector<sw::float4> rows;
-    sw::RealtimeProbeUpdater::makeParamRows( requests, layout, {}, sw::SH9Color{}, 0u, 0u, rows );
+    sw::RealtimeProbeUpdaterTestAccess::makeParamRows( requests, layout, {}, sw::SH9Color{}, 0u, 0u, rows );
     const uint32 schedule = sw::RealtimeProbeUpdater::kHeaderRowCount + 6u;
     SW_EXPECT_EQUAL( 2u, sw::BitUtil::floatToBits( rows[schedule]._z ) );
     SW_EXPECT_NEAR( 2.5f, rows[schedule]._w, 0.0f );
@@ -943,16 +966,16 @@ SW_TEST_CASE( RealtimeProbeTest, ErrorDecaysPerUpdate )
     sw::vector<sw::RealtimeProbeRequest> requests( 1 );
     requests[0]._updatePeriod = 4;
     requests[0]._blend        = 0.25f;
-    SW_EXPECT_NEAR( 1.0f, sw::RealtimeProbeUpdater::computeError( requests, 3u ), 0.0f ); // 아직 한 바퀴도 돌지 않았다
-    SW_EXPECT_NEAR( 0.75f, sw::RealtimeProbeUpdater::computeError( requests, 4u ), 1.0e-6f );
-    SW_EXPECT_NEAR( 0.5625f, sw::RealtimeProbeUpdater::computeError( requests, 11u ), 1.0e-6f );
-    SW_EXPECT_TRUE( sw::RealtimeProbeUpdater::computeError( requests, 119u ) > 0.0002f ); // 문턱 — 30 번째 갱신에서 선다
-    SW_EXPECT_TRUE( sw::RealtimeProbeUpdater::computeError( requests, 120u ) <= 0.0002f );
+    SW_EXPECT_NEAR( 1.0f, sw::RealtimeProbeUpdaterTestAccess::computeError( requests, 3u ), 0.0f ); // 아직 한 바퀴도 돌지 않았다
+    SW_EXPECT_NEAR( 0.75f, sw::RealtimeProbeUpdaterTestAccess::computeError( requests, 4u ), 1.0e-6f );
+    SW_EXPECT_NEAR( 0.5625f, sw::RealtimeProbeUpdaterTestAccess::computeError( requests, 11u ), 1.0e-6f );
+    SW_EXPECT_TRUE( sw::RealtimeProbeUpdaterTestAccess::computeError( requests, 119u ) > 0.0002f ); // 문턱 — 30 번째 갱신에서 선다
+    SW_EXPECT_TRUE( sw::RealtimeProbeUpdaterTestAccess::computeError( requests, 120u ) <= 0.0002f );
     const sw::RealtimeProbeRequest slower = requests[0];
     requests.push_back( slower );
     requests[1]._updatePeriod = 8;
-    SW_EXPECT_NEAR( 0.75f, sw::RealtimeProbeUpdater::computeError( requests, 8u ), 1.0e-6f ); // 느린 볼륨이 정한다
-    SW_EXPECT_NEAR( 0.0f, sw::RealtimeProbeUpdater::computeError( {}, 8u ), 0.0f );
+    SW_EXPECT_NEAR( 0.75f, sw::RealtimeProbeUpdaterTestAccess::computeError( requests, 8u ), 1.0e-6f ); // 느린 볼륨이 정한다
+    SW_EXPECT_NEAR( 0.0f, sw::RealtimeProbeUpdaterTestAccess::computeError( {}, 8u ), 0.0f );
 }
 
 /**
@@ -1073,7 +1096,7 @@ SW_TEST_CASE( RealtimeProbeTest, InputRowsFollowLightsAndSky )
     const auto makeRows = [&requests, &skyColor]( const sw::vector<sw::GPULight>& lights )
     {
         sw::vector<sw::float4> results;
-        sw::RealtimeProbeUpdater::makeInputRows( requests, sw::SH9Color::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( lights.data(), lights.size() ), results );
+        sw::RealtimeProbeUpdaterTestAccess::makeInputRows( requests, sw::SH9ColorTestAccess::makeConstant( skyColor ), sw::vector_reference<const sw::GPULight>( lights.data(), lights.size() ), results );
         return results;
     };
     const sw::vector<sw::float4> rows   = makeRows( lights );
@@ -1260,7 +1283,7 @@ SW_TEST_CASE( RealtimeProbeTest, CollectsRealtimeVolumeWithPlaceholderAndRequest
     const size_t                                       probeCount = static_cast<size_t>( pVolume->computeLayout().getProbeCount() );
     const sw::shared_ptr<const sw::vector<sw::float4>> pProbe     = probeElement.getElements();
     SW_REQUIRE_NOT_NULL( pProbe.get() );
-    SW_EXPECT_EQUAL( size_t( sw::LightProbeElementBuilder::computeRealtimeElementCount( static_cast<uint32>( probeCount ) ) ), pProbe->size() ); // SH9 자리 + 가시성 모먼트 자리
+    SW_EXPECT_EQUAL( size_t( sw::LightProbeElementBuilderTestAccess::computeRealtimeElementCount( static_cast<uint32>( probeCount ) ) ), pProbe->size() ); // SH9 자리 + 가시성 모먼트 자리
     for ( const sw::float4& element : *pProbe )
     {
         SW_EXPECT_NEAR( 0.0f, element._x + element._y + element._z + element._w, 0.0f ); // 자리는 0 - 값은 컴퓨트가 쓴다

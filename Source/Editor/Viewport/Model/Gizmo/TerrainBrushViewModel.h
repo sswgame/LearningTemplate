@@ -101,12 +101,6 @@ namespace sw::editor
          * @details 인스턴스를 따로 찍어 저장하지 않는다 — 배치는 규칙에서 나온다(언리얼 Landscape Grass 가 레이어 가중치를 따르는 것과 같다).
          */
         static void collectFoliageLayers( vector<TerrainBrushFoliageLayer>& outLayers );
-        /**
-         * @brief @p terrain 의 높이장과 가중치를 원래 에셋 경로에 씁니다. 지형이 읽은 뒤 밖에서 바뀐 파일이 있으면 알리고 아무것도 쓰지 않으며, 같은 @p writer 로 다시 저장하면 덮어쓴다.
-         *        둘 중 하나라도 쓰지 못하면 둘 다 되돌린다(`EditorFileTransaction`).
-         * @return 모두 썼으면 true 입니다.
-         */
-        [[nodiscard]] static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain );
 
         TerrainBrushViewModel();
         ~TerrainBrushViewModel();
@@ -127,6 +121,16 @@ namespace sw::editor
         void markActive( int32 uiFrame );
         /** @brief 도구가 마지막으로 돈 UI 프레임입니다. 돈 적이 없으면 비어 있다. */
         optional<int32> getLastActiveFrame() const;
+
+    private:
+        friend struct TerrainBrushViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief @p terrain 의 높이장과 가중치를 원래 에셋 경로에 씁니다. 지형이 읽은 뒤 밖에서 바뀐 파일이 있으면 알리고 아무것도 쓰지 않으며, 같은 @p writer 로 다시 저장하면 덮어쓴다.
+         *        둘 중 하나라도 쓰지 못하면 둘 다 되돌린다(`EditorFileTransaction`).
+         * @return 모두 썼으면 true 입니다.
+         */
+        [[nodiscard]] static bool saveTerrain( AssetWriter& writer, TerrainComponent& terrain );
 
     private:
         unique_ptr<State> _pState;

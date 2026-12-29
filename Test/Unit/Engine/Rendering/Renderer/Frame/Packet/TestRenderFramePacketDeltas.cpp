@@ -5,6 +5,7 @@
 #include "Engine/Rendering/Renderer/RenderThread.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/RenderThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRenderFramePacketDeltas )
 
@@ -59,7 +60,7 @@ SW_TEST_CASE( RenderFramePacketDeltasTest, UndrawnPacketScreenshotStillCompletes
     packet._bValid = SW_TRUE;
     SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );
     packet._screenshot = queue.takeForPacket();
-    unbound.executeInline( packet );
+    RenderThreadTestAccess::executeInline( unbound, packet );
     SW_EXPECT_EQUAL( 1u, queue.getCompletedPacketCount() );
 
     SW_REQUIRE_TRUE( queue.requestForNextPacket( PacketScreenshotRequest{ shotPath, PacketScreenshotExposure::AsDrawn } ) );

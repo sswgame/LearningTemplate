@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct StrandGroomAssetTestAccess @brief `StrandGroomAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StrandGroomAssetTestAccess
+    {
+        static bool readFromBytes( StrandGroomAsset& self, const uint8* pData, size_t byteCount, string_view sourceLabel ) { return self.readFromBytes( pData, byteCount, sourceLabel ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestStrandGroomAsset )
 using namespace sw;
 
@@ -39,7 +48,7 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
     source.makeBytes( bytes );
 
     StrandGroomAsset read;
-    SW_REQUIRE_TRUE( read.readFromBytes( bytes.data(), bytes.size(), "good" ) );
+    SW_REQUIRE_TRUE( StrandGroomAssetTestAccess::readFromBytes( read, bytes.data(), bytes.size(), "good" ) );
     SW_EXPECT_EQUAL( 3u, read._pointCount );
     SW_EXPECT_EQUAL( 2u, read.getStrandCount() );
     SW_EXPECT_TRUE( read._points == source._points );
@@ -47,7 +56,7 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         StrandGroomAsset truncated;
-        SW_EXPECT_FALSE( truncated.readFromBytes( bytes.data(), length, "truncated" ) );
+        SW_EXPECT_FALSE( StrandGroomAssetTestAccess::readFromBytes( truncated, bytes.data(), length, "truncated" ) );
         SW_EXPECT_TRUE( truncated._points.empty() );
     }
 
@@ -57,12 +66,12 @@ SW_TEST_CASE( StrandGroomAssetTest, RoundTripsAndRefusesDamagedBytes )
     {
         vector<uint8> crafted = bytes;
         Memory::copy( crafted.data() + countOffset, &kHuge, sizeof( kHuge ) );
-        SW_EXPECT_FALSE( read.readFromBytes( crafted.data(), crafted.size(), "crafted" ) );
+        SW_EXPECT_FALSE( StrandGroomAssetTestAccess::readFromBytes( read, crafted.data(), crafted.size(), "crafted" ) );
     }
 
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
-    SW_EXPECT_FALSE( read.readFromBytes( longer.data(), longer.size(), "longer" ) );
+    SW_EXPECT_FALSE( StrandGroomAssetTestAccess::readFromBytes( read, longer.data(), longer.size(), "longer" ) );
     SW_EXPECT_TRUE( read._points == source._points );
 }
 

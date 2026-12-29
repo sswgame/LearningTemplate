@@ -5,18 +5,21 @@
  */
 #include "pch.h"
 
-#include "Core/Concurrency/DevCounter.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Backend/AsyncLogBackend.h"
 #include "Core/String/StringUtil.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Rendering/Graphics/RHI/Backend/RHIPipelineCacheFile.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
 #include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Rendering/Graphics/RHI/Pipeline/RHICompiledGraphicsStages.h"
+#include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIRenderResource.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceCapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanPhysicalDeviceRank.h"
@@ -25,14 +28,29 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 
 #include <iterator>
 #include <type_traits>
+
+namespace sw
+{
+    /** @struct VulkanPhysicalDeviceCapabilitiesTestAccess @brief `VulkanPhysicalDeviceCapabilities` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VulkanPhysicalDeviceCapabilitiesTestAccess
+    {
+        static bool isConstantBufferAlignmentAccepted( const VulkanPhysicalDeviceCapabilities& self ) { return self.isConstantBufferAlignmentAccepted(); }
+    };
+
+    /** @struct RHIPipelineCacheFileTestAccess @brief `RHIPipelineCacheFile` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RHIPipelineCacheFileTestAccess
+    {
+        static constexpr bool isPeriodicSaveDue( MonotonicNanoseconds now, MonotonicNanoseconds lastSave, Duration interval, uint64 cacheBytes, uint64 lastSavedBytes ) { return RHIPipelineCacheFile::isPeriodicSaveDue( now, lastSave, interval, cacheBytes, lastSavedBytes ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRHIDevice )
 
@@ -326,7 +344,7 @@ SW_TEST_CASE( RHIDeviceShutdownTest, EachPhaseIsLoggedWhenItEnds )
     AsyncLogBackend                       logger;
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture* const      pCapture = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
     logger.initialize();
     {
         const test::ScopedGlobalLogBackend globalBackendSwap{ logger };
@@ -421,7 +439,7 @@ SW_TEST_CASE( RHIDeferredHandleTest, ReleasesWaitForTheRenderThreadFrame )
     // 프레임이 끝나도 렌더 스레드가 비우기 전까지는 남는다 — 비우면 미룬 둘이 내려간다.
     device.notifyRenderFrameRetired();
     SW_EXPECT_EQUAL( size_t( 1 ), countNativeReleases( device ) );
-    device.flushDeferredHandleReleases();
+    IRHIDeviceTestAccess::flushDeferredHandleReleases( device );
     SW_EXPECT_EQUAL( size_t( 3 ), countNativeReleases( device ) );
 
     // 남는 프레임 통보는 셈을 음수로 만들지 않는다 — 그 뒤 해제는 바로 내려간다.
@@ -582,10 +600,10 @@ SW_TEST_CASE( RHIPipelineCacheFileTest, PeriodicSaveNeedsIntervalAndGrowth )
 {
     constexpr Duration             kInterval = Duration::fromNanoseconds( 1000 );
     constexpr MonotonicNanoseconds kZero{};
-    SW_EXPECT_TRUE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 1000 }, kZero, kInterval, 200u, 100u ) );
-    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 999 }, kZero, kInterval, 200u, 100u ) );         // 주기 전
-    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, kInterval, 100u, 100u ) );        // 새 파이프라인 없음
-    SW_EXPECT_FALSE( RHIPipelineCacheFile::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, Duration::zero(), 200u, 100u ) ); // 주기 없음(설정 누락은 초기화가 막는다)
+    SW_EXPECT_TRUE( RHIPipelineCacheFileTestAccess::isPeriodicSaveDue( MonotonicNanoseconds{ 1000 }, kZero, kInterval, 200u, 100u ) );
+    SW_EXPECT_FALSE( RHIPipelineCacheFileTestAccess::isPeriodicSaveDue( MonotonicNanoseconds{ 999 }, kZero, kInterval, 200u, 100u ) );         // 주기 전
+    SW_EXPECT_FALSE( RHIPipelineCacheFileTestAccess::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, kInterval, 100u, 100u ) );        // 새 파이프라인 없음
+    SW_EXPECT_FALSE( RHIPipelineCacheFileTestAccess::isPeriodicSaveDue( MonotonicNanoseconds{ 5000 }, kZero, Duration::zero(), 200u, 100u ) ); // 주기 없음(설정 누락은 초기화가 막는다)
 }
 
 /**
@@ -821,15 +839,15 @@ SW_TEST_CASE( VulkanPhysicalDeviceCapabilitiesTest, RejectsDeviceBelowFloor )
 
     capabilities                                  = makeFloorCapabilities();
     capabilities._minUniformBufferOffsetAlignment = 16; // 데스크톱 GPU 흔한 값 — 256 을 나눈다
-    SW_EXPECT_TRUE( capabilities.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_TRUE( VulkanPhysicalDeviceCapabilitiesTestAccess::isConstantBufferAlignmentAccepted( capabilities ) );
     SW_EXPECT_TRUE( capabilities.findMissingRequirement() == nullptr );
     capabilities._minUniformBufferOffsetAlignment = 512;
-    SW_EXPECT_FALSE( capabilities.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_FALSE( VulkanPhysicalDeviceCapabilitiesTestAccess::isConstantBufferAlignmentAccepted( capabilities ) );
     SW_EXPECT_TRUE( capabilities.findMissingRequirement() != nullptr );
     capabilities._minUniformBufferOffsetAlignment = 96; // 256 을 나누지 않는다
-    SW_EXPECT_FALSE( capabilities.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_FALSE( VulkanPhysicalDeviceCapabilitiesTestAccess::isConstantBufferAlignmentAccepted( capabilities ) );
     capabilities._minUniformBufferOffsetAlignment = 0; // 질의하지 않은 값
-    SW_EXPECT_FALSE( capabilities.isConstantBufferAlignmentAccepted() );
+    SW_EXPECT_FALSE( VulkanPhysicalDeviceCapabilitiesTestAccess::isConstantBufferAlignmentAccepted( capabilities ) );
 
     capabilities                                      = makeFloorCapabilities();
     capabilities._limits._maxComputeSharedMemoryBytes = RHIDeviceLimits::kMinComputeSharedMemoryBytes - 4; // 쿠커가 허락한 groupshared 를 다 받지 못한다

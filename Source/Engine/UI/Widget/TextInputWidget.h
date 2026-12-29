@@ -61,13 +61,6 @@ namespace sw
          */
         static constexpr uint32 kMaxLengthLimit = 4096;
 
-        /** @brief 커서의 원문 바이트 위치입니다(코드 포인트 경계). */
-        uint32 getCaretByte() const { return _caretByte; }
-        /**
-         * @brief 커서를 @p byte 로 옮깁니다(코드 포인트 경계로 맞추고 글 길이로 자릅니다). @p bExtendSelection 이 true 이면 기준점은 두고 선택을 넓힙니다.
-         */
-        void setCaretByte( uint32 byte, bool bExtendSelection = false );
-
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
         UIReply onTextEvent( const UITextEvent& event ) override;
@@ -77,6 +70,8 @@ namespace sw
         void paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
+        friend struct TextInputWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 선택의 앞 · 뒤 바이트 위치입니다(선택이 없으면 둘 다 커서). */
         uint32 getSelectionBeginByte() const { return _caretByte < _anchorByte ? _caretByte : _anchorByte; }
         uint32 getSelectionEndByte() const { return _caretByte < _anchorByte ? _anchorByte : _caretByte; }
@@ -101,6 +96,10 @@ namespace sw
         string getSelectedText() const;
         /** @brief 글 전체를 선택합니다(커서는 끝). */
         void selectAll();
+        /**
+         * @brief 커서를 @p byte 로 옮깁니다(코드 포인트 경계로 맞추고 글 길이로 자릅니다). @p bExtendSelection 이 true 이면 기준점은 두고 선택을 넓힙니다.
+         */
+        void setCaretByte( uint32 byte, bool bExtendSelection = false );
 
     private:
         TextDelegate _onTextChanged;

@@ -63,11 +63,6 @@ namespace sw
             uint32 _inFlightIDs[kMaxReported]{}; ///< 시작 표지만 닿은 패스 — 소실 때 GPU 가 돌던 패스(원인 후보)
             uint32 _inFlightCount{ 0 };
         };
-        /**
-         * @brief 백엔드가 돌려준 표지 값(`IRHIDevice::readLastBreadcrumbs` — DX12 는 [시작 칸, 끝 칸], Vulkan 은 파이프라인 단계마다 하나)을 풉니다. GPU 없이 테스트한다.
-         * @details 끝 표지가 여럿이면 앞의 것을 마지막으로 끝난 패스로 본다(Vulkan 은 늦은 단계가 앞이 아니라 단계 순서라 같은 값이 겹친다). 시작 표지는 끝 표지와 id 가 같으면 끝난 것이다.
-         */
-        [[nodiscard]] static Report parse( const uint32* pMarker, uint32 markerCount );
 
         /**
          * @brief 백엔드 표지 칸 @p pSlot (@p slotCount 개)에서 0 이 아닌 값(쓴 칸)을 @p pOutID 의 @p filled 자리부터 @p capacity 까지 잇습니다(DX12 · Vulkan 버퍼 표지).
@@ -93,6 +88,15 @@ namespace sw
          * @note 첫 보고만 로그를 남깁니다(소실 뒤 같은 호출이 프레임마다 와도 줄이 쌓이지 않는다).
          */
         static void reportDeviceLost( const utf8* pBackend, const uint32* pGPUID, uint32 gpuCount );
+
+    private:
+        friend struct GPUBreadcrumbsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 백엔드가 돌려준 표지 값(`IRHIDevice::readLastBreadcrumbs` — DX12 는 [시작 칸, 끝 칸], Vulkan 은 파이프라인 단계마다 하나)을 풉니다. GPU 없이 테스트한다.
+         * @details 끝 표지가 여럿이면 앞의 것을 마지막으로 끝난 패스로 본다(Vulkan 은 늦은 단계가 앞이 아니라 단계 순서라 같은 값이 겹친다). 시작 표지는 끝 표지와 id 가 같으면 끝난 것이다.
+         */
+        [[nodiscard]] static Report parse( const uint32* pMarker, uint32 markerCount );
     };
 
     /**

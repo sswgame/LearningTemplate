@@ -56,8 +56,6 @@ namespace sw::editor
         [[nodiscard]] static bool gatherValueTexts( const PropertyGridViewModel& model, uint32 rowID, GameObjectReferencePickerState& outChoices );
         /** @brief 올라와 있는 씬마다 고를 수 있는 오브젝트 줄을 다시 채웁니다(콤보가 열리는 프레임에만 부른다). `gatherPreview` 뒤에 부릅니다. */
         static void gatherScenes( const PropertyGridViewModel& model, uint32 rowID, GameObjectReferencePickerState& inoutChoices );
-        /** @brief 씬 @p scene 하나의 줄(이름 순 오브젝트, 지금 값 @p current 가 가리키는 오브젝트)을 @p outRow 에 채웁니다. 씬을 바꾸지 않는다(파일 id 를 주지 않는다). */
-        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferenceScene& outRow );
         /** @brief 오브젝트 @p objectID 가 저장한 적 있는(경로가 있는) 올라온 씬에 있으면 true 입니다 — 참조를 만들 수 있다. 끄는 동안 놓을 자리를 열기 전에 부른다(값을 바꾸지 않는다). */
         [[nodiscard]] static bool canReferenceObject( uint64 objectID );
         /**
@@ -65,5 +63,11 @@ namespace sw::editor
          * @details 그 오브젝트에 파일 id 를 준다(`GameObjectReference::makeReference`) — 콤보에서 고르거나 놓은 순간에만 부른다.
          */
         [[nodiscard]] static bool tryMakeObjectValueText( const PropertyGridViewModel& model, uint32 rowID, uint64 objectID, string& outValueText );
+
+    private:
+        friend struct GameObjectReferencePickerStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 씬 @p scene 하나의 줄(이름 순 오브젝트, 지금 값 @p current 가 가리키는 오브젝트)을 @p outRow 에 채웁니다. 씬을 바꾸지 않는다(파일 id 를 주지 않는다). */
+        static void collectSceneChoices( const Scene& scene, const GameObjectReference& current, GameObjectReferenceScene& outRow );
     };
 } // namespace sw::editor

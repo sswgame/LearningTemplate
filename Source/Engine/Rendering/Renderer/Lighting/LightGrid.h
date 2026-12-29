@@ -56,16 +56,9 @@ namespace sw
         /** @brief 그리드 단어입니다. 비었으면 그리드가 없습니다. */
         const vector<uint32>& getWords() const { return _words; }
 
-        /** @brief 이 월드 위치가 든 클러스터 번호입니다. 셰이더 `LightGrid::computeCluster` 와 같은 식입니다. 그리드가 비었으면 0 입니다. */
-        uint32 computeClusterIndex( const float3& worldPosition ) const;
-        /** @brief 셰이더 커서와 같은 순서(전역 구간, 클러스터 목록)로 이 위치를 비추는 라이트 번호를 모읍니다. 테스트와 디버그 보기용입니다. */
-        void collectLights( const float3& worldPosition, vector<uint32>& outLightIndices ) const;
-        /** @brief 전역 구간(방향광)의 라이트 수입니다. */
-        uint32 getGlobalLightCount() const;
-        /** @brief 클러스터 하나의 라이트 수입니다(전역 구간 제외). */
-        uint32 getClusterLightCount( uint32 clusterIndex ) const;
-
     private:
+        friend struct LightGridTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 라이트 하나가 덮는 클러스터 범위입니다(양 끝 포함). */
         struct ClusterRange
         {
@@ -82,6 +75,8 @@ namespace sw
         float32 computeSlicePosition( float32 depth ) const;
         /** @brief 점광 · 스폿의 경계 구가 덮는 클러스터 범위를 구합니다. 화면 밖이거나 깊이 범위 밖이면 거짓입니다. 컴퓨트 light_grid.hlsl `tryComputeLightRange` 와 같은 식입니다. */
         bool tryComputeLightRange( const float4x4& viewProj, const GPULight& light, ClusterRange& outRange ) const;
+        /** @brief 이 월드 위치가 든 클러스터 번호입니다. 셰이더 `LightGrid::computeCluster` 와 같은 식입니다. 그리드가 비었으면 0 입니다. */
+        uint32 computeClusterIndex( const float3& worldPosition ) const;
 
     private:
         vector<uint32>       _words;

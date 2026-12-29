@@ -59,14 +59,10 @@ namespace sw
 
         /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderConfig`)이 불러 오류면 멈추고, 값은 `FCMPushSettings::_sendURL` 로 넘깁니다. */
         [[nodiscard]] static expected<SecureURL> makeSendURL( const SecureURL& sendBaseURL, string_view projectID );
-        /** @brief 토픽 이름 규칙(`[A-Za-z0-9-_.~%]+`)입니다. */
-        static bool isValidTopic( string_view topic );
-        /** @brief 응답을 배달 결과로 바꿉니다(`Retry-After` 는 따로 읽는다). */
-        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response );
-        /** @brief 다시 보내기 전에 기다릴 시간입니다. `Retry-After`(초)를 따르고, 없는데 429 면 FCM 문서가 정한 최소 1 분입니다. 그 밖에는 0(발송기의 백오프)입니다. */
-        static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now );
 
     private:
+        friend struct FCMPushProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Waiting
         {
             SecretBuffer _bodyBytes{}; ///< 토큰을 받으면 보낼 몸(기기 토큰). 보낸 뒤 사라지며 지워진다
@@ -78,6 +74,12 @@ namespace sw
         /** @brief 토큰을 기다리던 배달을 새 토큰으로 보내거나(Granted) 결과로 끝냅니다. */
         void flushWaiting( ServiceAccountTokenSource::ResponseResult result );
         void finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
+        /** @brief 토픽 이름 규칙(`[A-Za-z0-9-_.~%]+`)입니다. */
+        static bool isValidTopic( string_view topic );
+        /** @brief 응답을 배달 결과로 바꿉니다(`Retry-After` 는 따로 읽는다). */
+        static PushDeliveryStatus mapStatus( const HTTPClientResponse& response );
+        /** @brief 다시 보내기 전에 기다릴 시간입니다. `Retry-After`(초)를 따르고, 없는데 429 면 FCM 문서가 정한 최소 1 분입니다. 그 밖에는 0(발송기의 백오프)입니다. */
+        static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now );
 
     private:
         ServiceAccountTokenSource _tokenSource;

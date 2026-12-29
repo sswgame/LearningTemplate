@@ -1,6 +1,7 @@
 /** @file TestForceFieldSubsystem.cpp @brief 힘장 원천 목록(`ForceFieldSubsystem`) — 방사형 충격 · 지역 필드 · 바람을 모으는 규칙입니다. */
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -9,12 +10,35 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Physics/Field/ForceFieldSubsystem.h"
-#include "Engine/World/Physics/PhysicsFieldSample.h"
 #include "Engine/World/Physics/Field/WindComponent.h"
+#include "Engine/World/Physics/PhysicsFieldSample.h"
 
 #include "Framework/TestCaseRegistration.h"
-
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct ForceFieldSubsystemTestAccess @brief `ForceFieldSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ForceFieldSubsystemTestAccess
+    {
+        static uint32 getFieldCount( const ForceFieldSubsystem& self )
+        {
+            ScopedLock<SpinLock> lock{ self._lock };
+            size_t               count = 0;
+            for ( const auto& [ownerID, ownerForces] : self._publishedMap )
+            {
+                count += ownerForces.size();
+            }
+            return static_cast<uint32>( count );
+        }
+
+        static uint32 getImpulseCount( const ForceFieldSubsystem& self )
+        {
+            ScopedLock<SpinLock> lock{ self._lock };
+            return static_cast<uint32>( self._impulses.size() + self._pendingImpulses.size() );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestForceFieldSubsystem )
 
@@ -27,7 +51,7 @@ SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )
     ForceFieldSubsystem& forceField = manager.getSubsystem<ForceFieldSubsystem>();
     forceField.addRadialImpulse( float3{}, 4.0f, 8.0f );
     forceField.addRadialImpulse( float3{}, 0.0f, 8.0f ); // 반지름 0 은 아무것도 하지 않는다
-    SW_EXPECT_EQUAL( 1u, forceField.getImpulseCount() );
+    SW_EXPECT_EQUAL( 1u, ForceFieldSubsystemTestAccess::getImpulseCount( forceField ) );
     // 게시한 프레임의 물리 걸음은 읽지 않는다(몫은 다음 update 가 준다)
     SW_EXPECT_EQUAL( 0.0f, forceField.computeBodySample( float3{ 1.0f, 0.0f, 0.0f } )._acceleration.getLength() );
     forceField.update( GameSeconds{ 1.0f / 60.0f } );
@@ -41,7 +65,7 @@ SW_TEST_CASE( ForceFieldTest, ImpulseExpiresAndBodyWindIsOptIn )
 
     forceField.update( GameSeconds{ ForceFieldSubsystem::kImpulseDuration.toSecondsFloat32() } );
     forceField.update( GameSeconds{ ForceFieldSubsystem::kImpulseDuration.toSecondsFloat32() } );
-    SW_EXPECT_EQUAL( 0u, forceField.getImpulseCount() );
+    SW_EXPECT_EQUAL( 0u, ForceFieldSubsystemTestAccess::getImpulseCount( forceField ) );
 
     GameObject* const    pWindObject = manager.createGameObject( hashed_string( "Wind" ) );
     WindComponent* const pWind       = pWindObject->addComponent<WindComponent>();
@@ -140,7 +164,7 @@ SW_TEST_CASE( ForceFieldTest, PublishReplacesAndKeepsTheNearest )
     }
     forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( forces ) );
     forceField.publishFieldList( 1u, vector<shadermath::VFXForceField>( forces ) );
-    SW_EXPECT_EQUAL( static_cast<uint32>( forces.size() ), forceField.getFieldCount() );
+    SW_EXPECT_EQUAL( static_cast<uint32>( forces.size() ), ForceFieldSubsystemTestAccess::getFieldCount( forceField ) );
     forceField.update( GameSeconds{ 1.0f / 60.0f } );
 
     vector<shadermath::VFXForceField> collectedList;
@@ -151,7 +175,7 @@ SW_TEST_CASE( ForceFieldTest, PublishReplacesAndKeepsTheNearest )
         SW_EXPECT_EQUAL( static_cast<float32>( index ) * 10.0f, collectedList[index]._center._x );
     }
     forceField.removeFieldList( 1u );
-    SW_EXPECT_EQUAL( 0u, forceField.getFieldCount() );
+    SW_EXPECT_EQUAL( 0u, ForceFieldSubsystemTestAccess::getFieldCount( forceField ) );
     SW_EXPECT_TRUE( forceField.hasSource() );
     forceField.update( GameSeconds{ 1.0f / 60.0f } );
     SW_EXPECT_FALSE( forceField.hasSource() );
@@ -202,7 +226,7 @@ SW_TEST_CASE( ForceFieldTest, RestoredKeyContinuesTheSameForces )
     SW_EXPECT_TRUE( restored.computeBodySample( position )._acceleration == recorded.computeBodySample( position )._acceleration );
     SW_EXPECT_TRUE( recorded.computeGravityScale( position ) < 1.0f );
     SW_EXPECT_EQUAL( recorded.computeGravityScale( position ), restored.computeGravityScale( position ) );
-    SW_EXPECT_EQUAL( recorded.getImpulseCount(), restored.getImpulseCount() );
+    SW_EXPECT_EQUAL( ForceFieldSubsystemTestAccess::getImpulseCount( recorded ), ForceFieldSubsystemTestAccess::getImpulseCount( restored ) );
 
     restored.update( frameSeconds ); // 아무도 다시 게시하지 않았다
     SW_EXPECT_EQUAL( 1.0f, restored.computeGravityScale( position ) );

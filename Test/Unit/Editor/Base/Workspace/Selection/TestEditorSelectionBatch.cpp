@@ -22,6 +22,28 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/SceneTestObject.h"
 
+namespace sw::editor
+{
+    /** @struct EditorSelectionSubsystemTestAccess @brief `EditorSelectionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSelectionSubsystemTestAccess
+    {
+        static bool hasAsset( const EditorSelectionSubsystem& self, string_view assetPath )
+        {
+            return self._selectedAsset.contains( assetPath );
+        }
+
+        static void clearAssetSelection( EditorSelectionSubsystem& self )
+        {
+            if ( self._selectedAsset.empty() == false )
+            {
+                self._selectedAsset.clear();
+                self.notifyChanged();
+            }
+        }
+        static Delegate<void()>& onSelectionChanged( EditorSelectionSubsystem& self ) { return self._onSelectionChanged; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorSelectionBatch )
 
 namespace
@@ -84,7 +106,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectManyNotifiesOnce )
         SW_REQUIRE_NOT_NULL( pObject );
     }
     uint32 notifyCount             = 0;
-    selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()
+    sw::editor::EditorSelectionSubsystemTestAccess::onSelectionChanged( selection ) = sw::Delegate<void()>( [&notifyCount]()
     { ++notifyCount; } );
 
     sw::vector<sw::GameObject*> pickedList = objects;
@@ -239,7 +261,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectAssetsKeepsIndexInSync )
         paths.push_back( pathText.toString() );
     }
     uint32 notifyCount             = 0;
-    selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()
+    sw::editor::EditorSelectionSubsystemTestAccess::onSelectionChanged( selection ) = sw::Delegate<void()>( [&notifyCount]()
     { ++notifyCount; } );
 
     sw::vector<sw::string> pickedList = paths;
@@ -249,23 +271,23 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, SelectAssetsKeepsIndexInSync )
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( selection.getSelectedAssets() == paths );
     SW_EXPECT_TRUE( selection.getPrimaryAsset() == paths[0] );
-    SW_EXPECT_TRUE( selection.hasAsset( paths[63] ) );
+    SW_EXPECT_TRUE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, paths[63] ) );
 
     // 뒤집기: 0 은 빠지고 3 은 두 번 뒤집어 제자리, 뺐다 다시 넣은 칸은 원래 자리다
     selection.selectAssets( { paths[0], paths[3], paths[3] }, sw::SelectionMode::Toggle );
-    SW_EXPECT_FALSE( selection.hasAsset( paths[0] ) );
-    SW_EXPECT_TRUE( selection.hasAsset( paths[3] ) );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, paths[0] ) );
+    SW_EXPECT_TRUE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, paths[3] ) );
     SW_EXPECT_EQUAL( selection.getSelectedAssets().size(), size_t{ 63 } );
     SW_EXPECT_TRUE( selection.getSelectedAssets()[2] == paths[3] );
 
     selection.selectAsset( paths[1], sw::SelectionMode::Remove );
-    SW_EXPECT_FALSE( selection.hasAsset( paths[1] ) );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, paths[1] ) );
     selection.selectAsset( paths[5], sw::SelectionMode::Replace );
     SW_EXPECT_TRUE( selection.getSelectedAssets() == sw::vector<sw::string>{ paths[5] } );
-    SW_EXPECT_FALSE( selection.hasAsset( paths[3] ) );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, paths[3] ) );
 
-    selection.clearAssetSelection();
-    SW_EXPECT_FALSE( selection.hasAsset( paths[5] ) );
+    sw::editor::EditorSelectionSubsystemTestAccess::clearAssetSelection( selection );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, paths[5] ) );
 }
 
 /**
@@ -282,7 +304,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
 
     selection.selectAssets( { "A", "B", "D", "E" }, sw::SelectionMode::Replace );
     uint32 notifyCount             = 0;
-    selection.onSelectionChanged() = sw::Delegate<void()>( [&notifyCount]()
+    sw::editor::EditorSelectionSubsystemTestAccess::onSelectionChanged( selection ) = sw::Delegate<void()>( [&notifyCount]()
     { ++notifyCount; } );
 
     sw::unordered_map<sw::string, sw::string> unrelatedMap;
@@ -297,10 +319,10 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemapAssetsByMap )
     selection.remapAssets( moveMap );
     SW_EXPECT_EQUAL( notifyCount, 1u );
     SW_EXPECT_TRUE( ( selection.getSelectedAssets() == sw::vector<sw::string>{ "B", "C", "D" } ) );
-    SW_EXPECT_TRUE( selection.hasAsset( "B" ) );
-    SW_EXPECT_TRUE( selection.hasAsset( "C" ) );
-    SW_EXPECT_FALSE( selection.hasAsset( "A" ) );
-    SW_EXPECT_FALSE( selection.hasAsset( "E" ) );
+    SW_EXPECT_TRUE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, "B" ) );
+    SW_EXPECT_TRUE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, "C" ) );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, "A" ) );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, "E" ) );
 }
 
 /**
@@ -326,7 +348,7 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, AssetMoveRemapsPreviewSelection )
     workspace.notifyAssetsMoved( event );
 
     SW_EXPECT_TRUE( ( selection.getSelectedAssets() == sw::vector<sw::string>{ "scratch/p04/new.material", "scratch/p04/keep.material" } ) );
-    SW_EXPECT_FALSE( selection.hasAsset( "scratch/p04/old.material" ) );
+    SW_EXPECT_FALSE( sw::editor::EditorSelectionSubsystemTestAccess::hasAsset( selection, "scratch/p04/old.material" ) );
     selection.unlinkPreviewScope();
 }
 

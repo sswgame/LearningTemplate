@@ -99,46 +99,6 @@ namespace sw
     {
     }
 
-    void NetConnection::reset()
-    {
-        _sentPackets.reset();
-        _receivedPackets.reset();
-        // 링의 `reset` 은 키만 잊고 칸의 버퍼를 남긴다 — 확인 · 전달되지 않은 평문까지 지우도록 새 링으로 바꾼다(드문 길이라 할당을 아끼지 않는다).
-        _outgoingReliable = decltype( _outgoingReliable ){};
-        _incomingReliable = decltype( _incomingReliable ){};
-        for ( IncomingQueue& queue : _incomingArray )
-        {
-            queue._messages.clear();
-            queue._byteCount = 0;
-        }
-        _outgoingSequencedList.clear();
-        _outgoingUnreliableList.clear();
-        _heldUnreliableList.clear(); // `SecretBuffer` 가 사라지며 지운다
-        _heldByteCount = 0;
-        _sequencedReceives.clear();
-        _sequencedSends.clear();
-        _reliableAssemblyBytes.secureZero(); // 끊긴 연결의 반쪽 메시지가 같은 슬롯의 새 연결 메시지 앞에 붙지 않게 한다.
-        _deliveryNotifications.clear();      // 끊긴 연결의 판정은 내지 않는다 — 처리기는 연결 닫힘(`onConnectionClosed`)으로 그 연결의 상태를 지운다.
-        _stats                   = NetConnectionStats{};
-        _lastStatsTime           = MonotonicNanoseconds{};
-        _lastAckRequestTime      = MonotonicNanoseconds::min();
-        _orderedSentCount        = 0;
-        _orderedReceivedCount    = 0;
-        _flowToken               = 0; // 끊긴 연결의 신원으로 새 연결의 흐름을 찍지 않는다
-        _bFlowIdentity           = SW_FALSE;
-        _flowLocalRole           = NetPeerRole::Client;
-        _nextPacketSequence      = 0;
-        _nextReliableSendID      = 0;
-        _oldestUnackedReliableID = 0;
-        _nextReliableReceiveID   = 0;
-        _heldReleaseReliableID   = 0;
-        _barrierEndID.reset();
-        _bAckPending         = SW_FALSE;
-        _bDiscardingAssembly = SW_FALSE;
-        _bUnreliableFirst    = SW_FALSE;
-        _bReceiveOverflowed  = SW_FALSE;
-    }
-
     int32 NetConnection::getPendingReliableCount() const
     {
         return NetSequence::computeDifference( _nextReliableSendID, _oldestUnackedReliableID );

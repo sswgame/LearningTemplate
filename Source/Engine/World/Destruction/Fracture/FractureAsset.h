@@ -87,10 +87,6 @@ namespace sw
         /** @brief 비웁니다. */
         void clear();
 
-        /** @brief 바이트로 만듭니다(리틀 엔디언). */
-        void makeBytes( vector<uint8>& outBytes ) const;
-        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 false 를 반환하고 내용은 부르기 전 그대로입니다(새 값에 읽어 다 읽었을 때만 옮긴다). */
-        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t size );
         /** @brief 파일로 씁니다. 부모 폴더가 없으면 만듭니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 메시 경로 옆의 파쇄 경로입니다(`a/b.mesh` → `a/b.fracture`). */
@@ -99,8 +95,14 @@ namespace sw
         static string makeCompanionPath( string_view assetID );
 
     private:
+        friend struct FractureAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<FractureAsset>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
+        /** @brief 바이트로 만듭니다(리틀 엔디언). */
+        void makeBytes( vector<uint8>& outBytes ) const;
+        /** @brief 바이트를 읽습니다. 매직, 버전, 길이, 구조가 틀리면 false 를 반환하고 내용은 부르기 전 그대로입니다(새 값에 읽어 다 읽었을 때만 옮긴다). */
+        [[nodiscard]] bool readFromBytes( const uint8* pData, size_t size );
     };
 
     /** @brief 이 종류의 공유 캐시입니다 — 인스턴스화는 `FractureComponent.cpp` 의 정의 줄이 한다. */

@@ -6,6 +6,16 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/Sequencer/SequenceAssetTestAccess.h"
+
+namespace sw
+{
+    /** @struct SequenceTrackItemTestAccess @brief `SequenceTrackItem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SequenceTrackItemTestAccess
+    {
+        static bool hasField( const SequenceTrackItem& self, SequenceItemField field ) { return self.hasField( field ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSequenceAsset )
 
@@ -36,7 +46,7 @@ SW_TEST_CASE( SequencerTest, ItemTypeTableCoversEveryType )
  */
 SW_TEST_CASE( SequencerTest, TypeTableRowsAreConsistent )
 {
-    for ( uint32 typeIndex = 0; typeIndex < SequenceAsset::getItemTypeCount(); ++typeIndex )
+    for ( uint32 typeIndex = 0; typeIndex < SequenceAssetTestAccess::getItemTypeCount(); ++typeIndex )
     {
         const SequenceItemTypeInfo* pInfo = SequenceAsset::findItemTypeInfo( static_cast<SequenceItemType>( typeIndex ) );
         SW_REQUIRE_NOT_NULL( pInfo );
@@ -329,7 +339,7 @@ SW_TEST_CASE( SequencerTest, PrefabFieldTakesOnlyPrefabs )
     SW_EXPECT_FALSE( item.setFieldText( SequenceItemField::Prefab, "a.material" ) );
     SW_EXPECT_TRUE( item.getFieldText( SequenceItemField::Prefab ) == "a.prefab.xml" );
     SW_EXPECT_TRUE( item.setFieldText( SequenceItemField::Prefab, "" ) );
-    SW_EXPECT_FALSE( item.hasField( SequenceItemField::Prefab ) );
+    SW_EXPECT_FALSE( SequenceTrackItemTestAccess::hasField( item, SequenceItemField::Prefab ) );
     SW_EXPECT_FALSE( item.setFieldText( SequenceItemField::Binding, "1" ) );
     SW_EXPECT_TRUE( item.setFieldText( SequenceItemField::Preset, "wet" ) );
     SW_EXPECT_TRUE( item._preset == "wet" );

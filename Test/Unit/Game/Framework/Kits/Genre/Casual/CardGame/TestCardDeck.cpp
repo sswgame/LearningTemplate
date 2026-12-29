@@ -8,6 +8,7 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Genre/Casual/CardGame/CardPileTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCardDeck )
 
@@ -240,7 +241,7 @@ SW_TEST_CASE( CardDeckTest, SecretShuffleFollowsTheKey )
     };
     const sw::CardPile base = makeSecretDeck( 1, 5, 0 );
     SW_EXPECT_EQUAL( 52, base.getCount() );
-    SW_EXPECT_FALSE( sw::CardPile::hasDuplicateID( sw::vector<const sw::CardPile*>{ &base } ) );
+    SW_EXPECT_FALSE( sw::CardPileTestAccess::hasDuplicateID( sw::vector<const sw::CardPile*>{ &base } ) );
     SW_EXPECT_TRUE( base.getCards() == makeSecretDeck( 1, 5, 0 ).getCards() );
     SW_EXPECT_FALSE( base.getCards() == makeSecretDeck( 9, 5, 0 ).getCards() );
     SW_EXPECT_FALSE( base.getCards() == makeSecretDeck( 1, 6, 0 ).getCards() );

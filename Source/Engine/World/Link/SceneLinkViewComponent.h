@@ -56,6 +56,9 @@ namespace sw
         /** @brief 게임 카메라의 눈에 맞춰 캡처 카메라를 놓습니다. */
         void onTick( TickContext& context ) override;
 
+    private:
+        friend struct SceneLinkViewComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 보는 눈 @p viewerEye 에서 @p link 너머를 볼 카메라를 구합니다(테스트가 직접 부릅니다). @p face 는 상자 경계의 옆면입니다.
          * @return 출구가 없거나, 눈이 문 뒤(상자는 그 면 안쪽)에 있으면 값이 없다

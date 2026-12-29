@@ -19,6 +19,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct ActionCombatRoomTestAccess @brief `ActionCombatRoom` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ActionCombatRoomTestAccess
+    {
+        static bool isAttackReadyAfter( const ActionCombatRoom& self, GameSeconds frameTime ) { return self.isAttackReadyAfter( frameTime ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestActionCombatRoom )
 
 // ActionCombatRoomTest — 룸 전투: 공격 방향 · 방어 · 쿨다운, 닿음과 탄 피해, 무적과 대시, 사격 간격과 탄 방향, 탄 카탈로그의 탄, 클리어 · 패배 이벤트, 상태 왕복.
@@ -422,8 +431,8 @@ SW_TEST_CASE( ActionCombatRoomTest, AttackDamageFromInputReplacesRuleDamage )
     attack._attackDamage                  = 10.0f;
     (void)room.update( sw::GameSeconds{ kRoomStep }, attack );
     SW_EXPECT_NEAR( 0.9f, room.getBossHPFill(), kRoomTolerance ); // 규칙 피해 34 면 0.66
-    SW_EXPECT_FALSE( room.isAttackReadyAfter( sw::GameSeconds{ 0.0f } ) );
-    SW_EXPECT_TRUE( room.isAttackReadyAfter( sw::GameSeconds{ 100.0f } ) );
+    SW_EXPECT_FALSE( sw::ActionCombatRoomTestAccess::isAttackReadyAfter( room, sw::GameSeconds{ 0.0f } ) );
+    SW_EXPECT_TRUE( sw::ActionCombatRoomTestAccess::isAttackReadyAfter( room, sw::GameSeconds{ 100.0f } ) );
 }
 
 /**

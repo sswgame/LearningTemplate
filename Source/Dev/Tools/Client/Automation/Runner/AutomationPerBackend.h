@@ -96,33 +96,6 @@ namespace sw
         /** @brief `-scenario-backend-split` 의 값(`independent` · `all` · `every-backend` · `one-backend`)을 읽습니다. 다른 값(빈 값 포함)은 그 값이 대상인 오류입니다. */
         [[nodiscard]] static expected<AutomationBackendSplit> parseBackendSplit( string_view text );
 
-        /**
-         * @brief 백엔드마다(@p params 의 `_backends` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
-         * @details Independent 로 나누면 판정이 백엔드에 달린 단계(등록이 `_bBackendEvaluation` 인 `<ExpectImage>` · `<Record>` … · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
-         *          나머지는 순서대로 돌아가며 하나에게 준다. 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 `<WaitUntil>` 은 판정이 아니라 준비라 세지 않는다.
-         *          All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
-         *          읽지 못하는 시나리오도 모두에게 준다 — 자식마다 읽기 오류를 낸다.
-         *          EveryBackendPart 는 Independent 의 배정에서 모두에게 간 것만, OneBackendPart 는 하나에게 간 것만 남긴다 — 두 몫을 합치면 Independent 의 배정 그대로다(빠지는 시나리오가 없다).
-         *          맡은 것이 없는 백엔드의 목록은 빈 글이다.
-         */
-        static vector<string> assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table );
-
-        /** @brief 목록(@p scenarioList, 쉼표로 이은 경로)의 시나리오를 경로마다 한 번 읽습니다. 배정 · 자식별 시한 · 자식별 실행 인자 · 부모 보고의 이름이 이 표를 함께 쓴다. @p loadRequest 는 자식과 같은 부하 규모 · 프레임 수입니다(시한 · `<Launch>` 값이 같아야 한다). */
-        static AutomationScenarioTable loadScenarios( string_view scenarioList, const AutomationLoadRequest& loadRequest = {} );
-
-        /**
-         * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
-         * @details 자식마다 첫 시나리오가 다르다(나누기). 예전에는 ctest 가 체인의 첫 시나리오 값을 적어 모든 자식이 물려받아, 그 시나리오를 맡지 않은 자식이 남의 미니게임으로 섰다.
-         *          @p givenArguments 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
-         */
-        static vector<string> makeLaunchArguments( string_view scenarioList, const AutomationScenarioTable& table, const vector<string>& givenArguments );
-
-        /**
-         * @brief 자식 하나가 맡은 목록(@p scenarioList)의 프로세스 시한입니다 — 단계마다 기본 몫(`kProcessKillSeconds`)에 실행기 벽시계 상한이 기본보다 긴 만큼을 더한 합이다.
-         * @details 자식마다 제 목록으로 잰다. 나눌 때(`assignScenarios`) 체인 전체의 합을 주면 한 단계를 맡은 자식이 멈춰도 체인 전체만큼 기다렸다.
-         */
-        [[nodiscard]] static Duration computeProcessKillTimeout( string_view scenarioList, const AutomationScenarioTable& table );
-
         /** @brief 원본 인자에서 부모가 자식마다 다시 정하는 인자(백엔드 목록 · 로그 파일 · 보고 · 백엔드 선택)를 뺀 목록입니다. */
         static vector<string> filterPassThroughArguments( const vector<string>& originalArguments );
 
@@ -133,21 +106,46 @@ namespace sw
         static vector<string> findRecordMismatches( const vector<AutomationBackendRecords>& recordList );
 
         /**
+         * @brief 백엔드마다 자식을 동시에 띄우고 모두 끝나기를 기다린 뒤 모은 종료 코드를 돌려줍니다(파일 머리 주석의 규칙).
+         * @details 끝에 진 단계를 백엔드로 접은 요약(`foldFailures`)을 로그에 남기고, 표준 출력의 마지막 줄로 `makeResultLine` 을 쓴다.
+         */
+        [[nodiscard]] static int32 run( const AutomationPerBackendParams& params );
+
+    private:
+        friend struct AutomationPerBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 백엔드마다(@p params 의 `_backends` 순서) 돌릴 `-scenario` 목록입니다. 나누지 않으면 모두 같은 목록입니다.
+         * @details Independent 로 나누면 판정이 백엔드에 달린 단계(등록이 `_bBackendEvaluation` 인 `<ExpectImage>` · `<Record>` … · `everyBackend` 를 적은 단계 · 렌더러 감시 값 `RHI.*` · `GPU.*` · `Render.*` …)가 있는 시나리오는 모두에게,
+         *          나머지는 순서대로 돌아가며 하나에게 준다. 정착 감시 값(`Assets.Pending`)을 기다리기만 하는 `<WaitUntil>` 은 판정이 아니라 준비라 세지 않는다.
+         *          All 이면 모든 시나리오를 돌아가며 하나에게 준다. 체인의 순서는 그대로다.
+         *          읽지 못하는 시나리오도 모두에게 준다 — 자식마다 읽기 오류를 낸다.
+         *          EveryBackendPart 는 Independent 의 배정에서 모두에게 간 것만, OneBackendPart 는 하나에게 간 것만 남긴다 — 두 몫을 합치면 Independent 의 배정 그대로다(빠지는 시나리오가 없다).
+         *          맡은 것이 없는 백엔드의 목록은 빈 글이다.
+         */
+        static vector<string> assignScenarios( const AutomationPerBackendParams& params, const AutomationScenarioTable& table );
+        /** @brief 목록(@p scenarioList, 쉼표로 이은 경로)의 시나리오를 경로마다 한 번 읽습니다. 배정 · 자식별 시한 · 자식별 실행 인자 · 부모 보고의 이름이 이 표를 함께 쓴다. @p loadRequest 는 자식과 같은 부하 규모 · 프레임 수입니다(시한 · `<Launch>` 값이 같아야 한다). */
+        static AutomationScenarioTable loadScenarios( string_view scenarioList, const AutomationLoadRequest& loadRequest = {} );
+        /**
+         * @brief 자식이 맡은 목록(@p scenarioList)의 첫 시나리오가 적은 `<Launch>` 값의 인자(`-gv_이름=값`)입니다. 게임이 기동하며 읽는 값이라 명령줄로 주고, 다음 단계의 값은 세션이 건다.
+         * @details 자식마다 첫 시나리오가 다르다(나누기). 예전에는 ctest 가 체인의 첫 시나리오 값을 적어 모든 자식이 물려받아, 그 시나리오를 맡지 않은 자식이 남의 미니게임으로 섰다.
+         *          @p givenArguments 에 이미 있는 이름(사람이 준 값)은 내지 않는다.
+         */
+        static vector<string> makeLaunchArguments( string_view scenarioList, const AutomationScenarioTable& table, const vector<string>& givenArguments );
+        /**
+         * @brief 자식 하나가 맡은 목록(@p scenarioList)의 프로세스 시한입니다 — 단계마다 기본 몫(`kProcessKillSeconds`)에 실행기 벽시계 상한이 기본보다 긴 만큼을 더한 합이다.
+         * @details 자식마다 제 목록으로 잰다. 나눌 때(`assignScenarios`) 체인 전체의 합을 주면 한 단계를 맡은 자식이 멈춰도 체인 전체만큼 기다렸다.
+         */
+        [[nodiscard]] static Duration computeProcessKillTimeout( string_view scenarioList, const AutomationScenarioTable& table );
+        /**
          * @brief 진 단계들을 (단계 · 종류 · 까닭)이 같은 것끼리 백엔드로 접은 요약 줄입니다(처음 나온 순서). 줄 모양: `vfxsort: GoldenMismatch dx11,dx12,vk,gl - <까닭>`.
          * @details 모든 백엔드가 같은 까닭으로 진 것(시나리오의 전제)과 한 백엔드만 진 것(백엔드 결함)이 한눈에 갈린다. `preflight.sh` 가 단계 끝마다 이 줄을 찍는다.
          */
         static vector<string> foldFailures( const vector<AutomationStageFailure>& stageFailures );
-
         /**
          * @brief 부모의 끝 줄입니다 — `SCENARIO_RESULT=<PASSED|FAILED|SKIPPED|TIMEOUT|LOAD_ERROR> stages=… failed=… notRun=…`(`WINDOWS_OK=` 와 같은 꼴, 스크립트가 읽는다).
          * @param exitCode 부모가 낼 종료 코드(`run` 의 값) — 결과 이름은 이것이 정한다
          */
         static string makeResultLine( int32 exitCode, uint32 stageCount, uint32 failedCount, uint32 notRunCount );
-
-        /**
-         * @brief 백엔드마다 자식을 동시에 띄우고 모두 끝나기를 기다린 뒤 모은 종료 코드를 돌려줍니다(파일 머리 주석의 규칙).
-         * @details 끝에 진 단계를 백엔드로 접은 요약(`foldFailures`)을 로그에 남기고, 표준 출력의 마지막 줄로 `makeResultLine` 을 쓴다.
-         */
-        [[nodiscard]] static int32 run( const AutomationPerBackendParams& params );
     };
 } // namespace sw

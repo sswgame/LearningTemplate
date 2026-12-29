@@ -67,13 +67,9 @@ namespace sw
         FUNCTION( Category = "Capture", Exec )
         void releaseHeld();
 
-        int32 getHeldCount() const { return _heldCount; }
-        int32 getCaptureCount() const { return _captureCount; }
-        int32 getReleaseCount() const { return _releaseCount; }
-        int32 getOverflowCount() const { return _overflowCount; }
-        int32 getHitCount() const { return _hitCount; }
-
     private:
+        friend struct CaptureFieldComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void stepOnce();
         /** @brief 붙잡을 종류를 번호로 고릅니다(`CaptureSeat::_sourceIndex`). */
         ICaptureSource& getSource( uint32 sourceIndex );

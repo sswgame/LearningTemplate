@@ -23,6 +23,8 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/Pack/AssetCookRootTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Inherit/DataCatalogReferenceRulesTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDataCatalogReferenceRules )
 
@@ -73,10 +75,10 @@ namespace
 SW_TEST_CASE( DataCatalogReferencesTest, CleanReferencesPass )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kTestTable, "table" ) );
-    SW_EXPECT_EQUAL( size_t( 5 ), rules.getRules().size() );
-    SW_EXPECT_TRUE( rules.hasRulesFor( "TestCatalog" ) );
-    SW_EXPECT_FALSE( rules.hasRulesFor( "OtherCatalog" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kTestTable, "table" ) );
+    SW_EXPECT_EQUAL( size_t( 5 ), DataCatalogReferenceRulesTestAccess::getRules( rules ).size() );
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::hasRulesFor( rules, "TestCatalog" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::hasRulesFor( rules, "OtherCatalog" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<TestCatalog>
   <Room id="r" ghosts="a, b;c"/>
   <Room id="empty" ghosts=""/>
@@ -92,7 +94,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, CleanReferencesPass )
 SW_TEST_CASE( DataCatalogReferencesTest, BrokenRequiredReferencesFail )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kTestTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kTestTable, "table" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
@@ -108,7 +110,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenRequiredReferencesFail )
 SW_TEST_CASE( DataCatalogReferencesTest, BrokenOptionalReferenceOnlyWarns )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kTestTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kTestTable, "table" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownOptionalReference" );
     SW_EXPECT_TRUE( validateText( rules, R"(<TestCatalog><Hint id="h" topic="elsewhere"/></TestCatalog>)" ) );
 }
@@ -119,17 +121,17 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenTableIsRejected )
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_LOG( "Xml.UnknownElement" );
     DataCatalogReferenceRules rules;
-    SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" target="Y"/></Catalog></DataCatalogReferenceTable>)", "table" ) );
-    SW_EXPECT_TRUE( rules.getRules().empty() );
-    SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" typo="1"/></Catalog></DataCatalogReferenceTable>)", "table" ) );
-    SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Row/></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" target="Y"/></Catalog></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::getRules( rules ).empty() );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" typo="1"/></Catalog></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Row/></DataCatalogReferenceTable>)", "table" ) );
 }
 
 /** @brief [DataCatalogReferencesTest] 쿠커의 앞검사는 규칙이 있는 루트가 원소로 적힌 글만 고른다(이름이 앞부분만 같은 원소는 고르지 않는다) */
 SW_TEST_CASE( DataCatalogReferencesTest, RootMentionPrefilter )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kTestTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kTestTable, "table" ) );
     SW_EXPECT_TRUE( rules.isRootMentioned( R"(<?xml version="1.0"?><TestCatalog><Room/></TestCatalog>)" ) );
     SW_EXPECT_TRUE( rules.isRootMentioned( "<TestCatalog/>" ) );
     SW_EXPECT_FALSE( rules.isRootMentioned( "<TestCatalogExtra/>" ) );
@@ -139,12 +141,12 @@ SW_TEST_CASE( DataCatalogReferencesTest, RootMentionPrefilter )
 /** @brief [DataCatalogReferencesTest] 엔진 팩의 실제 표가 읽히고 엔진 팩에 담긴다(쿠커 · 배포 런타임이 같은 표를 본다) */
 SW_TEST_CASE( DataCatalogReferencesTest, ShippedTableLoads )
 {
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( DataCatalogReferenceRules::kTableAssetID ) );
+    SW_EXPECT_TRUE( AssetCookRootTestAccess::hasRoot( DataCatalogReferenceRules::kTableAssetID ) );
     const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
     SW_REQUIRE_TRUE( pRules != nullptr );
     const DataCatalogReferenceRules& rules = *pRules;
-    SW_EXPECT_TRUE( rules.hasRulesFor( "JRPGCatalog" ) );
-    SW_EXPECT_TRUE( rules.hasRulesFor( "ConquestCatalog" ) );
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::hasRulesFor( rules, "JRPGCatalog" ) );
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::hasRulesFor( rules, "ConquestCatalog" ) );
     SW_EXPECT_TRUE( rules.isCookedRoot( "QuestCatalog" ) );
     SW_EXPECT_TRUE( rules.isCookedRootMentioned( "<?xml version=\"1.0\"?><QuestCatalog/>" ) );
     SW_EXPECT_FALSE( rules.isCookedRoot( "Scene" ) ); // 카탈로그 프레임의 루트가 아니다
@@ -166,23 +168,23 @@ SW_TEST_CASE( DataCatalogReferencesTest, LoadSharesTheParsedTable )
 SW_TEST_CASE( DataCatalogReferencesTest, UniqueRowRejectsDuplicates )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kTestTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kTestTable, "table" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<TestCatalog><Spell id="fire"/><Ghost id="fire"/></TestCatalog>)" ) );
     SW_EXPECT_LOG( "XMLCatalog.DuplicateID" );
     SW_EXPECT_FALSE( validateText( rules, R"(<TestCatalog><Spell id="fire"/><Spell id="fire"/></TestCatalog>)" ) );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     DataCatalogReferenceRules broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="A"><Unique owner="X" attribute="id" target="Y"/></Catalog></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( broken, R"(<DataCatalogReferenceTable><Catalog root="A"><Unique owner="X" attribute="id" target="Y"/></Catalog></DataCatalogReferenceTable>)", "table" ) );
 }
 
 /** @brief [DataCatalogReferencesTest] 항목 안 참조(`inEntry`)는 같은 항목의 자식에서만 찾는다 — 다른 항목에 같은 id 가 있어도 통과하지 않는다 */
 SW_TEST_CASE( DataCatalogReferencesTest, InEntryReferencesStayInTheEntry )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="Quests">
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Catalog root="Quests">
   <Reference owner="Quest/Stage" attribute="next" target="Stage" inEntry="true"/>
 </Catalog></DataCatalogReferenceTable>)",
-                                                 "table" ) );
+                                                                                "table" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<Quests><Quest id="q"><Stage id="a" next="b"/><Stage id="b"/></Quest></Quests>)" ) );
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
     SW_EXPECT_FALSE( validateText( rules, R"(<Quests><Quest id="q"><Stage id="a" next="b"/></Quest><Quest id="r"><Stage id="b"/></Quest></Quests>)" ) );
@@ -206,10 +208,10 @@ SW_TEST_CASE( DataCatalogReferencesTest, PatternRowsCoverEveryRoot )
 SW_TEST_CASE( DataCatalogReferencesTest, LayerRowsReferToTheBaseRows )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="ItemCatalog">
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Catalog root="ItemCatalog">
   <Reference owner="Item" attribute="upgrade" target="Item"/>
 </Catalog></DataCatalogReferenceTable>)",
-                                                 "table" ) );
+                                                                                "table" ) );
     constexpr const utf8* kBase  = R"(<ItemCatalog><Item id="a" name="n" category="C"/></ItemCatalog>)";
     constexpr const utf8* kLayer = R"(<ItemCatalog _base="items.xml"><Item id="b" _base="a" upgrade="a"/></ItemCatalog>)";
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
@@ -240,17 +242,17 @@ SW_TEST_CASE( DataCatalogReferencesTest, LayerRowsReferToTheBaseRows )
 SW_TEST_CASE( DataCatalogReferencesTest, AbsentReferencesMustNameRemovedEntries )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="Parts">
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Catalog root="Parts">
   <Reference owner="Part" attribute="replaces" target="Part" absent="true"/>
 </Catalog></DataCatalogReferenceTable>)",
-                                                 "table" ) );
+                                                                                "table" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<Parts><Part id="bed" replaces="cot"/><Part id="wall"/></Parts>)" ) );
     SW_EXPECT_LOG( "XMLCatalog.RemovedIDStillPresent" );
     SW_EXPECT_FALSE( validateText( rules, R"(<Parts><Part id="bed" replaces="cot"/><Part id="cot"/></Parts>)" ) );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     DataCatalogReferenceRules broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" absent="true" optional="true"/></Catalog></DataCatalogReferenceTable>)",
-                                                  "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( broken, R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" absent="true" optional="true"/></Catalog></DataCatalogReferenceTable>)",
+                                                                                "table" ) );
 }
 
 /**
@@ -260,10 +262,10 @@ SW_TEST_CASE( DataCatalogReferencesTest, AbsentReferencesMustNameRemovedEntries 
 SW_TEST_CASE( DataCatalogReferencesTest, FileReferencesLookInTheNamedAsset )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="Picker">
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Catalog root="Picker">
   <Reference owner="Pick" attribute="catalog" defaultAttribute="id" target="Catalog" targetKey="root" file="table"/>
 </Catalog></DataCatalogReferenceTable>)",
-                                                 "table" ) );
+                                                                                "table" ) );
     SW_EXPECT_TRUE( validateText( rules, R"(<Picker table="engine/settings/data_catalog_references.xml">
   <Pick id="a" catalog="JRPGCatalog"/>
   <Pick id="ConquestCatalog"/>
@@ -277,29 +279,29 @@ SW_TEST_CASE( DataCatalogReferencesTest, FileReferencesLookInTheNamedAsset )
 </Picker>)" ) );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     DataCatalogReferenceRules broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" inEntry="true" file="f"/></Catalog></DataCatalogReferenceTable>)",
-                                                  "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( broken, R"(<DataCatalogReferenceTable><Catalog root="A"><Reference owner="X" attribute="a" target="Y" inEntry="true" file="f"/></Catalog></DataCatalogReferenceTable>)",
+                                                                                "table" ) );
 }
 
 /** @brief [DataCatalogReferencesTest] 칸 줄의 종류는 표에 있어야 하고, 같은 줄을 두 번 적거나 모르는 속성 · 빠진 속성이 있으면 표 전체가 오류다(읽던 표는 그대로다) */
 SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kKeyTable, "table" ) );
     SW_REQUIRE_TRUE( rules.findKeyTarget( "ItemDef" ) != nullptr );
     SW_EXPECT_EQUAL( string( "id" ), rules.findKeyTarget( "ItemDef" )->_targetKey );
-    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_items" ) != nullptr );
-    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_other" ) == nullptr );
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::findKeyField( rules, "LootComponent", "_items" ) != nullptr );
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::findKeyField( rules, "LootComponent", "_other" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
-    SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><Field owner="A" field="_b" tag="Missing"/></DataCatalogReferenceTable>)", "table" ) );
-    SW_EXPECT_TRUE( rules.findKeyField( "LootComponent", "_items" ) != nullptr ); // 깨진 표는 옮기지 않는다 - 앞 표 그대로다
-    SW_EXPECT_TRUE( rules.findKeyField( "A", "_b" ) == nullptr );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><Field owner="A" field="_b" tag="Missing"/></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::findKeyField( rules, "LootComponent", "_items" ) != nullptr ); // 깨진 표는 옮기지 않는다 - 앞 표 그대로다
+    SW_EXPECT_TRUE( DataCatalogReferenceRulesTestAccess::findKeyField( rules, "A", "_b" ) == nullptr );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
-    SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C" entry="E"/><CatalogKey tag="T" catalog="C" entry="E"/></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C" entry="E"/><CatalogKey tag="T" catalog="C" entry="E"/></DataCatalogReferenceTable>)", "table" ) );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
-    SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C" entry="E" typo="1"/></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C" entry="E" typo="1"/></DataCatalogReferenceTable>)", "table" ) );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
-    SW_EXPECT_FALSE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C"/></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable><CatalogKey tag="T" catalog="C"/></DataCatalogReferenceTable>)", "table" ) );
 }
 
 /**
@@ -309,7 +311,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyRowsAreChecked )
 SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntries )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kKeyTable, "table" ) );
     DataCatalogKeyCheck inherited( rules );
     SW_EXPECT_TRUE( inherited.isMentioned( kLootScene ) );
     SW_EXPECT_FALSE( inherited.isMentioned( "<LootComponentExtra/>" ) );
@@ -330,7 +332,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, KeyValuesFindInheritedAndOtherPackEntri
 SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kKeyTable, "table" ) );
     DataCatalogKeyCheck check( rules );
     addDataText( check, R"(<ItemCatalog><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     addDataText( check, R"(<Prefab><GameObject><LootComponent _item="nope"><_items><item>my_extra</item><item>None</item><item>gone</item></_items></LootComponent></GameObject></Prefab>)",
@@ -352,13 +354,13 @@ SW_TEST_CASE( DataCatalogReferencesTest, BrokenKeyValuesFail )
 SW_TEST_CASE( DataCatalogReferencesTest, DerivedRowsFollowTheBaseType )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable>
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable>
   <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
   <Field owner="LootComponent" field="_item" tag="ItemDef"/>
   <Derived type="ChestComponent" base="LootComponent"/>
   <Derived type="MimicComponent" base="ChestComponent"/>
 </DataCatalogReferenceTable>)",
-                                                 "table" ) );
+                                                                                "table" ) );
     DataCatalogKeyCheck check( rules );
     SW_EXPECT_TRUE( check.isMentioned( R"(<Scene><MimicComponent _item="gold"/></Scene>)" ) );
     addDataText( check, R"(<ItemCatalog><Item id="gold"/></ItemCatalog>)", "items" );
@@ -369,14 +371,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, DerivedRowsFollowTheBaseType )
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     SW_EXPECT_LOG( "DataCatalogReferences.RuleInvalid" );
     DataCatalogReferenceRules looped;
-    SW_EXPECT_FALSE( looped.loadFromDetachedText( R"(<DataCatalogReferenceTable><Derived type="A" base="B"/><Derived type="B" base="A"/></DataCatalogReferenceTable>)", "table" ) );
+    SW_EXPECT_FALSE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( looped, R"(<DataCatalogReferenceTable><Derived type="A" base="B"/><Derived type="B" base="A"/></DataCatalogReferenceTable>)", "table" ) );
 }
 
 /** @brief [DataCatalogReferencesTest] 루트가 항목 원소 하나인 파일(에디터가 내보낸 프리셋)도 그 항목을 정의한다 — 카탈로그 루트만 보면 런타임이 읽는 항목을 모른다 */
 SW_TEST_CASE( DataCatalogReferencesTest, SingleEntryFileDefinesItsEntry )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( kKeyTable, "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, kKeyTable, "table" ) );
     DataCatalogKeyCheck check( rules );
     addDataText( check, R"(<ItemCatalog><Item id="cape_rogue"/><Item id="my_extra"/></ItemCatalog>)", "game/data/test/items.xml" );
     addDataText( check, R"(<Item id="helmet_knight"/>)", "game/data/test/helmet_knight.xml" );
@@ -395,14 +397,14 @@ SW_TEST_CASE( DataCatalogReferencesTest, SingleEntryFileDefinesItsEntry )
 SW_TEST_CASE( DataCatalogReferencesTest, StructRowFindsSingleStructField )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable>
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable>
   <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
   <Field owner="LootDrop" field="_item" tag="ItemDef"/>
   <Struct owner="LootComponent" field="_drop" type="LootDrop"/>
   <Struct owner="LootDrop" field="_bonus" type="LootDrop"/>
 </DataCatalogReferenceTable>)",
-                                                 "table" ) );
-    SW_REQUIRE_TRUE( rules.findKeyStruct( "LootComponent", "_drop" ) != nullptr );
+                                                                                "table" ) );
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::findKeyStruct( rules, "LootComponent", "_drop" ) != nullptr );
     DataCatalogKeyCheck check( rules );
     SW_EXPECT_TRUE( check.isMentioned( "<LootComponent/>" ) );
     addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/data/test/items.xml" );
@@ -418,7 +420,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, StructRowFindsSingleStructField )
 SW_TEST_CASE( DataCatalogReferencesTest, ElementRowFindsCatalogDefinitionKeys )
 {
     DataCatalogReferenceRules rules;
-    SW_REQUIRE_TRUE( rules.loadFromDetachedText( R"(<DataCatalogReferenceTable>
+    SW_REQUIRE_TRUE( DataCatalogReferenceRulesTestAccess::loadFromDetachedText( rules, R"(<DataCatalogReferenceTable>
   <CatalogKey tag="ItemDef" catalog="ItemCatalog" entry="Item"/>
   <CatalogKey tag="ActionDef" catalog="Western" entry="Honor/Action"/>
   <Element type="TurretDef" catalog="Turrets" path="Turret"/>
@@ -426,9 +428,9 @@ SW_TEST_CASE( DataCatalogReferencesTest, ElementRowFindsCatalogDefinitionKeys )
   <Field owner="TurretDef" field="_spareList" tag="ItemDef"/>
   <Field owner="TurretDef" field="_action" tag="ActionDef"/>
 </DataCatalogReferenceTable>)",
-                                                 "table" ) );
-    SW_EXPECT_EQUAL( string( "loot" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_lootID" ) ) );
-    SW_EXPECT_EQUAL( string( "spareList" ), DataCatalogReferenceRules::findElementAttribute( *rules.findKeyField( "TurretDef", "_spareList" ) ) );
+                                                                                "table" ) );
+    SW_EXPECT_EQUAL( string( "loot" ), DataCatalogReferenceRulesTestAccess::findElementAttribute( *DataCatalogReferenceRulesTestAccess::findKeyField( rules, "TurretDef", "_lootID" ) ) );
+    SW_EXPECT_EQUAL( string( "spareList" ), DataCatalogReferenceRulesTestAccess::findElementAttribute( *DataCatalogReferenceRulesTestAccess::findKeyField( rules, "TurretDef", "_spareList" ) ) );
     DataCatalogKeyCheck check( rules );
     addDataText( check, R"(<Turrets><Turret id="t" loot="coin" spareList="coin, gone" action="help"/></Turrets>)", "game/data/test/turrets.xml" );
     addDataText( check, R"(<ItemCatalog><Item id="coin"/></ItemCatalog>)", "game/data/test/items.xml" );
@@ -527,7 +529,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         {
             if ( ContainerUtil::contains( keyHolderSet, parentName ) == false )
                 continue;
-            const DataCatalogKeyDerived* pRow = rules.findKeyDerived( typeName );
+            const DataCatalogKeyDerived* pRow = DataCatalogReferenceRulesTestAccess::findKeyDerived( rules, typeName );
             if ( ContainerUtil::contains( keyHolderSet, typeName ) == false )
             {
                 keyHolderSet.insert( typeName );
@@ -549,7 +551,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     {
         if ( isKey( record ) )
         {
-            const DataCatalogKeyField* pRow = rules.findKeyField( record._owner, record._field );
+            const DataCatalogKeyField* pRow = DataCatalogReferenceRulesTestAccess::findKeyField( rules, record._owner, record._field );
             problem.clear();
             if ( pRow == nullptr )
                 problem.appendFormat( "%#::%# has no <Field> row", record._owner, record._field );
@@ -561,7 +563,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         }
         if ( record._bContainer == false && ContainerUtil::contains( keyHolderSet, record._typeName ) )
         {
-            const DataCatalogKeyStruct* pRow = rules.findKeyStruct( record._owner, record._field );
+            const DataCatalogKeyStruct* pRow = DataCatalogReferenceRulesTestAccess::findKeyStruct( rules, record._owner, record._field );
             problem.clear();
             if ( pRow == nullptr )
                 problem.appendFormat( "%#::%# holds the key struct %# but has no <Struct> row", record._owner, record._field, record._typeName );
@@ -585,7 +587,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         }
         const bool                   bStructType = ContainerUtil::containsIf( rules.getStructRows(), [&row]( const DataCatalogKeyStruct& structRow )
                           { return structRow._type == row._owner; } );
-        const DataCatalogKeyElement* pElement    = rules.findKeyElement( row._owner );
+        const DataCatalogKeyElement* pElement    = DataCatalogReferenceRulesTestAccess::findKeyElement( rules, row._owner );
         const bool                   bKnownOwner = ContainerUtil::contains( componentSet, row._owner ) || ContainerUtil::contains( sequenceElementSet, row._owner ) || bStructType || pElement != nullptr;
         if ( bKnownOwner == false )
         {
@@ -593,11 +595,11 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
             problem.appendFormat( "%# (field %#) is not a component, a list element, a <Struct> type or an <Element> type - the cook cannot find it", row._owner, row._field );
             problems.push_back( problem.toString() );
         }
-        if ( pElement != nullptr && DataCatalogReferenceRules::findElementAttribute( row ) != pRecord->_attribute )
+        if ( pElement != nullptr && DataCatalogReferenceRulesTestAccess::findElementAttribute( row ) != pRecord->_attribute )
         {
             problem.clear();
             problem.appendFormat( "%#::%# is written as '%#' in the catalog but the row reads '%#'", row._owner, row._field, pRecord->_attribute,
-                                  DataCatalogReferenceRules::findElementAttribute( row ) );
+                                  DataCatalogReferenceRulesTestAccess::findElementAttribute( row ) );
             problems.push_back( problem.toString() );
         }
     }

@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorSelectionSyncSubsystemTestAccess @brief `EditorSelectionSyncSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSelectionSyncSubsystemTestAccess
+    {
+        static void publish( EditorSelectionSyncSubsystem& self, EditorSelectionContext context, string_view assetPath, uint64 objectID ) { self.publish( context, assetPath, objectID ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorSelectionSyncSubsystem )
 
 using namespace sw;
@@ -19,11 +28,11 @@ SW_TEST_CASE( EditorSelectionSyncSubsystemTest, PreviewNeverOverwritesTheMainSce
     EditorSelectionSyncSubsystem sync;
     SW_EXPECT_EQUAL( uint64{ 0 }, sync.getEntry( EditorSelectionContext::MainScene )._sequence );
 
-    sync.publish( EditorSelectionContext::MainScene, "game/models/hub/crate_medium.mesh", 7 );
+    EditorSelectionSyncSubsystemTestAccess::publish( sync, EditorSelectionContext::MainScene, "game/models/hub/crate_medium.mesh", 7 );
     const uint64 mainSequence = sync.getEntry( EditorSelectionContext::MainScene )._sequence;
     SW_EXPECT_TRUE( mainSequence != 0 );
 
-    sync.publish( EditorSelectionContext::PreviewScene, "dev/engine/prefabs/gameplay/test_prop.prefab.xml", 3 );
+    EditorSelectionSyncSubsystemTestAccess::publish( sync, EditorSelectionContext::PreviewScene, "dev/engine/prefabs/gameplay/test_prop.prefab.xml", 3 );
     SW_EXPECT_EQUAL( mainSequence, sync.getEntry( EditorSelectionContext::MainScene )._sequence );
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._assetPath == "game/models/hub/crate_medium.mesh" );
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::PreviewScene )._sequence > mainSequence );
@@ -33,13 +42,13 @@ SW_TEST_CASE( EditorSelectionSyncSubsystemTest, PreviewNeverOverwritesTheMainSce
 SW_TEST_CASE( EditorSelectionSyncSubsystemTest, SameValueKeepsTheSequenceAndEmptyClearsThePath )
 {
     EditorSelectionSyncSubsystem sync;
-    sync.publish( EditorSelectionContext::PreviewScene, "engine/vfx/sparks/default.vfx.xml", 0 );
+    EditorSelectionSyncSubsystemTestAccess::publish( sync, EditorSelectionContext::PreviewScene, "engine/vfx/sparks/default.vfx.xml", 0 );
     const uint64 first = sync.getEntry( EditorSelectionContext::PreviewScene )._sequence;
-    sync.publish( EditorSelectionContext::PreviewScene, "engine/vfx/sparks/default.vfx.xml", 0 );
+    EditorSelectionSyncSubsystemTestAccess::publish( sync, EditorSelectionContext::PreviewScene, "engine/vfx/sparks/default.vfx.xml", 0 );
     SW_EXPECT_EQUAL( first, sync.getEntry( EditorSelectionContext::PreviewScene )._sequence );
 
-    sync.publish( EditorSelectionContext::MainScene, "game/models/hub/crate_medium.mesh", 7 );
-    sync.publish( EditorSelectionContext::MainScene, "", 0 ); // 선택을 비웠다
+    EditorSelectionSyncSubsystemTestAccess::publish( sync, EditorSelectionContext::MainScene, "game/models/hub/crate_medium.mesh", 7 );
+    EditorSelectionSyncSubsystemTestAccess::publish( sync, EditorSelectionContext::MainScene, "", 0 ); // 선택을 비웠다
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._sequence > first );
     SW_EXPECT_TRUE( sync.getEntry( EditorSelectionContext::MainScene )._assetPath.empty() );
 }

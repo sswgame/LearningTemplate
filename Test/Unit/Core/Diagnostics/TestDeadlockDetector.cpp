@@ -9,22 +9,9 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Diagnostics/DeadlockDetectorTestAccess.h"
 
 #if defined( SW_DO_CHECKS ) // 탐지기 · 잠금 관찰자 칸은 검사 구성에만 있다(NoChecks · 배포에는 없다)
-namespace sw
-{
-    /** @brief 탐지기 안을 보는 테스트 창구입니다(`friend`). */
-    struct DeadlockDetectorTestAccess
-    {
-        static bool hasThreadState( DeadlockDetector& detector, thread::id threadID )
-        {
-            // 탐지기 자신에게 이 잠금을 알리지 않는다 — 알리면 얻은 뒤의 기록이 같은 잠금을 다시 잡는다(탐지기의 훅과 같은 가드).
-            const ScopedMutexHookReentry hookGuard;
-            ScopedLock<mutex>       lock{ detector._mutex };
-            return ContainerUtil::contains( detector._threadStateMap, threadID );
-        }
-    };
-} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestDeadlockDetector )
 
@@ -71,7 +58,7 @@ SW_TEST_CASE( DeadlockDetectorTest, HierarchicalAcquisitionIsNotADeadlock )
     const LockHook* const           pBefore        = mutex::getLockHook();
     SW_EXPECT_NULL( pBefore );
     s_deadlockDetectorUnderTest.initialize();
-    SW_EXPECT_TRUE( mutex::getLockHook() == &s_deadlockDetectorUnderTest.getLockHook() );
+    SW_EXPECT_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
 
     int32 locks[3]{};
     for ( int32& lock : locks )
@@ -100,11 +87,11 @@ SW_TEST_CASE( DeadlockDetectorTest, SecondLockObserverBindAsserts )
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다
         DeadlockDetector second;
         second.initialize();
-        SW_EXPECT_TRUE( mutex::getLockHook() == &s_deadlockDetectorUnderTest.getLockHook() );
+        SW_EXPECT_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
         if ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         second.shutdown(); // 빈 토큰이라 앞 관찰자를 떼지 않는다
-        SW_EXPECT_TRUE( mutex::getLockHook() == &s_deadlockDetectorUnderTest.getLockHook() );
+        SW_EXPECT_TRUE( mutex::getLockHook() == &DeadlockDetectorTestAccess::getLockHook( s_deadlockDetectorUnderTest ) );
     }
     s_deadlockDetectorUnderTest.shutdown();
     SW_EXPECT_NULL( mutex::getLockHook() );

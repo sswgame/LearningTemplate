@@ -8,6 +8,8 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshSkinBindingTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMeshSkinBinding )
 
@@ -57,14 +59,14 @@ SW_TEST_CASE( MeshSkinBindingTest, AssetRoundTripKeepsInverseBindsAndLayout )
     using Util               = MeshSkinBindingTestUtil;
     const MeshAssetData data = Util::makeData();
     vector<uint8>       bytes;
-    MeshAssetFormat::makeBytes( data, bytes );
+    MeshAssetFormatTestAccess::makeBytes( data, bytes );
 
     MeshAssetData read{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_EXPECT_TRUE( read.hasSkin() );
     SW_EXPECT_EQUAL( 2u, read._skinBinding.getBoneCount() );
     SW_EXPECT_EQUAL( data._skinBinding._layoutHash, read._skinBinding._layoutHash );
-    SW_EXPECT_TRUE( read._skinBinding.matches( data._skinBinding ) );
+    SW_EXPECT_TRUE( MeshSkinBindingTestAccess::matches( read._skinBinding, data._skinBinding ) );
     SW_EXPECT_NEAR( -2.0f, read._skinBinding._inverseBinds[1].getTranslation()._y, 1e-6f );
 }
 
@@ -75,28 +77,28 @@ SW_TEST_CASE( MeshSkinBindingTest, TruncatedOrBadInverseBindsAreRejected )
 {
     using Util = MeshSkinBindingTestUtil;
     vector<uint8> bytes;
-    MeshAssetFormat::makeBytes( Util::makeData(), bytes );
+    MeshAssetFormatTestAccess::makeBytes( Util::makeData(), bytes );
 
     MeshAssetData read{};
     // 정점 · 스킨 · 지문 · 역 바인드 · 인덱스(폭은 정점 수가 정한다)를 모두 합친 길이가 머리의 약속이다 — 한 바이트만 모자라도 진다.
     const size_t skinEnd = MeshAssetFormat::kHeaderSize + 3u * MeshAssetFormat::kVertexSize + 3u * MeshAssetFormat::kSkinVertexSize;
     SW_EXPECT_EQUAL( skinEnd + sizeof( uint64 ) + size_t{ 2 } * MeshAssetFormat::kInverseBindSize + size_t{ 3 } * MeshAssetFormat::getIndexBytes( 3u ), bytes.size() ); // 판 7: 정점이 적으면 인덱스는 uint16
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetDeclaresVertices" );
-    SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size() - 1u, read ) );
-    SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( bytes.data(), skinEnd + sizeof( uint64 ), read ) );
+    SW_EXPECT_FALSE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size() - 1u, read ) );
+    SW_EXPECT_FALSE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), skinEnd + sizeof( uint64 ), read ) );
     SW_EXPECT_FALSE( read.hasSkin() );
 
     vector<uint8> badValue                    = bytes;
     badValue[skinEnd + sizeof( uint64 ) + 3u] = 0x7F; // 첫 칸의 지수를 모두 켠다
     badValue[skinEnd + sizeof( uint64 ) + 2u] = 0xC0;
     SW_EXPECT_LOG( "MeshAssetFormat.MeshAssetNonFinite" );
-    SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( badValue.data(), badValue.size(), read ) );
+    SW_EXPECT_FALSE( MeshAssetFormatTestAccess::readFromBytes( badValue.data(), badValue.size(), read ) );
     SW_EXPECT_TRUE( read._vertices.empty() );
 
     vector<uint8> otherVersion = bytes;
     otherVersion[4]            = uint8{ 0xFF };
     SW_EXPECT_LOG( "Format.HeadRefused" );
-    SW_EXPECT_FALSE( MeshAssetFormat::readFromBytes( otherVersion.data(), otherVersion.size(), read ) );
+    SW_EXPECT_FALSE( MeshAssetFormatTestAccess::readFromBytes( otherVersion.data(), otherVersion.size(), read ) );
 }
 
 /**
@@ -142,15 +144,15 @@ SW_TEST_CASE( MeshSkinBindingTest, MatchesComparesLayoutAndInverseBinds )
 
     MeshSkinBinding otherLayout = base;
     otherLayout._layoutHash     = 7u;
-    SW_EXPECT_FALSE( base.matches( otherLayout ) );
+    SW_EXPECT_FALSE( MeshSkinBindingTestAccess::matches( base, otherLayout ) );
 
     MeshSkinBinding anyLayout = base;
     anyLayout._layoutHash     = MeshSkinBinding::kAnyLayout;
-    SW_EXPECT_TRUE( base.matches( anyLayout ) );
+    SW_EXPECT_TRUE( MeshSkinBindingTestAccess::matches( base, anyLayout ) );
 
     MeshSkinBinding otherBind     = base;
     otherBind._inverseBinds[1] = float4x4::makeTranslation( 0.0f, -2.5f, 0.0f );
-    SW_EXPECT_FALSE( base.matches( otherBind ) );
+    SW_EXPECT_FALSE( MeshSkinBindingTestAccess::matches( base, otherBind ) );
     // 정점이 쓰지 않는 본의 차이는 같은 그림이다. 쓰는 본이 다르면 다른 그림이다.
     vector<MeshSkinVertex> onBoneZeros( 1 );
     MeshSkinBinding        otherUnusedBone = base;
@@ -161,7 +163,7 @@ SW_TEST_CASE( MeshSkinBindingTest, MatchesComparesLayoutAndInverseBinds )
 
     MeshSkinBinding fewerBones = base;
     fewerBones._inverseBinds.pop_back();
-    SW_EXPECT_FALSE( base.matches( fewerBones ) );
+    SW_EXPECT_FALSE( MeshSkinBindingTestAccess::matches( base, fewerBones ) );
 }
 
 /**

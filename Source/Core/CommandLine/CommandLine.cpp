@@ -200,12 +200,6 @@ namespace sw
         parseArgv( argc, pPpArgv, baseFolder );
     }
 
-    void CommandLine::parse( const int32 argc, utf16* pPpArgv[], const AbsolutePath& baseFolder, const AbsolutePath& outputFolder )
-    {
-        _outputFolder = outputFolder;
-        parseArgv( argc, pPpArgv, baseFolder );
-    }
-
     template <typename TChar>
     void CommandLine::parseArgv( const int32 argc, TChar* pPpArgv[], const AbsolutePath& baseFolder )
     {

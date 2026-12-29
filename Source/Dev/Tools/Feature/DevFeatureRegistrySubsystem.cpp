@@ -135,13 +135,6 @@ namespace sw
         return _attachTotal;
     }
 
-    bool DevFeatureRegistrySubsystem::isAttached( string_view name ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return ContainerUtil::containsIf( _attachedList, [name]( const Attached& attached )
-        { return attached._bSucceeded == SW_TRUE && StringUtil::equals( attached._pRegistration->_pName, name, TextCase::IgnoreCase ); } );
-    }
-
     size_t DevFeatureRegistrySubsystem::getAttachedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };

@@ -8,6 +8,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct FrameClockTestAccess @brief `FrameClock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FrameClockTestAccess
+    {
+        static bool      isConfigured( const FrameClock& self ) { return self.isConfigured(); }
+        static bool      hasPendingStep( const FrameClock& self ) { return self.hasPendingStep(); }
+        static FrameTime nextStep( FrameClock& self, float32 timeScale ) { return self.nextStep( timeScale ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestFrameClock )
 
 using namespace sw;
@@ -58,9 +69,9 @@ namespace
             outSum._fixedStepCount += step._fixedStepCount;
             outSum._deltaSeconds += step._deltaTime.count();
             outSum._maxDeltaSeconds = MathUtil::max( outSum._maxDeltaSeconds, step._deltaTime.count() );
-            if ( timeline.hasPendingStep() == false )
+            if ( FrameClockTestAccess::hasPendingStep( timeline ) == false )
                 return;
-            step = timeline.nextStep( timeScale );
+            step = FrameClockTestAccess::nextStep( timeline, timeScale );
         }
     }
 } // namespace
@@ -121,24 +132,24 @@ SW_TEST_CASE( FrameClockTest, TimeScaleShrinksTheStepOrAddsSteps )
     const FrameTime slow = timeline.advance( 0.5f );
     SW_EXPECT_NEAR( 0.125f, slow._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 2u, slow._fixedStepCount );
-    SW_EXPECT_FALSE( timeline.hasPendingStep() );
+    SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime fast = timeline.advance( 2.0f );
     SW_EXPECT_NEAR( 0.25f, fast._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 4u, fast._fixedStepCount );
-    SW_REQUIRE_TRUE( timeline.hasPendingStep() );
-    const FrameTime second = timeline.nextStep( 2.0f );
+    SW_REQUIRE_TRUE( FrameClockTestAccess::hasPendingStep( timeline ) );
+    const FrameTime second = FrameClockTestAccess::nextStep( timeline, 2.0f );
     SW_EXPECT_NEAR( 0.25f, second._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 4u, second._fixedStepCount );
     SW_EXPECT_NEAR( 0.0f, second._unscaledDeltaTime.count(), 0.0001f ); // 실제 경과는 첫 걸음만 받는다
-    SW_EXPECT_FALSE( timeline.hasPendingStep() );
+    SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
 
     clock.advance( kLongerThanAnyClamp );
     const FrameTime frozen = timeline.advance( 0.0f );
     SW_EXPECT_NEAR( 0.0f, frozen._deltaTime.count(), 0.0001f );
     SW_EXPECT_EQUAL( 0u, frozen._fixedStepCount );
-    SW_EXPECT_FALSE( timeline.hasPendingStep() );
+    SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
 }
 
 /**
@@ -282,7 +293,7 @@ SW_TEST_CASE( FrameClockTest, PendingStepsDriveTheHostInOrder )
     SW_REQUIRE_EQUAL( size_t{ 4 }, ending._calls.size() ); // 씬 → 시계 → 게임 → 씬
     SW_EXPECT_TRUE( ending._calls.back() == Call::AdvanceScene );
     SW_EXPECT_NEAR( kFrameSeconds * 2.0f, ending._sceneDelta.count(), 1e-6f );
-    SW_EXPECT_FALSE( timeline.hasPendingStep() );
+    SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
 }
 
 /** @brief [FrameClockTest] 걸음 안에서 배속을 바꾸면(정지) 남은 걸음을 버린다 */
@@ -292,12 +303,12 @@ SW_TEST_CASE( FrameClockTest, ChangingTheScaleDuringAFrameDropsTheRemainingSteps
     timeline.start();
 
     (void)timeline.advance( 4.0f, RealSeconds{ 1.0f / 60.0f } );
-    SW_REQUIRE_TRUE( timeline.hasPendingStep() );
-    const FrameTime stopped = timeline.nextStep( 0.0f );
+    SW_REQUIRE_TRUE( FrameClockTestAccess::hasPendingStep( timeline ) );
+    const FrameTime stopped = FrameClockTestAccess::nextStep( timeline, 0.0f );
 
     SW_EXPECT_NEAR( 0.0f, stopped._deltaTime.count(), 1e-6f );
     SW_EXPECT_EQUAL( 0u, stopped._fixedStepCount );
-    SW_EXPECT_FALSE( timeline.hasPendingStep() );
+    SW_EXPECT_FALSE( FrameClockTestAccess::hasPendingStep( timeline ) );
 }
 
 /**
@@ -307,9 +318,9 @@ SW_TEST_CASE( FrameClockTest, ChangingTheScaleDuringAFrameDropsTheRemainingSteps
 SW_TEST_CASE( FrameClockTest, UnconfiguredTimelineWaitsForTheConfiguredPolicy )
 {
     FrameClock timeline;
-    SW_EXPECT_FALSE( timeline.isConfigured() );
+    SW_EXPECT_FALSE( FrameClockTestAccess::isConfigured( timeline ) );
     timeline.configure( makeTimestepDefaults() );
-    SW_EXPECT_TRUE( timeline.isConfigured() );
+    SW_EXPECT_TRUE( FrameClockTestAccess::isConfigured( timeline ) );
     timeline.start();
 
     // 정책만 본다 — 경과는 덮어쓴 프레임 시간으로 준다(벽시계를 재우지 않는다).

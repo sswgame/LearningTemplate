@@ -16,6 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/GameComponentTestAccess.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestShooterMovingFloor )
@@ -206,7 +207,7 @@ namespace
             ShooterPlayerComponent* pShooter   = side._pPlayer->addComponent<ShooterPlayerComponent>();
             constexpr const utf8*   kPlayerXML = "<ShooterPlayerComponent _spawnPosition=\"0,0.25,0\" _hitboxLayer=\"Default\" _landSound=\"ShooterLand\" _hitEnemySound=\"ShooterHitEnemy\" _hitCoverSound=\"ShooterHitCover\"><_weaponIDs><item>rifle</item><item>rifle</item><item>rifle</item></_weaponIDs></ShooterPlayerComponent>";
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( pShooter, *ShooterPlayerComponent::StaticType(), kPlayerXML ).isRead() );
-            pShooter->linkGameMode( pGameMode->getHandle() );
+            GameComponentTestAccess::linkGameMode( *pShooter, pGameMode->getHandle() );
             side._pNetPawn = side._pPlayer->addComponent<ShooterNetPawnComponent>();
             SW_REQUIRE_TRUE( XMLSerializer::deserialize( side._pNetPawn, *ShooterNetPawnComponent::StaticType(), "<ShooterNetPawnComponent><_guestSpawns><item>0,0.25,1.5</item></_guestSpawns></ShooterNetPawnComponent>" ).isRead() );
         }

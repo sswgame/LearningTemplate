@@ -126,12 +126,12 @@ namespace sw::editor
         void collectObjectRowIDs( vector<uint64>& outIDs ) const;
         /** @brief @p row 행 위의 오브젝트 행 수입니다(@p row 가 행 수면 전체 오브젝트 행 수). 나머지 행은 컴포넌트 행이다. */
         uint32 countObjectRowsBefore( uint32 row ) const { return row < _rows.size() ? _rows[row]._objectRowsBefore : _objectRowCount; }
-        /** @brief @p row 행의 위쪽 높이 위치입니다(트리 맨 위부터, @p row 가 행 수면 마지막 행의 아래 끝). */
-        float32 computeRowOffset( uint32 row, const HierarchyRowMetrics& stride ) const;
         /** @brief 높이 위치 @p offset 에 놓인 행 번호입니다(위치가 첫 행 위면 0, 끝 아래면 마지막 행). 행이 없으면 0 입니다. 이분 탐색이다. */
         uint32 findRowAtOffset( float32 offset, const HierarchyRowMetrics& stride ) const;
 
     private:
+        friend struct HierarchyRowTreeTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 루트부터 행을 다시 폅니다. */
         void rebuildRows();
         /** @brief 오브젝트 행과, 펼쳤으면 그 자식 오브젝트 · 컴포넌트 행을 더합니다. */
@@ -142,6 +142,8 @@ namespace sw::editor
         uint32 addRow( HierarchyTreeRow row );
         /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
         bool isRowVisible( const GameObject* pObject ) const;
+        /** @brief @p row 행의 위쪽 높이 위치입니다(트리 맨 위부터, @p row 가 행 수면 마지막 행의 아래 끝). */
+        float32 computeRowOffset( uint32 row, const HierarchyRowMetrics& stride ) const;
 
     private:
         // 루트 · 필터

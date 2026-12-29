@@ -97,11 +97,6 @@ namespace sw::editor
     {
     }
 
-    bool MapCheckPanel::selectRowObject( uint32 rowIndex ) const
-    {
-        return rowIndex < _viewState._rows.size() && MapCheckViewModel::selectObject( _viewState._rows[rowIndex]._issue._sourceID );
-    }
-
     void MapCheckPanel::drawToolbar()
     {
         if ( EditorWidgets::drawButton( { EditorButtonType::Text, EditorThemeUtil::makeIconLabel( SW_EDITOR_ICON( "Refresh" ), SW_LOCKEY( "EdButton", "CheckMap" ), "Check Map" ) } ) )

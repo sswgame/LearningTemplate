@@ -235,17 +235,16 @@ namespace sw
         bool                         isFocusing() const { return _bFocusing; }
         bool                         isMealActive() const { return _bMealActive; }
         /** @brief 시간제 식사의 남은 효과 시간입니다. 끝났거나 시간제가 아니면 0 입니다. */
-        Duration getMealTimeLeft() const { return Duration::fromSeconds( _mealLeft.getRemaining() ); }
-        int32    countOpenWound() const;
-        int32    countBrokenParts() const;
-        int32    countSeveredParts() const;
-        int32    getMembers() const { return static_cast<int32>( _allies.size() ) + 1; }
-        /** @brief 지금 남은 예리도의 단계 번호(0 이 가장 날카롭다)입니다. 원거리 무기면 0 입니다. */
-        int32                      findSharpnessLevel() const;
+        Duration                   getMealTimeLeft() const { return Duration::fromSeconds( _mealLeft.getRemaining() ); }
+        int32                      countOpenWound() const;
+        int32                      countBrokenParts() const;
+        int32                      countSeveredParts() const;
         const BeastHuntMonsterDef* findMonster() const;
         const BeastHuntWeaponDef*  findWeapon() const;
 
     private:
+        friend struct BeastHuntEncounterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 방어구 · 세트 · (효과가 남은) 식사의 스킬 포인트를 모아 효과로 바꿉니다. */
         void computeEffects();
         void updateMeal( GameSeconds frameTime );
@@ -284,6 +283,9 @@ namespace sw
         HitZone findZone( const float2& point ) const;
         /** @brief @p type 동작입니다. 연속 동작은 지금 마디입니다. 무기에 없으면 nullptr 입니다. */
         const BeastHuntMoveDef* findMove( BeastHuntMoveType type ) const;
+        int32                   getMembers() const { return static_cast<int32>( _allies.size() ) + 1; }
+        /** @brief 지금 남은 예리도의 단계 번호(0 이 가장 날카롭다)입니다. 원거리 무기면 0 입니다. */
+        int32 findSharpnessLevel() const;
 
     private:
         const BeastHuntCatalog* _pCatalog{ nullptr };

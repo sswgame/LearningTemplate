@@ -15,6 +15,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct LawPursuitComponentTestAccess @brief `LawPursuitComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LawPursuitComponentTestAccess
+    {
+        static int32 getSentCount( const LawPursuitComponent& self ) { return self._sentCount; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLawPursuit )
 
@@ -52,7 +62,7 @@ SW_TEST_CASE( LawPursuitTest, SendsReservesAndRecalls )
 
     const float3 target{ 20.0f, 0.0f, 0.0f };
     pPursuit->update( manager, 1, target, true );
-    SW_EXPECT_EQUAL( 1, pPursuit->getSentCount() );
+    SW_EXPECT_EQUAL( 1, LawPursuitComponentTestAccess::getSentCount( *pPursuit ) );
     SW_EXPECT_TRUE( pFirst->isActiveSelf() );
     SW_EXPECT_FALSE( pSecond->isActiveSelf() );
     SW_EXPECT_NEAR( 5.0f, pFirst->getPrimarySceneComponent()->getWorldPosition()._x, MathUtil::kLooseEpsilon );
@@ -61,10 +71,10 @@ SW_TEST_CASE( LawPursuitTest, SendsReservesAndRecalls )
     pFirst->addTag( TargetFilter::getDeadTag() ); // 쓰러진 추적자 대신 예비가 나간다
     pPursuit->update( manager, 1, target, true );
     SW_EXPECT_TRUE( pSecond->isActiveSelf() );
-    SW_EXPECT_EQUAL( 1, pPursuit->getSentCount() );
+    SW_EXPECT_EQUAL( 1, LawPursuitComponentTestAccess::getSentCount( *pPursuit ) );
 
     pPursuit->update( manager, 0, target, false );
-    SW_EXPECT_EQUAL( 0, pPursuit->getSentCount() );
+    SW_EXPECT_EQUAL( 0, LawPursuitComponentTestAccess::getSentCount( *pPursuit ) );
     SW_EXPECT_FALSE( pSecond->isActiveSelf() );
 }
 
@@ -82,7 +92,7 @@ SW_TEST_CASE( LawPursuitTest, DisabledObserverIsNoWitnessAndDoesNotChase )
     LawWitnessComponent::collect( manager, witnesses );
     SW_EXPECT_EQUAL( size_t{ 1 }, witnesses.size() );
 
-    pObserver->disable();
+    StealthObserverComponentTestAccess::disable( *pObserver );
     pObserver->chase( float3{ 3.0f, 0.0f, 0.0f } );
     LawWitnessComponent::collect( manager, witnesses );
     SW_EXPECT_TRUE( witnesses.empty() );

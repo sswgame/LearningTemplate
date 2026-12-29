@@ -15,11 +15,7 @@
 
 #include <limits>
 
-SW_TEST_FILE_BEGIN( TestDestructionState )
-
-using namespace sw;
-
-namespace
+namespace sw
 {
     /** @brief 연결 하중을 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
     struct DestructionStateTestAccess
@@ -27,8 +23,16 @@ namespace
         static constexpr const utf8* kLinkLoadField = "_linkLoads";
 
         static float32 getLinkLoad( const DestructionState& state, uint32 link ) { return test::ReflectedFieldRead::readReference<vector<float32>>( state, kLinkLoadField )[link]; }
+        static void    reset( DestructionState& self ) { self.reset(); }
     };
+} // namespace sw
 
+SW_TEST_FILE_BEGIN( TestDestructionState )
+
+using namespace sw;
+
+namespace
+{
     /** @brief 손으로 만든 그래프 · 테이블 · 사건입니다. 위치는 잎 번호를 x 로 씁니다. */
     struct DestructionStateTestUtil
     {
@@ -225,7 +229,7 @@ SW_TEST_CASE( DestructionStateTest, UninitializedStateRefusesEveryChange )
     SW_EXPECT_FALSE( state.applyDamage( DestructionDamageEvent{}, change ) );
     const uint8 byte = 0;
     SW_EXPECT_FALSE( state.readSnapshot( &byte, 1 ) );
-    state.reset(); // 아무 일도 없다
+    DestructionStateTestAccess::reset( state ); // 아무 일도 없다
     SW_EXPECT_FALSE( state.isInitialized() );
 }
 
@@ -338,7 +342,7 @@ SW_TEST_CASE( DestructionStateTest, DamageAccumulatesAndPassesTheExcessToChildre
     SW_EXPECT_NEAR( state.getNodeStrain( 4 ), 0.0f, 1.0e-5f );
     SW_EXPECT_FALSE( change.hasGroupChange() );
 
-    state.reset();
+    DestructionStateTestAccess::reset( state );
     change.clear();
     SW_EXPECT_TRUE( state.applyDamage( Util::makeHit( 0, 15.0f ), change ) ); // 넘친 비율 1/3 만 내려가 묶음을 가르지 못한다
     SW_EXPECT_NEAR( state.getNodeStrain( 4 ), 5.0f, 1.0e-4f );
@@ -555,7 +559,7 @@ SW_TEST_CASE( DestructionStateTest, HashFollowsTheEventsAndResetRestores )
     (void)second.applyDamage( Util::makeHit( 3, 1.0f ), change );
     SW_EXPECT_NOT_EQUAL( first.computeStateHash(), second.computeStateHash() );
 
-    first.reset();
+    DestructionStateTestAccess::reset( first );
     SW_EXPECT_EQUAL( first.computeStateHash(), hashStart );
     SW_EXPECT_TRUE( first.isLeafAnchored( 0 ) );
     SW_EXPECT_EQUAL( first.getEventCount(), 0u );

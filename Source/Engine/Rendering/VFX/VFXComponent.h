@@ -50,10 +50,10 @@ namespace sw
          * @details 값(행렬 · 바운드 · 색)은 부르는 쪽이 이번 칸마다 쓴다.
          */
         void update( MeshInstanceBatch& batch, const vector<uint32>& slots );
-        /** @brief 지금 보이는 칸입니다(마지막 `update` 의 목록). */
-        const vector<uint32>& getVisibleSlots() const { return _visibleSlots; }
 
     private:
+        friend struct VFXMeshSlotVisibilityTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<uint32> _visibleSlots; ///< 지난번 보인 칸
         vector<uint8>  _slotMarks;    ///< 칸마다 이번에 보이면 1(배치 항목 수 길이, 지난 · 이번 칸만 고쳐 쓴다)
     };
@@ -157,8 +157,6 @@ namespace sw
         float32 getEmitterMeshRadius( uint32 emitterIndex ) const;
         /** @brief 모든 방출기(빌보드 · 띠 · 메시, CPU · GPU)의 패스 · 레이어 값입니다. */
         const PrimitiveRenderFlags& getRenderFlags() const { return _renderFlags; }
-        /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
-        void setRenderFlags( const PrimitiveRenderFlags& renderFlags );
 
         /**
          * @brief 파티클 라이트(`VFXLightDef`)를 @p outList 끝에 점광으로 붙입니다(마지막 틱에 낸 입자로). 꺼져 있거나 입자가 없으면 붙이지 않습니다.
@@ -172,6 +170,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct VFXComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 방출기 하나의 시뮬레이션입니다. 대상(`ProcessorType`)마다 하나뿐이다 — 둘을 함께 들 수 없다. */
         using EmitterSimulation = std::variant<VFXCPUSimulation, VFXGPUEmitter>;
 
@@ -224,6 +224,8 @@ namespace sw
         void writeMeshEntries( uint32 emitterIndex, const vector<GPUParticle>* pParticles );
         /** @brief 되풀이하는 방출기가 하나라도 있으면 true 입니다 — 저절로 끝나지 않는 효과다. */
         [[nodiscard]] bool isLooping() const;
+        /** @brief 패스 · 레이어 값을 바꿉니다. 메시 입자 배치에는 바로 싣고, 빌보드 · 띠는 다음 수집(`SceneVFXProviderSubsystem::contributeParticles`)이 읽는다. */
+        void setRenderFlags( const PrimitiveRenderFlags& renderFlags );
 
     private:
         PROPERTY( Category = "VFX", DisplayName = "Effect", Tooltip = "Particle effect (.vfx.xml)" )

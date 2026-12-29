@@ -11,6 +11,7 @@
 #include "Engine/Platform/Input/Map/InputMap.h"
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapLayerStack )
 
@@ -109,7 +110,7 @@ SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
     const hashed_string cutscene( "Cutscene" );
     const hashed_string onFoot( "OnFoot" );
     const hashed_string gameplay( "Gameplay" );
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getInputMap().loadSources( vector<AssetID>{ test::ScopedScratchDomain::makeID( "shared.input.xml" ) } ) );
     const Subscription pawn  = input.getInputMap().pushLayer( onFoot );
     Subscription       block = input.pushSharedLayer( cutscene, true );
@@ -122,7 +123,7 @@ SW_TEST_CASE( InputMapLayerStackTest, SharedLayerCoversEveryUser )
     SW_EXPECT_TRUE( input.getInputMap().isLayerEnabled( onFoot ) );
     SW_EXPECT_TRUE( pSecond->isLayerEnabled( gameplay ) ); // 주 사용자 폰의 칸 · 컷씬의 사본이 남아 있으면 꺼져 있다
     input.closeLocalUsers();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**

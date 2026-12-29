@@ -37,11 +37,6 @@ namespace sw
         /** @brief 쿠킹한 씬 옆 구운 길 메시의 꼬리입니다. */
         static constexpr const utf8* kBakedMeshSuffix = ".road.mesh";
 
-        /** @brief 곡선 비율 @p fraction 의 뱅크 각(라디안)입니다. 조절점이 없으면 0, 하나면 그 값이고, 닫힌 곡선이면 끝과 처음 사이도 섞습니다. */
-        static float32 computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed );
-        /** @brief 곡선 비율 @p fraction 의 머티리얼 슬롯입니다. 덮는 구간이 없으면 0, 겹치면 앞의 구간입니다. */
-        static uint32 findMaterialSlot( const SplineRoadShape& shape, float32 fraction );
-
         /**
          * @brief @p path(메시 로컬)를 따라 길 메시를 @p outData 에 짓습니다. 단면 간격으로 고리를 놓고, 닫힌 곡선은 처음 고리를 끝 거리에 한 번 더 놓아 UV 가 이어집니다.
          * @details v 는 호 길이 ÷ 타일 길이, u 는 단면을 따라 잰 길이 ÷ 타일 길이다(경계석 옆면도 늘어나지 않는다). 구간은 머티리얼 슬롯마다 하나(`slot<k>`)이고 쓰는 슬롯만 넣는다.
@@ -63,5 +58,13 @@ namespace sw
         static constexpr CookerID kTerrainCookTransform = CookerID::SceneTerrainLayers;
         /** @brief 쿠킹한 씬 옆 깎은 높이장의 꼬리입니다. */
         static constexpr const utf8* kCookedHeightfieldSuffix = ".cooked.heightfield";
+
+    private:
+        friend struct SplineRoadBuilderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 곡선 비율 @p fraction 의 뱅크 각(라디안)입니다. 조절점이 없으면 0, 하나면 그 값이고, 닫힌 곡선이면 끝과 처음 사이도 섞습니다. */
+        static float32 computeBankAngle( const SplineRoadShape& shape, float32 fraction, bool bClosed );
+        /** @brief 곡선 비율 @p fraction 의 머티리얼 슬롯입니다. 덮는 구간이 없으면 0, 겹치면 앞의 구간입니다. */
+        static uint32 findMaterialSlot( const SplineRoadShape& shape, float32 fraction );
     };
 } // namespace sw

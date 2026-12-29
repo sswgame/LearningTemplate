@@ -70,16 +70,15 @@ namespace sw
         /** @brief 티켓을 넣습니다. 인원이 0이거나 팀 인원을 넘으면 PartyTooLarge, 같은 id 가 있으면 AlreadyQueued 를 반환합니다. */
         MatchmakingServiceResult addTicket( const MatchTicket& ticket );
         [[nodiscard]] bool       removeTicket( uint64 ticketID );
-        bool                     hasTicket( uint64 ticketID ) const;
         /** @brief 티켓을 모두 뺍니다. 규칙은 그대로입니다. 권한을 잃은 대기열이 씁니다. */
         void clearTickets();
 
         int32               getTicketCount() const { return static_cast<int32>( _tickets.size() ); }
         const MatchModeDef& getDefinition() const { return _definition; }
-        /** @brief 티켓의 현재 실력 허용 범위입니다. 테스트와 클라이언트의 "넓히는 중" 표시에 씁니다. */
-        int32 computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const;
 
     private:
+        friend struct MatchmakerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 앵커 하나로 경기를 짭니다. 짜지 못하면 그 앵커의 다시 볼 시각을 적고 false 입니다. 쓴 티켓은 `_usedList` 에 표시한다. */
         [[nodiscard]] bool tryFormMatch( int32 anchorIndex, UnixMilliseconds now, MatchFormed& outMatch );
         [[nodiscard]] bool partitionIntoTeams( const vector<int32>& ticketIndices, MatchFormed& outMatch ) const;
@@ -95,6 +94,9 @@ namespace sw
         void removeMarkedTickets( const vector<uint8>& markedList );
         /** @brief 티켓이 빠진 뒤입니다. 빠지면 결과가 달라질 수 있는 앵커를 다시 보게 합니다. */
         void onTicketsRemoved();
+        bool hasTicket( uint64 ticketID ) const;
+        /** @brief 티켓의 현재 실력 허용 범위입니다. 테스트와 클라이언트의 "넓히는 중" 표시에 씁니다. */
+        int32 computeRatingWindow( const MatchTicket& ticket, UnixMilliseconds now ) const;
 
     private:
         vector<MatchQueuedTicket> _tickets;      ///< 늘 오래 기다린 순(넣은 시각, 같으면 티켓 id)이다. `addTicket` 이 제자리에 넣고 빼기는 순서를 지킨다

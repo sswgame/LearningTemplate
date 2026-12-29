@@ -5,9 +5,9 @@
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
 
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -15,6 +15,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/System/Config/ConfigSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineConfigTestKitConfig.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 
@@ -52,14 +53,14 @@ namespace
 SW_TEST_CASE( OnlineServerConfigTest, SettingsObjectFillsTheKitConfig )
 {
     sw::ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<sw::OnlineServerConfig>( R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_trustedProxies": [], "_seatReservation": 30, "_serverType": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
+    SW_REQUIRE_TRUE( sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::OnlineServerConfig>( manager, R"({ "_topology": "MultiServer", "_serverID": 7, "_ttlSweepMinuteOfDay": 300, "_backfillRolloutHours": 24, "_maxPendingCallsPerService": 1024, "_maxTotalPendingReceiveBytes": 67108864, "_sendStallTimeout": 60, "_maxDecompressRatio": 256, "_maxPingsPerSecond": 4, "_maxOutstandingPings": 4, "_maxRequestTimeout": 300, "_maxReadsPerEvent": 16, "_maxReadBytesPerEvent": 262144, "_maxHTTP2ControlRepliesPerSecond": 32, "_trustedProxies": [], "_seatReservation": 30, "_serverType": "game", "_region": "local", "_capacity": 100, "_maxConnections": 4096, "_ioThreadCount": 2, "_storeWorkerCount": 4, "_requestBurstPerRemote": 10, "_requestBurstPerAccount": 30, "_maxConnectionsPerRemote": 64, "_handshakeTimeout": 10,
 "_auditRetention": { "_expireAfterDays": 365, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
 "_ledgerRetention": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_closedReportTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_mailSentTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_scheduleRunTTL": { "_expireAfterDays": 0, "_maxScanPerSweep": 1, "_maxDeletePerSweep": 1 },
 "_kitMap": { "testkit": { "_port": 7777, "_bDebug": true, "_modes": [ "duel", "squad" ] } } })",
-                                                                                 "inline" ) );
+                                                                                                        "inline" ) );
     const sw::OnlineServerConfig* pConfig = manager.getConfig<sw::OnlineServerConfig>();
     SW_REQUIRE_EQUAL( size_t( 1 ), pConfig->_kitMap.size() );
     sw::OnlineConfigTestKitConfig kitConfig;
@@ -95,7 +96,7 @@ SW_TEST_CASE( OnlineServerConfigTest, TopologyServerIDAndLimitsAreRequired )
             return true; // 지울 칸이 없으면 뒤 단언이 지게 둔다(npos 를 지우면 케이스가 아니라 실행 전체가 죽는다)
         text.erase( position, fieldText.size() );
         sw::ConfigSubsystem manager;
-        return manager.loadConfigFromDetachedText<sw::OnlineServerConfig>( text, "inline" );
+        return sw::ConfigSubsystemTestAccess::loadConfigFromDetachedText<sw::OnlineServerConfig>( manager, text, "inline" );
     };
     SW_EXPECT_TRUE( loadsWithout( "" ) );
     SW_EXPECT_FALSE( loadsWithout( R"("_topology": "SingleServer", )" ) );
@@ -231,7 +232,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryOnlineConfigsResolve )
         SW_REQUIRE_TRUE_MSG( sw::OnlineServerConfig::readFile( onlineConfig, sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( filePath.str() ) ) ) == sw::ReadResult::Read,
                              filePath.c_str() ); // 바탕(`_base`)을 합쳐 읽는 길은 전용 서버와 같다
         sw::ConfigSubsystem manager;
-        SW_REQUIRE_TRUE_MSG( manager.loadConfig<sw::ServerConfig>( filePath.str() ), filePath.c_str() ); // 서버 설정도 `_base` 를 합쳐 읽는 길이 전용 서버와 같다
+        SW_REQUIRE_TRUE_MSG( sw::ConfigSubsystemTestAccess::loadConfig<sw::ServerConfig>( manager, filePath.str() ), filePath.c_str() ); // 서버 설정도 `_base` 를 합쳐 읽는 길이 전용 서버와 같다
         // 비밀값은 환경 변수로만 온다 — 값이 아니라 설정의 짝이 맞는지 보는 테스트라 빈칸을 가짜 값으로 채운다.
         const sw::ServerConfig& serverConfig = *manager.getConfig<sw::ServerConfig>();
         SW_EXPECT_TRUE_MSG( serverConfig._bOnlineServices, filePath.c_str() ); // 짝이 있는 서버 설정은 온라인을 켠다(끄면 서버가 기동을 멈춘다)
@@ -275,7 +276,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RepositoryAdminKitHasNoSeedAdmin )
     for ( const utf8* pName : { "Config/Server/Online/Hub.json", "Config/Server/Online/Hub.external.json" } )
     {
         sw::ConfigSubsystem manager;
-        SW_REQUIRE_TRUE_MSG( manager.loadConfig<sw::ServerConfig>( pName ), pName );
+        SW_REQUIRE_TRUE_MSG( sw::ConfigSubsystemTestAccess::loadConfig<sw::ServerConfig>( manager, pName ), pName );
         SW_EXPECT_TRUE_MSG( manager.getConfig<sw::ServerConfig>()->_adminServicePort > 0, pName );
         sw::OnlineServerConfig onlineConfig;
         SW_REQUIRE_TRUE_MSG( sw::OnlineServerConfig::readFile( onlineConfig, sw::FileUtil::toDiskPath( sw::OnlineServerConfig::makeConfigPath( root.join( pName ).str() ) ) ) == sw::ReadResult::Read, pName );

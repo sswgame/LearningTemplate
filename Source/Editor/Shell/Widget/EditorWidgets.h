@@ -1090,10 +1090,9 @@ namespace sw::editor
         {
         }
 
-        /** @brief 단위 없는 값(`ImGuiStyleVar_Alpha` · `DisabledAlpha`)입니다. 배율을 곱하지 않는다. */
-        static EditorStyleVar ratio( int32 index, float32 value ) { return EditorStyleVar{ index, value, 0.0f, SW_FALSE }; }
-
     private:
+        friend struct EditorStyleVarTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         EditorStyleVar( int32 index, float32 x, float32 y, uint8 bVec2 )
             : _index{ index }
             , _x{ x }

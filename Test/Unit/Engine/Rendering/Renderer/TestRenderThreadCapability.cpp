@@ -8,6 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Renderer/RenderThreadTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRenderThreadCapability )
 
@@ -25,8 +26,8 @@ SW_TEST_CASE( RenderThreadCapabilityTest, StartRejectsDeviceBoundToCreatingThrea
 
     RenderThread renderThread;
     SW_EXPECT_FALSE( renderThread.start( &device, nullptr, nullptr ) );
-    SW_EXPECT_FALSE( renderThread.isRunning() );
-    SW_EXPECT_FALSE( renderThread.isBound() );
+    SW_EXPECT_FALSE( RenderThreadTestAccess::isRunning( renderThread ) );
+    SW_EXPECT_FALSE( RenderThreadTestAccess::isBound( renderThread ) );
 }
 
 SW_TEST_FILE_END()

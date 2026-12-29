@@ -61,6 +61,9 @@ namespace sw
         float32 getAxis1D( const hashed_string& action ) const;
         float2  getVector2D( const hashed_string& action ) const;
 
+    private:
+        friend struct GameInputViewTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이 액션을 먼저 가져갔거나 게임 입력이 막혀 있으면 true 입니다. */
         bool isActionBlocked( const hashed_string& action ) const;
 

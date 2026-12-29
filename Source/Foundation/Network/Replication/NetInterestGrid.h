@@ -48,13 +48,13 @@ namespace sw
 
         static constexpr float32 kPriorityFalloffPerDistance = 0.1f; ///< 거리 10 에서 우선도가 반이 된다
 
-        float32 getLeaveRadius() const { return _leaveRadius; }
-
         /** @brief 복제 객체 id 를 격자 키로 바꿉니다. 격자는 키를 비교하고 해시하기만 하므로 세대는 늘 1 이다(세대 0 은 무효 핸들이라 격자가 받지 않는다). */
         static SlotHandle makeKey( uint32 netObjectID ) { return SlotHandle::make( netObjectID, 1u ); }
         static uint32     getNetObjectID( SlotHandle key ) { return key.index(); }
 
     private:
+        friend struct NetInterestGridTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         SpatialHashGrid2D _grid;
         float32           _enterRadius;
         float32           _leaveRadius;

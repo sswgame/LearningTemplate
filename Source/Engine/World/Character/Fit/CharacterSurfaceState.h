@@ -75,12 +75,12 @@ namespace sw
         /** @brief 이 데이터 종류입니다(등록은 `CharacterSurfaceState.cpp` 의 캐시 등록 줄이 로더를 더한다). 타입 있는 참조 `AssetRef<SurfaceChannelTable>` 는 경로 규칙으로 가른다. */
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makeDataFile( "surfacechannels", AssetPathRule{ {}, {}, ".surfacechannels.xml" }, {} );
 
-        /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 모르는 속성이나 원소, 겹친 이름은 오류입니다. */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 채널들입니다. */
         const vector<SurfaceChannelDef>& getChannels() const { return _channels; }
 
     private:
+        friend struct SurfaceChannelTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );

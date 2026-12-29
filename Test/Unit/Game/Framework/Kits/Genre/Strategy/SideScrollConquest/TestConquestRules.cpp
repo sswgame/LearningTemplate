@@ -15,9 +15,19 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct ConquestSimulationTestAccess @brief `ConquestSimulation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConquestSimulationTestAccess
+    {
+        static int32 computeWaveSize( const ConquestSimulation& self ) { return self.computeWaveSize(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestConquestRules )
 
@@ -165,7 +175,7 @@ namespace
                 sw::StateIO::writeName( written, _unitName );
                 written << 5.0f;
                 written << _unitHealth;
-                sw::StateIO::writeCountdown( written, sw::Countdown{} );
+                sw::StateIOTestAccess::writeCountdown( written, sw::Countdown{} );
                 written << 5.0f;
                 written << 0.0f;
                 written << _unitID;
@@ -617,7 +627,7 @@ SW_TEST_CASE_F( ConquestRulesTest, SquadOrders )
 SW_TEST_CASE_F( ConquestRulesTest, CounterWaves )
 {
     openOther( kWaveXML );
-    SW_EXPECT_EQUAL( 2, _world->computeWaveSize() );
+    SW_EXPECT_EQUAL( 2, sw::ConquestSimulationTestAccess::computeWaveSize( *_world ) );
     run( 119 );
     SW_EXPECT_TRUE( _world->getUnits().empty() );
     run( 1 ); // 60 초: 2 + 2
@@ -642,7 +652,7 @@ SW_TEST_CASE_F( ConquestRulesTest, WaveSizeGrowsWithTerritory )
     SW_EXPECT_TRUE( spawn( "spear", sw::kPlayerTeam, 20.0f ) >= 1 );
     run( 2 );
     SW_EXPECT_EQUAL( 2, _world->computeTerritory() );
-    SW_EXPECT_EQUAL( 3, _world->computeWaveSize() ); // 1 초는 분당 몫이 아직 0
+    SW_EXPECT_EQUAL( 3, sw::ConquestSimulationTestAccess::computeWaveSize( *_world ) ); // 1 초는 분당 몫이 아직 0
 }
 
 /** @brief [ConquestRulesTest] 건설 명령의 자리는 가장 가까운 플레이어 거점이고, 훈련은 그 병종을 훈련하는 건물 중 대기열이 가장 짧은 곳이 맡는다 */

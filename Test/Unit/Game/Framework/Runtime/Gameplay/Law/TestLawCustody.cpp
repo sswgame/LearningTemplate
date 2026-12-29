@@ -13,6 +13,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+namespace sw
+{
+    /** @struct CustodyStateTestAccess @brief `CustodyState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CustodyStateTestAccess
+    {
+        static int32 computeBail( const CustodyState& self, uint64 prisonerID ) { return self.computeBail( prisonerID ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestLawCustody )
 
 // LawCustodyTest — 지역별 법(눈감는 죄 · 탈옥죄), 바로 신고, 항복 · 형기 · 보석 · 탈옥, 압수. 씬 없이 돈다.
@@ -76,7 +85,7 @@ SW_TEST_CASE( LawCustodyTest, SurrenderServeEscapeAndBail )
 
     SW_EXPECT_EQUAL( 2, custody.arrest( kPrisonerID, region, law ) );
     SW_REQUIRE_TRUE( custody.imprison( kPrisonerID ) );
-    SW_EXPECT_EQUAL( 75, custody.computeBail( kPrisonerID ) ); // 2 일 × 25 × 1.5
+    SW_EXPECT_EQUAL( 75, CustodyStateTestAccess::computeBail( custody, kPrisonerID ) ); // 2 일 × 25 × 1.5
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::NotEnoughMoney );
     wallet.setBalance( catalog.getCurrency(), 100 );
     SW_EXPECT_TRUE( custody.payBail( kPrisonerID, wallet ) == CustodyBailResult::Ok );

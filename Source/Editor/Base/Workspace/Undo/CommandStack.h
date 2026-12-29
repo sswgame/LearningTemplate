@@ -152,8 +152,6 @@ namespace sw
         void endTransaction();
         /** @brief 트랜잭션을 취소하고 수집된 명령들을 버립니다. */
         void cancelTransaction();
-        /** @brief 트랜잭션 진행 여부를 반환합니다. */
-        bool isInsideTransaction() const { return _transactionDepth != 0; }
         /**
          * @brief 여러 프레임에 걸친 상호작용(기즈모 끌기 · 문서 위젯 끌기 — `DocumentEditTransaction`)을 엽니다. 돌려준 핸들이 닫을 때까지 되돌리기 · 다시 하기 · 이동을 거절한다.
          * @details 상호작용은 시작 전 상태를 쥐고 끝에 한 단계를 올린다. 그 사이에 되돌리면 쥔 "전" 이 낡아 끝의 단계가 되돌린 편집을 다시 덮고 다시 하기 기록을 자른다(감사 E-2).
@@ -188,10 +186,6 @@ namespace sw
         void suspendHistory();
         /** @brief 보관한 내역을 되돌려 놓습니다(현재 내역은 버립니다). 보관한 것이 없으면 비우기만 합니다. Stop 이 씬을 되돌린 뒤 부릅니다. */
         void resumeHistory();
-        /** @brief 취소할 명령의 레이블을 반환합니다. */
-        const string& peekUndoLabel() const;
-        /** @brief 다시 실행할 명령의 레이블을 반환합니다. */
-        const string& peekRedoLabel() const;
 
         /**
          * @brief 지금 상태의 판 번호입니다. 되돌리지 않은 맨 위 명령의 번호이고, 그런 명령이 없으면 기록 시작의 번호입니다.
@@ -239,6 +233,7 @@ namespace sw
         [[nodiscard]] bool load( Archive& archive );
 
     private:
+        friend struct CommandStackTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class ScopedCommandStackInteraction;
         /** @brief 핸들이 상호작용 하나를 닫습니다. */
         void closeInteraction();

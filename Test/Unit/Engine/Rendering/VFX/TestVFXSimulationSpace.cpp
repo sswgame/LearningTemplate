@@ -21,6 +21,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
+namespace sw
+{
+    /** @struct VFXComponentTestAccess @brief `VFXComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXComponentTestAccess
+    {
+        static void setRenderFlags( VFXComponent& self, const PrimitiveRenderFlags& renderFlags ) { self.setRenderFlags( renderFlags ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestVFXSimulationSpace )
 
 using namespace sw;
@@ -278,7 +287,7 @@ SW_TEST_CASE( VFXSimulationSpaceTest, BillboardBatchCarriesComponentRenderFlags 
     PrimitiveRenderFlags hidden{};
     hidden._bRenderInCapture = false;
     hidden._renderLayerMask  = 1u << 3;
-    pComponent->setRenderFlags( hidden );
+    VFXComponentTestAccess::setRenderFlags( *pComponent, hidden );
     pComponent->setEffect( pEffect );
     manager.beginPlay();
     pComponent->play();

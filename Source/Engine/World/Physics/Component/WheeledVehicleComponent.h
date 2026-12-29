@@ -80,8 +80,6 @@ namespace sw
         /** @brief 마지막 물리 프레임의 변속 단입니다(0 중립, 음수 후진). */
         FUNCTION( Watch = "Vehicle.Gear", Tooltip = "Gear of the physics car on target (0 neutral, negative reverse)" )
         int32 getGear() const { return _state._gear; }
-        /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
-        PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -90,6 +88,12 @@ namespace sw
         /** @brief 스텝이 끝난 상태(속도 · 기어 · 접지)를 읽어 둡니다. */
         void onPhysicsFrameEnd( const FixedStepContext& context );
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
+
+    private:
+        friend struct WheeledVehicleComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이 컴포넌트의 수치로 만든 바퀴 차 서술자입니다(테스트 · 도구가 본다). */
+        PhysicsWheeledVehicleDesc makeVehicleDesc() const;
 
     private:
         PROPERTY( Category = "Wheels", DisplayName = "Wheel Radius", Min = 0.05, Units = m )

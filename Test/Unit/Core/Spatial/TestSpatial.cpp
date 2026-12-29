@@ -9,6 +9,8 @@
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Spatial/BVHTree3DTestAccess.h"
+#include "Unit/Core/Spatial/SpatialHashGrid2DTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSpatial )
 using namespace sw;
@@ -39,23 +41,23 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DInsertUpdateRemoveAndCount )
     const sw::SlotHandle e3 = sw::SlotHandle::make( 3, 1 );
 
     sw::SpatialHashGrid2D grid{ 32.0f };
-    SW_EXPECT_NEAR( 32.0f, grid.getCellSize(), 0.001f );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_NEAR( 32.0f, SpatialHashGrid2DTestAccess::getCellSize( grid ), 0.001f );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 
-    grid.insert( e1, 10.0f, 10.0f, 20.0f, 20.0f );
-    grid.insert( e2, 50.0f, 50.0f, 60.0f, 60.0f );
-    grid.insert( e3, 100.0f, 100.0f, 110.0f, 110.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, e1, 10.0f, 10.0f, 20.0f, 20.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, e2, 50.0f, 50.0f, 60.0f, 60.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, e3, 100.0f, 100.0f, 110.0f, 110.0f );
 
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 
     grid.update( e2, 15.0f, 15.0f, 25.0f, 25.0f );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 
     grid.remove( e3 );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 
     grid.clear();
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -68,12 +70,12 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DAABBCircleAndRayQueries )
     const sw::SlotHandle eFarAway = sw::SlotHandle::make( 3, 1 );
 
     sw::SpatialHashGrid2D grid{ 64.0f };
-    grid.insert( eTarget1, 10.0f, 10.0f, 30.0f, 30.0f );
-    grid.insert( eTarget2, 40.0f, 40.0f, 60.0f, 60.0f );
-    grid.insert( eFarAway, 500.0f, 500.0f, 520.0f, 520.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eTarget1, 10.0f, 10.0f, 30.0f, 30.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eTarget2, 40.0f, 40.0f, 60.0f, 60.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eFarAway, 500.0f, 500.0f, 520.0f, 520.0f );
 
     sw::vector<sw::SlotHandle> aabbs;
-    grid.queryAABB( 0.0f, 0.0f, 70.0f, 70.0f, aabbs );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 0.0f, 0.0f, 70.0f, 70.0f, aabbs );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( aabbs.size() ) );
 
     sw::vector<sw::SlotHandle> circles;
@@ -83,7 +85,7 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DAABBCircleAndRayQueries )
         SW_EXPECT_EQUAL( eTarget1, circles[0] );
 
     sw::vector<sw::SlotHandle> rays;
-    grid.queryRay( 0.0f, 0.0f, 1.0f, 1.0f, 120.0f, rays );
+    SpatialHashGrid2DTestAccess::queryRay( grid, 0.0f, 0.0f, 1.0f, 1.0f, 120.0f, rays );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( rays.size() ) );
 }
 
@@ -101,23 +103,23 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DRayIgnoresBoxesItNeverTouches )
 
     // 셀 하나가 64 이므로 아래 둘은 같은 셀(0,0)에 들어간다.
     sw::SpatialHashGrid2D grid{ 64.0f };
-    grid.insert( eOnRay, 10.0f, 0.0f, 20.0f, 4.0f );    // y = 2 를 지나는 광선이 맞는다
-    grid.insert( eOffRay, 10.0f, 50.0f, 20.0f, 60.0f ); // 같은 셀이지만 한참 위라 안 맞는다
+    SpatialHashGrid2DTestAccess::insert( grid, eOnRay, 10.0f, 0.0f, 20.0f, 4.0f );    // y = 2 를 지나는 광선이 맞는다
+    SpatialHashGrid2DTestAccess::insert( grid, eOffRay, 10.0f, 50.0f, 20.0f, 60.0f ); // 같은 셀이지만 한참 위라 안 맞는다
 
     sw::vector<sw::SlotHandle> rays;
-    grid.queryRay( 0.0f, 2.0f, 1.0f, 0.0f, 100.0f, rays );
+    SpatialHashGrid2DTestAccess::queryRay( grid, 0.0f, 2.0f, 1.0f, 0.0f, 100.0f, rays );
 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( rays.size() ) );
     SW_EXPECT_TRUE_MSG( rays[0] == eOnRay, "광선이 스치지도 않은 상자가 결과에 들어왔습니다" );
 
     // 사거리가 짧으면 앞에 있어도 안 닿는다 — t 구간을 실제로 보고 있다는 뜻이다.
     sw::vector<sw::SlotHandle> shortList;
-    grid.queryRay( 0.0f, 2.0f, 1.0f, 0.0f, 5.0f, shortList );
+    SpatialHashGrid2DTestAccess::queryRay( grid, 0.0f, 2.0f, 1.0f, 0.0f, 5.0f, shortList );
     SW_EXPECT_TRUE_MSG( shortList.empty(), "사거리 밖의 상자가 결과에 들어왔습니다" );
 
     // 반대 방향으로 쏘면 아무것도 없다 — 음수 t 를 걸러야 한다.
     sw::vector<sw::SlotHandle> backList;
-    grid.queryRay( 0.0f, 2.0f, -1.0f, 0.0f, 100.0f, backList );
+    SpatialHashGrid2DTestAccess::queryRay( grid, 0.0f, 2.0f, -1.0f, 0.0f, 100.0f, backList );
     SW_EXPECT_TRUE_MSG( backList.empty(), "광선 뒤쪽의 상자가 결과에 들어왔습니다" );
 }
 
@@ -130,12 +132,12 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DRayBeyondTheStepLimitStillHits )
 
     sw::SpatialHashGrid2D grid{ 1.0f };
     const float32         farX = static_cast<float32>( sw::SpatialHashGrid2D::kMaxQueryCellCount ) * 2.0f;
-    grid.insert( eNear, 5.0f, 0.0f, 6.0f, 1.0f );
-    grid.insert( eFar, farX, 0.0f, farX + 1.0f, 1.0f );
-    grid.insert( eOff, farX, 50.0f, farX + 1.0f, 51.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eNear, 5.0f, 0.0f, 6.0f, 1.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eFar, farX, 0.0f, farX + 1.0f, 1.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eOff, farX, 50.0f, farX + 1.0f, 51.0f );
 
     sw::vector<sw::SlotHandle> rays;
-    grid.queryRay( 0.0f, 0.5f, 1.0f, 0.0f, farX + 10.0f, rays );
+    SpatialHashGrid2DTestAccess::queryRay( grid, 0.0f, 0.5f, 1.0f, 0.0f, farX + 10.0f, rays );
 
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( rays.size() ) );
     SW_EXPECT_TRUE_MSG( containsHandle( rays, eFar ), "걸음 상한 밖의 상자가 결과에서 빠졌습니다" );
@@ -149,8 +151,8 @@ SW_TEST_CASE( SpatialTest, BVHTree3DInsertUpdateRemoveAndCount )
 {
     sw::BVHTree3D bvh;
 
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( bvh.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 0, bvh.getTreeHeight() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( BVHTree3DTestAccess::getHandleCount( bvh ) ) );
+    SW_EXPECT_EQUAL( 0, BVHTree3DTestAccess::getTreeHeight( bvh ) );
 
     const sw::SlotHandle e1 = sw::SlotHandle::make( 1, 1 );
     const sw::SlotHandle e2 = sw::SlotHandle::make( 2, 1 );
@@ -173,22 +175,22 @@ SW_TEST_CASE( SpatialTest, BVHTree3DInsertUpdateRemoveAndCount )
     bvh.insert( e2, b2 );
     bvh.insert( e3, b3 );
 
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( bvh.getHandleCount() ) );
-    SW_EXPECT_TRUE( bvh.getTreeHeight() > 0 );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( BVHTree3DTestAccess::getHandleCount( bvh ) ) );
+    SW_EXPECT_TRUE( BVHTree3DTestAccess::getTreeHeight( bvh ) > 0 );
 
     const sw::AABB b2Moved{
         { 5.0f,  5.0f,  5.0f},
         {15.0f, 15.0f, 15.0f}
     };
     bvh.insert( e2, b2Moved ); // 있는 핸들의 insert 는 옮기기다
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( bvh.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( BVHTree3DTestAccess::getHandleCount( bvh ) ) );
 
-    bvh.remove( e3 );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( bvh.getHandleCount() ) );
+    BVHTree3DTestAccess::remove( bvh, e3 );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( BVHTree3DTestAccess::getHandleCount( bvh ) ) );
 
     bvh.clear();
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( bvh.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 0, bvh.getTreeHeight() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( BVHTree3DTestAccess::getHandleCount( bvh ) ) );
+    SW_EXPECT_EQUAL( 0, BVHTree3DTestAccess::getTreeHeight( bvh ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -233,7 +235,7 @@ SW_TEST_CASE( SpatialTest, BVHTree3DAABBRaySphereQueries )
                     {-1.0f, -1.0f,  0.0f},
                     { 6.0f,  5.0f, 15.0f}
     };
-    bvh.queryAABB( testBox, aabbs );
+    BVHTree3DTestAccess::queryAABB( bvh, testBox, aabbs );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( aabbs.size() ) );
 
     sw::vector<sw::SlotHandle> rays;
@@ -279,8 +281,8 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
         inserted.insert( handle, box );
     }
     built.build( items );
-    SW_EXPECT_EQUAL( inserted.getHandleCount(), built.getHandleCount() );
-    SW_EXPECT_TRUE( built.getTreeHeight() <= 10 );
+    SW_EXPECT_EQUAL( BVHTree3DTestAccess::getHandleCount( inserted ), BVHTree3DTestAccess::getHandleCount( built ) );
+    SW_EXPECT_TRUE( BVHTree3DTestAccess::getTreeHeight( built ) <= 10 );
 
     const auto expectSameSet = []( const vector<SlotHandle>& builtList, const vector<SlotHandle>& insertedList )
     {
@@ -298,8 +300,8 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
         { 5.0f, 3.0f, 1.0f},
         {19.0f, 9.0f, 9.0f}
     };
-    built.queryAABB( probe, builtList );
-    inserted.queryAABB( probe, insertedList );
+    BVHTree3DTestAccess::queryAABB( built, probe, builtList );
+    BVHTree3DTestAccess::queryAABB( inserted, probe, insertedList );
     expectSameSet( builtList, insertedList );
 
     built.queryRay( float3{ -1.0f, 1.0f, 1.0f }, float3{ 1.0f, 0.0f, 0.0f }, 100.0f, builtList );
@@ -312,9 +314,9 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
 
     // 핸들 표는 `build` 가 미루고 첫 고침이 채운다 — 지은 트리에서 빼기 · 옮기기가 맞는 잎을 찾는다.
     const SlotHandle firstHandle = SlotHandle::make( 0, 1 );
-    built.remove( firstHandle );
-    SW_EXPECT_EQUAL( inserted.getHandleCount() - 1u, built.getHandleCount() );
-    built.queryAABB( items[0]._bounds, builtList );
+    BVHTree3DTestAccess::remove( built, firstHandle );
+    SW_EXPECT_EQUAL( BVHTree3DTestAccess::getHandleCount( inserted ) - 1u, BVHTree3DTestAccess::getHandleCount( built ) );
+    BVHTree3DTestAccess::queryAABB( built, items[0]._bounds, builtList );
     SW_EXPECT_FALSE( containsHandle( builtList, firstHandle ) );
     const SlotHandle movedHandle = SlotHandle::make( 1, 1 );
     const AABB       movedBox{
@@ -322,16 +324,16 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildMatchesIncrementalInsert )
         {102.0f, 102.0f, 102.0f}
     };
     built.insert( movedHandle, movedBox );
-    SW_EXPECT_EQUAL( inserted.getHandleCount() - 1u, built.getHandleCount() );
-    built.queryAABB( items[1]._bounds, builtList );
+    SW_EXPECT_EQUAL( BVHTree3DTestAccess::getHandleCount( inserted ) - 1u, BVHTree3DTestAccess::getHandleCount( built ) );
+    BVHTree3DTestAccess::queryAABB( built, items[1]._bounds, builtList );
     SW_EXPECT_FALSE( containsHandle( builtList, movedHandle ) );
-    built.queryAABB( movedBox, builtList );
+    BVHTree3DTestAccess::queryAABB( built, movedBox, builtList );
     SW_EXPECT_TRUE( containsHandle( builtList, movedHandle ) );
 
     // 빈 목록으로 다시 짓기: 지난 잎이 남지 않는다.
     built.build( vector<BVHBuildItem>{} );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( built.getHandleCount() ) );
-    built.queryAABB( probe, builtList );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( BVHTree3DTestAccess::getHandleCount( built ) ) );
+    BVHTree3DTestAccess::queryAABB( built, probe, builtList );
     SW_EXPECT_TRUE( builtList.empty() );
 }
 
@@ -345,12 +347,12 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2D_SpanningMultiCellsDuplicateFilterin
     const sw::SlotHandle  h2 = sw::SlotHandle::make( 2, 1 );
 
     // h1은 (0,0)부터 (25,25)까지 9개 셀에 걸쳐 삽입
-    grid.insert( h1, 0.0f, 0.0f, 25.0f, 25.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, h1, 0.0f, 0.0f, 25.0f, 25.0f );
     // h2는 (5,5)부터 (8,8)까지 1개 셀
-    grid.insert( h2, 5.0f, 5.0f, 8.0f, 8.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, h2, 5.0f, 5.0f, 8.0f, 8.0f );
 
     sw::vector<sw::SlotHandle> results;
-    grid.queryAABB( -5.0f, -5.0f, 30.0f, 30.0f, results );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, -5.0f, -5.0f, 30.0f, 30.0f, results );
 
     // 중복 없이 h1, h2 총 2개만 반환되어야 함
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( results.size() ) );
@@ -364,7 +366,7 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2D_SpanningMultiCellsDuplicateFilterin
 
     // queryRay 검증
     results.clear();
-    grid.queryRay( -10.0f, 6.0f, 1.0f, 0.0f, 40.0f, results );
+    SpatialHashGrid2DTestAccess::queryRay( grid, -10.0f, 6.0f, 1.0f, 0.0f, 40.0f, results );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( results.size() ) );
 }
 
@@ -386,27 +388,27 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedBoundsStayQueryable )
 
     sw::SpatialHashGrid2D grid{ 2.0f };
     // 101 x 101 = 10,201 셀 — kMaxHandleCellCount(1024) 를 훌쩍 넘는다.
-    grid.insert( eHuge, 0.0f, 0.0f, 200.0f, 200.0f );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
+    SpatialHashGrid2DTestAccess::insert( grid, eHuge, 0.0f, 0.0f, 200.0f, 200.0f );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 
-    grid.insert( eSmall, 10.0f, 10.0f, 11.0f, 11.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eSmall, 10.0f, 10.0f, 11.0f, 11.0f );
 
     // 셀에 없어도 세 질의 모두가 큰 핸들을 본다.
     sw::vector<sw::SlotHandle> handles;
-    grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, handles );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 10.0f, 10.0f, 11.0f, 11.0f, handles );
     SW_EXPECT_TRUE( containsHandle( handles, eHuge ) );
     SW_EXPECT_TRUE( containsHandle( handles, eSmall ) );
 
     grid.queryCircle( 10.5f, 10.5f, 1.0f, handles );
     SW_EXPECT_TRUE( containsHandle( handles, eHuge ) );
 
-    grid.queryRay( 10.0f, 10.0f, 1.0f, 0.0f, 4.0f, handles );
+    SpatialHashGrid2DTestAccess::queryRay( grid, 10.0f, 10.0f, 1.0f, 0.0f, 4.0f, handles );
     SW_EXPECT_TRUE( containsHandle( handles, eHuge ) );
 
     // 제거도 같은 계산을 써야 한다 — 어긋나면 큰 핸들이 목록에 영영 남는다.
     grid.remove( eHuge );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
-    grid.queryAABB( 10.0f, 10.0f, 11.0f, 11.0f, handles );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 10.0f, 10.0f, 11.0f, 11.0f, handles );
     SW_EXPECT_FALSE( containsHandle( handles, eHuge ) );
     SW_EXPECT_TRUE( containsHandle( handles, eSmall ) );
 }
@@ -423,24 +425,24 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DInfiniteBoundsTerminate )
 
     sw::SpatialHashGrid2D grid{ 4.0f };
     const sw::AABB2D      infinite = sw::AABB2D::infinite();
-    grid.insert( eInfinite, infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y );
+    SpatialHashGrid2DTestAccess::insert( grid, eInfinite, infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y );
 
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 
     sw::vector<sw::SlotHandle> handles;
-    grid.queryAABB( 0.0f, 0.0f, 1.0f, 1.0f, handles );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 0.0f, 0.0f, 1.0f, 1.0f, handles );
     SW_EXPECT_TRUE( containsHandle( handles, eInfinite ) );
 
     // 질의 쪽 범위가 무한대여도 마찬가지다 — 셀을 도는 대신 등록된 핸들 전부를 훑는다.
-    grid.queryAABB( infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y, handles );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y, handles );
     SW_EXPECT_TRUE( containsHandle( handles, eInfinite ) );
 
     // 사거리가 아주 긴 광선도 걸음 수 상한에 걸려 끝난다.
-    grid.queryRay( 0.0f, 0.0f, 1.0f, 0.0f, sw::MathUtil::kMaxFloat, handles );
+    SpatialHashGrid2DTestAccess::queryRay( grid, 0.0f, 0.0f, 1.0f, 0.0f, sw::MathUtil::kMaxFloat, handles );
     SW_EXPECT_TRUE( containsHandle( handles, eInfinite ) );
 
     grid.remove( eInfinite );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -470,11 +472,11 @@ SW_TEST_CASE( SpatialTest, QueriesOverwriteTheOutListInsteadOfAppending )
         bvh.insert( sw::SlotHandle::make( 1, 1 ), box );
 
         sw::vector<sw::SlotHandle> hits;
-        bvh.queryAABB( probe, hits );
+        BVHTree3DTestAccess::queryAABB( bvh, probe, hits );
         SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
 
         // 같은 벡터로 한 번 더 — 답은 여전히 하나다.
-        bvh.queryAABB( probe, hits );
+        BVHTree3DTestAccess::queryAABB( bvh, probe, hits );
         SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
 
         bvh.querySphere( sw::float3{ 1.5f, 1.5f, 1.5f }, 1.0f, hits );
@@ -482,7 +484,7 @@ SW_TEST_CASE( SpatialTest, QueriesOverwriteTheOutListInsteadOfAppending )
 
         // 빈 트리에 물으면 빈 답이어야 한다 — 이른 반환으로 벡터를 안 건드리면 안 된다.
         bvh.clear();
-        bvh.queryAABB( probe, hits );
+        BVHTree3DTestAccess::queryAABB( bvh, probe, hits );
         SW_EXPECT_TRUE( hits.empty() );
 
         bvh.queryRay( sw::float3{ 0.0f, 0.0f, 0.0f }, sw::float3{ 1.0f, 0.0f, 0.0f }, 100.0f, hits );
@@ -498,13 +500,13 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DObjectAtTheCellLimitDoesNotHang )
 {
     const sw::SlotHandle  gameObjectNode = sw::SlotHandle::make( 1, 1 );
     sw::SpatialHashGrid2D grid{ 32.0f };
-    grid.insert( gameObjectNode, 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f );
+    SpatialHashGrid2DTestAccess::insert( grid, gameObjectNode, 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f );
 
     sw::vector<sw::SlotHandle> hits;
-    grid.queryAABB( 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f, hits );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 1.0e12f, 1.0e12f, 1.0e12f, 1.0e12f, hits );
     SW_EXPECT_EQUAL( size_t( 1 ), hits.size() );
     grid.remove( gameObjectNode );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 }
 
 /**
@@ -525,7 +527,7 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DUpdateWithinACellMovesTheBound )
     grid.update( eSide, 14.0f, 5.0f, 14.0f, 5.0f );
     grid.update( eFar, 100.0f, 100.0f, 100.0f, 100.0f );
     grid.update( eNeg, -3.0f, -3.0f, -3.0f, -3.0f ); // 음수 셀 (-1, -1)
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( grid.getHandleCount() ) );
+    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( SpatialHashGrid2DTestAccess::getHandleCount( grid ) ) );
 
     sw::vector<sw::SlotHandle> foundList{ eFar }; // 지난 답이 남지 않는지도 본다
     grid.queryCircle( 5.0f, 5.0f, 12.0f, foundList );
@@ -555,9 +557,9 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DUpdateWithinACellMovesTheBound )
 SW_TEST_CASE( SpatialTest, SpatialHashGridKeepsACellSizeAtOrBelowOne )
 {
     const sw::SpatialHashGrid2D halfMeterGrid{ 0.5f };
-    SW_EXPECT_EQUAL( 0.5f, halfMeterGrid.getCellSize() );
+    SW_EXPECT_EQUAL( 0.5f, SpatialHashGrid2DTestAccess::getCellSize( halfMeterGrid ) );
     const sw::SpatialHashGrid2D unitGrid{ 1.0f };
-    SW_EXPECT_EQUAL( 1.0f, unitGrid.getCellSize() );
+    SW_EXPECT_EQUAL( 1.0f, SpatialHashGrid2DTestAccess::getCellSize( unitGrid ) );
 }
 
 /**
@@ -567,7 +569,7 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DCircleWithNonPositiveRadiusFindsNoth
 {
     const SlotHandle  eHere = SlotHandle::make( 1, 1 );
     SpatialHashGrid2D grid{ 10.0f };
-    grid.insert( eHere, 0.0f, 0.0f, 4.0f, 4.0f );
+    SpatialHashGrid2DTestAccess::insert( grid, eHere, 0.0f, 0.0f, 4.0f, 4.0f );
 
     vector<SlotHandle> handles;
     grid.queryCircle( 2.0f, 2.0f, 5.0f, handles );
@@ -599,7 +601,7 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedHandlesKeepTheirPlaceThroug
     SpatialHashGrid2D grid{ 2.0f };
     for ( uint32 index = 0; index < kHandleCount; ++index )
     {
-        grid.insert( SlotHandle::make( index + 1, 1 ), 0.0f, 0.0f, 200.0f, 200.0f ); // 101 x 101 셀 — 상한을 넘는다
+        SpatialHashGrid2DTestAccess::insert( grid, SlotHandle::make( index + 1, 1 ), 0.0f, 0.0f, 200.0f, 200.0f ); // 101 x 101 셀 — 상한을 넘는다
     }
     const SlotHandle eFirst = SlotHandle::make( 1, 1 );
     const SlotHandle eLast  = SlotHandle::make( kHandleCount, 1 );
@@ -608,25 +610,25 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedHandlesKeepTheirPlaceThroug
     grid.update( eLast, 0.5f, 0.5f, 200.5f, 200.5f ); // 덮는 셀은 그대로라 경계 사본만 고치는 길이다
 
     vector<SlotHandle> handles;
-    grid.queryAABB( 0.1f, 0.1f, 0.2f, 0.2f, handles );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 0.1f, 0.1f, 0.2f, 0.2f, handles );
     SW_EXPECT_EQUAL( size_t{ kHandleCount - 2 }, handles.size() );
     SW_EXPECT_FALSE( containsHandle( handles, eFirst ) );
     SW_EXPECT_FALSE( containsHandle( handles, eLast ) ); // 새 경계는 이 상자 밖이다
 
-    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, handles );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 200.2f, 200.2f, 200.4f, 200.4f, handles );
     SW_EXPECT_EQUAL( size_t{ 1 }, handles.size() );
     SW_EXPECT_TRUE( containsHandle( handles, eLast ) );
 
     grid.remove( eLast );
-    grid.queryAABB( 200.2f, 200.2f, 200.4f, 200.4f, handles );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 200.2f, 200.2f, 200.4f, 200.4f, handles );
     SW_EXPECT_TRUE( handles.empty() );
 
     for ( uint32 index = 1; index + 1 < kHandleCount; ++index )
     {
         grid.remove( SlotHandle::make( index + 1, 1 ) );
     }
-    SW_EXPECT_EQUAL( size_t{ 0 }, grid.getHandleCount() );
-    grid.queryAABB( 1.0f, 1.0f, 2.0f, 2.0f, handles );
+    SW_EXPECT_EQUAL( size_t{ 0 }, SpatialHashGrid2DTestAccess::getHandleCount( grid ) );
+    SpatialHashGrid2DTestAccess::queryAABB( grid, 1.0f, 1.0f, 2.0f, 2.0f, handles );
     SW_EXPECT_TRUE( handles.empty() );
 }
 
@@ -647,9 +649,9 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildDropsInvalidAndReportsDuplicateHandles 
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
     }
-    SW_EXPECT_EQUAL( size_t{ 1 }, bvh.getHandleCount() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, BVHTree3DTestAccess::getHandleCount( bvh ) );
     vector<SlotHandle> handles;
-    bvh.queryAABB( box, handles );
+    BVHTree3DTestAccess::queryAABB( bvh, box, handles );
     SW_EXPECT_EQUAL( size_t{ 1 }, handles.size() );
     SW_EXPECT_TRUE( containsHandle( handles, eValid ) );
 
@@ -657,7 +659,7 @@ SW_TEST_CASE( SpatialTest, BVHTree3DBuildDropsInvalidAndReportsDuplicateHandles 
     bvh.build( vector<BVHBuildItem>{ BVHBuildItem{ eValid, box }, BVHBuildItem{ eValid, box } } );
     if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
         SW_EXPECT_EQUAL( 1u, capture.getCount() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, bvh.getHandleCount() ); // 겹친 잎을 고르는 값은 없다 — 부르는 쪽의 계약 위반을 알릴 뿐이다
+    SW_EXPECT_EQUAL( size_t{ 2 }, BVHTree3DTestAccess::getHandleCount( bvh ) ); // 겹친 잎을 고르는 값은 없다 — 부르는 쪽의 계약 위반을 알릴 뿐이다
 }
 
 SW_TEST_FILE_END()

@@ -7,6 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Module/DynamicLibrary.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
@@ -26,6 +27,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Dev/Tools/Module/HotReload/ModuleShadowCopyTestAccess.h"
+
+namespace sw
+{
+    /** @struct ModuleCompilerTestAccess @brief `ModuleCompiler` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModuleCompilerTestAccess
+    {
+        static string         resolveBuildTarget( string_view moduleName ) { return ModuleCompiler::resolveBuildTarget( moduleName ); }
+        static vector<string> makeBuildArguments( const AbsolutePath& buildDir, string_view targetName ) { return ModuleCompiler::makeBuildArguments( buildDir, targetName ); }
+    };
+
+    /** @struct DeferredLibraryUnloadQueueTestAccess @brief `DeferredLibraryUnloadQueue` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DeferredLibraryUnloadQueueTestAccess
+    {
+        static uint32 getLibraryCount( const DeferredLibraryUnloadQueue& self ) { return static_cast<uint32>( self._libraries.size() ); }
+        static void   unloadOldestBatch( DeferredLibraryUnloadQueue& self ) { self.unloadOldestBatch(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestModuleHotReloadLogic )
 
@@ -157,7 +176,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, CycleFailsSort )
 /** @brief [ModuleHotReloadLogicTest] 섀도 복사본 자리: 이름에 프로세스 꼬리가 없고, 폴더는 실행 뿌리 아래다. 남은 복사본(파일 · Windows 의 복사본 폴더)을 치운다 */
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
 {
-    SW_EXPECT_EQUAL( string( "SWGame_3" ), ModuleShadowCopy::makeCopyName( "SWGame", 3 ) );
+    SW_EXPECT_EQUAL( string( "SWGame_3" ), ModuleShadowCopyTestAccess::makeCopyName( "SWGame", 3 ) );
     SW_EXPECT_TRUE( PathUtil::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyFolder().str(), RootInclusion::ExcludeRoot ) );
 
     const AbsolutePath folder = test::makeScratchPath( "ShadowCopies" );
@@ -182,9 +201,9 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsS
 
     // 이 프로세스의 사본 폴더다. 번호가 커서 이 프로세스의 매니저가 쓰는 사본과 겹치지 않는다 — 폴더 전체가 아니라 심은 것만 본다.
     const AbsolutePath copyFolder        = ModuleShadowCopy::getCopyFolder();
-    const AbsolutePath windowsCopyFolder = copyFolder.join( ModuleShadowCopy::makeCopyName( "ShutdownProbe", 9001 ) );
+    const AbsolutePath windowsCopyFolder = copyFolder.join( ModuleShadowCopyTestAccess::makeCopyName( "ShutdownProbe", 9001 ) );
     const AbsolutePath windowsCopy       = windowsCopyFolder.join( "ShutdownProbe.g9001.dll" );
-    const AbsolutePath linuxCopy         = copyFolder.join( ModuleShadowCopy::makeCopyName( "ShutdownProbe", 9002 ) ).appendSuffix( ".so" );
+    const AbsolutePath linuxCopy         = copyFolder.join( ModuleShadowCopyTestAccess::makeCopyName( "ShutdownProbe", 9002 ) ).appendSuffix( ".so" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( windowsCopyFolder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( windowsCopy, "copy" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( ModuleShadowCopy::getDebugSymbolPath( windowsCopy ), "symbols" ).has_value() );
@@ -203,9 +222,9 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShutdownSweepRemovesEveryCopyAndRepeatsS
 SW_TEST_CASE( ModuleHotReloadLogicTest, DeferredUnloadKeepsRecentBatches )
 {
     DeferredLibraryUnloadQueue queue( 2 );
-    queue.unloadOldestBatch(); // 비어 있으면 아무 일도 없다
+    DeferredLibraryUnloadQueueTestAccess::unloadOldestBatch( queue ); // 비어 있으면 아무 일도 없다
     queue.deferUnload( "Null", DynamicLibrary{}, test::makeScratchPath( "ignored" ) );
-    SW_EXPECT_EQUAL( 0u, queue.getLibraryCount() );
+    SW_EXPECT_EQUAL( 0u, DeferredLibraryUnloadQueueTestAccess::getLibraryCount( queue ) );
 
     const AbsolutePath a1 = DeferredUnloadTestUtil::makeShadowFile( "a1" );
     const AbsolutePath a2 = DeferredUnloadTestUtil::makeShadowFile( "a2" );
@@ -217,23 +236,23 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, DeferredUnloadKeepsRecentBatches )
     queue.deferUnload( "A2", DeferredUnloadTestUtil::openSystemLibrary(), a2 );
     queue.beginBatch();
     queue.deferUnload( "B", DeferredUnloadTestUtil::openSystemLibrary(), b );
-    SW_EXPECT_EQUAL( 3u, queue.getLibraryCount() );
+    SW_EXPECT_EQUAL( 3u, DeferredLibraryUnloadQueueTestAccess::getLibraryCount( queue ) );
     SW_EXPECT_TRUE( FileUtil::exists( a1 ) );
 
     queue.beginBatch();
     queue.deferUnload( "C", DeferredUnloadTestUtil::openSystemLibrary(), c ); // 배치 A 가 최근 둘 밖으로 나간다
-    SW_EXPECT_EQUAL( 2u, queue.getLibraryCount() );
+    SW_EXPECT_EQUAL( 2u, DeferredLibraryUnloadQueueTestAccess::getLibraryCount( queue ) );
     SW_EXPECT_FALSE( FileUtil::exists( a1 ) );
     SW_EXPECT_FALSE( FileUtil::exists( a2 ) );
     SW_EXPECT_TRUE( FileUtil::exists( b ) );
 
-    queue.unloadOldestBatch();
-    SW_EXPECT_EQUAL( 1u, queue.getLibraryCount() );
+    DeferredLibraryUnloadQueueTestAccess::unloadOldestBatch( queue );
+    SW_EXPECT_EQUAL( 1u, DeferredLibraryUnloadQueueTestAccess::getLibraryCount( queue ) );
     SW_EXPECT_FALSE( FileUtil::exists( b ) );
     SW_EXPECT_TRUE( FileUtil::exists( c ) );
 
     queue.unloadAll();
-    SW_EXPECT_EQUAL( 0u, queue.getLibraryCount() );
+    SW_EXPECT_EQUAL( 0u, DeferredLibraryUnloadQueueTestAccess::getLibraryCount( queue ) );
     SW_EXPECT_FALSE( FileUtil::exists( c ) );
 }
 
@@ -243,7 +262,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, DeferredUnloadWithoutKeepingAnyBatch )
     DeferredLibraryUnloadQueue queue( 0 );
     const AbsolutePath         path = DeferredUnloadTestUtil::makeShadowFile( "now" );
     queue.deferUnload( "Now", DeferredUnloadTestUtil::openSystemLibrary(), path );
-    SW_EXPECT_EQUAL( 0u, queue.getLibraryCount() );
+    SW_EXPECT_EQUAL( 0u, DeferredLibraryUnloadQueueTestAccess::getLibraryCount( queue ) );
     SW_EXPECT_FALSE( FileUtil::exists( path ) );
 }
 
@@ -271,7 +290,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( ModuleShadowCopy::readModuleFile( original, bytes ) );
     SW_EXPECT_EQUAL( content.size(), bytes.size() );
-    SW_EXPECT_FALSE( ModuleShadowCopy::shouldRejectDelayImports( "NotAModule", original.str(), bytes ) ); // PE 가 아니면 지연 import 표도 없다
+    SW_EXPECT_FALSE( ModuleShadowCopyTestAccess::shouldRejectDelayImports( "NotAModule", original.str(), bytes ) ); // PE 가 아니면 지연 import 표도 없다
 
     ModuleShadowCopy::removeArtifacts( AbsolutePath{} );
     SW_EXPECT_TRUE( FileUtil::exists( original ) );
@@ -337,12 +356,12 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, TerminateReachesAWaitingBuild )
 /** @brief [ModuleHotReloadLogicTest] 게임 모듈 이름은 지금 고른 게임의 빌드 대상(SWGame_<게임>)으로 바뀌고, 그 밖의 대상은 그대로다 — 모듈 이름 그대로는 ninja 에 없는 대상이었다 */
 SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGame )
 {
-    const sw::string                                 gameTarget = sw::ModuleCompiler::resolveBuildTarget( sw::ModuleCompiler::kGameModuleName );
+    const sw::string                                 gameTarget = ModuleCompilerTestAccess::resolveBuildTarget( sw::ModuleCompiler::kGameModuleName );
     sw::StringBuilder<sw::constant::buffer::kMax128> expectedTarget;
     expectedTarget.appendFormat( "SWGame_%#", sw::GameSelection::getName() );
     SW_EXPECT_EQUAL( expectedTarget.toString(), gameTarget );
-    SW_EXPECT_EQUAL( sw::string( sw::ModuleCompiler::kEditorTargetName ), sw::ModuleCompiler::resolveBuildTarget( sw::ModuleCompiler::kEditorTargetName ) );
-    SW_EXPECT_TRUE( sw::ModuleCompiler::resolveBuildTarget( "" ).empty() );
+    SW_EXPECT_EQUAL( sw::string( sw::ModuleCompiler::kEditorTargetName ), ModuleCompilerTestAccess::resolveBuildTarget( sw::ModuleCompiler::kEditorTargetName ) );
+    SW_EXPECT_TRUE( ModuleCompilerTestAccess::resolveBuildTarget( "" ).empty() );
 }
 
 /**
@@ -352,14 +371,14 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGam
 SW_TEST_CASE( ModuleHotReloadLogicTest, SingleTargetBuildAlsoBuildsTheModuleMarker )
 {
     const AbsolutePath   buildDir     = test::makeScratchPath( "build" );
-    const vector<string> arguments = ModuleCompiler::makeBuildArguments( buildDir, "EditorAll" );
+    const vector<string> arguments    = ModuleCompilerTestAccess::makeBuildArguments( buildDir, "EditorAll" );
     SW_REQUIRE_EQUAL( size_t( 5 ), arguments.size() );
     SW_EXPECT_EQUAL( string( "--build" ), arguments[0] );
     SW_EXPECT_EQUAL( string( buildDir.str() ), arguments[1] );
     SW_EXPECT_EQUAL( string( "--target" ), arguments[2] );
     SW_EXPECT_EQUAL( string( "EditorAll" ), arguments[3] );
     SW_EXPECT_EQUAL( string( config::kTargetModuleBuildMarker ), arguments[4] );
-    SW_EXPECT_EQUAL( size_t( 2 ), ModuleCompiler::makeBuildArguments( buildDir, "" ).size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), ModuleCompilerTestAccess::makeBuildArguments( buildDir, "" ).size() );
 }
 
 /**

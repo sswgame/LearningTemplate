@@ -706,7 +706,6 @@ namespace sw
          */
         void setPendingLODView( const LODView& view );
         void clearPendingLODView();
-        bool hasPendingLODView() const { return _lodViews._pendingView.has_value(); }
         /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
         float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
         /** @brief 지난 평가에서 실제로 포즈를 만든 유닛 수입니다. */
@@ -751,6 +750,8 @@ namespace sw
         void setLODViewPosition( const float3& position );
 
     private:
+        friend struct AnimationSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */
         void updateLOD();
         /** @brief 빛이 닿는 구가 어느 뷰에든 걸리는 그림자 점광 · 스포트를 `_scratchShadowLights` 에 모읍니다(게임 스레드). */

@@ -48,15 +48,19 @@ namespace sw
         PROPERTY( Required, Tooltip = "Daylight saving rule (None, UnitedStates, Europe)" )
         DaylightRule _daylightRule{ DaylightRule::None };
 
-        // UTC ↔ 현지 날짜 변환입니다. 상태가 없습니다(시간대는 `TimeZoneTable` 이 찾는다).
-        /** @brief UTC 유닉스 시각(초)에서 그 시간대의 UTC 오프셋(분)입니다. 일광 절약 시간 중이면 표준 오프셋에 60 분이 더해집니다. */
-        static int32 computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone );
         /** @brief UTC 유닉스 시각(밀리초)을 그 시간대의 날짜 · 시각으로 바꿉니다. `_bZoned` 와 `_utcOffsetMinutes` 가 채워집니다. */
         static TextDateTime convertUnixMilliseconds( int64 unixMilliseconds, const TimeZoneInfo& zone );
         /** @brief 날짜 · 시각(오프셋은 무시)을 UTC 로 보고 유닉스 시각(초)으로 바꿉니다. */
         static int64 computeUnixSeconds( const TextDateTime& value );
         /** @brief `UTC`, `UTC+9`, `UTC+5:30` 모양의 오프셋 글입니다. @p bPadded 면 `UTC+09:00` 입니다. */
         static string formatOffset( int32 offsetMinutes, bool bPadded );
+
+    private:
+        friend struct TimeZoneInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        // UTC ↔ 현지 날짜 변환입니다. 상태가 없습니다(시간대는 `TimeZoneTable` 이 찾는다).
+        /** @brief UTC 유닉스 시각(초)에서 그 시간대의 UTC 오프셋(분)입니다. 일광 절약 시간 중이면 표준 오프셋에 60 분이 더해집니다. */
+        static int32 computeOffsetMinutes( int64 unixSeconds, const TimeZoneInfo& zone );
     };
 
     /** @brief 시간대 표 한 벌입니다(`engine/localization/timezones.xml`). 이름은 비지 않고 겹치지 않으며 `UTC` 가 있어야 합니다. */

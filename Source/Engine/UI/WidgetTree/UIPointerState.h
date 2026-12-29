@@ -54,7 +54,6 @@ namespace sw
         /** @brief @p tree 를 더 쓰지 않습니다. 그 트리의 호버와 잡기를 알림 없이 버립니다(트리 소멸자와, 트리를 다시 지은 미리보기가 부릅니다). */
         void removeTree( const WidgetTree& tree );
 
-        WidgetID            getCapturedWidget() const { return _captured; }
         const WidgetTree*   getCaptureTree() const { return _pCaptureTree; }
         WidgetID            getHoveredWidget() const { return _hoverPath.getLeaf(); }
         const UIWidgetPath& getHoverPath() const { return _hoverPath; }
@@ -62,6 +61,8 @@ namespace sw
         const WidgetTree* findHoverTree() const { return _pHoverTree; }
 
     private:
+        friend struct UIPointerStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 호버 경로를 @p newPath(@p pTree 안)로 바꾸며 Leave 와 Enter 를 알립니다. */
         void updateHover( WidgetTree* pTree, const UIWidgetPath& newPath );
         /**

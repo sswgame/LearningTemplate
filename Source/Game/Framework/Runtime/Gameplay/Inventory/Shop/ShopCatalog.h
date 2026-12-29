@@ -279,8 +279,6 @@ namespace sw
 
         /** @brief 사는 단가입니다. 가게가 팔지 않는 아이템이면 없음입니다. */
         optional<int32> computeBuyPrice( const hashed_string& shopID, const hashed_string& itemID ) const;
-        /** @brief @p count 개를 지금 팔면 받는 돈입니다. 시세 하락을 반영합니다. */
-        int64 computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const;
         /** @brief 남은 재고입니다. 무한이면 -1 이고, 진열에 없으면 0 입니다. */
         int32 getStockCount( const hashed_string& shopID, const hashed_string& itemID ) const;
         /** @brief 진열 항목이 열려 있으면 true 입니다. 조건이 없거나 조건 평가가 참일 때 열립니다. */
@@ -295,6 +293,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ShopManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 쓰기용 상태입니다. 공개 `findRuntime` 과 이름을 나눈다 — 같은 이름의 private 비 const 판은 비 const 객체에서 부른 공개 호출을 가로채 clang 이 접근 오류를 냈다. */
         ShopState*                    findRuntimeMutable( const hashed_string& shopID );
         [[nodiscard]] optional<int32> findStockIndex( const ShopDef& shop, const hashed_string& itemID ) const;
@@ -316,6 +316,8 @@ namespace sw
         ShopResult          evaluateSell( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Inventory& inventory ) const;
         /** @brief 그 아이템의 매입 시세입니다. 1 이면 보통입니다. */
         float32 getSellFactor( const hashed_string& shopID, const hashed_string& itemID ) const;
+        /** @brief @p count 개를 지금 팔면 받는 돈입니다. 시세 하락을 반영합니다. */
+        int64 computeSellTotal( const hashed_string& shopID, const hashed_string& itemID, int32 count ) const;
 
     private:
         vector<ShopState>             _runtimes;

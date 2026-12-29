@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct FitSolverTestAccess @brief `FitSolver` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FitSolverTestAccess
+    {
+        static FitOperatorRegistry& getOperatorRegistry( FitSolver& self ) { return self._operatorRegistry; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestFitSolver )
 
 using namespace sw;
@@ -68,7 +77,7 @@ SW_TEST_CASE( FitSolverTest, HiddenRegionCutsBodyButKeepsBorderRing )
         <Profile name="Skin" rigidity="0" coverageDistance="0.02"/>
         <Profile name="Cloth" rigidity="0" shrinkStrength="1" pushDistance="0.004" falloffWidth="0.05" coverageDistance="0.02"/>
         <Interaction inner="Skin" outer="Cloth" operator="Cut"/></FitTables>)",
-                                                  "test", solver.getOperatorRegistry() ) );
+                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
     FitPartDef bodyFit;
     FitPartDef shirtFit;
     SW_REQUIRE_TRUE( bodyFit.loadFromDetachedText( R"(<PartFit layer="Body" profile="Skin"/>)", "body" ) );
@@ -106,7 +115,7 @@ SW_TEST_CASE( FitSolverTest, InteractionArgumentsAreReadFromText )
     FitTables tables;
     SW_REQUIRE_TRUE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
         <Interaction inner="Rigid" outer="Rigid" operator="Report" args="tolerance:0.25"/></FitTables>)",
-                                                  "test", solver.getOperatorRegistry() ) );
+                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), tables.getInteractions().size() );
     const optional<float32> tolerance = tables.getInteractions()[0].findArgument( hashed_string( "tolerance" ) );
     SW_REQUIRE_TRUE( tolerance.has_value() );
@@ -115,11 +124,11 @@ SW_TEST_CASE( FitSolverTest, InteractionArgumentsAreReadFromText )
     SW_EXPECT_LOG( "Character.FitArgumentUnknown" ); // `이름=수` 는 그 글 전체가 이름이라 연산자가 모르는 인자다
     SW_EXPECT_FALSE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
         <Interaction inner="Rigid" outer="Rigid" operator="Report" args="tolerance=0.25"/></FitTables>)",
-                                                  "test", solver.getOperatorRegistry() ) );
+                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_FALSE( tables.loadFromDetachedText( R"(<FitTables><Profile name="Rigid" rigidity="1"/>
         <Interaction inner="Rigid" outer="Rigid" operator="Report" args="tolerance:much"/></FitTables>)",
-                                                  "test", solver.getOperatorRegistry() ) );
+                                                  "test", FitSolverTestAccess::getOperatorRegistry( solver ) ) );
     SW_EXPECT_EQUAL( size_t( 1 ), tables.getInteractions().size() );
 }
 

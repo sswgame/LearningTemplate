@@ -124,8 +124,6 @@ namespace sw::editor
         void captureLocal();
         /** @brief 원격 서버(Multiplayer 창 Inspector 가 붙은 채널)의 스냅숏을 받아 보는 스냅숏으로 둡니다. */
         void captureRemote();
-        /** @brief 스냅숏 @p snapshot 을 더하고 보는 스냅숏으로 둡니다(찍기 · 원격 · 테스트가 같은 길). */
-        void addSnapshot( MemorySnapshot snapshot );
 
         /** @brief 보는 스냅숏을 @p index 로 둡니다. 비교의 앞과 같으면 비교를 끈다. */
         void selectSnapshot( int32 index );
@@ -156,23 +154,29 @@ namespace sw::editor
         /** @brief 비교 중이면 true 입니다. */
         bool isCompareMode() const { return _compareIndex.isSet() && _compareIndex.get() != _currentIndex.get(); }
 
+    private:
+        friend struct MemoryViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 시트의 형식 거르기 값을 모읍니다(보는 스냅숏의 거르기 칸 글, 이름 순). */
+        void collectFilterChoices( vector<string>& outChoices ) const;
+        /** @brief 내보내기 폴더를 잡습니다. 못 잡으면 이유를 상태 줄에 두고 빈 글입니다. */
+        AbsolutePath reserveExportFolder();
+        /** @brief 스냅숏 @p snapshot 을 더하고 보는 스냅숏으로 둡니다(찍기 · 원격 · 테스트가 같은 길). */
+        void addSnapshot( MemorySnapshot snapshot );
+
         /**
          * @brief 스냅숏 @p snapshot 의 시트 @p sheet 를 정렬 · 거르기한 표로 짓습니다(비교가 아닌 표 — 단위 테스트가 부른다).
          * @param filterText 형식 거르기 값(비면 모두)
          */
         static void populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                         vector<MemoryTableColumn>& outColumns, vector<MemoryTableRow>& outRows );
+
         /** @brief 비교 @p diff 를 정렬 · 거르기한 표로 짓습니다(키 칸 · Before · After · Delta · Status). */
         static void populateDiffTable( const MemorySheetDiff& diff, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
                                        vector<MemoryTableColumn>& outColumns, vector<MemoryTableRow>& outRows );
+
         /** @brief 힙 통계를 그릴 줄로 옮깁니다(단위 테스트가 부른다). 예산을 모르는 힙은 "-" 다. */
         static void populateHeapRows( const vector<RHIMemoryHeapStats>& heapList, vector<MemoryHeapRow>& outRows );
-
-    private:
-        /** @brief 시트의 형식 거르기 값을 모읍니다(보는 스냅숏의 거르기 칸 글, 이름 순). */
-        void collectFilterChoices( vector<string>& outChoices ) const;
-        /** @brief 내보내기 폴더를 잡습니다. 못 잡으면 이유를 상태 줄에 두고 빈 글입니다. */
-        AbsolutePath reserveExportFolder();
 
     private:
         vector<shared_ptr<const MemorySnapshot>> _snapshots;

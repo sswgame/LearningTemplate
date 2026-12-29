@@ -3,17 +3,18 @@
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 #include "Core/Container/string.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 
-#include "Editor/Shell/Input/EditorAutomationInput.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
+#include "Editor/Shell/Input/EditorAutomationInput.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestStepContext.h"
+#include "Unit/Editor/Shell/Input/EditorAutomationInputTestAccess.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -95,7 +96,7 @@ namespace sw::editor
         }
         if ( hit != EditorTagHit::Reachable )
         {
-            EditorAutomationInput::moveMouseAway();
+            sw::editor::EditorAutomationInputTestAccess::moveMouseAway();
             fixed_string<constant::buffer::kMax256> what;
             if ( hit == EditorTagHit::Missing )
                 formatTruncated( what, "could not press '%#': it left no mark", pKey );

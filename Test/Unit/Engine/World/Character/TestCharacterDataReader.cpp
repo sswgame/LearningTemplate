@@ -9,6 +9,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CharacterDataReaderTestAccess @brief `CharacterDataReader` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterDataReaderTestAccess
+    {
+        static bool parseRoot( CharacterDataReader& self, XMLDocument& outDocument, string_view xmlText, const utf8* pRootName, XMLNode& outRoot ) { return self.parseRoot( outDocument, xmlText, pRootName, outRoot ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCharacterDataReader )
 
 using namespace sw;
@@ -20,13 +29,13 @@ SW_TEST_CASE( CharacterDataReaderTest, RootStatus )
     XMLDocument         document;
     XMLNode             root;
     CharacterDataReader reader( "test" );
-    SW_EXPECT_TRUE( reader.parseRoot( document, "<Character/>", "Character", root ) );
+    SW_EXPECT_TRUE( CharacterDataReaderTestAccess::parseRoot( reader, document, "<Character/>", "Character", root ) );
     SW_EXPECT_FALSE( reader.hasError() );
     SW_EXPECT_TRUE( reader.finish() );
 
     XMLDocument         other;
     CharacterDataReader wrong( "test" );
-    SW_EXPECT_FALSE( wrong.parseRoot( other, "<Other/>", "Character", root ) );
+    SW_EXPECT_FALSE( CharacterDataReaderTestAccess::parseRoot( wrong, other, "<Other/>", "Character", root ) );
     SW_EXPECT_TRUE( wrong.hasError() );
     SW_EXPECT_FALSE( wrong.finish() );
 }
@@ -39,7 +48,7 @@ SW_TEST_CASE( CharacterDataReaderTest, UnknownNamesCollectErrors )
     XMLDocument         document;
     XMLNode             root;
     CharacterDataReader reader( "test" );
-    SW_REQUIRE_TRUE( reader.parseRoot( document, "<C known=\"1\"/>", "C", root ) );
+    SW_REQUIRE_TRUE( CharacterDataReaderTestAccess::parseRoot( reader, document, "<C known=\"1\"/>", "C", root ) );
     reader.reportUnexpectedAttributes( root );
     reader.reportUnknownElement( root );
     SW_EXPECT_EQUAL( size_t( 2 ), reader.getIssues().getIssues().size() );
@@ -56,7 +65,7 @@ SW_TEST_CASE( CharacterDataReaderTest, FormatsRoundTrip )
     XMLDocument         document;
     XMLNode             root;
     CharacterDataReader reader( "test" );
-    SW_REQUIRE_TRUE( reader.parseRoot( document, "<C r=\"10 20 30\"/>", "C", root ) );
+    SW_REQUIRE_TRUE( CharacterDataReaderTestAccess::parseRoot( reader, document, "<C r=\"10 20 30\"/>", "C", root ) );
     quaternion rotation{};
     SW_REQUIRE_TRUE( XMLReadUtil::readAttribute( root, "r", Requirement::Required, reader.getIssues(), rotation ) );
 
@@ -64,7 +73,7 @@ SW_TEST_CASE( CharacterDataReaderTest, FormatsRoundTrip )
     XMLNode                                  writtenRoot;
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<C r=\"%#\"/>", CharacterDataReader::formatRotation( rotation ) );
-    SW_REQUIRE_TRUE( reader.parseRoot( written, xml.view(), "C", writtenRoot ) );
+    SW_REQUIRE_TRUE( CharacterDataReaderTestAccess::parseRoot( reader, written, xml.view(), "C", writtenRoot ) );
     quaternion again{};
     SW_REQUIRE_TRUE( XMLReadUtil::readAttribute( writtenRoot, "r", Requirement::Required, reader.getIssues(), again ) );
     const float32 dot = rotation._x * again._x + rotation._y * again._y + rotation._z * again._z + rotation._w * again._w;
@@ -78,7 +87,7 @@ SW_TEST_CASE( CharacterDataReaderTest, ElementErrorNamesElement )
     XMLDocument         document;
     XMLNode             root;
     CharacterDataReader reader( "test" );
-    SW_REQUIRE_TRUE( reader.parseRoot( document, "<C/>", "C", root ) );
+    SW_REQUIRE_TRUE( CharacterDataReaderTestAccess::parseRoot( reader, document, "<C/>", "C", root ) );
     reader.addError( "Character.TestElementError", root, "is wrong" );
     reader.addError( "Character.TestElementError", XMLNode{}, "is wrong" );
     const vector<ValidationIssue>& issues = reader.getIssues().getIssues();

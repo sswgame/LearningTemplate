@@ -6,8 +6,8 @@
 
 #include "Dev/Tools/Cook/CookReflectionDigest.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/CookJob.h"
 
 #include "Foundation/Reflection/FunctionInfo.h"
@@ -16,9 +16,19 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
 #include <memory>
 #include <new>
+
+namespace sw
+{
+    /** @struct CookReflectionDigestTestAccess @brief `CookReflectionDigest` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CookReflectionDigestTestAccess
+    {
+        static uint64 foldFormats( uint64 digest, vector_reference<const FormatDesc> formats ) { return CookReflectionDigest::foldFormats( digest, formats ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCookReflectionDigest )
 
@@ -59,7 +69,7 @@ namespace
         static uint64 computeWith( const TypeInfo& type )
         {
             TypeRegistry& registry = engine::EngineScopeUtil::getSubsystem<TypeRegistry>();
-            registry.registerClass( type );
+            TypeRegistryTestAccess::registerClass( registry, type );
             return CookReflectionDigest::compute( registry );
         }
     };
@@ -171,12 +181,12 @@ SW_TEST_CASE( CookReflectionDigestTest, FormatVersionChangesTheCookKey )
     const FormatDesc raisedArray[]   = { FormatDesc{ "SWSC", 2 }, FormatDesc{ "SWPF" } };
     const FormatDesc otherTags[] = { FormatDesc{ "SWSX", 1 }, FormatDesc{ "SWPF" } };
     const uint64     schemaDigest  = 0x1234u;
-    const uint64     plain         = CookReflectionDigest::foldFormats( schemaDigest, formats );
-    const uint64     raised        = CookReflectionDigest::foldFormats( schemaDigest, raisedArray );
-    SW_EXPECT_EQUAL( plain, CookReflectionDigest::foldFormats( schemaDigest, formats ) );
+    const uint64     plain           = CookReflectionDigestTestAccess::foldFormats( schemaDigest, formats );
+    const uint64     raised          = CookReflectionDigestTestAccess::foldFormats( schemaDigest, raisedArray );
+    SW_EXPECT_EQUAL( plain, CookReflectionDigestTestAccess::foldFormats( schemaDigest, formats ) );
     SW_EXPECT_TRUE( plain != raised );
-    SW_EXPECT_TRUE( plain != CookReflectionDigest::foldFormats( schemaDigest, otherTags ) );
-    SW_EXPECT_TRUE( plain != CookReflectionDigest::foldFormats( schemaDigest + 1, formats ) );
+    SW_EXPECT_TRUE( plain != CookReflectionDigestTestAccess::foldFormats( schemaDigest, otherTags ) );
+    SW_EXPECT_TRUE( plain != CookReflectionDigestTestAccess::foldFormats( schemaDigest + 1, formats ) );
 
     const auto computeSceneKey = []( const uint64 settingsHash )
     { return CookJob::computeKey( CookJobDesc::make( CookerID::Scene, settingsHash ), {} ); };

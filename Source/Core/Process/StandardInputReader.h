@@ -32,12 +32,12 @@ namespace sw
 
         /** @brief 읽기 스레드를 띄웁니다. 두 번 불러도 한 번입니다. */
         void start();
-        /** @brief 읽기 스레드를 멈추고 기다립니다. 두 번 불러도 됩니다. */
-        void stop() SW_EXCLUDES_LOCK( _mutex );
         /** @brief 모인 줄을 @p outLines 뒤에 옮깁니다(게임 스레드). */
         void pollLines( vector<string>& outLines );
 
     private:
+        friend struct StandardInputReaderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 읽기 스레드 본문입니다. @p stopToken 이 정지를 받거나 입력이 닫히면 끝납니다. */
         void readLoop( const StopToken& stopToken );
         /**
@@ -47,6 +47,8 @@ namespace sw
         [[nodiscard]] bool readLinePlatform( const StopToken& stopToken, string& outLine );
         /** @brief `readLinePlatform` 안에서 막힌 읽기를 취소합니다(`stop` 이 다른 스레드에서 부른다). 막히는 읽기가 없는 플랫폼 · 입력 종류는 아무것도 하지 않습니다. 플랫폼 파일이 정의한다. */
         void cancelReadPlatform();
+        /** @brief 읽기 스레드를 멈추고 기다립니다. 두 번 불러도 됩니다. */
+        void stop() SW_EXCLUDES_LOCK( _mutex );
 
     private:
         sw::thread            _thread;

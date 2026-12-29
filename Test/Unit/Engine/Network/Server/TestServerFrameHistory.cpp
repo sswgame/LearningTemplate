@@ -4,6 +4,19 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ServerFrameHistoryTestAccess @brief `ServerFrameHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerFrameHistoryTestAccess
+    {
+        static bool tryGetLatest( const ServerFrameHistory& self, ServerFrameSample& outSample )
+        {
+            return self._ring.empty() == false && self.tryGetSample( self._ring.size() - 1, outSample );
+        }
+        static bool tryGetSample( const ServerFrameHistory& self, uint32 index, ServerFrameSample& outSample ) { return self.tryGetSample( index, outSample ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestServerFrameHistory )
 
 // 서버 프레임 이력 — 용량 안에서는 순서대로, 넘치면 가장 오래된 것부터 덮고, 용량 0 은 아무것도 남기지 않으며, 덤프 본문에 머리와 칸이 든다.
@@ -34,12 +47,12 @@ SW_TEST_CASE( ServerFrameHistoryTest, KeepsTheNewestSamplesInOrder )
     history.record( makeSample( 4, 40 ) ); // 1 번 틱을 덮는다
     SW_REQUIRE_EQUAL( history.getCount(), 3u );
     ServerFrameSample sample;
-    SW_REQUIRE_TRUE( history.tryGetSample( 0, sample ) );
+    SW_REQUIRE_TRUE( ServerFrameHistoryTestAccess::tryGetSample( history, 0, sample ) );
     SW_EXPECT_EQUAL( sample._tick, uint64( 2 ) );
-    SW_REQUIRE_TRUE( history.tryGetSample( 2, sample ) );
+    SW_REQUIRE_TRUE( ServerFrameHistoryTestAccess::tryGetSample( history, 2, sample ) );
     SW_EXPECT_EQUAL( sample._tick, uint64( 4 ) );
-    SW_EXPECT_FALSE( history.tryGetSample( 3, sample ) );
-    SW_REQUIRE_TRUE( history.tryGetLatest( sample ) );
+    SW_EXPECT_FALSE( ServerFrameHistoryTestAccess::tryGetSample( history, 3, sample ) );
+    SW_REQUIRE_TRUE( ServerFrameHistoryTestAccess::tryGetLatest( history, sample ) );
     SW_EXPECT_EQUAL( sample._bodyMicroseconds, int64( 40 ) );
 }
 
@@ -50,7 +63,7 @@ SW_TEST_CASE( ServerFrameHistoryTest, ZeroCapacityKeepsNothing )
     history.record( makeSample( 1, 10 ) );
     SW_EXPECT_EQUAL( history.getCount(), 0u );
     ServerFrameSample sample;
-    SW_EXPECT_FALSE( history.tryGetLatest( sample ) );
+    SW_EXPECT_FALSE( ServerFrameHistoryTestAccess::tryGetLatest( history, sample ) );
 }
 
 SW_TEST_CASE( ServerFrameHistoryTest, ReportHasTheHeaderAndOneLinePerSample )

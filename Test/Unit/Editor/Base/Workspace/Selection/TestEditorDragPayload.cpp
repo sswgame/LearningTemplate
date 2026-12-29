@@ -9,6 +9,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorPayloadTypeSetTestAccess @brief `EditorPayloadTypeSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorPayloadTypeSetTestAccess
+    {
+        static constexpr bool isEmpty( const EditorPayloadTypeSet& self ) { return self._bits == 0; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorDragPayload )
 
 using namespace sw;
@@ -29,9 +38,9 @@ SW_TEST_CASE( EditorDragPayloadTest, TypeSetAcceptsOnlyListedTypes )
     SW_EXPECT_TRUE( hierarchyRow.contains( EditorPayloadType::GameObject ) );
     SW_EXPECT_TRUE( hierarchyRow.contains( EditorPayloadType::Asset ) );
     SW_EXPECT_FALSE( hierarchyRow.contains( EditorPayloadType::WidgetType ) );
-    SW_EXPECT_TRUE( none.isEmpty() );
+    SW_EXPECT_TRUE( EditorPayloadTypeSetTestAccess::isEmpty( none ) );
     SW_EXPECT_FALSE( none.contains( EditorPayloadType::Asset ) );
-    SW_EXPECT_FALSE( assetField.isEmpty() );
+    SW_EXPECT_FALSE( EditorPayloadTypeSetTestAccess::isEmpty( assetField ) );
 }
 
 /**

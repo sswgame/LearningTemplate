@@ -33,13 +33,17 @@ namespace sw::editor
          * @return 모델 원본 자리가 아니거나 서술 · 슬롯 폴더를 읽지 못하면 오류입니다.
          */
         [[nodiscard]] static expected<vector<ModelMaterialSlot>> collectSlots( const AbsolutePath& sourcePath );
-        /** @brief 슬롯 @p slot 을 꺼낼 손 머티리얼 자리(`<주인>/materials/<모델>_<슬롯>.material`, 소문자)입니다. 모델 원본 자리가 아니면 빈 경로입니다. */
-        [[nodiscard]] static AbsolutePath makeExtractPath( const AbsolutePath& sourcePath, string_view slot );
         /**
          * @brief 리맵이 없는 슬롯마다 손 머티리얼을 만들고 서술의 리맵에 적습니다. 이미 리맵이 있는 슬롯은 건너뛴다. 꺼낸 슬롯 수를 돌려준다(0 이면 쓸 것이 없었다).
          * @details 대상 파일이 하나라도 있으면 아무것도 쓰지 않고 `AlreadyExists` 다(손 파일을 덮지 않는다). 만든 파일과 서술 쓰기는 `EditorFileTransaction` 하나로 묶어
          *          도중에 지면 모두 되돌린다. 원본 서술이 없으면 오류다(리맵을 적을 곳이 없다).
          */
         [[nodiscard]] static expected<uint32> extract( const AbsolutePath& sourcePath );
+
+    private:
+        friend struct ModelMaterialExtractTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 슬롯 @p slot 을 꺼낼 손 머티리얼 자리(`<주인>/materials/<모델>_<슬롯>.material`, 소문자)입니다. 모델 원본 자리가 아니면 빈 경로입니다. */
+        [[nodiscard]] static AbsolutePath makeExtractPath( const AbsolutePath& sourcePath, string_view slot );
     };
 } // namespace sw::editor

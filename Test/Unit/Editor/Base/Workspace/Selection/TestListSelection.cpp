@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct ListSelectionTestAccess @brief `ListSelection` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ListSelectionTestAccess
+    {
+        static int32 getAnchor( const ListSelection& self ) { return self._anchor; }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestListSelection )
 
 /**
@@ -23,7 +32,7 @@ SW_TEST_CASE( ListSelectionTest, ModesCombineRangeAndSingles )
     selection.select( 2 );
     selection.select( 5, SelectionMode::Extend );
     SW_EXPECT_EQUAL( 4u, selection.getCount() );
-    SW_EXPECT_EQUAL( 2, selection.getAnchor() );
+    SW_EXPECT_EQUAL( 2, sw::editor::ListSelectionTestAccess::getAnchor( selection ) );
     SW_EXPECT_EQUAL( 5, selection.get() );
 
     selection.select( 3, SelectionMode::Toggle );

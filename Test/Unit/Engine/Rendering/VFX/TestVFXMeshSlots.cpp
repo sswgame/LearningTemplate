@@ -15,6 +15,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
+namespace sw
+{
+    /** @struct VFXMeshSlotVisibilityTestAccess @brief `VFXMeshSlotVisibility` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXMeshSlotVisibilityTestAccess
+    {
+        static const vector<uint32>& getVisibleSlots( const VFXMeshSlotVisibility& self ) { return self._visibleSlots; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestVFXMeshSlots )
 
 using namespace sw;
@@ -195,7 +204,7 @@ SW_TEST_CASE( VFXMeshSlotsTest, OnlyAliveSlotsAreVisibleAndOnlyChangesAreDirty )
     visibility.update( batch, vector<uint32>{ 5u, 1u } ); // 2 가 죽고 1 이 태어났다 — 5 는 그대로
     SW_EXPECT_TRUE( Util::readVisibleEntries( batch ) == ( vector<uint32>{ 1u, 5u } ) );
     SW_EXPECT_TRUE( Util::consumeDirtyEntries( registry, batch ) == ( vector<uint32>{ 1u, 2u } ) );
-    SW_EXPECT_TRUE( visibility.getVisibleSlots() == ( vector<uint32>{ 5u, 1u } ) );
+    SW_EXPECT_TRUE( VFXMeshSlotVisibilityTestAccess::getVisibleSlots( visibility ) == ( vector<uint32>{ 5u, 1u } ) );
 
     visibility.update( batch, vector<uint32>{ 1u, 5u } );
     SW_EXPECT_TRUE( Util::consumeDirtyEntries( registry, batch ).empty() );

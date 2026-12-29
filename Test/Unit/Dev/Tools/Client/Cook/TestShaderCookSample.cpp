@@ -3,10 +3,11 @@
 
 #include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 
-#include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Cook/ShaderBatchCookerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShaderCookSample )
 
@@ -38,7 +39,7 @@ SW_TEST_CASE( ShaderCookSampleTest, KeepsRequestsThatAddAnUncoveredValue )
         makeRequest( "engine/shaders/lit.hlsl", "PSMain", ShaderStage::Pixel, { "B=1", "A=1" } ), // 덮인 값뿐 — 빠진다
     };
     const vector<ShaderCookSampleAxis> allList{ ShaderCookSampleAxis::Source, ShaderCookSampleAxis::EntryPoint, ShaderCookSampleAxis::Stage, ShaderCookSampleAxis::PermutationDefine };
-    const vector<ShaderCookRequest>    samples = ShaderBatchCooker::selectSample( requests, allList );
+    const vector<ShaderCookRequest>    samples = ShaderBatchCookerTestAccess::selectSample( requests, allList );
     SW_REQUIRE_EQUAL( size_t{ 5 }, samples.size() );
     SW_EXPECT_EQUAL( string( "VSMain" ), samples[0]._entryPoint );
     SW_EXPECT_TRUE( samples[1]._permutations == vector<string>{ "A=1" } );
@@ -47,7 +48,7 @@ SW_TEST_CASE( ShaderCookSampleTest, KeepsRequestsThatAddAnUncoveredValue )
     SW_EXPECT_EQUAL( string( "engine/shaders/cull.hlsl" ), samples[4]._shaderPath );
 
     // 소스 축 하나면 소스마다 첫 요청 하나다.
-    const vector<ShaderCookRequest> bySourceList = ShaderBatchCooker::selectSample( requests, { ShaderCookSampleAxis::Source } );
+    const vector<ShaderCookRequest> bySourceList = ShaderBatchCookerTestAccess::selectSample( requests, { ShaderCookSampleAxis::Source } );
     SW_REQUIRE_EQUAL( size_t{ 2 }, bySourceList.size() );
     SW_EXPECT_EQUAL( string( "engine/shaders/cull.hlsl" ), bySourceList[1]._shaderPath );
 }

@@ -14,13 +14,15 @@
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekViewComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekNetSessionComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Match/HideSeek/HideSeekViewComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Match/PaintColorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Dev/Game/Base/Network/NetSimulationHarnessTestAccess.h"
+#include "Unit/Dev/Game/Base/Network/NetSimulationLinkConditionsTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 namespace sw
@@ -56,12 +58,12 @@ namespace
             return pPaint != nullptr ? pPaint->getStrokes().size() : 0;
         }
 
-        static bool isEveryClientConnected( const NetSimulationHarness& harness, void* /*pContext*/ ) { return harness.isEveryClientConnected(); }
+        static bool isEveryClientConnected( const NetSimulationHarness& harness, void* /*pContext*/ ) { return NetSimulationHarnessTestAccess::isEveryClientConnected( harness ); }
 
         /** @brief 클라이언트 월드(번호 @p pContext)의 1 번 자리 몸에 붓 자국이 닿았으면 참입니다. */
         static bool hasRemoteStroke( const NetSimulationHarness& harness, void* pContext )
         {
-            NetSimulationWorld* pWorld = harness.findClient( *static_cast<const int32*>( pContext ) );
+            NetSimulationWorld* pWorld = NetSimulationHarnessTestAccess::findClient( harness, *static_cast<const int32*>( pContext ) );
             return pWorld != nullptr && countStrokes( *pWorld, 1 ) > 0;
         }
 
@@ -93,7 +95,7 @@ namespace
     {
         NetEmulationConditions conditions;
         conditions._latency = Duration::fromMilliseconds( milliseconds );
-        return NetSimulationLinkConditions::makeSymmetric( conditions );
+        return NetSimulationLinkConditionsTestAccess::makeSymmetric( conditions );
     }
 
     float32 getPlayerX( NetSimulationWorld& world, uint32 index ) { return HideSeekNetSimulationGame::findPlayer( world, index )->getPrimarySceneComponent()->getWorldPosition()._x; }
@@ -124,15 +126,15 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBrushReachesItsSeatAfterAPlayerLe
     const expected<int32> client = harness.addClient( NetSimulationLinkConditions{} );
     SW_REQUIRE_TRUE( client.has_value() );
     int32 worldIndex = *client;
-    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
+    SW_REQUIRE_TRUE( NetSimulationHarnessTestAccess::stepUntil( harness, &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
     harness.stepTicks( kWarmUpTicks );
 
-    GameObject* pFirstPlayer = HideSeekNetSimulationGame::findPlayer( harness.getServer(), 0 );
+    GameObject* pFirstPlayer = HideSeekNetSimulationGame::findPlayer( NetSimulationHarnessTestAccess::getServer( harness ), 0 );
     SW_REQUIRE_NOT_NULL( pFirstPlayer );
     pFirstPlayer->getPrimarySceneComponent()->setLocalPosition( float3{ 0.0f, 0.0f, HideSeekNetSimulationGame::kOutside } );
     harness.stepTicks( kWarmUpTicks );
 
-    NetSimulationWorld* pClient = harness.findClient( worldIndex );
+    NetSimulationWorld* pClient = NetSimulationHarnessTestAccess::findClient( harness, worldIndex );
     SW_REQUIRE_NOT_NULL( pClient );
     // 자리를 받은 컴포넌트의 세션으로 보낸다. 따로 만든 세션은 자리를 몰라 아무것도 보내지 않는다.
     GameObject* pMatch = pClient->getObjectManager().findGameObjectByName( hashed_string( "Match" ) );
@@ -145,10 +147,10 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBrushReachesItsSeatAfterAPlayerLe
     input._buttonMask = 1u; // HS.Brush 를 누르고 있다
     sender.sendInput( input );
 
-    SW_EXPECT_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::hasRemoteStroke, &worldIndex, kPaintTickLimit ).has_value() );
+    SW_EXPECT_TRUE( NetSimulationHarnessTestAccess::stepUntil( harness, &HideSeekNetSimulationGame::hasRemoteStroke, &worldIndex, kPaintTickLimit ).has_value() );
     SW_EXPECT_EQUAL( size_t{ 1 }, HideSeekNetSimulationGame::countStrokes( *pClient, 1 ) );
     SW_EXPECT_EQUAL( size_t{ 0 }, HideSeekNetSimulationGame::countStrokes( *pClient, 2 ) );
-    SW_EXPECT_EQUAL( size_t{ 0 }, HideSeekNetSimulationGame::countStrokes( harness.getServer(), 2 ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, HideSeekNetSimulationGame::countStrokes( NetSimulationHarnessTestAccess::getServer( harness ), 2 ) );
 }
 
 /** @brief [HideSeekNetSimulationTest] 남의 몸은 상태 사이(4 틱)에도 틱마다 조금씩 가고, 순간 이동은 사이를 잇지 않는다 */
@@ -171,15 +173,15 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBodyIsInterpolatedBetweenStates, 
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 80 ) );
     SW_REQUIRE_TRUE( client.has_value() );
-    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
-    NetSimulationWorld* pClient = harness.findClient( *client );
+    SW_REQUIRE_TRUE( NetSimulationHarnessTestAccess::stepUntil( harness, &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
+    NetSimulationWorld* pClient = NetSimulationHarnessTestAccess::findClient( harness, *client );
     SW_REQUIRE_NOT_NULL( pClient );
 
-    float32    serverX     = getPlayerX( harness.getServer(), 2 );
+    float32    serverX     = getPlayerX( NetSimulationHarnessTestAccess::getServer( harness ), 2 );
     const auto advanceHost = [&harness, &serverX]()
     {
         serverX += kStep;
-        setPlayerX( harness.getServer(), 2, serverX );
+        setPlayerX( NetSimulationHarnessTestAccess::getServer( harness ), 2, serverX );
         harness.stepTicks( 1 );
     };
     for ( uint32 tick = 0; tick < kWarmUpTicks; ++tick )
@@ -202,7 +204,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, RemoteBodyIsInterpolatedBetweenStates, 
 
     const float32 before = previous;
     serverX += kJump;
-    setPlayerX( harness.getServer(), 2, serverX );
+    setPlayerX( NetSimulationHarnessTestAccess::getServer( harness ), 2, serverX );
     bool bArrived = false;
     for ( uint32 tick = 0; tick < kArriveTickLimit && bArrived == false; ++tick )
     {
@@ -237,11 +239,11 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
     SW_REQUIRE_TRUE( harness.initialize( sceneManager.getSceneEngineSubsystems(), NetSimulationDesc{}, &game ) );
     const expected<int32> client = harness.addClient( makeLatency( 100 ) );
     SW_REQUIRE_TRUE( client.has_value() );
-    SW_REQUIRE_TRUE( harness.stepUntil( &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
-    NetSimulationWorld* pClient = harness.findClient( *client );
+    SW_REQUIRE_TRUE( NetSimulationHarnessTestAccess::stepUntil( harness, &HideSeekNetSimulationGame::isEveryClientConnected, nullptr, kConnectTickLimit ).has_value() );
+    NetSimulationWorld* pClient = NetSimulationHarnessTestAccess::findClient( harness, *client );
     SW_REQUIRE_NOT_NULL( pClient );
 
-    GameObject* pServerMatch = harness.getServer().getObjectManager().findGameObjectByName( hashed_string( "Match" ) );
+    GameObject* pServerMatch = NetSimulationHarnessTestAccess::getServer( harness ).getObjectManager().findGameObjectByName( hashed_string( "Match" ) );
     GameObject* pClientMatch = pClient->getObjectManager().findGameObjectByName( hashed_string( "Match" ) );
     SW_REQUIRE_NOT_NULL( pServerMatch );
     SW_REQUIRE_NOT_NULL( pClientMatch );
@@ -251,7 +253,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
     SW_REQUIRE_NOT_NULL( pClientNet );
 
     // 이동기 대신 테스트가 걷는다: 클라이언트는 자리를 받은 뒤 프레임마다 한 걸음, 서버는 지난 갱신에 넣은 입력 차례만큼 간 자리에 둔다.
-    const float32 base    = getPlayerX( harness.getServer(), 1 );
+    const float32 base    = getPlayerX( NetSimulationHarnessTestAccess::getServer( harness ), 1 );
     float32       pushed  = 0.0f;
     const auto    advance = [&]()
     {
@@ -259,7 +261,7 @@ SW_TEST_CASE( HideSeekNetSimulationTest, LocalBodyIsCorrectedOnlyByTheServerDiff
             setPlayerX( *pClient, 1, getPlayerX( *pClient, 1 ) + kStep );
         const uint32 applied = test::ReflectedFieldRead::readReference<SeatPawnReplicationServer>( *pServerNet, "_replicationServer" ).getAppliedInput( 1 );
         if ( applied != 0 )
-            setPlayerX( harness.getServer(), 1, base + kStep * static_cast<float32>( applied ) + pushed );
+            setPlayerX( NetSimulationHarnessTestAccess::getServer( harness ), 1, base + kStep * static_cast<float32>( applied ) + pushed );
         harness.stepTicks( 1 );
     };
     for ( uint32 tick = 0; tick < kWarmUpTicks; ++tick )

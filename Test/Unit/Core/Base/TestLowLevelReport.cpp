@@ -22,6 +22,15 @@
     #error "Unsupported platform"
 #endif
 
+namespace sw::internal
+{
+    /** @struct LowLevelObserverUtilTestAccess @brief `LowLevelObserverUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LowLevelObserverUtilTestAccess
+    {
+        static LowLevelReporterSuspension suspendLowLevelReporter() { return LowLevelObserverUtil::suspendLowLevelReporter(); }
+    };
+} // namespace sw::internal
+
 SW_TEST_FILE_BEGIN( TestLowLevelReport )
 
 using namespace sw;
@@ -121,7 +130,7 @@ namespace
     public:
         explicit ScopedLowLevelCapture( internal::LowLevelReporterFunction pfnReporter, bool bHandled = true )
             : _savedStderr{ -1 }
-            , _suspension{ internal::LowLevelObserverUtil::suspendLowLevelReporter() } // 로그가 건 보고자를 범위 동안 떼어 둔다 — 보고자는 하나라 그대로 걸면 이중 등록 단언이다
+            , _suspension{ sw::internal::LowLevelObserverUtilTestAccess::suspendLowLevelReporter() } // 로그가 건 보고자를 범위 동안 떼어 둔다 — 보고자는 하나라 그대로 걸면 이중 등록 단언이다
             , _registration{}
         {
             LowLevelReportTestInternal::s_received = {};
@@ -364,7 +373,7 @@ SW_TEST_CASE( LowLevelReportTest, RequireNonNullReturnsTheReferenceWithoutReport
  */
 SW_TEST_CASE( LowLevelReportTest, SecondReporterBindAsserts )
 {
-    const internal::LowLevelReporterSuspension   hostSuspension = internal::LowLevelObserverUtil::suspendLowLevelReporter();
+    const internal::LowLevelReporterSuspension   hostSuspension = sw::internal::LowLevelObserverUtilTestAccess::suspendLowLevelReporter();
     const internal::LowLevelReporterSubscription first          = internal::LowLevelObserverUtil::registerLowLevelReporter( &LowLevelReportTestInternal::reporter );
     SW_EXPECT_TRUE( first.isActive() );
     LowLevelReportTestInternal::s_received = {};

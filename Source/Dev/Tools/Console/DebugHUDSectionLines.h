@@ -48,8 +48,6 @@ namespace sw
         static void write( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );
         /** @brief 줄 이름에 @p filter 가 들어 있으면(대소문자 무시, 빈 거르기는 모두) true 입니다. */
         static bool matchesFilter( string_view label, string_view filter );
-        /** @brief 폴더 구분자 · 드라이브 · 앞 점이 없는 파일 이름이면 true 입니다(`hud.csv` 가 `DebugStats/` 밖에 쓰지 않게). */
-        static bool isPlainFileName( string_view fileName );
         /** @brief @p writer 의 줄을 CSV 표(Section · Line · Value · Warning)로 바꿉니다. */
         static CSVTable makeTable( string_view sectionName, const DebugHUDSectionWriter& writer, string_view filter );
         /**
@@ -64,12 +62,16 @@ namespace sw
         static vector<DebugHUDRow> makeRows( const DebugHUDSectionWriter& writer, string_view filter, DebugHUDRowSort sort, SortOrder order );
         /** @brief 줄 이름이 @p label(대소문자 무시)이고 오브젝트를 가리키는 첫 줄의 핸들입니다(없으면 무효). */
         static GameObjectHandle findLineObject( const DebugHUDSectionWriter& writer, string_view label );
-        /** @brief @p policy 의 예산을 @p registry 에 겁니다(있던 것은 덮는다). */
-        static void applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy );
         /** @brief `DevConfig.json:_debugHUDBudget` 를 읽어 예산을 새로 겁니다. 읽지 못하면 오류를 남기고 false 입니다(예산은 그대로). */
         static bool applyDataBudgets( DebugHUDRegistrySubsystem& registry );
 
     private:
+        friend struct DebugHUDSectionLinesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static void writeWatches( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer );
+        /** @brief 폴더 구분자 · 드라이브 · 앞 점이 없는 파일 이름이면 true 입니다(`hud.csv` 가 `DebugStats/` 밖에 쓰지 않게). */
+        static bool isPlainFileName( string_view fileName );
+        /** @brief @p policy 의 예산을 @p registry 에 겁니다(있던 것은 덮는다). */
+        static void applyBudgets( DebugHUDRegistrySubsystem& registry, const DebugHUDBudgetPolicy& policy );
     };
 } // namespace sw

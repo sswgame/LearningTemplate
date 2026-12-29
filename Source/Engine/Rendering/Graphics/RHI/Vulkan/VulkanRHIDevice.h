@@ -904,9 +904,6 @@ namespace sw
         void retireFinishedTransfers();
 
     private:
-        // ------------------------------------------------------------------------------
-        // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
-        // ------------------------------------------------------------------------------
     public:
         [[nodiscard]] AsyncLoadState pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool           takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
@@ -934,7 +931,6 @@ namespace sw
         void endFrameInternal( bool bVsync, bool bPresent ) override;
         /** @brief 커맨드 리스트를 프레임 스트림의 제출 순서에 연결합니다. 즉시 모드면 바로 제출합니다. */
         void executeCommandListInternal( IRHICommandList* pCmdList ) override;
-        void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) override;
         /** @brief 그래픽스 일을 큐에 내며 세마포어를 신호하고, 두 번째 큐가 그것을 기다려 리스트를 실행한 뒤 다른 세마포어를 신호합니다. 그 세마포어의 번호를 돌려준다. */
         RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList ) override;
         /** @brief 표면을 잃었다(Android `APP_CMD_TERM_WINDOW`) — GPU 를 쉬게 하고 스왑체인 · 표면을 놓습니다. */
@@ -1098,7 +1094,6 @@ namespace sw
         /**
          * @brief 시작되지 못한 프레임(최소화, 스왑체인 재생성 중)에 기록되다 버려진 리스트가 바꾼 레이아웃의 원래 값입니다.
          * @details 리스트가 제출되지 않으므로 `VulkanTextureRecord::_layout` 만 앞서 나간다. 다음 `beginFrame` 이 되돌린다.
-         *          프레임 밖 일회성 제출(`executeCommandListImmediate`)은 제출한 리스트의 기록을 지운다.
          */
         vector<VulkanPendingLayout> _droppedFrameLayouts SW_GUARDED_BY( _droppedLayoutMutex );
         /// @brief 리스트에 빌려주는 (풀, 버퍼) 쌍의 재사용 풀입니다. 펜스를 통과한 것만 들어 있습니다.

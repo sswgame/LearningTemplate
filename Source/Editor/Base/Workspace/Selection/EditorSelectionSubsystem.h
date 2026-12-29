@@ -152,9 +152,7 @@ namespace sw::editor
          * @brief 여러 에셋을 한 번에 고르고 알림은 한 번만 보냅니다. 여러 개를 고르는 길(되돌리기 복원 등)은 이것만 씁니다.
          * @details `selectObjects` 와 같은 모양이다 — 포함 확인은 해시 색인, 뺀 것은 끝에 한 번 접는다(유니티 `Selection.objects = 배열` 처럼 한 번 대입).
          */
-        void selectAssets( const vector<string>& assetPaths, SelectionMode mode = SelectionMode::Replace );
-        /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(콘텐츠 브라우저 칸 그리기). */
-        bool                  hasAsset( string_view assetPath ) const;
+        void                  selectAssets( const vector<string>& assetPaths, SelectionMode mode = SelectionMode::Replace );
         string_view           getPrimaryAsset() const;
         const vector<string>& getSelectedAssets() const { return _selectedAsset.getList(); }
         /**
@@ -163,11 +161,9 @@ namespace sw::editor
          */
         void remapAssets( const unordered_map<string, string>& oldToNew );
 
-        void              clearObjectSelection();
-        void              clearAssetSelection();
-        void              clearAll();
-        void              pruneInvalid();
-        Delegate<void()>& onSelectionChanged() { return _onSelectionChanged; }
+        void clearObjectSelection();
+        void clearAll();
+        void pruneInvalid();
         /** @brief 선택이 바뀔 때마다 오르는 차례입니다 — 드물게 보는 쪽(HUD 4 Hz)이 그 사이의 바뀜(비웠다 같은 것을 다시 고름)을 놓치지 않는다. */
         uint64 getRevision() const { return _revision; }
 
@@ -195,6 +191,8 @@ namespace sw::editor
         GameObject* findObject( GameObjectHandle handle ) const;
 
     private:
+        friend struct EditorSelectionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지난 답을 낸 때입니다. 선택 차례와 오브젝트 구조 세대가 그대로면 답을 다시 씁니다. */
         struct AnswerKey
         {

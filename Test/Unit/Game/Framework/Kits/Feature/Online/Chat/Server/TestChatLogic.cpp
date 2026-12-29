@@ -2,10 +2,13 @@
 // 버스로 온 메시지, 기록 쓰기 · 읽기 · 커서 · 보존, 신고. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Base/Duration.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
@@ -19,12 +22,14 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
+#include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanctionStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -32,10 +37,27 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+namespace sw
+{
+    /** @struct ChatLogicTestAccess @brief `ChatLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChatLogicTestAccess
+    {
+        static int32 getLocalMemberCount( const ChatLogic& self, string_view channelID )
+        {
+            const auto channelIt = ContainerUtil::find( self._channelToMember, channelID );
+            return channelIt != self._channelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
+        }
+        static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) { return ChatLogic::deleteAccount( connection, accountID, now ); }
+        static ServiceStoreResult backfillWhisperParticipants( IServiceStoreConnection& connection, Duration rollout, UnixMilliseconds now, ServiceBackfillReport& outReport ) { return ChatLogic::backfillWhisperParticipants( connection, rollout, now, outReport ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestChatLogic )
 
@@ -329,7 +351,7 @@ namespace
             ServiceBackfillReport report;
             for ( int32 callIndex = 0; callIndex < 16 && report._bDone == false; ++callIndex )
             {
-                SW_EXPECT_TRUE( ChatLogic::backfillWhisperParticipants( database, Duration::zero(), kNow, report ) == ServiceStoreResult::Ok );
+                SW_EXPECT_TRUE( ChatLogicTestAccess::backfillWhisperParticipants( database, Duration::zero(), kNow, report ) == ServiceStoreResult::Ok );
             }
             SW_EXPECT_TRUE( report._bDone );
         }
@@ -385,7 +407,7 @@ SW_TEST_CASE( ChatLogicTest, JoinAndLeaveRules )
 
     SW_EXPECT_TRUE( fixture.join( kAlice ) == ChatResult::Ok );
     SW_EXPECT_TRUE( fixture.join( kAlice ) == ChatResult::Ok ); // 두 번 들어와도 한 번이다
-    SW_EXPECT_EQUAL( 1, fixture._service.getLocalMemberCount( kWorld ) );
+    SW_EXPECT_EQUAL( 1, ChatLogicTestAccess::getLocalMemberCount( fixture._service, kWorld ) );
 
     for ( int32 index = 1; index < kChannelLimit; ++index )
     {
@@ -402,7 +424,7 @@ SW_TEST_CASE( ChatLogicTest, JoinAndLeaveRules )
     SW_EXPECT_TRUE( fixture.take( 52 )._result.hasError( OnlineError::kInvalidRequest ) ); // 들어가기와 같은 답이다
     fixture._service.leaveChannel( kAlice, kWorld, 51 );
     SW_EXPECT_TRUE( fixture.take( 51 )._result == ChatResult::Ok );
-    SW_EXPECT_EQUAL( 0, fixture._service.getLocalMemberCount( kWorld ) );
+    SW_EXPECT_EQUAL( 0, ChatLogicTestAccess::getLocalMemberCount( fixture._service, kWorld ) );
     SW_EXPECT_TRUE( fixture.join( kAlice, "custom.over" ) == ChatResult::Ok );
 }
 
@@ -528,7 +550,7 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
     fixture._service.takeCompletions( completions );
     SW_EXPECT_EQUAL( size_t( 2 ), completions.size() );
 
-    database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( database, ServiceStoreFault::RejectRead );
     SW_EXPECT_TRUE( fixture._service.addMember( kBob, kWorld, kNow ) == ChatResult::Ok ); // 읽기가 진다
     fixture._service.sendMessage( kBob, kWorld, "x", kNow, 4 );
     SW_EXPECT_TRUE( fixture.take( 4 )._result.hasError( OnlineError::kUnavailable ) ); // 막을 수 있는지 모르면 내보내지 않는다
@@ -537,7 +559,7 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
     fixture._service.sendMessage( kCarol, kWorld, "y", kNow, 5 );
     fixture._service.removeAccount( kCarol );
     SW_EXPECT_TRUE( fixture.take( 5 )._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 2, fixture._service.getLocalMemberCount( kWorld ) );
+    SW_EXPECT_EQUAL( 2, ChatLogicTestAccess::getLocalMemberCount( fixture._service, kWorld ) );
 }
 
 /** @brief [ChatLogicTest] 도배 · 반복은 기다릴 시간과 함께 거절하고, 금칙어는 가려서 나간다. 거절 방식이면 Rejected 다 */
@@ -833,7 +855,7 @@ SW_TEST_CASE( ChatLogicTest, HistoryTrimsAndDropsWhenItMust )
     SW_REQUIRE_EQUAL( size_t( 1 ), trimmed._histories.size() );
     SW_EXPECT_EQUAL( string( "new" ), trimmed._histories[0]._text );
 
-    database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.send( kAlice, "lost", kWorld, later )._result == ChatResult::Ok );
     fixture.flush( later );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.history( kAlice )._histories.size() );
@@ -932,11 +954,11 @@ SW_TEST_CASE( ChatLogicTest, RepeatedReportOfAMessageIsStoredOnce )
     SW_EXPECT_EQUAL( size_t( 2 ), reports.size() );
 
     // 신고자가 탈퇴하면 계정 id 가 든 멱등 기록은 지우고 신고(GM 증거)는 남긴다
-    SW_REQUIRE_EQUAL( 2, database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_REQUIRE_EQUAL( 2, database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
     ChatTestUtil::finishParticipantBackfill( database );
-    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kBob, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceIdempotency::getTable().getName() ) );
-    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) ); // 색인 줄의 키에도 계정 id 가 든다
+    SW_REQUIRE_TRUE( ChatLogicTestAccess::deleteAccount( database, kBob, kNow ) == ServiceStoreResult::Ok );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceIdempotencyTestAccess::getExpiryTable().getName() ) ); // 색인 줄의 키에도 계정 id 가 든다
     reports.clear();
     SW_REQUIRE_TRUE( ServiceReportStore::listReports( database, true, "", 10, reports, nextCursor ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( size_t( 2 ), reports.size() );
@@ -1028,7 +1050,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_REQUIRE_EQUAL( 4, database.countRecords( senderTable ) );
 
     ChatTestUtil::finishParticipantBackfill( database );
-    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ChatLogicTestAccess::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // Bob 의 월드 글만 남는다
     const ChatCompletion left = fixture.history( kBob );
     SW_REQUIRE_EQUAL( size_t( 1 ), left._histories.size() );
@@ -1039,7 +1061,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
     SW_REQUIRE_TRUE( ServiceRecordReader::readPage( database, senderTable, senderPrefix.view(), "", 100, SortOrder::Ascending, senders ).isOk() );
     SW_EXPECT_TRUE( senders.empty() );
     SW_EXPECT_EQUAL( 1, database.countRecords( senderExpiryTable ) );                               // Bob 의 줄만 남는다
-    SW_EXPECT_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok ); // 멱등
+    SW_EXPECT_TRUE( ChatLogicTestAccess::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok ); // 멱등
 
     ServiceTTLRule        senderRule = ChatLogic::makeSenderTTLRule( 30 * kChatDay );
     ServiceTTLSweepReport report;
@@ -1129,12 +1151,12 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionWaitsForParticipantBackfill )
     SW_REQUIRE_TRUE( ServiceCommitRunner::erasePrefix( database, participantTable, "" ) == ServiceStoreResult::Ok );
     SW_REQUIRE_TRUE( ServiceCommitRunner::erasePrefix( database, participantIndexTable, "" ) == ServiceStoreResult::Ok );
 
-    SW_EXPECT_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( ChatLogicTestAccess::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 2, database.countRecords( historyTable ) );
 
     ChatTestUtil::finishParticipantBackfill( database );
     SW_EXPECT_EQUAL( 4, database.countRecords( participantTable ) ); // 채널 둘 × 참여자 둘
-    SW_REQUIRE_TRUE( ChatLogic::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ChatLogicTestAccess::deleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) ); // Bob-Carol 만 남는다
     SW_EXPECT_EQUAL( 2, database.countRecords( participantTable ) );
 

@@ -8,17 +8,27 @@
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/UI/Widget/ListViewWidget.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/UI/Widget/ListViewWidget.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
+
+namespace sw
+{
+    /** @struct ListViewWidgetTestAccess @brief `ListViewWidget` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ListViewWidgetTestAccess
+    {
+        static void setScrollOffset( ListViewWidget& self, float32 scrollOffset ) { self.setScrollOffset( scrollOffset ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestListViewWidget )
 
@@ -84,11 +94,11 @@ SW_TEST_CASE( ListViewWidgetTest, ScrollingOneRowRebindsOneWidget )
     ListViewWidget& list = Util::makeList( tree, 100 );
     (void)UITestUtil::layout( tree, Util::kViewport );
     const uint32 bindsBefore = Util::s_bindCount;
-    list.setScrollOffset( Util::kRowHeight );
+    ListViewWidgetTestAccess::setScrollOffset( list, Util::kRowHeight );
     (void)UITestUtil::layout( tree, Util::kViewport );
     SW_EXPECT_EQUAL( bindsBefore, Util::s_bindCount );
     SW_EXPECT_EQUAL( 0u, list.findItemIndex( *list.getChild( 0 ) ).value() );
-    list.setScrollOffset( 2.0f * Util::kRowHeight );
+    ListViewWidgetTestAccess::setScrollOffset( list, 2.0f * Util::kRowHeight );
     (void)UITestUtil::layout( tree, Util::kViewport );
     SW_EXPECT_EQUAL( bindsBefore + 1u, Util::s_bindCount );
     SW_EXPECT_EQUAL( 7u, list.findItemIndex( *list.getChild( 0 ) ).value() ); // 항목 k 는 줄 k % 7 이 맡는다
@@ -102,9 +112,9 @@ SW_TEST_CASE( ListViewWidgetTest, ScrollClampsAndScrollToItemMovesMinimally )
     WidgetTree      tree;
     ListViewWidget& list = Util::makeList( tree, 100 );
     (void)UITestUtil::layout( tree, Util::kViewport );
-    list.setScrollOffset( 1.0e6f );
+    ListViewWidgetTestAccess::setScrollOffset( list, 1.0e6f );
     SW_EXPECT_EQUAL( 1900.0f, list.getScrollOffset() ); // 100 × 20 − 100
-    list.setScrollOffset( 0.0f );
+    ListViewWidgetTestAccess::setScrollOffset( list, 0.0f );
     list.scrollToItem( 2 ); // 이미 보인다
     SW_EXPECT_EQUAL( 0.0f, list.getScrollOffset() );
     list.scrollToItem( 10 ); // 아래 끝에 걸린다: 11 × 20 − 100
@@ -186,11 +196,11 @@ SW_TEST_CASE( ListViewWidgetTest, ScreenFocusesTheFirstRowAfterItsFirstLayout )
 {
     const test::ScopedAssetTags tagScope{ AssetTagSet{} }; // 화면 갱신이 올리는 화면 등급 태그를 케이스 끝에 되돌린다
     InputSubsystem              input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     for ( const UIInputMode mode : { UIInputMode::Pointer, UIInputMode::Navigation } )
     {
         UISubsystem uiSystem;
-        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
         uiSystem.setInputMode( mode );
 
         unique_ptr<ListViewWidget> root  = make_unique<ListViewWidget>();
@@ -203,13 +213,13 @@ SW_TEST_CASE( ListViewWidgetTest, ScreenFocusesTheFirstRowAfterItsFirstLayout )
         const UIFocusManager& focus = uiSystem.getInputRouter().getFocusManager();
         SW_EXPECT_TRUE( focus.getFocusedWidget() == kInvalidWidgetID );
 
-        uiSystem.update( RealSeconds{ 0.016f }, uiSystem.computeViewport( float2{ 640.0f, 360.0f }, 1.0f, float4{} ) );
+        uiSystem.update( RealSeconds{ 0.016f }, UISubsystemTestAccess::computeViewport( uiSystem, float2{ 640.0f, 360.0f }, 1.0f, float4{} ) );
         SW_REQUIRE_TRUE( pList->getChildCount() > 0 );
         const WidgetID expected = mode == UIInputMode::Navigation ? pList->getChild( 0 )->getID() : kInvalidWidgetID;
         SW_EXPECT_TRUE( focus.getFocusedWidget() == expected );
-        uiSystem.shutdown();
+        UISubsystemTestAccess::shutdown( uiSystem );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

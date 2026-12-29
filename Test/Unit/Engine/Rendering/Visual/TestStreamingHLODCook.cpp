@@ -7,21 +7,21 @@
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
-
-#include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Visual/Component/InstancedMeshComponentTestAccess.h"
+#include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
 SW_TEST_FILE_BEGIN( TestStreamingHLODCook )
 
@@ -172,17 +172,17 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyInstancesUseWorldPlacement )
 
     const InstancedMeshComponent* pFirstInstances = pFirst->getComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pFirstInstances );
-    SW_EXPECT_EQUAL( string( "Cube" ), pFirstInstances->getMeshID() );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, pFirstInstances->getInstances().size() );
-    SW_EXPECT_NEAR( 2.0f, pFirstInstances->getInstances()[0]._position._x, 1e-4f );
-    SW_EXPECT_NEAR( 5.0f, pFirstInstances->getInstances()[1]._position._z, 1e-4f );
+    SW_EXPECT_EQUAL( string( "Cube" ), InstancedMeshComponentTestAccess::getMeshID( *pFirstInstances ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, InstancedMeshComponentTestAccess::getInstances( *pFirstInstances ).size() );
+    SW_EXPECT_NEAR( 2.0f, InstancedMeshComponentTestAccess::getInstances( *pFirstInstances )[0]._position._x, 1e-4f );
+    SW_EXPECT_NEAR( 5.0f, InstancedMeshComponentTestAccess::getInstances( *pFirstInstances )[1]._position._z, 1e-4f );
 
     const InstancedMeshComponent* pScaledInstances = pScaled->getComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pScaledInstances );
-    SW_EXPECT_EQUAL( string( "Sphere" ), pScaledInstances->getMeshID() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pScaledInstances->getInstances().size() );
-    SW_EXPECT_NEAR( 25.0f, pScaledInstances->getInstances()[0]._position._x, 1e-4f );
-    SW_EXPECT_NEAR( 2.0f, pScaledInstances->getInstances()[0]._scale._y, 1e-4f );
+    SW_EXPECT_EQUAL( string( "Sphere" ), InstancedMeshComponentTestAccess::getMeshID( *pScaledInstances ) );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, InstancedMeshComponentTestAccess::getInstances( *pScaledInstances ).size() );
+    SW_EXPECT_NEAR( 25.0f, InstancedMeshComponentTestAccess::getInstances( *pScaledInstances )[0]._position._x, 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, InstancedMeshComponentTestAccess::getInstances( *pScaledInstances )[0]._scale._y, 1e-4f );
 }
 
 /**
@@ -207,8 +207,8 @@ SW_TEST_CASE( StreamingHLODCookTest, RareMeshesMergeByMaterial )
     const InstancedMeshComponent* pMerged = Util::findMerged( *pFirst );
     SW_REQUIRE_NOT_NULL( pMerged );
     SW_REQUIRE_EQUAL( size_t{ 2 }, pMerged->getParts().size() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, pMerged->getInstances().size() );
-    SW_EXPECT_NEAR( 3.5f, pMerged->getInstances()[0]._position._x, 1e-4f ); // (2 + 5) / 2
+    SW_REQUIRE_EQUAL( size_t{ 1 }, InstancedMeshComponentTestAccess::getInstances( *pMerged ).size() );
+    SW_EXPECT_NEAR( 3.5f, InstancedMeshComponentTestAccess::getInstances( *pMerged )[0]._position._x, 1e-4f ); // (2 + 5) / 2
     SW_EXPECT_NEAR( -1.5f, pMerged->getParts()[0]._position._x, 1e-4f );
     SW_EXPECT_NEAR( 1.5f, pMerged->getParts()[1]._position._z, 1e-4f );
     SW_EXPECT_TRUE( Util::findMerged( *pScaled ) == nullptr );
@@ -291,10 +291,10 @@ SW_TEST_CASE( StreamingHLODCookTest, InstancedMeshesJoinTheProxy )
     SW_REQUIRE_NOT_NULL( pProxy );
     const InstancedMeshComponent* pInstances = pProxy->getComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pInstances );
-    SW_REQUIRE_EQUAL( size_t{ 3 }, pInstances->getInstances().size() );
-    SW_EXPECT_NEAR( 4.0f, pInstances->getInstances()[1]._position._x, 1e-4f );
-    SW_EXPECT_NEAR( 5.0f, pInstances->getInstances()[2]._position._x, 1e-4f );
-    SW_EXPECT_NEAR( 2.0f, pInstances->getInstances()[2]._scale._x, 1e-4f );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, InstancedMeshComponentTestAccess::getInstances( *pInstances ).size() );
+    SW_EXPECT_NEAR( 4.0f, InstancedMeshComponentTestAccess::getInstances( *pInstances )[1]._position._x, 1e-4f );
+    SW_EXPECT_NEAR( 5.0f, InstancedMeshComponentTestAccess::getInstances( *pInstances )[2]._position._x, 1e-4f );
+    SW_EXPECT_NEAR( 2.0f, InstancedMeshComponentTestAccess::getInstances( *pInstances )[2]._scale._x, 1e-4f );
 }
 
 /**
@@ -344,8 +344,8 @@ SW_TEST_CASE( StreamingHLODCookTest, ProxyKeepsSourceRenderFlags )
                 continue;
             const InstancedMeshComponent& instances = *static_cast<const InstancedMeshComponent*>( pComponent );
             const bool                    bMerged   = instances.isMerged();
-            const PrimitiveRenderFlags&   flags     = instances.getRenderFlags();
-            const size_t                  count     = bMerged ? instances.getParts().size() : instances.getInstances().size();
+            const PrimitiveRenderFlags&   flags     = InstancedMeshComponentTestAccess::getRenderFlags( instances );
+            const size_t                  count     = bMerged ? instances.getParts().size() : InstancedMeshComponentTestAccess::getInstances( instances ).size();
             mergedCount += bMerged ? 1u : 0u;
             SW_EXPECT_EQUAL( flags._bCastShadow ? 1u : 2u, flags._renderLayerMask );
             SW_EXPECT_TRUE( bMerged == false || flags._bCastShadow == false ); // 그림자를 드리우는 바위는 하나뿐이라 합치지 않는다

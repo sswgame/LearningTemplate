@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackendTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 namespace sw::test
@@ -66,7 +67,7 @@ namespace sw::test
         /** @brief 플랫폼 클라우드 파일 @p pFileName 이 저장소에서 놓인 경로입니다. */
         [[nodiscard]] AbsolutePath makeCloudPath( const utf8* pFileName ) const
         {
-            return FileLocalStoreBackend{ _root }.makeSlotPath( LocalPlatformServices::makeCloudSlotName( pFileName ) );
+            return sw::FileLocalStoreBackendTestAccess::makeSlotPath( FileLocalStoreBackend{ _root }, LocalPlatformServices::makeCloudSlotName( pFileName ) );
         }
     };
 

@@ -245,8 +245,7 @@ namespace sw
          */
         float3 chooseAvatarStart() const;
 
-        const HubAvatar*         findAvatar( uint32 avatarID ) const;
-        const HubPlacementState* findPlacement( uint32 placementID ) const;
+        const HubAvatar* findAvatar( uint32 avatarID ) const;
         /** @brief 아바타가 든 파티의 인원입니다. 파티가 없으면 1 입니다. 아바타가 없으면 0 입니다. */
         int32 getPartySize( uint32 avatarID ) const;
         /** @brief 진행 · 파티가 바뀌었으면 true 를 돌려주고 표시를 지웁니다(서버 링크가 알릴 때 부른다). */
@@ -264,6 +263,8 @@ namespace sw
         }
 
     private:
+        friend struct HubSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `kHubNetIDRanges._avatars` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
         uint32     allocateAvatarID();
         HubAvatar* findAvatarMutable( uint32 avatarID );
@@ -273,7 +274,8 @@ namespace sw
         /** @brief 쓰러뜨린 짐승의 보상 — 경험은 나눔 거리 안의 파티원에게 나누고 동전은 친 사람이 갖는다. */
         void grantDefeatReward( HubAvatar& striker, const float3& at );
         /** @brief 파티에서 뺍니다. 한 사람만 남으면 파티를 풉니다. */
-        void detachFromParty( HubAvatar& avatar );
+        void                     detachFromParty( HubAvatar& avatar );
+        const HubPlacementState* findPlacement( uint32 placementID ) const;
 
     private:
         HubRules                         _rules;

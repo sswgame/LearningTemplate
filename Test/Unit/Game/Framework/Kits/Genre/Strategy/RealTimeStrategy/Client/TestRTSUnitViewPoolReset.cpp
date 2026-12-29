@@ -13,6 +13,15 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
 
+namespace sw
+{
+    /** @struct RTSUnitViewComponentTestAccess @brief `RTSUnitViewComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RTSUnitViewComponentTestAccess
+    {
+        static float32 measureViewLag( const RTSUnitViewComponent& self ) { return self.measureViewLag(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRTSUnitViewPoolReset )
 
 using namespace sw;
@@ -41,7 +50,7 @@ SW_TEST_CASE( RTSUnitViewPoolResetTest, ReleasedViewComesBackUnassigned )
     SW_REQUIRE_TRUE( pool.acquire( manager, "RTSUnit" ) == pObject );
     SW_EXPECT_EQUAL( freshUnit.isValid(), pView->getUnitID().isValid() );
     SW_EXPECT_FALSE( test::ReflectedFieldRead::read<bool>( *pView, kPlacedField ) );
-    SW_EXPECT_NEAR( -1.0f, pView->measureViewLag(), 1.0e-6f );
+    SW_EXPECT_NEAR( -1.0f, RTSUnitViewComponentTestAccess::measureViewLag( *pView ), 1.0e-6f );
     SW_EXPECT_EQUAL( uint64{ 1 }, pool.getCreatedCount().get() );
 }
 

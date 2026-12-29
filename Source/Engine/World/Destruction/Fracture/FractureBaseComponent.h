@@ -181,17 +181,13 @@ namespace sw
         const DestructionEventLog& getEventLog() const { return _eventLog; }
         /** @brief 사건 기록과 같은 인덱스의 값입니다. 그 사건이 맞힌 떨어진 그룹의 적용 직전 자세입니다. 앵커 그룹이거나 그룹이 없으면 비어 있습니다. */
         const vector<optional<FractureGroupPose>>& getEventGroupPoses() const { return _eventGroupPoses; }
-        /** @brief 맞은 그룹 @p pHit 의 사건 자세입니다. 그룹이 없거나 앵커 그룹이면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
-        [[nodiscard]] static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin );
-        const FractureAsset*                             findAsset() const { return _asset.get(); }
+        const FractureAsset*                       findAsset() const { return _asset.get(); }
         /** @brief 지금 있는 동적 바디 수(떨어진 그룹)입니다. */
         FUNCTION( Watch = "Fracture.DynamicBodies", Tooltip = "Flying piece bodies of the fracture component on target" )
         uint32 getDynamicBodyCount() const;
         /** @brief 지금 있는 정적 조각 바디 수(붙은 조각)입니다. */
         FUNCTION( Watch = "Fracture.StaticBodies", Tooltip = "Static bodies of the pieces still anchored on the fracture component on target" )
         uint32 getStaticBodyCount() const;
-        /** @brief 바디가 속한 그룹 번호입니다. 무효 바디이거나 이 컴포넌트의 바디가 아니면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
-        [[nodiscard]] optional<uint32> findGroupOfBody( PhysicsBodyHandle body ) const;
         /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
         const vector<BoneTransform>& getPiecePoses() const { return _piecePoses; }
 
@@ -252,6 +248,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct FractureBaseComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 데이터, 테이블, 앵커로 상태를 시작합니다. */
         [[nodiscard]] bool initializeState();
         /** @brief 앵커 잎을 오브젝트 자세(@p position · @p rotation · @p scale)로 정합니다(모드와 볼륨). */
@@ -326,6 +324,10 @@ namespace sw
         void recordRecentStateHash();
         /** @brief 피해 · 스냅샷을 쌓습니다. 이번 프레임에 `FractureNetworkSync::kMaxPendingDamage` 개가 찼으면 버리고 한 번 경고합니다. */
         void queuePending( FracturePendingDamage&& pending );
+        /** @brief 맞은 그룹 @p pHit 의 사건 자세입니다. 그룹이 없거나 앵커 그룹이면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
+        [[nodiscard]] static optional<FractureGroupPose> makeEventGroupPose( const FractureGroupState* pHit, const WorldOrigin& origin );
+        /** @brief 바디가 속한 그룹 번호입니다. 무효 바디이거나 이 컴포넌트의 바디가 아니면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
+        [[nodiscard]] optional<uint32> findGroupOfBody( PhysicsBodyHandle body ) const;
 
     private:
         /** @brief 막는 접촉 시작(`GameObjectEvents::_collisionBegin`)의 충격량을 피해 사건으로 쌓습니다. 권한이 있을 때만입니다. */

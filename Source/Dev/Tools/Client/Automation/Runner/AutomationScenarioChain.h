@@ -50,13 +50,6 @@ namespace sw
         /** @brief 단계 @p stageIndex(0 부터)의 보고 경로입니다. 단계가 하나면 @p reportPath 그대로이고, 여럿이면 확장자 앞에 `.<번호>`(1 부터)를 붙입니다. 빈 경로는 빈 채로 둡니다. */
         static AbsolutePath makeStageReportPath( const AbsolutePath& reportPath, size_t stageIndex, size_t stageCount );
         /**
-         * @brief @p paths 에서 @p passedList 에 든 단계를 뺍니다(철자 그대로 견준다). 뺀 경로는 @p outRemovedList 에 체인 순서로 둡니다.
-         * @details 첫 단계는 늘 남긴다. 첫 게임은 명령줄(`<Launch>` 값)로 그 단계에 맞춰 서고 단계 사이 재시작을 거치지 않기 때문이다. 둘째부터는 단계마다 게임을 다시 세우고
-         *          남은 상태를 실패로 잡으므로(`AutomationSessionSubsystem::startStage`, `StageStateLeak`) 앞 단계에 기대는 단계가 없어 빼도 뒤 단계가 같게 돈다.
-         *          남은 목록을 다시 걸러도 같은 목록이 나온다. 백엔드별 부모가 거른 목록을 자식이 환경을 물려받아 또 거르기 때문에 필요한 성질이다.
-         */
-        static vector<string> removePassedStages( const vector<string>& paths, const vector<string>& passedList, vector<string>& outRemovedList );
-        /**
          * @brief 환경 변수 `kScenarioSkipFileVariable` 이 가리키는 표의 단계를 @p scenarioList(`a,b,c`)에서 뺀 목록입니다. 변수가 없으면 그대로입니다.
          *        뺀 단계마다 `[Scenario] chain stage skipped - already passed: <경로>` 를 남긴다. 표를 읽지 못하면 오류다(빼지 않고 다 도는 폴백은 없다).
          */
@@ -107,10 +100,10 @@ namespace sw
         string describeStageEnd( size_t stageIndex, const AutomationRunResult& runResult, string_view scenarioName ) const;
         /** @brief 체인 끝 표 — 진 단계마다 `<번호>/<수> <이름>: <종류> - <까닭>` 한 줄(체인 순서)입니다. 반복 실패로 멈췄으면 마지막 줄이 `RepeatedFailure - …` 입니다. */
         const vector<string>& describeFailedStages() const { return _failedStageLines; }
-        /** @brief 반복 실패로 멈췄으면 그 한 줄(`RepeatedFailure - WaitStalled Screenshot RenderTemporalAccumulation x3`)입니다. 아니면 빈 글입니다. */
-        const string& getRepeatedFailureLine() const { return _repeatedFailureLine; }
 
     private:
+        friend struct AutomationScenarioChainTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 진 단계의 반복 열쇠 하나와 나온 수입니다. */
         struct RepeatCount
         {
@@ -120,6 +113,13 @@ namespace sw
 
         /** @brief 진 판정 @p runResult 의 반복 열쇠를 세고, 한도에 닿았으면 true 입니다(열쇠가 없는 실패는 세지 않는다). */
         [[nodiscard]] bool recordRepeat( const AutomationRunResult& runResult );
+        /**
+         * @brief @p paths 에서 @p passedList 에 든 단계를 뺍니다(철자 그대로 견준다). 뺀 경로는 @p outRemovedList 에 체인 순서로 둡니다.
+         * @details 첫 단계는 늘 남긴다. 첫 게임은 명령줄(`<Launch>` 값)로 그 단계에 맞춰 서고 단계 사이 재시작을 거치지 않기 때문이다. 둘째부터는 단계마다 게임을 다시 세우고
+         *          남은 상태를 실패로 잡으므로(`AutomationSessionSubsystem::startStage`, `StageStateLeak`) 앞 단계에 기대는 단계가 없어 빼도 뒤 단계가 같게 돈다.
+         *          남은 목록을 다시 걸러도 같은 목록이 나온다. 백엔드별 부모가 거른 목록을 자식이 환경을 물려받아 또 거르기 때문에 필요한 성질이다.
+         */
+        static vector<string> removePassedStages( const vector<string>& paths, const vector<string>& passedList, vector<string>& outRemovedList );
 
     private:
         vector<string>        _paths;

@@ -96,16 +96,6 @@ namespace sw
         UISubsystem( const UISubsystem& )            = delete;
         UISubsystem& operator=( const UISubsystem& ) = delete;
 
-        /**
-         * @brief 입력을 연결하고 시작합니다.
-         * @param inputManager 액션과 포인터를 읽는 입력입니다(테스트는 자기 것을 넘깁니다).
-         * @param pFontSubsystem 텍스트 측정과 그리기가 쓰는 글꼴입니다(레이아웃부터 사용). 없으면 텍스트 위젯의 크기가 0 입니다.
-         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/actions/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
-         * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
-         */
-        [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
-        /** @brief 화면을 모두 즉시 닫고 입력을 놓습니다. 걸어 둔 게임 정지 요청도 해제합니다. */
-        void shutdown();
         bool isInitialized() const;
 
         // Subsystem — 기동 단계 `UI`. 배율 규칙 · UI 행동 맵을 못 읽으면 데이터 오류라 기동 실패다(테마 목록은 서브시스템 `UIThemes` 가 읽는다).
@@ -125,11 +115,6 @@ namespace sw
          *          포인터 위치는 다음 `processInput` 이 이 뷰포트의 배율로 UI 단위로 바꾼다. `beginUpdate` 뒤 `completePaint` 와 같다.
          */
         void update( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
-        /**
-         * @brief 레이아웃까지 처리하고 그리기를 태스크로 띄웁니다(워커가 없으면 그 자리에서 칠한다). 게임 콜백(화면 틱 · 바인딩 · 마커 · `onUpdateAfterLayout`)은 띄우기 전에 부른 스레드에서 돕니다.
-         * @details 그리기가 도는 동안 화면 트리 · 글리프 캐시 · 그리기 목록은 그리기의 것이다. 그동안 도는 일은 씬 패킷 짓기다. 화면 · 그리기 결과를 내주거나 고치는 함수는 스스로 기다린다.
-         */
-        void beginUpdate( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
         /** @brief 띄운 그리기를 기다립니다. 띄운 것이 없으면 아무 일도 하지 않습니다. 화면 UI 밖에서 글리프 캐시를 쓰기 전에(캔버스 겹치기 · 아틀라스 올리기) 부릅니다. */
         void completePaint();
 
@@ -250,12 +235,6 @@ namespace sw
         // --- 게임 쪽이 묻는 것 -----------------------------------------------------------
         /** @brief Loading 레이어 화면(로딩 화면)이 떠 있으면 true 입니다(닫는 중인 화면은 제외). 자동화의 "씬 플레이 중" 판정은 이 값이 false 가 된 뒤에 합니다. */
         bool isLoadingScreenShown() const;
-        /**
-         * @brief 화면(로딩, HUD, 메뉴) 그리기와 포인터 입력을 막거나 해제합니다. 화면 상태(스택, 포커스)는 그대로이고, 오프스크린 미리보기는 계속 그립니다.
-         * @details 게임 update 가 돌지 않는 동안(에디터 멈춤, Simulate) 호스트가 켠다. 그 화면을 닫을 게임 코드가 돌지 않으므로, 그리면 편집 화면을 덮은 채 남기 때문이다
-         *          (언리얼 에디터 뷰포트도 PIE 전에는 UMG 위젯이 없다).
-         */
-        void setOnScreenSuppressed( bool bSuppressed ) { _bOnScreenSuppressed = bSuppressed ? SW_TRUE : SW_FALSE; }
         bool isOnScreenSuppressed() const { return _bOnScreenSuppressed == SW_TRUE; }
         /**
          * @brief 이 시스템이 공개하는 창구들입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). 시스템이 창구 인터페이스를 함께 상속하지 않는다(다중 상속 금지, 린트 `cpp-style`).
@@ -288,11 +267,6 @@ namespace sw
         /** @brief 해상도에서 배율을 구하는 규칙입니다. 기동 단계 `UI` 가 팩 설정 `_uiScaleSettings`(필수)로 정합니다. */
         const UIScaleSettings& getScaleSettings() const { return _scaleSettings; }
         /**
-         * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × gv_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 gv_uiSafeZone 입니다.
-         * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`).
-         */
-        UIViewport computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const;
-        /**
          * @brief 지금 뷰포트(`update` 가 받은 것), gv_uiTextScale, 텍스트 측정, 문화권 방향으로 레이아웃 컨텍스트를 만듭니다(`UILayoutPass::update` 에 넘깁니다).
          * @details 흐름 방향을 정하지 않은 루트는 문화권의 쓰기 방향(`UILayoutPass::getCultureDirection`)을 따른다. 문화권이 바뀌면 다음 순회에서 트리를 다시 배치한다.
          */
@@ -313,8 +287,9 @@ namespace sw
         string makeLayoutDump() const;
 
     private:
-        friend class UIOwnedScreen; ///< 소유한 화면을 닫는다(`ownScreen`)
-        friend class UIScreen;      ///< 자기를 닫는다(`UIScreen::close`)
+        friend struct UISubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class UIOwnedScreen;          ///< 소유한 화면을 닫는다(`ownScreen`)
+        friend class UIScreen;               ///< 자기를 닫는다(`UIScreen::close`)
 
         /** @brief 모듈 내림 알림(`ModulePhase::Unloading`)을 받아 `closeScreensOfModule` 을 부릅니다. */
         void onModuleUnloadingNotification( string_view moduleName ) { (void)closeScreensOfModule( moduleName ); }
@@ -406,6 +381,32 @@ namespace sw
          *          뷰모델은 게임이 소유해 게임과 함께 사라지고, 사라질 때 바인딩이 놓는다 — 여기서 볼 것이 없다.
          */
         uint32 closeScreensOfModule( string_view moduleName );
+        /**
+         * @brief 입력을 연결하고 시작합니다.
+         * @param inputManager 액션과 포인터를 읽는 입력입니다(테스트는 자기 것을 넘깁니다).
+         * @param pFontSubsystem 텍스트 측정과 그리기가 쓰는 글꼴입니다(레이아웃부터 사용). 없으면 텍스트 위젯의 크기가 0 입니다.
+         * @param uiInputMapPath UI 액션 맵 에셋(`engine/input/actions/ui.input.xml`)입니다. 비우면 UI 액션이 없습니다(포인터만 동작).
+         * @return 액션 맵을 지정했는데 읽지 못하면 false 입니다.
+         */
+        [[nodiscard]] bool initialize( InputSubsystem& inputManager, FontSubsystem* pFontSubsystem, const AssetID& assetID = {} );
+        /** @brief 화면을 모두 즉시 닫고 입력을 놓습니다. 걸어 둔 게임 정지 요청도 해제합니다. */
+        void shutdown();
+        /**
+         * @brief 레이아웃까지 처리하고 그리기를 태스크로 띄웁니다(워커가 없으면 그 자리에서 칠한다). 게임 콜백(화면 틱 · 바인딩 · 마커 · `onUpdateAfterLayout`)은 띄우기 전에 부른 스레드에서 돕니다.
+         * @details 그리기가 도는 동안 화면 트리 · 글리프 캐시 · 그리기 목록은 그리기의 것이다. 그동안 도는 일은 씬 패킷 짓기다. 화면 · 그리기 결과를 내주거나 고치는 함수는 스스로 기다린다.
+         */
+        void beginUpdate( RealSeconds unscaledDeltaTime, const UIViewport& viewport );
+        /**
+         * @brief 화면(로딩, HUD, 메뉴) 그리기와 포인터 입력을 막거나 해제합니다. 화면 상태(스택, 포커스)는 그대로이고, 오프스크린 미리보기는 계속 그립니다.
+         * @details 게임 update 가 돌지 않는 동안(에디터 멈춤, Simulate) 호스트가 켠다. 그 화면을 닫을 게임 코드가 돌지 않으므로, 그리면 편집 화면을 덮은 채 남기 때문이다
+         *          (언리얼 에디터 뷰포트도 PIE 전에는 UMG 위젯이 없다).
+         */
+        void setOnScreenSuppressed( bool bSuppressed ) { _bOnScreenSuppressed = bSuppressed ? SW_TRUE : SW_FALSE; }
+        /**
+         * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × gv_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 gv_uiSafeZone 입니다.
+         * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`).
+         */
+        UIViewport computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const;
 
     private:
         /** @class InputCaptureQuery @brief `IInputCaptureQuery` 를 시스템의 같은 이름 함수로 넘깁니다(수명은 시스템과 같다). */

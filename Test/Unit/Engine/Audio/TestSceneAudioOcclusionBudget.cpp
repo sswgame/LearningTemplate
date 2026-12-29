@@ -7,9 +7,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
+#include "Engine/Audio/Spatial/AudioSpatializer.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Object/Component/SceneLinkComponent.h"
@@ -19,7 +19,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Engine/Audio/Scene/SceneAudioSubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct AudioEmitterComponentTestAccess @brief `AudioEmitterComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioEmitterComponentTestAccess
+    {
+        static void setOcclusion( AudioEmitterComponent& self, bool bOcclusion ) { self.setOcclusion( bOcclusion ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSceneAudioOcclusionBudget )
 
@@ -61,30 +71,30 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, BudgetFollowsTheLiveEngineConfig )
     {
         GameObjectManager    manager{ services };
         SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-        sceneAudio.setAudioEngine( &offline.getEngine() );
-        sceneAudio.setOcclusionQuery( &query );
+        SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
+        SceneAudioSubsystemTestAccess::setOcclusionQuery( sceneAudio, &query );
         for ( uint32 index = 0; index < 3; ++index )
         {
             GameObject* const pObject = manager.createGameObject( hashed_string( "Emitter" ) );
             SW_REQUIRE_NOT_NULL( pObject );
             AudioEmitterComponent* const pEmitter = pObject->addComponent<AudioEmitterComponent>();
             SW_REQUIRE_NOT_NULL( pEmitter );
-            pEmitter->setOcclusion( true );
+            AudioEmitterComponentTestAccess::setOcclusion( *pEmitter, true );
         }
         manager.mergePendingAdds();
         manager.beginPlay();
         manager.flushSceneTransforms(); // `update` 를 직접 부르면 프레임의 펼치기가 없다
 
-        sceneAudio.update( 0.016f, nullptr, nullptr );
+        SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
         SW_EXPECT_EQUAL( 1u, query._callCount );
 
         config._audio._occlusionChecksPerFrame = 3; // 엔진 설정 주소는 수명 동안 같고 값만 바뀐다(`ConfigSubsystem::getHostEngineConfig`)
         query._callCount                       = 0;
-        sceneAudio.update( 0.016f, nullptr, nullptr );
+        SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
         SW_EXPECT_EQUAL( 3u, query._callCount );
 
-        sceneAudio.setOcclusionQuery( nullptr );
-        sceneAudio.setAudioEngine( nullptr );
+        SceneAudioSubsystemTestAccess::setOcclusionQuery( sceneAudio, nullptr );
+        SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
     }
 }
 
@@ -106,8 +116,8 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
     {
         GameObjectManager    manager{ services };
         SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-        sceneAudio.setAudioEngine( &offline.getEngine() );
-        sceneAudio.setOcclusionQuery( &query );
+        SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
+        SceneAudioSubsystemTestAccess::setOcclusionQuery( sceneAudio, &query );
         constexpr uint32 kEmitterCount = 8;
         for ( uint32 index = 0; index < kEmitterCount; ++index )
         {
@@ -115,7 +125,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
             SW_REQUIRE_NOT_NULL( pObject );
             AudioEmitterComponent* const pEmitter = pObject->addComponent<AudioEmitterComponent>();
             SW_REQUIRE_NOT_NULL( pEmitter );
-            pEmitter->setOcclusion( true );
+            AudioEmitterComponentTestAccess::setOcclusion( *pEmitter, true );
             pEmitter->setWorldPosition( float3{ static_cast<float32>( index + 1 ), 0.0f, 0.0f } ); // X = 만든 순서 + 1
         }
         manager.mergePendingAdds();
@@ -124,7 +134,7 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
 
         for ( uint32 frame = 0; frame < kEmitterCount; ++frame )
         {
-            sceneAudio.update( 0.016f, nullptr, nullptr );
+            SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
         }
         SW_REQUIRE_EQUAL( kEmitterCount, static_cast<uint32>( query._emitterXs.size() ) );
         for ( uint32 index = 0; index < kEmitterCount; ++index )
@@ -132,8 +142,8 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, MeasuresEmittersInComponentIDOrder 
             SW_EXPECT_EQUAL( static_cast<float32>( index + 1 ), query._emitterXs[index] );
         }
 
-        sceneAudio.setOcclusionQuery( nullptr );
-        sceneAudio.setAudioEngine( nullptr );
+        SceneAudioSubsystemTestAccess::setOcclusionQuery( sceneAudio, nullptr );
+        SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
     }
 }
 
@@ -155,8 +165,8 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, OcclusionThroughALinkMeasuresBothSi
     {
         GameObjectManager    manager{ services };
         SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-        sceneAudio.setAudioEngine( &offline.getEngine() );
-        sceneAudio.setOcclusionQuery( &query );
+        SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
+        SceneAudioSubsystemTestAccess::setOcclusionQuery( sceneAudio, &query );
 
         SceneLinkComponent* pLink = manager.createGameObject( hashed_string( "Door" ) )->addComponent<SceneLinkComponent>();
         pLink->setLocalPosition( float3{ 0.0f, 0.0f, -2.0f } );
@@ -166,19 +176,19 @@ SW_TEST_CASE( SceneAudioOcclusionBudgetTest, OcclusionThroughALinkMeasuresBothSi
         test::ReflectedFieldRead::write( *pLink, "_state", SceneLinkState::Open );
 
         AudioEmitterComponent* pEmitter = manager.createGameObject( hashed_string( "Emitter" ) )->addComponent<AudioEmitterComponent>();
-        pEmitter->setOcclusion( true );
+        AudioEmitterComponentTestAccess::setOcclusion( *pEmitter, true );
         pEmitter->setWorldPosition( float3{ 20.0f, 0.0f, 3.0f } );
         manager.mergePendingAdds();
         manager.beginPlay();
         manager.flushSceneTransforms();
 
-        sceneAudio.update( 0.016f, nullptr, nullptr );
+        SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
         SW_REQUIRE_EQUAL( 2u, query._callCount );
         SW_EXPECT_NEAR( 0.0f, query._emitterXs[0], 1.0e-3f );  // 입구
         SW_EXPECT_NEAR( 20.0f, query._emitterXs[1], 1.0e-3f ); // 에미터
 
-        sceneAudio.setOcclusionQuery( nullptr );
-        sceneAudio.setAudioEngine( nullptr );
+        SceneAudioSubsystemTestAccess::setOcclusionQuery( sceneAudio, nullptr );
+        SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
     }
 }
 

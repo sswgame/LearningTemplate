@@ -159,8 +159,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 7;
 
         SkeletonVariant();
-        /** @brief XML 본문을 만듭니다. */
-        string toXML() const;
     };
 
     /** @brief 변형이 본 하나에 거는 클립 재생 규칙을 합친 것입니다(변형의 변형이면 쌓입니다). `Skeleton::applyClipRule` 이 씁니다. */
@@ -293,11 +291,6 @@ namespace sw
          */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
         /**
-         * @brief @p base 위에 @p variant 의 차이를 합쳐 이 스켈레톤으로 삼습니다. 부모의 본 번호는 그대로이고 더한 본은 뒤에 붙습니다.
-         * @return 모르는 본을 고치거나, 있는 이름의 본 · 소켓을 더하거나, 골반 없이 ScaleByPelvisHeight 를 쓰면 오류를 남기고 내용을 비운 채 false 입니다.
-         */
-        [[nodiscard]] bool applyVariant( const SkeletonVariant& variant, const Skeleton& base, string_view sourceLabel );
-        /**
          * @brief `<SkeletonVariant>` 글의 사슬을 위 층부터 쌓아 부모 없는 평평한 `<Skeleton>` 글을 씁니다. 읽기와 팩 쿠커가 지나는 합치기입니다(`SW_DATA_INHERITANCE_MERGE`).
          * @return 사슬 오류(순환 · 깊이 · 없는 부모)이거나 층이 틀리면 오류를 남기고 false 입니다.
          */
@@ -314,12 +307,12 @@ namespace sw
          *          손 파일은 곁 `.meta` 를 가진 보통 에셋이라 임포터가 제 산출물로 보지 않는다(`AssetIdentityRules::hasOwnIdentity`).
          */
         static string makeSidePath( string_view skeletonPath, string_view extension );
-        /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
-        string toXML() const;
         /** @brief 파일로 씁니다(부모 폴더를 만듭니다). */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
 
     private:
+        friend struct SkeletonTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다(덮어쓰기 층 · 다시 읽기 기록 · 접속 대조는 id 로 읽을 때만 받는다). */
         [[nodiscard]] bool loadComposed( string_view xml, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<Skeleton>::load` 로 한 벌을 쥔다. */
@@ -334,6 +327,13 @@ namespace sw
         [[nodiscard]] bool applyBoneOverride( const SkeletonBoneOverride& boneOverride, string_view sourceLabel );
         /** @brief `_referenceModels` 을 레퍼런스 포즈에서 모두 다시 쌓습니다(본 고치기가 자손의 모델 공간까지 바꾼 뒤). */
         void rebuildReferenceModel();
+        /**
+         * @brief @p base 위에 @p variant 의 차이를 합쳐 이 스켈레톤으로 삼습니다. 부모의 본 번호는 그대로이고 더한 본은 뒤에 붙습니다.
+         * @return 모르는 본을 고치거나, 있는 이름의 본 · 소켓을 더하거나, 골반 없이 ScaleByPelvisHeight 를 쓰면 오류를 남기고 내용을 비운 채 false 입니다.
+         */
+        [[nodiscard]] bool applyVariant( const SkeletonVariant& variant, const Skeleton& base, string_view sourceLabel );
+        /** @brief XML 본문을 만듭니다(모든 PROPERTY). */
+        string toXML() const;
 
     private:
         PROPERTY( Required, Tooltip = "Bones; a parent comes before its children" )

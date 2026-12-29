@@ -85,9 +85,6 @@ namespace sw
         /** @brief 스플래시 창을 닫고 리소스를 해제합니다. 두 번 불러도 된다. */
         void dismiss();
 
-        /** @brief 스플래시 창이 지금 열려 있는지 반환합니다. */
-        bool isOpen() const { return _bOpen == SW_TRUE; }
-
         /** @brief 현재 상태 문자열을 반환합니다. */
         const string& getStatus() const { return _status; }
 
@@ -110,6 +107,23 @@ namespace sw
          */
         [[nodiscard]] vector<uint8> createScaledImage() const;
 
+    private:
+        friend struct SplashWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 로드한 스플래시 픽셀을 BGRA 순서로 맞춥니다. 이미 BGRA 면 아무것도 하지 않습니다.
+         * @details Win32 의 `BI_RGB` 32bpp DIB 와 X11 의 리틀 엔디언 TrueColor 비주얼이 같은 순서
+         *          (메모리에서 B,G,R,X)를 원하므로, 플랫폼마다 따로 뒤집을 이유가 없습니다.
+         */
+        void normalizeSplashToBgra();
+        /**
+         * @brief 스플래시 이미지(textures/splash.dds)를 로드합니다. `initialize` 앞에 부른다(`open`). 부르지 않으면 이미지 없는 스플래시다.
+         * @details 성공하면 픽셀은 항상 BGRA 32bpp 입니다. 플랫폼 백엔드가 채널 순서를 다시 묻지
+         *          않아도 되도록 여기서 맞춰 줍니다(`normalizeSplashToBgra`).
+         *          `initialize` 가 에셋을 읽지 않으므로 창 테스트가 에셋 없이 창만 본다(Win32SplashBackendTest).
+         */
+        [[nodiscard]] bool loadSplashImage( const AssetID& imageID );
+
         /**
          * @brief BGRA 32bpp 이미지를 상자 평균으로 다른 크기에 옮겨 담습니다.
          *
@@ -128,21 +142,6 @@ namespace sw
          */
         static void scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,
                                     uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight );
-
-    private:
-        /**
-         * @brief 로드한 스플래시 픽셀을 BGRA 순서로 맞춥니다. 이미 BGRA 면 아무것도 하지 않습니다.
-         * @details Win32 의 `BI_RGB` 32bpp DIB 와 X11 의 리틀 엔디언 TrueColor 비주얼이 같은 순서
-         *          (메모리에서 B,G,R,X)를 원하므로, 플랫폼마다 따로 뒤집을 이유가 없습니다.
-         */
-        void normalizeSplashToBgra();
-        /**
-         * @brief 스플래시 이미지(textures/splash.dds)를 로드합니다. `initialize` 앞에 부른다(`open`). 부르지 않으면 이미지 없는 스플래시다.
-         * @details 성공하면 픽셀은 항상 BGRA 32bpp 입니다. 플랫폼 백엔드가 채널 순서를 다시 묻지
-         *          않아도 되도록 여기서 맞춰 줍니다(`normalizeSplashToBgra`).
-         *          `initialize` 가 에셋을 읽지 않으므로 창 테스트가 에셋 없이 창만 본다(Win32SplashBackendTest).
-         */
-        [[nodiscard]] bool loadSplashImage( const AssetID& imageID );
 
     private:
         string                     _status;

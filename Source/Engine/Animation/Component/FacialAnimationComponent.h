@@ -67,12 +67,9 @@ namespace sw
         void onPropertyChanged( PropertyName propertyName ) override;
 
         /** @brief 얼굴 리그 경로를 바꾸고 읽습니다. */
-        void          setFacialRigPath( string_view path );
-        const string& getFacialRigPath() const { return _facialRigPath.path(); }
+        void setFacialRigPath( string_view path );
         /** @brief 리그를 런타임에 정합니다(테스트 · 절차 생성). nullptr 이면 리그 없음(움직이지 않는다)입니다. */
         void setFacialRig( shared_ptr<const FacialRig> pRig );
-        /** @brief 쥔 리그입니다. 없으면 빈 리그(표정 · 비즘 · 깜빡임 · 시선 없음)입니다. */
-        const FacialRig& getFacialRig() const;
 
         /** @brief 표정 가중치를 정합니다(리그에 없는 이름이면 false). 애니메이터의 같은 이름 커브와 더해집니다. */
         bool setExpressionWeight( const hashed_string& expressionName, float32 weight );
@@ -107,9 +104,10 @@ namespace sw
          * @details 후처리 단계(워커)가 표정 가중치로 마스크 가중치를 구하고, 프레임 끝(게임 스레드)에 유닛의 머티리얼 인스턴스 매개변수(`WrinkleMap::kMaskAParameter` · `kMaskBParameter`)로 넣는다.
          */
         void setWrinkleMap( shared_ptr<const WrinkleMap> pMap );
-        void runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
 
     private:
+        friend struct FacialAnimationComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         void finishAnimationFrame( SkeletalMeshComponent& skeletalMesh );
         void onAnimationMeshDetached( SkeletalMeshComponent& skeletalMesh );
@@ -157,6 +155,10 @@ namespace sw
         bool isAnimationActive() const;
         /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */
         AnimationPoseAccess getPoseAccess() const;
+        const string&       getFacialRigPath() const { return _facialRigPath.path(); }
+        /** @brief 쥔 리그입니다. 없으면 빈 리그(표정 · 비즘 · 깜빡임 · 시선 없음)입니다. */
+        const FacialRig& getFacialRig() const;
+        void             runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
 
     private:
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )

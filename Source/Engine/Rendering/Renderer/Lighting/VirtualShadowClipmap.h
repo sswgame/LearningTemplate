@@ -87,16 +87,10 @@ namespace sw
         void appendElements( vector<GPULight>& inoutList ) const;
 
         uint32 getResidentPageCount() const { return static_cast<uint32>( _slotMap.size() ); }
-        /** @brief 빛 공간 페이지 (@p pageX, @p pageY) 가 풀에 있는지입니다. */
-        bool isPageResident( uint32 level, int32 pageX, int32 pageY ) const { return ContainerUtil::contains( _slotMap, makeKey( level, pageX, pageY ) ); }
-        /**
-         * @brief 요청을 빼는 고운 레벨 수입니다(0 = 모두 요청). 레벨 @p bias 부터의 요청 합이 풀에 들 때까지 올립니다.
-         * @details 내릴 때는 한 단계 고운 쪽의 합이 풀의 3/4 이하일 때만 한 단계씩이다 — 경계에서 오르내리지 않는다. 가장 거친 레벨은 빼지 않습니다.
-         * @param requestCounts 레벨(0 = 가장 고움)마다 이번 프레임이 원하는 페이지 수
-         */
-        [[nodiscard]] static uint32 computeResolutionBias( const array<uint32, kLevelCount>& requestCounts, uint32 previousBias );
 
     private:
+        friend struct VirtualShadowClipmapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct PageRequest
         {
             int32  _pageX{ 0 };
@@ -130,6 +124,12 @@ namespace sw
         /** @brief 빈 칸, 없으면 이번 프레임에 쓰지 않은 가장 오래된 칸입니다. 없으면 `kPoolSlotCount` 입니다. */
         uint32   findFreeSlot() const;
         float4x4 makeRectViewProj( float32 minX, float32 minY, float32 maxX, float32 maxY ) const;
+        /**
+         * @brief 요청을 빼는 고운 레벨 수입니다(0 = 모두 요청). 레벨 @p bias 부터의 요청 합이 풀에 들 때까지 올립니다.
+         * @details 내릴 때는 한 단계 고운 쪽의 합이 풀의 3/4 이하일 때만 한 단계씩이다 — 경계에서 오르내리지 않는다. 가장 거친 레벨은 빼지 않습니다.
+         * @param requestCounts 레벨(0 = 가장 고움)마다 이번 프레임이 원하는 페이지 수
+         */
+        [[nodiscard]] static uint32 computeResolutionBias( const array<uint32, kLevelCount>& requestCounts, uint32 previousBias );
 
     private:
         array<PoolSlot, kPoolSlotCount> _slots;

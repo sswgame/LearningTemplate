@@ -12,6 +12,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct AssetSourceLocatorTestAccess @brief `AssetSourceLocator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetSourceLocatorTestAccess
+    {
+        static expected<DiskPath>     resolveInStore( const DiskPath& sourcePath, const AbsolutePath& storeRoot ) { return AssetSourceLocator::resolveInStore( sourcePath, storeRoot ); }
+        static expected<AbsolutePath> loadStoreRoot() { return AssetSourceLocator::loadStoreRoot(); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestAssetSourceLocator )
 
 using namespace sw;
@@ -53,19 +63,19 @@ SW_TEST_CASE( AssetSourceLocatorTest, BesideFileThenStoreThenError )
 
     const AbsolutePath stored = root.join( "Content/engine/raw/models/stored.glb" );
     Util::write( AssetMeta::makePath( stored ), Util::makeStoredMeta( "stored.glb" ) );
-    const expected<DiskPath> notFetched = AssetSourceLocator::resolveInStore( stored, storeRoot );
+    const expected<DiskPath> notFetched = AssetSourceLocatorTestAccess::resolveInStore( stored, storeRoot );
     SW_REQUIRE_FALSE( notFetched.has_value() );
     SW_EXPECT_TRUE( notFetched.error().type() == ErrorType::NotFound );
 
     const AbsolutePath storeFile = storeRoot.join( "01" ).join( "23" ).join( Util::kHash );
     Util::write( storeFile, "stored" );
-    const expected<DiskPath> storePath = AssetSourceLocator::resolveInStore( stored, storeRoot );
+    const expected<DiskPath> storePath = AssetSourceLocatorTestAccess::resolveInStore( stored, storeRoot );
     SW_REQUIRE_TRUE( storePath.has_value() );
     SW_EXPECT_TRUE( *storePath == storeFile );
 
     const AbsolutePath lost = root.join( "Content/engine/raw/models/lost.glb" );
     Util::write( AssetMeta::makePath( lost ), AssetMeta::makeText( "raw/engine/models/lost.glb", AssetGUID::create() ) );
-    SW_EXPECT_FALSE( AssetSourceLocator::resolveInStore( lost, storeRoot ).has_value() );
+    SW_EXPECT_FALSE( AssetSourceLocatorTestAccess::resolveInStore( lost, storeRoot ).has_value() );
 }
 
 /** @brief [AssetSourceLocatorTest] 파일 없이 저장소 주소만 적은 원본만 더한다 — 있는 파일과 짝 잃은 서술은 더하지 않는다 */
@@ -87,7 +97,7 @@ SW_TEST_CASE( AssetSourceLocatorTest, OnlyStoredSourcesWithoutAFileAreListed )
 /** @brief [AssetSourceLocatorTest] 저장소 설정이 읽힌다 — 저장소의 설정 파일이 정한 한 자리다 */
 SW_TEST_CASE( AssetSourceLocatorTest, StoreRootComesFromConfig )
 {
-    SW_EXPECT_TRUE( AssetSourceLocator::loadStoreRoot().has_value() );
+    SW_EXPECT_TRUE( AssetSourceLocatorTestAccess::loadStoreRoot().has_value() );
 }
 
 SW_TEST_FILE_END()

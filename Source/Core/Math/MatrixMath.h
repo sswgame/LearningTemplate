@@ -119,15 +119,6 @@ namespace sw
         /** @brief 길이가 1 에서 @p tolerance 안이면 true 입니다(언리얼 `FQuat::IsNormalized` — 노름 제곱으로 잰다). */
         bool isNormalized( float32 tolerance = MathUtil::kLooseEpsilon ) const noexcept;
         /**
-         * @brief 회전축(단위)과 각(라디안, 0 ~ 2π)으로 풉니다(언리얼 `FQuat::ToAxisAndAngle`). 회전이 거의 없으면 축은 +X 입니다.
-         * @details 단위 쿼터니언을 가정한다. `makeFromAxisAngle` 의 역이다(q 와 −q 는 같은 회전이라 각은 2π − θ, 축은 반대로 나올 수 있다).
-         */
-        void toAxisAngle( float3& outAxis, float32& outAngle ) const noexcept;
-        /**
-         * @brief @p other 와 내적이 음수면 부호를 뒤집어 같은 반구에 둡니다(언리얼 `FQuat::EnforceShortestArcWith`). 회전은 그대로이고, 성분별 섞기 · 비교가 짧은 쪽을 갑니다.
-         */
-        void enforceShortestArcWith( const quaternion& other ) noexcept;
-        /**
          * @brief 이 회전을 축 @p twistAxis(단위) 둘레의 비틀림과 그 나머지(흔들림)로 나눕니다. *this = outSwing * outTwist 입니다(언리얼 `FQuat::ToSwingTwist`).
          * @details 축에 수직인 180° 회전이면 비틀림이 없어 @p outTwist 는 단위 쿼터니언이고 @p outSwing 은 이 회전 그대로다. 관절 제한(Cone 흔들림 · 비틀림)이 쓴다.
          */

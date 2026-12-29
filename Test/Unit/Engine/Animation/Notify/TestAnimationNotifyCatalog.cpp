@@ -11,6 +11,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
+namespace sw
+{
+    /** @struct SocketSetTestAccess @brief `SocketSet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SocketSetTestAccess
+    {
+        static const string& getBaseID( const SocketSet& self ) { return self._baseID; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAnimationNotifyCatalog )
 
 using namespace sw;
@@ -135,7 +144,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
     StringBuilder<constant::buffer::kMax256> xml;
     xml.appendFormat( "<SocketSet _base=\"%#\"><Socket name=\"Eyes\" parent=\"head_b\"/><Socket name=\"Chest\" _op=\"Remove\"/></SocketSet>", baseID );
     SW_REQUIRE_TRUE( sockets.loadFromDetachedText( xml.view(), "child", types ) );
-    SW_EXPECT_EQUAL( baseID, sockets.getBaseID() );
+    SW_EXPECT_EQUAL( baseID, SocketSetTestAccess::getBaseID( sockets ) );
     SocketDef eyes    = *sockets.findSocket( hashed_string( "Eyes" ) );
     eyes._translation = float3{ 0.0f, 2.0f, 0.0f };
     sockets.addSocket( eyes );
@@ -157,7 +166,7 @@ SW_TEST_CASE( AnimationNotifyTableTest, ChildSocketSetSavesOnlyItsDifference )
     SW_EXPECT_TRUE( pEyes->_type == hashed_string( "Attach" ) );
     SW_EXPECT_NEAR( 2.0f, pEyes->_translation._y, 1e-6f );
     SW_EXPECT_TRUE( reloaded.findSocket( hashed_string( "Chest" ) ) == nullptr );
-    SW_EXPECT_EQUAL( baseID, reloaded.getBaseID() );
+    SW_EXPECT_EQUAL( baseID, SocketSetTestAccess::getBaseID( reloaded ) );
     SW_EXPECT_EQUAL( sockets.saveToString(), reloaded.saveToString() );
 }
 

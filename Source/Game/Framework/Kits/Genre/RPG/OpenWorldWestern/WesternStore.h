@@ -48,9 +48,7 @@ namespace sw
         void advanceDay();
 
         /** @brief 계산대에서 마지막으로 받은 답입니다. */
-        ShopResult getLastResult() const { return _lastResult; }
-        /** @brief 진열대에 보이는 수입니다(`ShoppingBasket::getDisplayedCount` — 무한 재고는 -1). */
-        int32                getShelfCount( const hashed_string& itemID ) const { return _basket.getDisplayedCount( _shop, itemID ); }
+        ShopResult           getLastResult() const { return _lastResult; }
         const ItemStackList& getBasketItems() const { return _basket.getItems(); }
         const ItemStackList& getLoadedItems() const { return _loaded; }
         /** @brief `Cargo` 행동이 할 일이 있는지입니다 — 든 짐이 남은 자리에 들어가거나, 든 것이 없고 실은 것이 있다. */
@@ -66,6 +64,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct WesternStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool pick( const hashed_string& itemID );
         bool returnAll();
         bool checkout();
@@ -73,6 +73,8 @@ namespace sw
         bool isStyle( const hashed_string& itemID ) const;
         /** @brief @p inoutItems 에서 @p itemID 와 같은 시술 분류를 뺍니다. 시술이 아니면 그대로 둡니다. */
         void dropSameStyle( const hashed_string& itemID, ItemStackList& inoutItems ) const;
+        /** @brief 진열대에 보이는 수입니다(`ShoppingBasket::getDisplayedCount` — 무한 재고는 -1). */
+        int32 getShelfCount( const hashed_string& itemID ) const { return _basket.getDisplayedCount( _shop, itemID ); }
 
     private:
         ShopManager            _shop;

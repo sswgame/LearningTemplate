@@ -10,14 +10,15 @@
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshRenderData.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIVertexAttributeFormat.h"
+#include "Engine/Rendering/Graphics/RHI/Resource/RHIMeshVertexStreams.h"
 #include "Engine/Rendering/Renderer/Scene/GPUMeshVertexPool.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Mesh/MeshTestShapes.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Renderer/Scene/GPUMeshVertexPoolTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGPUMeshVertexPoolCopy )
@@ -26,17 +27,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 정점 풀의 복사 대기 목록을 `PROPERTY( Transient )` 칸으로 읽습니다. */
-    struct GPUMeshVertexPoolTestAccess
-    {
-        static constexpr const utf8* kPendingCopyListField = "_pendingCopies";
-
-        static uint32 getPendingCopyCount( const GPUMeshVertexPool& pool )
-        {
-            return static_cast<uint32>( test::ReflectedFieldRead::readReference<vector<GPUMeshVertexPool::PendingCopy>>( pool, kPendingCopyListField ).size() );
-        }
-    };
-
     constexpr uint32 kMaxPoolVertices = 4u * 1024u * 1024u; // 엔진 설정 `_render._meshPoolMaxVertices` 의 값
 
     using Shapes = test::MeshTestShapes;
@@ -140,12 +130,12 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, BusyUploadIsResubmittedNextUpdate )
     device._bufferUpdateResult = RHISubmitResult::Busy;
     SW_REQUIRE_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex == kInvalidPoolBase );
-    SW_EXPECT_EQUAL( 0u, pool.getVertexCount() );
+    SW_EXPECT_EQUAL( 0u, GPUMeshVertexPoolTestAccess::getVertexCount( pool ) );
 
     device._bufferUpdateResult = RHISubmitResult::Accepted;
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
-    SW_EXPECT_EQUAL( 3u, pool.getVertexCount() );
+    SW_EXPECT_EQUAL( 3u, GPUMeshVertexPoolTestAccess::getVertexCount( pool ) );
     pool.release( &device );
 }
 
@@ -216,7 +206,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, NewContentAtSameAddressIsNotACacheHit )
     SW_EXPECT_TRUE( pool.update( &device, vector<Mesh*>{ mesh.get() }, kMaxPoolVertices ) );
     SW_EXPECT_EQUAL( 3u, device._bufferUpdateCount ); // 새 내용을 다시 올렸다(정점 + 새 자리의 인덱스)
     SW_EXPECT_TRUE( pool.getPlacementOf( mesh.get() )._baseVertex != kInvalidPoolBase );
-    SW_EXPECT_EQUAL( 3u, pool.getVertexCount() ); // 옛 내용의 구간은 돌려받았다
+    SW_EXPECT_EQUAL( 3u, GPUMeshVertexPoolTestAccess::getVertexCount( pool ) ); // 옛 내용의 구간은 돌려받았다
     pool.release( &device );
 }
 

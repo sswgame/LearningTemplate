@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
@@ -14,14 +15,41 @@
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 #include "Foundation/Reflection/ReflectedValue.h"
-#include "Foundation/Reflection/TypedAddress.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
+#include "Foundation/Reflection/TypedAddress.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Reflection/TypeInfoTestAccess.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct PropertyRoleUtilTestAccess @brief `PropertyRoleUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PropertyRoleUtilTestAccess
+    {
+        static void blendProperties( const TypeInfo& type, ObjectAddress from, ObjectAddress to, float32 alpha, MutableObjectAddress out, const TypeRegistry& registry ) { PropertyRoleUtil::blendProperties( type, from, to, alpha, out, registry ); }
+    };
+
+    /** @struct ReflectBuiltinTraitTableTestAccess @brief `ReflectBuiltinTraitTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReflectBuiltinTraitTableTestAccess
+    {
+        static constexpr bool hasStateHandHandler( const ReflectBuiltinIndex builtinIndex ) { return ReflectBuiltinTraitTable::hasStateHandHandler( builtinIndex ); }
+    };
+
+    /** @struct ContainerWrapperOfTestAccess @brief `ContainerWrapperOf` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContainerWrapperOfTestAccess
+    {
+        template <typename TWrapper>
+        static constexpr bool matchesTable( const ContainerCategory category, const bool bState, const bool bFixed )
+        {
+            return ContainerWrapperOf<TWrapper>::matchesTable( category, bState, bFixed );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionPropertyRoles )
 
@@ -45,12 +73,12 @@ namespace
     using SetWrapperT    = sw::SetWrapper<sw::set<int32>>;
     using ArrayWrapperT  = sw::ArrayWrapper<int32[4]>;
     using MapWrapperT    = sw::MapWrapper<sw::map<int32, int32>>;
-    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) );
-    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, false, false ) );
-    static_assert( sw::ContainerWrapperOf<ArrayWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, true ) );
-    static_assert( sw::ContainerWrapperOf<MapWrapperT>::matchesTable( sw::ContainerCategory::Map, false, false ) );
-    static_assert( sw::ContainerWrapperOf<SetWrapperT>::matchesTable( sw::ContainerCategory::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
-    static_assert( sw::ContainerWrapperOf<VectorWrapperT>::matchesTable( sw::ContainerCategory::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<VectorWrapperT>( sw::ContainerCategory::Sequence, true, false ) );
+    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<SetWrapperT>( sw::ContainerCategory::Sequence, false, false ) );
+    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<ArrayWrapperT>( sw::ContainerCategory::Sequence, true, true ) );
+    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<MapWrapperT>( sw::ContainerCategory::Map, false, false ) );
+    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<SetWrapperT>( sw::ContainerCategory::Sequence, true, false ) == false, "집합에 State 를 달면 컴파일이 멈춰야 한다" );
+    static_assert( sw::ContainerWrapperOfTestAccess::matchesTable<VectorWrapperT>( sw::ContainerCategory::Map, true, false ) == false, "시퀀스 래퍼를 Map 이라 적으면 컴파일이 멈춰야 한다" );
 } // namespace
 
 /**
@@ -125,12 +153,12 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     saved._sessionScore = 99;
 
     sw::Archive writer;
-    SW_REQUIRE_TRUE( writer.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::serializeObject( writer, saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, makeSaveContext() ) );
 
     sw::PropertyRoleSubject loaded;
     loaded._sessionScore = 5;
     sw::Archive reader( writer.getData(), writer.getSize() );
-    SW_REQUIRE_TRUE( reader.deserializeObject( loaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::deserializeObject( reader, loaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, makeSaveContext() ) );
     SW_EXPECT_EQUAL( 50, loaded._gold );
     SW_EXPECT_EQUAL( sw::string( "Aria" ), loaded._heroName );
     SW_EXPECT_EQUAL( 100, loaded._health );     // 쓰지 않았다
@@ -139,10 +167,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     // 스냅샷 문맥은 전부 쓴다
     const sw::SerializeContext& snapshotContext = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
     sw::Archive                 fullWriter;
-    SW_REQUIRE_TRUE( fullWriter.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, snapshotContext ) );
+    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::serializeObject( fullWriter, saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, snapshotContext ) );
     sw::PropertyRoleSubject fullLoaded;
     sw::Archive             fullReader( fullWriter.getData(), fullWriter.getSize() );
-    SW_REQUIRE_TRUE( fullReader.deserializeObject( fullLoaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, snapshotContext ) );
+    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::deserializeObject( fullReader, fullLoaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, snapshotContext ) );
     SW_EXPECT_EQUAL( 10, fullLoaded._health );
     SW_EXPECT_EQUAL( 99, fullLoaded._sessionScore );
     SW_EXPECT_TRUE( fullWriter.getSize() > writer.getSize() );
@@ -160,7 +188,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, DerivedFlagsAreBuiltByRegistrationNotB
     sw::TypeInfo copy = *pType; // 사본은 파생 캐시를 비운다(대입 연산자)
     SW_EXPECT_FALSE( copy.hasDerivedFlags() );
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().makeResolver() );
+    copy.computeDerivedFlags( sw::TypeRegistryTestAccess::makeResolver( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
     SW_EXPECT_EQUAL( sw::TypeInfoTestAccess::usesPODCopyFastPath( *pType ), sw::TypeInfoTestAccess::usesPODCopyFastPath( copy ) );
     SW_EXPECT_EQUAL( pType->hasValidator(), copy.hasValidator() );
@@ -176,7 +204,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
 
     sw::TypeInfo copy = *pType;
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().makeResolver() );
+    copy.computeDerivedFlags( sw::TypeRegistryTestAccess::makeResolver( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_REQUIRE_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_REQUIRE_TRUE( copy.hasDerivedFlags() );
 
@@ -185,7 +213,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
     SW_EXPECT_FALSE( copy.hasDerivedFlags() );
 
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().makeResolver() );
+    copy.computeDerivedFlags( sw::TypeRegistryTestAccess::makeResolver( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() ) );
     SW_EXPECT_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_EXPECT_EQUAL( pType->getProperties().size(), copy.getProperties().size() );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
@@ -204,10 +232,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, TypeWithoutSaveGameSavesEverything )
     saved._hp   = 7;
     saved._name = "Saved";
     sw::Archive writer;
-    SW_REQUIRE_TRUE( writer.serializeObject( saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::serializeObject( writer, saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, makeSaveContext() ) );
     sw::SampleTestSubject loaded;
     sw::Archive           reader( writer.getData(), writer.getSize() );
-    SW_REQUIRE_TRUE( reader.deserializeObject( loaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::deserializeObject( reader, loaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, makeSaveContext() ) );
     SW_EXPECT_EQUAL( 7, loaded._hp );
     SW_EXPECT_EQUAL( sw::string( "Saved" ), loaded._name );
 }
@@ -352,7 +380,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, BlendPropertiesMixesBlendableValuesAnd
 
     sw::PropertyRoleSubject out;
     out._heroName = "untouched";
-    sw::PropertyRoleUtil::blendProperties( *pType, sw::ObjectAddress{ &from }, sw::ObjectAddress{ &to }, 0.5f, sw::MutableObjectAddress{ &out }, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
+    sw::PropertyRoleUtilTestAccess::blendProperties( *pType, sw::ObjectAddress{ &from }, sw::ObjectAddress{ &to }, 0.5f, sw::MutableObjectAddress{ &out }, sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>() );
     SW_EXPECT_NEAR( 0.5f, out._opacity, 1e-6f );
     SW_EXPECT_EQUAL( 5, out._step );
     SW_EXPECT_EQUAL( 20, out._health ); // `Interp` 를 적지 않았어도 섞을 수 있는 형식의 칸은 섞는다
@@ -472,7 +500,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, StateRowsHaveOneHandHandlerList )
         const sw::ReflectBuiltinTraits traits       = sw::ReflectBuiltinTraitTable::get( builtinIndex );
         const sw::hashed_string&       typeName     = sw::ReflectBuiltinInfo::getBuiltinTypeName( builtinIndex );
         SW_EXPECT_TRUE_MSG( sw::ReflectBuiltinTraitTable::isStateCarried( builtinIndex ), typeName.c_str() );
-        if ( sw::ReflectBuiltinTraitTable::hasStateHandHandler( builtinIndex ) )
+        if ( sw::ReflectBuiltinTraitTableTestAccess::hasStateHandHandler( builtinIndex ) )
             SW_EXPECT_TRUE_MSG( traits.hasRole( sw::ReflectBuiltinRole::State ) && traits._layout == sw::ReflectBuiltinLayout::None, typeName.c_str() );
         if ( traits._layout == sw::ReflectBuiltinLayout::Ticks )
             SW_EXPECT_FALSE_MSG( traits.hasRole( sw::ReflectBuiltinRole::State ), typeName.c_str() );

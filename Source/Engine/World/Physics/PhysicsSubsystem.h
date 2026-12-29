@@ -46,12 +46,8 @@ namespace sw
 
         /** @brief 지금 설정으로 3D 씬을 만듭니다. 올라와 있지 않으면 nullptr 입니다. */
         unique_ptr<IPhysicsScene3D> createScene3D() const;
-        /** @brief 주어진 설정으로 3D 씬을 만듭니다(테스트와 미리보기 월드에 씁니다). 설정이 검사(`PhysicsSettings::validate`)에 지면 nullptr 입니다. */
-        unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings ) const;
         /** @brief 지금 설정으로 2D 씬을 만듭니다. */
         unique_ptr<IPhysicsScene2D> createScene2D() const;
-        /** @brief 주어진 설정으로 2D 씬을 만듭니다. 설정이 검사에 지면 nullptr 입니다. */
-        unique_ptr<IPhysicsScene2D> createScene2D( const PhysicsSettings& settings ) const;
 
         /** @brief 읽은 설정 표입니다. */
         const PhysicsSettings& getSettings() const { return _settings; }
@@ -72,6 +68,8 @@ namespace sw
         [[nodiscard]] optional<PhysicsLayerMask> findTraceLayerMask( const hashed_string& traceChannel ) const;
 
     private:
+        friend struct PhysicsSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 트레이스 채널 하나와 그 채널을 막는 층입니다. */
         struct TraceLayerMask
         {
@@ -90,6 +88,10 @@ namespace sw
         [[nodiscard]] bool initialize( const AssetID& assetID );
         /** @brief 백엔드를 내립니다. 이 서비스로 만든 씬은 먼저 모두 사라져 있어야 합니다. */
         void shutdown();
+        /** @brief 주어진 설정으로 3D 씬을 만듭니다(테스트와 미리보기 월드에 씁니다). 설정이 검사(`PhysicsSettings::validate`)에 지면 nullptr 입니다. */
+        unique_ptr<IPhysicsScene3D> createScene3D( const PhysicsSettings& settings ) const;
+        /** @brief 주어진 설정으로 2D 씬을 만듭니다. 설정이 검사에 지면 nullptr 입니다. */
+        unique_ptr<IPhysicsScene2D> createScene2D( const PhysicsSettings& settings ) const;
 
     private:
         PhysicsSettings        _settings;

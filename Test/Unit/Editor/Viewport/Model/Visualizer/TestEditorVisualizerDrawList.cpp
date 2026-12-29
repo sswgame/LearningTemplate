@@ -1,8 +1,8 @@
 // 시각화 도형 값 목록 — 상자 12 모서리 · 닫힌 꺾은선 · 물리 선 출구의 통계 칸 · 비우기(그리는 쪽이 값만 받는다) · 한 박자 늦어도 되는 시각화의 도형 다시 쓰기(내비메시 시각화의 입력 요약 포함).
 #include "pch.h"
 
-#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/AABB.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/IClock.h"
@@ -22,8 +22,10 @@
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Viewport/Model/Visualizer/EditorVisualizerDrawListTestAccess.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 
 SW_TEST_FILE_BEGIN( TestEditorVisualizerDrawList )
@@ -83,7 +85,7 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, LineSinkTagsStatSlotAndClearResets )
     SW_EXPECT_EQUAL( 1.0f, drawList._lines[0]._color._x );
 
     drawList._bDebugDrawGathered = true;
-    drawList.clear();
+    sw::editor::EditorVisualizerDrawListTestAccess::clear( drawList );
     SW_EXPECT_TRUE( drawList._lines.empty() );
     SW_EXPECT_FALSE( drawList._bDebugDrawGathered );
 }
@@ -114,8 +116,8 @@ namespace
         /** @brief 뷰포트의 한 프레임처럼 비우고 0 번 칸의 모으기를 한 번 돌린 뒤, 지금까지 새로 모은 횟수를 돌려줍니다. */
         static uint32 gatherFrame( sw::editor::EditorVisualizerDrawList& drawList, const sw::editor::EditorViewportVisualizerArgs& args )
         {
-            drawList.clear();
-            drawList.gatherOne( 0, &gatherRetained, args );
+            sw::editor::EditorVisualizerDrawListTestAccess::clear( drawList );
+            sw::editor::EditorVisualizerDrawListTestAccess::gatherOne( drawList, 0, &gatherRetained, args );
             return args._pStats->_debugDraw._segmentCount;
         }
 
@@ -263,26 +265,26 @@ SW_TEST_CASE( EditorVisualizerDrawListTest, NavMeshGatherRefreshesAtOnceWhenNavM
     args._pObjectManager = &objects;
 
     // 내비메시가 없는 동안 예산을 채운다(빈 모으기도 1 ns 이상을 쓴다)
-    drawList.gatherOne( 0, pGather, args );
+    sw::editor::EditorVisualizerDrawListTestAccess::gatherOne( drawList, 0, pGather, args );
     SW_REQUIRE_EQUAL( size_t{ 1 }, drawList._retainedList.size() );
     sw::FrameTimeBudget& refreshBudget = drawList._retainedList[0]._refreshBudget.getBudget();
     for ( uint32 frame = 1; frame < Internal::kMaxGatherCountUntilSpent && refreshBudget.isExhausted() == false; ++frame )
     {
-        drawList.clear();
-        drawList.gatherOne( 0, pGather, args );
+        sw::editor::EditorVisualizerDrawListTestAccess::clear( drawList );
+        sw::editor::EditorVisualizerDrawListTestAccess::gatherOne( drawList, 0, pGather, args );
     }
     SW_REQUIRE_TRUE( refreshBudget.isExhausted() );
     SW_EXPECT_TRUE( drawList._lines.empty() );
 
-    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
-    drawList.clear();
-    drawList.gatherOne( 0, pGather, args );
+    SW_REQUIRE_NOT_NULL( sw::SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
+    sw::editor::EditorVisualizerDrawListTestAccess::clear( drawList );
+    sw::editor::EditorVisualizerDrawListTestAccess::gatherOne( drawList, 0, pGather, args );
     const size_t bakedLineCount = drawList._lines.size();
     SW_EXPECT_TRUE( bakedLineCount > 0 );
 
     // 내비메시가 그대로면 찬 예산 동안 지난 선을 다시 싣는다
-    drawList.clear();
-    drawList.gatherOne( 0, pGather, args );
+    sw::editor::EditorVisualizerDrawListTestAccess::clear( drawList );
+    sw::editor::EditorVisualizerDrawListTestAccess::gatherOne( drawList, 0, pGather, args );
     SW_EXPECT_EQUAL( bakedLineCount, drawList._lines.size() );
 }
 

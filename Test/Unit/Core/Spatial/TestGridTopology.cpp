@@ -59,13 +59,9 @@ SW_TEST_CASE( GridTopologyTest, FindReturnsNothingOutsideGrid )
     SW_EXPECT_TRUE( grid.findOffset( int2{ 2, 1 } ) == optional<size_t>( size_t{ 6 } ) );
     SW_EXPECT_FALSE( grid.findIndex( 4, 0 ).has_value() );
     SW_EXPECT_FALSE( grid.findOffset( 0, -1 ).has_value() );
-    SW_EXPECT_TRUE( grid.findCell( 6 ) == optional<int2>( int2{ 2, 1 } ) );
-    SW_EXPECT_FALSE( grid.findCell( 12 ).has_value() );
-    SW_EXPECT_FALSE( grid.findCell( -1 ).has_value() );
 
     const GridTopology empty( 0, 5 );
     SW_EXPECT_FALSE( empty.findIndex( 0, 0 ).has_value() );
-    SW_EXPECT_FALSE( empty.findCell( 0 ).has_value() );
 }
 
 #if defined( SW_DO_CHECKS )

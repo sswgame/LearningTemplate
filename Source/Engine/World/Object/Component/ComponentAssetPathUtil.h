@@ -50,6 +50,10 @@ namespace sw
          * @details 연관 컨테이너(맵 · 집합)는 원소가 정렬 키라 제자리에서 고칠 수 없어 내려가지 않는다(인스펙터와 같은 규칙, `allowsInPlaceElementWrite`).
          */
         static void forEachAssetPath( Component& component, const AssetPathVisitor& visit );
+
+    private:
+        friend struct ComponentAssetPathUtilTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 리플렉션 타입 @p type 의 인스턴스 @p pInstance 에 같은 순회를 합니다(컴포넌트가 아닌 데이터 — 맨 위 칸은 그 인스턴스의 칸이다). */
         static void forEachAssetPath( const TypeInfo& type, void* pInstance, const AssetPathVisitor& visit );
     };

@@ -34,8 +34,6 @@ namespace sw::editor
         bool isStale( const RetargetProfile& profile ) const;
         /** @brief 프로필의 두 스켈레톤을 디스크에서 읽고 세 자세를 다시 만듭니다. 못 읽은 쪽은 준비되지 않은 것으로 둡니다. */
         void reloadSkeletons( const RetargetProfile& profile );
-        /** @brief 읽어 둔 스켈레톤을 들이고 세 자세를 다시 만듭니다. 없는 쪽은 nullptr 입니다. 다음 그리기에서 카메라를 맞춥니다. */
-        void applySkeletons( const RetargetProfile& profile, const Skeleton* pSource, const Skeleton* pTarget );
         /** @brief 읽어 둔 스켈레톤으로 세 자세의 본 위치를 다시 만듭니다. 리타깃 포즈를 끄는 동안에도 부릅니다. 없는 본을 적었으면 리타깃 포즈를 얹지 않습니다(이유는 점검 칸이 말한다). */
         void rebuildPoses( const RetargetProfile& profile );
 
@@ -56,6 +54,12 @@ namespace sw::editor
         [[nodiscard]] bool consumeFramePending();
         /** @brief 세 자세가 모두 담기는 구입니다. 그을 본이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetFrameSphere( float3& outCenter, float32& outRadius ) const;
+
+    private:
+        friend struct RetargetPreviewViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 읽어 둔 스켈레톤을 들이고 세 자세를 다시 만듭니다. 없는 쪽은 nullptr 입니다. 다음 그리기에서 카메라를 맞춥니다. */
+        void applySkeletons( const RetargetProfile& profile, const Skeleton* pSource, const Skeleton* pTarget );
 
     private:
         Skeleton       _source;

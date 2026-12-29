@@ -7,6 +7,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 
+namespace sw::editor
+{
+    /** @struct AbilityCatalogEditModelTestAccess @brief `AbilityCatalogEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AbilityCatalogEditModelTestAccess
+    {
+        static optional<int32> findEntry( const AbilityCatalogEditModel& self, AbilityEntryType type, string_view id ) { return self.findEntry( type, id ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestAbilityCatalogEditModel )
 
 using namespace sw;
@@ -62,7 +71,7 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
     AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML ) );
     SW_REQUIRE_EQUAL( 7u, static_cast<uint32>( model.getEntries().size() ) );
-    const int32 bolt = model.findEntry( AbilityEntryType::Ability, "GA_Bolt" ).value();
+    const int32 bolt = AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Ability, "GA_Bolt" ).value();
 
     vector<int32> fromList;
     model.collectReferencesFrom( bolt, fromList );
@@ -72,16 +81,16 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, ReferencesFollowTheLoader )
     SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *param )]._bRequired == SW_FALSE );
 
     // GA_Free 의 cost="" 는 "없음" 을 적은 것이다.
-    model.collectReferencesFrom( model.findEntry( AbilityEntryType::Ability, "GA_Free" ).value(), fromList );
+    model.collectReferencesFrom( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Ability, "GA_Free" ).value(), fromList );
     SW_EXPECT_TRUE( fromList.empty() );
 
     const optional<int32> cue = Util::findReference( model, "cue", "AbilityCue.Hit.Fire" );
     SW_REQUIRE_TRUE( cue.has_value() );
-    SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *cue )]._target == model.findEntry( AbilityEntryType::Presentation, "AbilityCue.Hit" ) );
+    SW_EXPECT_TRUE( model.getReferences()[static_cast<size_t>( *cue )]._target == AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Presentation, "AbilityCue.Hit" ) );
 
     // 쓰이는 곳: GE_Cost 는 GA_Bolt 하나가 쓴다.
     vector<int32> toList;
-    model.collectReferencesTo( model.findEntry( AbilityEntryType::Effect, "GE_Cost" ).value(), toList );
+    model.collectReferencesTo( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Effect, "GE_Cost" ).value(), toList );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( toList.size() ) );
     SW_EXPECT_EQUAL( bolt, model.getReferences()[static_cast<size_t>( toList[0] )]._from );
 }
@@ -93,7 +102,7 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UnresolvedReferenceIsAnIssueUntilFixe
     AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );
-    SW_EXPECT_TRUE( model.findEntry( AbilityEntryType::AbilitySet, "Player" ) == model.getIssues()[0]._entry );
+    SW_EXPECT_TRUE( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::AbilitySet, "Player" ) == model.getIssues()[0]._entry );
 
     const optional<int32> missing = Util::findReference( model, "set ability", "GA_Missing" );
     SW_REQUIRE_TRUE( missing.has_value() );
@@ -114,7 +123,7 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UsedEntriesStayAndNewEntriesAreUnique
     CommandStack            modelStack{ kTestLimit };
     AbilityCatalogEditModel model{ modelStack };
     SW_REQUIRE_TRUE( model.load( kCatalogXML ) );
-    SW_EXPECT_FALSE( model.removeEntry( model.findEntry( AbilityEntryType::Effect, "GE_Cost" ).value() ) );
+    SW_EXPECT_FALSE( model.removeEntry( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Effect, "GE_Cost" ).value() ) );
     SW_EXPECT_FALSE( model.getDocument().getError().empty() );
     // 거절 이유는 세션의 상태 줄로 옮겨져 한 번만 보고된다. 넣은 편집은 상태 줄을 비운다.
     model.editSession().reportEdit( false );
@@ -125,13 +134,13 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UsedEntriesStayAndNewEntriesAreUnique
     model.editSession().reportEdit( true );
     SW_EXPECT_TRUE( model.getSession().getStatus().empty() );
     SW_EXPECT_TRUE( model.getEntries()[static_cast<size_t>( added )]._type == AbilityEntryType::Effect );
-    SW_EXPECT_FALSE( model.findEntry( AbilityEntryType::Effect, "" ).has_value() );
+    SW_EXPECT_FALSE( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Effect, "" ).has_value() );
     SW_EXPECT_TRUE( model.removeEntry( added ) );
 
-    const int32 player = model.findEntry( AbilityEntryType::AbilitySet, "Player" ).value();
+    const int32 player = AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::AbilitySet, "Player" ).value();
     SW_REQUIRE_TRUE( model.addSetMember( player, AbilityEntryType::Ability, "GA_Free" ) );
     vector<int32> fromList;
-    model.collectReferencesFrom( model.findEntry( AbilityEntryType::AbilitySet, "Player" ).value(), fromList );
+    model.collectReferencesFrom( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::AbilitySet, "Player" ).value(), fromList );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( fromList.size() ) );
 }
 
@@ -144,8 +153,8 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, DuplicateIDResolvesToTheFirstEntry )
                                  "  <AbilityEffect id=\"GE_Twice\"/>\n"
                                  "  <AbilityEffect id=\"GE_Twice\"/>\n"
                                  "</AbilityCatalog>\n" ) );
-    SW_EXPECT_EQUAL( 0, model.findEntry( AbilityEntryType::Effect, "GE_Twice" ).value() );
-    SW_EXPECT_FALSE( model.findEntry( AbilityEntryType::Ability, "GE_Twice" ).has_value() );
+    SW_EXPECT_EQUAL( 0, AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Effect, "GE_Twice" ).value() );
+    SW_EXPECT_FALSE( AbilityCatalogEditModelTestAccess::findEntry( model, AbilityEntryType::Ability, "GE_Twice" ).has_value() );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );
     SW_EXPECT_EQUAL( 1, model.getIssues()[0]._entry );
 }

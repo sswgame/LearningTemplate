@@ -37,10 +37,10 @@ namespace sw
         const RHITextureSlot& get( uint32 index ) const { return _entries[index]._texture; }
         /** @brief 돌려줍니다. 빌린 쪽이 더 없으면 텍스처를 놓는다(디바이스가 없으면 핸들만 잊는다). */
         void release( IRHIDevice* pDevice, uint32 index, const void* pHolder );
-        /** @brief 살아 있는 텍스처 수입니다(테스트 · 진단). */
-        uint32 getLiveCount() const;
 
     private:
+        friend struct SharedTransientTexturePoolTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             RHITextureDesc      _desc{};

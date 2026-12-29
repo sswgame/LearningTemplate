@@ -32,8 +32,6 @@ namespace sw
         void addBody( DebrisOwnerID owner, uint32 groupID, bool bLarge );
         /** @brief 바디를 내립니다(주인이 지웠다). 넘긴 몫에 있었으면 거기서도 빠진다. */
         void removeBody( DebrisOwnerID owner, uint32 groupID );
-        /** @brief 올라 있는 바디 수입니다. */
-        uint32 getBodyCount() const { return static_cast<uint32>( _records.size() ); }
         /**
          * @brief 바디 수가 @p maxBodyCount 를 넘으면 넘친 만큼을 씬 전체에서 고릅니다 — 작은 것 먼저, 그다음 오래된 것 먼저. 이미 넘긴 몫은 지워질 것으로 셉니다.
          * @details 고른 바디는 주인이 `takeRemovals` 로 꺼내 지울 때까지 장부에 남는다(그동안 바디가 아직 있다).
@@ -43,6 +41,8 @@ namespace sw
         void takeRemovals( DebrisOwnerID owner, vector<uint32>& outGroupIDs );
 
     private:
+        friend struct DebrisBudgetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Record
         {
             DebrisOwnerID _owner{ DebrisOwnerID::None };
@@ -60,6 +60,8 @@ namespace sw
         size_t lowerBound( uint64 key ) const;
         /** @brief 주인 @p owner 의 몫 `[first, end)` 자리입니다. */
         pair<size_t, size_t> findOwnerRange( DebrisOwnerID owner ) const;
+        /** @brief 올라 있는 바디 수입니다. */
+        uint32 getBodyCount() const { return static_cast<uint32>( _records.size() ); }
 
     private:
         vector<Record>             _records;      ///< (주인, 그룹) 키 오름차순 — 찾기 · 주인 몫 훑기가 이진 탐색이고 따로 둔 색인은 없다

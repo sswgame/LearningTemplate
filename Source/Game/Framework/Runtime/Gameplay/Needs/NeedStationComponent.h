@@ -33,11 +33,12 @@ namespace sw
 
         void onBeginPlay() override;
 
+    private:
+        friend struct NeedStationComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        void handleUsed( const GameObject& user );
         /** @brief @p target 의 욕구에 `_action` 을 겁니다. 욕구가 없거나 거절되면 false 입니다(게임 스레드, 틱 밖). */
         bool applyTo( GameObject& target );
-
-    private:
-        void handleUsed( const GameObject& user );
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독

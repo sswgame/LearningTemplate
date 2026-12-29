@@ -1347,15 +1347,6 @@ namespace sw
         return text;
     }
 
-    void StringUtil::skipUTF8Bom( const uint8*& pData, size_t& size )
-    {
-        if ( StringUtilInternal::hasUTF8Bom( pData, size ) )
-        {
-            pData += StringUtilInternal::kUTF8BomSize;
-            size -= StringUtilInternal::kUTF8BomSize;
-        }
-    }
-
     bool StringUtil::isTokenText( string_view text, int32 maxSize, string_view extraCharacters ) noexcept
     {
         const bool bFits = maxSize >= 0 && text.size() <= static_cast<size_t>( maxSize );
@@ -1369,5 +1360,4 @@ namespace sw
         }
         return true;
     }
-
 } // namespace sw

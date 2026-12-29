@@ -83,14 +83,6 @@ namespace sw::editor
                                                    ModelImportUtil::ImportMesh& inoutMesh );
 
         /**
-         * @brief 프리미티브의 삼각형을 @p baseVertex 부터 더한 정점에 이어 @p inoutMesh 에 더합니다(`appendPrimitive` 의 마지막 단계).
-         * @details 인덱스가 없으면 정점 순서가 삼각형입니다. X 를 뒤집은 거울상이 감김을 한 번 뒤집고, 노드 변환이 거울상(행렬식 < 0)이면 한 번 더 뒤집습니다(glTF 규약).
-         * @return 프리미티브 정점 수 밖을 가리키는 인덱스가 있으면 그런 삼각형 수를 로그로 남기고 false 입니다. 버리고 이어 가면 구멍 난 메시가 말없이 임포트된다.
-         */
-        [[nodiscard]] static bool appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &worlds )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
-                                                            cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
-
-        /**
          * @brief 씬 루트 목록에서 부모가 있는 노드를 최상위 조상으로 바꾸고 중복을 지웁니다. 원본 바이트의 JSON 을 고치며, 바꾼 항목 수를 반환합니다.
          * @details glTF 2.0 은 씬 루트가 부모 없는 노드여야 하고 cgltf 는 파싱에서 이를 거부한다. 하지만 UniGLTF 가 내보낸 파일은
          *          항등 변환인 부모(`tmpParent`) 아래의 자식을 루트로 적는다. 최상위 조상에서 내려가면 월드 변환이 실제 계층에서 나온다.
@@ -140,5 +132,16 @@ namespace sw::editor
          * @return 모든 단계를 만들었으면 true 입니다.
          */
         [[nodiscard]] static bool tryMakeLODLevels( const BakeStepKey<MeshLODLevel>& key, const ModelImportUtil::ImportMesh& mesh, const ModelImportRule& rule, string_view sourcePath, uint32 skinBoneCount, vector<MeshLODLevel>& outLevels );
+
+    private:
+        friend struct ModelImportGeometryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 프리미티브의 삼각형을 @p baseVertex 부터 더한 정점에 이어 @p inoutMesh 에 더합니다(`appendPrimitive` 의 마지막 단계).
+         * @details 인덱스가 없으면 정점 순서가 삼각형입니다. X 를 뒤집은 거울상이 감김을 한 번 뒤집고, 노드 변환이 거울상(행렬식 < 0)이면 한 번 더 뒤집습니다(glTF 규약).
+         * @return 프리미티브 정점 수 밖을 가리키는 인덱스가 있으면 그런 삼각형 수를 로그로 남기고 false 입니다. 버리고 이어 가면 구멍 난 메시가 말없이 임포트된다.
+         */
+        [[nodiscard]] static bool appendPrimitiveTriangles( const cgltf_primitive& primitive, const cgltf_mesh* pSourceMesh, const float32 ( &worlds )[ModelImportUtil::kMatrixFloatCount], uint32 baseVertex,
+                                                            cgltf_size vertexCount, ModelImportUtil::ImportMesh& inoutMesh );
     };
 } // namespace sw::editor

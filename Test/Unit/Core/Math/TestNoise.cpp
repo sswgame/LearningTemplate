@@ -6,6 +6,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/NoiseTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNoise )
 
@@ -37,24 +38,24 @@ SW_TEST_CASE( ValueNoiseTest, CoordHashIsStatelessAndSensitive )
 SW_TEST_CASE( ValueNoiseTest, ValueNoiseHitsLatticeAndStaysContinuous )
 {
     constexpr uint32 kSeed = 42u;
-    SW_EXPECT_NEAR( sw::Noise::hashLattice( 4, -3, kSeed ), sw::Noise::sampleValue( 4.0f, -3.0f, kSeed ), 1e-6 );
-    SW_EXPECT_NEAR( sw::Noise::hashLattice( -1, -1, kSeed ), sw::Noise::sampleValue( -1.0f, -1.0f, kSeed ), 1e-6 ); // 음수 칸도 내림으로 찾는다
+    SW_EXPECT_NEAR( sw::NoiseTestAccess::hashLattice( 4, -3, kSeed ), sw::NoiseTestAccess::sampleValue( 4.0f, -3.0f, kSeed ), 1e-6 );
+    SW_EXPECT_NEAR( sw::NoiseTestAccess::hashLattice( -1, -1, kSeed ), sw::NoiseTestAccess::sampleValue( -1.0f, -1.0f, kSeed ), 1e-6 ); // 음수 칸도 내림으로 찾는다
 
-    float32 previous = sw::Noise::sampleValue( 0.0f, 0.5f, kSeed );
+    float32 previous = sw::NoiseTestAccess::sampleValue( 0.0f, 0.5f, kSeed );
     for ( int32 step = 1; step <= 400; ++step )
     {
         const float32 x     = static_cast<float32>( step ) * 0.01f;
-        const float32 value = sw::Noise::sampleValue( x, 0.5f, kSeed );
+        const float32 value = sw::NoiseTestAccess::sampleValue( x, 0.5f, kSeed );
         SW_REQUIRE_TRUE( 0.0f <= value && value <= 1.0f );
         SW_REQUIRE_TRUE( sw::MathUtil::abs( value - previous ) < 0.05f ); // smoothstep 보간 — 0.01 걸음에 크게 뛰지 않는다
         previous = value;
     }
 
-    SW_EXPECT_EQUAL( sw::Noise::sampleValue( 1.3f, 2.7f, kSeed ), sw::Noise::sampleFractal( 1.3f, 2.7f, kSeed, 1 ) );
+    SW_EXPECT_EQUAL( sw::NoiseTestAccess::sampleValue( 1.3f, 2.7f, kSeed ), sw::Noise::sampleFractal( 1.3f, 2.7f, kSeed, 1 ) );
     SW_EXPECT_EQUAL( sw::Noise::sampleFractal( 1.3f, 2.7f, kSeed, 1 ), sw::Noise::sampleFractal( 1.3f, 2.7f, kSeed, 0 ) );
     const float32 fractal = sw::Noise::sampleFractal( 1.3f, 2.7f, kSeed, 5 );
     SW_EXPECT_TRUE( 0.0f <= fractal && fractal <= 1.0f );
-    SW_EXPECT_NOT_EQUAL( sw::Noise::sampleValue( 1.3f, 2.7f, kSeed ), sw::Noise::sampleValue( 1.3f, 2.7f, kSeed + 1 ) );
+    SW_EXPECT_NOT_EQUAL( sw::NoiseTestAccess::sampleValue( 1.3f, 2.7f, kSeed ), sw::NoiseTestAccess::sampleValue( 1.3f, 2.7f, kSeed + 1 ) );
 }
 
 /**

@@ -112,12 +112,12 @@ namespace sw
         /** @brief 뷰모델 @p viewModel 이 지워질 때 부릅니다. 바인딩을 해제하고, 다음 `setViewModel` 까지 쉽니다. */
         void onViewModelDestroyed( UIViewModel& viewModel ) override;
 
-        /** @brief 마지막으로 연결할 때의 오류입니다(파일, 줄, 식, 이유이며 영어). */
-        const vector<string>& getErrors() const { return _errors; }
         /** @brief 이번 `update` 가 비교한 폴링 바인딩 수입니다(프로파일 카운터 UI.PollBindings). */
         uint32 getPolledCount() const { return _polledCount; }
 
     private:
+        friend struct UIBindingManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @struct ActiveBinding @brief 연결된 바인딩 하나입니다. 해석해 둔 식, 위젯 필드 경로, 소스 경로를 가집니다. */
         struct ActiveBinding
         {

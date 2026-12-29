@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/Base/ScopedRollback.h"
-#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/string.h"
@@ -20,9 +20,9 @@
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/WallClock.h"
 
 #include "Framework/ScopedAllocationCount.h"
@@ -30,10 +30,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
+#include "Unit/Core/Log/LogContextTestAccess.h"
+#include "Unit/Core/Log/LoggerTestAccess.h"
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
 
 #include <cstdlib>
+
+namespace sw
+{
+    /** @struct LogLineTextTestAccess @brief `LogLineText` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LogLineTextTestAccess
+    {
+        static bool isInline( const LogLineText& self ) { return self.isInline(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLog )
 
@@ -296,9 +308,10 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
 
     // 기본 런타임 상세도는 Info 라 Trace 가 버려진다 — 이 테스트는 네 레벨 모두를 보는 것이
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
-    const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
-    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
-    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
+    const sw::LogLevel previousVerbosity = sw::LoggerTestAccess::getRuntimeVerbosity();
+    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Trace );
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]()
+    { sw::LoggerTestAccess::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.InfoLevelLog", "[TestLog] Info level log" );
     SW_LOG_WARNING_ID( "Test.LogLevelProbe", "[TestLog] Warning level log" );
@@ -344,11 +357,12 @@ SW_TEST_CASE( LogTest, RuntimeVerbosityDropsLessSevere )
     SW_REQUIRE_TRUE( capture.isAttached() );
     SW_EXPECT_LOG( "Test.LogVerbosityProbe" ); // 남는 Error 줄은 이 테스트가 보려는 대상이다
 
-    const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
-    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
+    const sw::LogLevel  previousVerbosity = sw::LoggerTestAccess::getRuntimeVerbosity();
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]()
+    { sw::LoggerTestAccess::setRuntimeVerbosity( previousVerbosity ); } };
 
     // Error 만 남기게 하면 Warning 아래는 버려져야 한다.
-    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Error );
+    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Error );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Error ) );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Warning ) == false );
 
@@ -358,7 +372,7 @@ SW_TEST_CASE( LogTest, RuntimeVerbosityDropsLessSevere )
     SW_EXPECT_EQUAL( 1u, capture.getCount() );
 
     // Warning 까지 올리면 배포본 기본(컴파일 상한 Warning)과 같은 상태가 된다.
-    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Warning );
+    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Warning );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Warning ) );
     SW_EXPECT_TRUE( sw::Logger::shouldLog( sw::LogLevel::Info ) == false );
 }
@@ -433,9 +447,10 @@ SW_TEST_CASE( LogTest, LogMacrosFormatArguments )
 
     // 기본 런타임 상세도는 Info 라 Trace 가 버려진다 — 이 테스트는 네 레벨 모두를 보는 것이
     // 목적이므로 잠깐 올렸다가 되돌린다(컴파일 상한과 런타임 상세도는 다른 축이다).
-    const sw::LogLevel previousVerbosity = sw::Logger::getRuntimeVerbosity();
-    sw::Logger::setRuntimeVerbosity( sw::LogLevel::Trace );
-    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]() { sw::Logger::setRuntimeVerbosity( previousVerbosity ); } };
+    const sw::LogLevel previousVerbosity = sw::LoggerTestAccess::getRuntimeVerbosity();
+    sw::LoggerTestAccess::setRuntimeVerbosity( sw::LogLevel::Trace );
+    const sw::ScopeExit restoreVerbosity{ [previousVerbosity]()
+    { sw::LoggerTestAccess::setRuntimeVerbosity( previousVerbosity ); } };
 
     SW_LOG_INFO_ID( "TestLog.SWLOGINFO", "[TestLog] SW_LOG_INFO %#", 123 );
     SW_LOG_WARNING_ID( "Test.LogFormatProbe", "[TestLog] SW_LOG_WARNING %#", "warning" );
@@ -570,7 +585,7 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
     SW_EXPECT_EQUAL( uint64( 10 ), deferred._metadata._clockNumber );
     SW_EXPECT_EQUAL( uint64( 11 ), other._metadata._clockNumber );
     SW_EXPECT_EQUAL( uint64( 0x42 ), deferred._metadata._context._principalID );
-    SW_EXPECT_TRUE( other._metadata._context.isEmpty() );
+    SW_EXPECT_TRUE( sw::LogContextTestAccess::isEmpty( other._metadata._context ) );
     SW_EXPECT_TRUE( deferred._metadata._threadID != 0 && deferred._metadata._threadID != other._metadata._threadID );
 }
 
@@ -604,7 +619,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     sw::AsyncLogBackend                           logger( sw::test::makeScratchPath( "backend.log" ) );
     sw::unique_ptr<sw::test::FormattedLogCapture> output     = sw::make_unique<sw::test::FormattedLogCapture>();
     sw::test::FormattedLogCapture* const          pCapturing = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
     sw::vector<sw::LogEntry> entries;
     const sw::Subscription   subscription = logger.registerLogWrittenListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, [&entries]( const sw::LogEntry& entry )
       { entries.push_back( entry ); } ) );
@@ -767,7 +782,7 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
             CountingLogOutput*                pRaw   = output.get();
             // 거절되면 `output` 은 그 자리에서 파괴된다 — 그래서 받아들여진 것만 들고 있는다.
             // 반환값이 없던 시절에는 이것을 알 방법이 없어, 죽은 포인터를 들고 있게 된다.
-            if ( logger.addOutput( std::move( output ) ) )
+            if ( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) )
                 attachedList.push_back( pRaw );
         }
     }
@@ -801,7 +816,7 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
     logger.initialize();
     sw::unique_ptr<sw::test::FormattedLogCapture> output   = sw::make_unique<sw::test::FormattedLogCapture>();
     sw::test::FormattedLogCapture*                pCapture = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
 
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "\xED\x95\x9C\xEA\xB8\x80 \xFF end", sw::source_location::current() } ); // "한글 <FF> end" - 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다
     logger.shutdown();
@@ -894,7 +909,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
 
         sw::unique_ptr<BlockedFolderLogOutput> output   = sw::make_unique<BlockedFolderLogOutput>( blocker.join( "Logs" ) );
         BlockedFolderLogOutput*                pBlocked = output.get();
-        SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) ); // 아직 초기화 전이라 여기서는 열지 않는다
+        SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) ); // 아직 초기화 전이라 여기서는 열지 않는다
 
         logger.initialize();
 
@@ -923,14 +938,14 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
         // 이미 초기화된 뒤라 `addOutput` 이 장치를 바로 연다 — 열다가 남긴 로그도 락 밖이어야 한다.
         sw::unique_ptr<SelfLoggingLogOutput> logging  = sw::make_unique<SelfLoggingLogOutput>( true, false );
         SelfLoggingLogOutput*                pLogging = logging.get();
-        SW_REQUIRE_TRUE( logger.addOutput( std::move( logging ) ) );
+        SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( logging ) ) );
         SW_EXPECT_EQUAL( 1u, pLogging->_openCount );
 
         // 상한을 넘기면 거절 경고가 리스너가 있는 채로 남는다 — 락 안에서 남기면 방송이 같은 락을 잡는다.
         bool bRejected = false;
         for ( uint32 attempt = 0; attempt < 16 && bRejected == false; ++attempt )
         {
-            bRejected = logger.addOutput( sw::make_unique<CountingLogOutput>() ) == false;
+            bRejected = sw::AsyncLogBackendTestAccess::addOutput( logger, sw::make_unique<CountingLogOutput>() ) == false;
         }
         SW_EXPECT_TRUE( bRejected );
         SW_EXPECT_EQUAL( 1u, limitWarningCount );
@@ -944,7 +959,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
         logger.initialize();
         sw::unique_ptr<SelfLoggingLogOutput> logging  = sw::make_unique<SelfLoggingLogOutput>( false, true );
         SelfLoggingLogOutput*                pLogging = logging.get();
-        SW_REQUIRE_TRUE( logger.addOutput( std::move( logging ) ) );
+        SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( logging ) ) );
 
         logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", sw::source_location::current() } );
         logger.shutdown();
@@ -1018,7 +1033,7 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
     const sw::string role = sw::test::getChildRoleArgument();
     if ( role == "nobackend" )
     {
-        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend();
+        const sw::Logger::GlobalBackendSuspension suspension = sw::LoggerTestAccess::suspendGlobalBackend();
         SW_EXPECT_NULL( sw::Logger::getGlobalBackend() );
         SW_LOG_ERROR_ID( "Test.LogNoBackendProbe", "SW_NOBACKEND_PROBE error line" );
     }
@@ -1055,7 +1070,7 @@ SW_TEST_CHILD_ROLE( LogTest, BacklogChildReachesTheLogFile )
 {
     const sw::AbsolutePath logPath = sw::test::makeScratchPath( "backlog.log" );
     {
-        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend();
+        const sw::Logger::GlobalBackendSuspension suspension = sw::LoggerTestAccess::suspendGlobalBackend();
         SW_LOG_INFO_ID( "TestLog.BacklogProbe", "SW_BACKLOG_PROBE line before the backend" );
         sw::AsyncLogBackend logger( logPath );
         logger.initialize();
@@ -1118,7 +1133,7 @@ SW_TEST_CHILD_ROLE( LogTest, ListenerWithoutABackendChild )
     sw::test::ScopedAssertCapture capture;
     sw::Subscription              subscription;
     {
-        const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend(); // 백엔드 자체를 비운다 — 단언의 Error 로그는 stderr 로 간다(실행기가 보지 못한다)
+        const sw::Logger::GlobalBackendSuspension suspension = sw::LoggerTestAccess::suspendGlobalBackend(); // 백엔드 자체를 비운다 — 단언의 Error 로그는 stderr 로 간다(실행기가 보지 못한다)
         subscription                                         = sw::Logger::registerGlobalListener( SW_DELEGATE_LAMBDA( sw::LogWrittenDelegate, []( const sw::LogEntry& ) {} ) );
     }
     SW_EXPECT_FALSE( subscription.isActive() );
@@ -1145,7 +1160,7 @@ SW_TEST_CASE( LogTest, CrashFlushDoesNotWaitOnAHeldOutputLock )
     sw::AsyncLogBackend               logger( sw::test::makeScratchPath( "crash.log" ) );
     sw::unique_ptr<BlockingLogOutput> output    = sw::make_unique<BlockingLogOutput>();
     BlockingLogOutput* const          pBlocking = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
     logger.initialize();
 
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::source_location::current() } );
@@ -1172,7 +1187,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     sw::AsyncLogBackend               logger( sw::test::makeScratchPath( "order.log" ) );
     sw::unique_ptr<BlockingLogOutput> output    = sw::make_unique<BlockingLogOutput>();
     BlockingLogOutput* const          pBlocking = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( sw::AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
     logger.initialize();
 
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::source_location::current() } );
@@ -1220,18 +1235,18 @@ SW_TEST_CASE( LogTest, RecordLineTextKeepsShortLinesInline )
         if ( sw::test::ScopedAllocationCount::kCountsAreActive )
             SW_EXPECT_EQUAL( uint64( 0 ), counter.getCount() );
     }
-    SW_EXPECT_TRUE( record._formatted.isInline() );
+    SW_EXPECT_TRUE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( sw::string_view{ "[Info][Engine] short line" }, record._formatted.view() );
 
     const sw::string longLine( sw::LogLineText::kInlineCapacity + 10, 'x' );
     record._formatted = sw::string_view{ longLine };
-    SW_EXPECT_FALSE( record._formatted.isInline() );
+    SW_EXPECT_FALSE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( longLine.size(), record._formatted.size() );
     SW_EXPECT_EQUAL( sw::string_view{ longLine }, sw::string_view{ record._formatted.c_str() } );
 
     // 다시 짧은 줄 — 칸으로 돌아오고 널로 끝난다
     record._formatted = sw::string_view{ "ok" };
-    SW_EXPECT_TRUE( record._formatted.isInline() );
+    SW_EXPECT_TRUE( sw::LogLineTextTestAccess::isInline( record._formatted ) );
     SW_EXPECT_EQUAL( sw::string_view{ "ok" }, sw::string_view{ record._formatted.c_str() } );
 }
 

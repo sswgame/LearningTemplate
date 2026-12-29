@@ -8,7 +8,18 @@
 
 #include "Engine/System/Config/EngineConfig.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw::editor
+{
+    /** @struct EditorPreferencesStoreTestAccess @brief `EditorPreferencesStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorPreferencesStoreTestAccess
+    {
+        static expected<string> makeDifferenceJSON( const TypeInfo& type, const void* pCurrent, const void* pDefault ) { return EditorPreferencesStore::makeDifferenceJSON( type, pCurrent, pDefault ); }
+        static bool             applyJSON( const TypeInfo& type, void* pInstance, string_view jsonText, vector<string>& outUnknownKeys ) { return EditorPreferencesStore::applyJSON( type, pInstance, jsonText, outUnknownKeys ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorPreferencesJSON )
 
@@ -25,12 +36,12 @@ SW_TEST_CASE( EditorPreferencesJSONTest, DifferenceTextRoundTripsThroughApply )
     EngineConfig       edited{};
     edited._dataInheritanceMaxDepth = defaults._dataInheritanceMaxDepth + 3;
 
-    const expected<string> jsonText = EditorPreferencesStore::makeDifferenceJSON( type, &edited, &defaults );
+    const expected<string> jsonText = EditorPreferencesStoreTestAccess::makeDifferenceJSON( type, &edited, &defaults );
     SW_REQUIRE_TRUE( jsonText.has_value() );
 
     EngineConfig   target{};
     vector<string> unknownKeys;
-    SW_REQUIRE_TRUE( EditorPreferencesStore::applyJSON( type, &target, *jsonText, unknownKeys ) );
+    SW_REQUIRE_TRUE( EditorPreferencesStoreTestAccess::applyJSON( type, &target, *jsonText, unknownKeys ) );
     SW_EXPECT_EQUAL( edited._dataInheritanceMaxDepth, target._dataInheritanceMaxDepth );
     SW_EXPECT_EQUAL( defaults._maxFixedStepPerFrame, target._maxFixedStepPerFrame );
     SW_EXPECT_TRUE( unknownKeys.empty() );
@@ -44,11 +55,11 @@ SW_TEST_CASE( EditorPreferencesJSONTest, UnknownKeysAreListedAndNonObjectsRefuse
     const TypeInfo& type = *EngineConfig::StaticType();
     EngineConfig    target{};
     vector<string>  unknownKeys;
-    SW_REQUIRE_TRUE( EditorPreferencesStore::applyJSON( type, &target, R"({"_noSuchSetting": "1"})", unknownKeys ) );
+    SW_REQUIRE_TRUE( EditorPreferencesStoreTestAccess::applyJSON( type, &target, R"({"_noSuchSetting": "1"})", unknownKeys ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, unknownKeys.size() );
     SW_EXPECT_EQUAL( string( "_noSuchSetting" ), unknownKeys[0] );
 
-    SW_EXPECT_FALSE( EditorPreferencesStore::applyJSON( type, &target, "[1, 2]", unknownKeys ) );
+    SW_EXPECT_FALSE( EditorPreferencesStoreTestAccess::applyJSON( type, &target, "[1, 2]", unknownKeys ) );
 }
 
 /**

@@ -41,7 +41,6 @@ namespace sw
             static constexpr float32   kPointDefaultIntensity{ 1.0f };
             static constexpr SRGBColor kGlobalDefaultColor{ 1.0f, 1.0f, 1.0f };
             static constexpr float32   kGlobalDefaultIntensity{ 0.25f };
-            static constexpr float32   kMinimumRadius{ 0.01f };
             static constexpr float32   kFreeformDefaultHalfSize{ 1.0f };
             static constexpr float32   kFreeformDefaultFalloff{ 1.0f };
 

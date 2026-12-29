@@ -9,6 +9,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct EditorModuleCommandletTestAccess @brief `EditorModuleCommandlet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorModuleCommandletTestAccess
+    {
+        static bool runTable( span<const EditorModuleCommandlet> tasks, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule ) { return EditorModuleCommandlet::runTable( tasks, commandLine, editorModule ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestEditorModuleCommandlets )
 
 using namespace sw;
@@ -49,7 +58,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, FailureRunsTheRestAndFails )
     Util::reset();
     CommandLine                 commandLine;
     EditorModuleHeadlessSession editorModule; // 모듈을 찾는 작업이 없으면 아무것도 올리지 않는다
-    SW_EXPECT_FALSE( EditorModuleCommandlet::runTable( kTasks, commandLine, editorModule ) );
+    SW_EXPECT_FALSE( EditorModuleCommandletTestAccess::runTable( kTasks, commandLine, editorModule ) );
     SW_EXPECT_EQUAL( 2u, Util::s_runCount );
 }
 
@@ -66,7 +75,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, RunsOnlyRequestedRows )
     Util::reset();
     CommandLine                 commandLine;
     EditorModuleHeadlessSession editorModule;
-    SW_EXPECT_TRUE( EditorModuleCommandlet::runTable( kTasks, commandLine, editorModule ) );
+    SW_EXPECT_TRUE( EditorModuleCommandletTestAccess::runTable( kTasks, commandLine, editorModule ) );
     SW_EXPECT_EQUAL( 1u, Util::s_runCount );
 }
 
@@ -75,7 +84,7 @@ SW_TEST_CASE( EditorModuleCommandletsTest, EmptyTableSucceeds )
 {
     CommandLine                 commandLine;
     EditorModuleHeadlessSession editorModule;
-    SW_EXPECT_TRUE( EditorModuleCommandlet::runTable( {}, commandLine, editorModule ) );
+    SW_EXPECT_TRUE( EditorModuleCommandletTestAccess::runTable( {}, commandLine, editorModule ) );
 }
 
 /**

@@ -96,12 +96,11 @@ namespace sw
 
             /** @brief 빌린 머티리얼입니다(없으면 nullptr 이고 씬 기본 머티리얼로 그린다). */
             Material* get() const { return _pMaterial; }
-            /** @brief 빌린 경로입니다. 없는 파일 대신 체커를 빌렸으면 체커 경로입니다. */
-            const string& getPath() const { return _path; }
             /** @brief 반납합니다. 엔진 서비스를 이미 뗀 종료 중이면 캐시가 먼저 사라졌을 수 있어 반납하지 않고 비우기만 한다. */
             void reset();
 
         private:
+            friend struct MaterialCacheHandleTestAccess; ///< 테스트만 비공개 멤버를 본다
             friend class MaterialCache;
 
             MaterialCache* _pCache{ nullptr };

@@ -140,7 +140,6 @@ namespace sw
         void appendRaisedOutputs( const vector<int32>& portsByNode, vector<int32>& inoutNodes ) const;
         /** @brief 액추에이터가 오브젝트에 적용하는 값입니다. 상태 float[0] 이며 열림, 거리, 높이, 각도를 나타냅니다. 실수 상태가 없으면 0 입니다. */
         float32 getActuatorValue( int32 node ) const;
-        float32 getFloatState( int32 node, int32 slot ) const;
         int32   getIntState( int32 node, int32 slot ) const;
         /**
          * @brief 노드 @p node 의 매개변수 @p name 의 칸입니다. 종류가 선언하지 않은 이름이면 비어 있습니다.
@@ -193,6 +192,8 @@ namespace sw
         float32 getStepTime() const { return _stepTime; }
 
     private:
+        friend struct GimmickTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 노드 하나의 실행 정보입니다. */
         struct NodeInstance
         {
@@ -237,7 +238,8 @@ namespace sw
         /** @brief 저장 노드 하나를 이 회로의 @p nodeIndex 노드에 옮깁니다. 종류와 슬롯 수는 부르는 쪽이 이미 대조했습니다. */
         void writeNode( size_t nodeIndex, const GimmickNodeState& state );
         /** @brief 같은 회로가 쓴 상태(노드 순서가 같음)를 그대로 옮깁니다. `resetToInitial` 과 `loadState` 가 씁니다. */
-        void copyState( const GimmickState& state );
+        void    copyState( const GimmickState& state );
+        float32 getFloatState( int32 node, int32 slot ) const;
 
     private:
         vector<NodeInstance>                                     _nodes;

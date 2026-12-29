@@ -101,20 +101,17 @@ namespace sw
          *          결정적 실행이면 `FrameTimeBudget` 이 이 값을 무시하고 그 프레임에 다 굽는다.
          */
         void setRasterBudgetNanoseconds( int64 budgetNanoseconds ) { _rasterBudgetNanoseconds = budgetNanoseconds; }
-        /** @brief 면 하나의 글리프를 모두 테이블에서 지웁니다(면을 닫을 때). 아틀라스 영역은 페이지를 비울 때 돌아옵니다. */
-        void removeFace( FontFaceID face );
 
         /** @brief 아틀라스입니다(렌더러에 업로드를 넘길 때 `takeUploads`). */
-        GlyphAtlas&       getAtlas() { return _atlas; }
-        const GlyphAtlas& getAtlas() const { return _atlas; }
+        GlyphAtlas& getAtlas() { return _atlas; }
         /** @brief 래스터화 인자입니다(래스터 픽셀 → em 비율 환산에 `_pixelSize`). */
         const SDFRasterParams& getRasterParams() const { return _rasterParams; }
         /** @brief 글리프를 담는 거리장 종류입니다. */
         GlyphFieldType getFieldType() const { return _atlas.getFieldType(); }
-        /** @brief 표의 글리프 수입니다. */
-        uint32 getGlyphCount() const { return static_cast<uint32>( _glyphMap.size() ); }
 
     private:
+        friend struct GlyphCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 테이블 키는 (면 << 32) | 글리프입니다. */
         static uint64 makeKey( FontFaceID face, uint32 glyphIndex ) { return ( static_cast<uint64>( face.getValue() ) << 32 ) | glyphIndex; }
         /** @brief 표에 없는 글리프를 래스터화해 아틀라스에 올리고 표에 넣습니다. 자리가 없으면 압축을 요청하고 `Deferred` 입니다. */

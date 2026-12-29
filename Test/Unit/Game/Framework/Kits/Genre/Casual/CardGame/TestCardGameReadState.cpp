@@ -14,7 +14,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Casual/CardGame/CardPileTestAccess.h"
+
+namespace sw
+{
+    /** @struct HwatuDeckTestAccess @brief `HwatuDeck` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HwatuDeckTestAccess
+    {
+        static Card makeCard( int32 month, int32 indexInMonth ) { return HwatuDeck::makeCard( month, indexInMonth ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCardGameReadState )
 
@@ -44,7 +55,7 @@ namespace
             sw::CardPile pile;
             for ( const uint16 cardID : ids )
             {
-                pile.push( sw::HwatuDeck::makeCard( cardID / 4 + 1, cardID % 4 ) );
+                pile.push( sw::HwatuDeckTestAccess::makeCard( cardID / 4 + 1, cardID % 4 ) );
             }
             return pile;
         }
@@ -107,7 +118,7 @@ namespace
             sw::StateBytesTestUtil::appendBody( written, _hand1 );
             sw::StateBytesTestUtil::appendBody( written, _drawPile );
             sw::StateBytesTestUtil::appendBody( written, _discardPile );
-            sw::StateIO::writeRandom( written, sw::DeterministicRandom32( 9u ) );
+            sw::StateIOTestAccess::writeRandom( written, sw::DeterministicRandom32( 9u ) );
             return sw::StateBytesTestUtil::readFrom( written, inoutGame );
         }
     };
@@ -257,7 +268,7 @@ namespace
             sw::StateBytesTestUtil::appendBody( written, _hand );
             sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
             sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
-            sw::StateIO::writeRandom( written, sw::DeterministicRandom32( 9u ) );
+            sw::StateIOTestAccess::writeRandom( written, sw::DeterministicRandom32( 9u ) );
             written << static_cast<uint32>( 2 ); // 리플렉션 본문 뒤 손 본문: 카드마다 정의 id
             sw::StateIO::writeName( written, "strike" );
             sw::StateIO::writeName( written, "strike" );
@@ -305,8 +316,8 @@ SW_TEST_CASE( CardGameReadStateTest, PileRefusesEmptyAndRepeatedCards )
     other.push( card );
     sw::CardPile single;
     single.push( card );
-    SW_EXPECT_TRUE( sw::CardPile::hasDuplicateID( { &single, &other } ) );
-    SW_EXPECT_FALSE( sw::CardPile::hasDuplicateID( { &single, &kept } ) );
+    SW_EXPECT_TRUE( sw::CardPileTestAccess::hasDuplicateID( { &single, &other } ) );
+    SW_EXPECT_FALSE( sw::CardPileTestAccess::hasDuplicateID( { &single, &kept } ) );
 }
 
 /**

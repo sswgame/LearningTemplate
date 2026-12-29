@@ -26,18 +26,6 @@ namespace sw
     public:
         static constexpr uint32 kMaxValueBytes = 64; ///< float4x4 하나 크기
 
-        /** @brief 모든 값을 비웁니다. */
-        void clear()
-        {
-            _entries.clear();
-            _indices.clear();
-            ++_version;
-            for ( uint32& bufferVersion : _bufferVersions )
-            {
-                ++bufferVersion;
-            }
-        }
-
         /**
          * @brief 내용이 바뀔 때마다 증가하는 번호입니다.
          * @details 드로우마다 엔진 상수 버퍼를 새로 만들어 업로드할 필요가 있는지 판단하는 데 씁니다. 값이 그대로면
@@ -68,6 +56,8 @@ namespace sw
         void remove( const hashed_string& name );
 
     private:
+        friend struct EngineConstantValuesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             hashed_string                _name;

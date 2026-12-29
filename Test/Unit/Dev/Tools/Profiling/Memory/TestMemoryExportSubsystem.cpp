@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Dev/Tools/Profiling/Memory/MemorySnapshotSourcesTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMemoryExportSubsystem )
 
@@ -24,7 +25,7 @@ SW_TEST_CASE( MemoryExportSubsystemTest, ShutdownWaitsForPendingWrites )
 
     const AbsolutePath folder = test::makeScratchPath( "export" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
-    const shared_ptr<const MemorySnapshot> pSnapshot = make_shared<const MemorySnapshot>( MemorySnapshotSources{}.collect( "label", "local" ) );
+    const shared_ptr<const MemorySnapshot> pSnapshot = make_shared<const MemorySnapshot>( MemorySnapshotSourcesTestAccess::collect( MemorySnapshotSources{}, "label", "local" ) );
     exporter.writeAsync( pSnapshot, folder );
     exporter.shutdownSubsystem();
     SW_EXPECT_EQUAL( uint32( 0 ), exporter.getPendingWriteCount() );
@@ -40,7 +41,7 @@ SW_TEST_CASE( MemoryExportSubsystemTest, PendingCountDropsToZeroWhenTheWriteEnds
     MemoryExportSubsystem exporter;
     const AbsolutePath    folder = test::makeScratchPath( "export" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
-    exporter.writeAsync( make_shared<const MemorySnapshot>( MemorySnapshotSources{}.collect( "label", "local" ) ), folder );
+    exporter.writeAsync( make_shared<const MemorySnapshot>( MemorySnapshotSourcesTestAccess::collect( MemorySnapshotSources{}, "label", "local" ) ), folder );
     const bool bWritten = test::waitUntil( [&exporter]()
     { return exporter.getPendingWriteCount() == 0; } );
     FileStat   summaryStat{};
@@ -59,7 +60,7 @@ SW_TEST_CASE( MemoryExportSubsystemTest, BlockedFolderIsReportedAndLeavesNothing
     SW_REQUIRE_TRUE( FileUtil::writeFile( blocker, string( "keep" ) ).has_value() );
 
     MemoryExportSubsystem exporter;
-    exporter.writeAsync( make_shared<const MemorySnapshot>( MemorySnapshotSources{}.collect( "label", "local" ) ), blocker );
+    exporter.writeAsync( make_shared<const MemorySnapshot>( MemorySnapshotSourcesTestAccess::collect( MemorySnapshotSources{}, "label", "local" ) ), blocker );
     exporter.shutdownSubsystem();
     SW_EXPECT_EQUAL( uint32( 0 ), exporter.getPendingWriteCount() );
 

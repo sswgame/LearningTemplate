@@ -565,12 +565,6 @@ namespace sw::editor
         _gameDataJob.start<&EditorLocalizationCommands::collectGameDataJob>( "EditorGameDataScan", EditorLocalizationCommands::collectGameDataFolders() );
     }
 
-    void DataTableViewModel::replaceGameDataRawText( string_view text )
-    {
-        _selectedGameDataRawText = text;
-        commitGameDataRawEdit();
-    }
-
     void DataTableViewModel::commitGameDataRawEdit()
     {
         _gameDataDocument.replaceText( _selectedGameDataRawText );

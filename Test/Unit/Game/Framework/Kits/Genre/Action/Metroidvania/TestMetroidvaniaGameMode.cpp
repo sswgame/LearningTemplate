@@ -18,6 +18,15 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct MetroidvaniaGameModeComponentTestAccess @brief `MetroidvaniaGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MetroidvaniaGameModeComponentTestAccess
+    {
+        static int32 getAbilityCount( const MetroidvaniaGameModeComponent& self ) { return self.getAbilityCount(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMetroidvaniaGameMode )
 
 using namespace sw;
@@ -195,7 +204,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     game::ScopedGameScope scopedScope( test._scope );
     test._manager.beginPlay();
     SW_REQUIRE_TRUE( test._pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getAbilityCount() ); // 시작 자리의 날개
+    SW_EXPECT_EQUAL( 1, MetroidvaniaGameModeComponentTestAccess::getAbilityCount( *test._pGameMode ) ); // 시작 자리의 날개
     SW_EXPECT_EQUAL( 1, test._pGameMode->getVisitedAreaCount() );
     SW_EXPECT_FALSE( test._pGameMode->isPickupLeft( 0 ) );
     SW_EXPECT_TRUE( test._pGameMode->isEnemyAlive( 0 ) );
@@ -210,7 +219,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, RestPickupAndBossWinTheGame )
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getAbilityCount() );
+    SW_EXPECT_EQUAL( 1, MetroidvaniaGameModeComponentTestAccess::getAbilityCount( *test._pGameMode ) );
     SW_EXPECT_EQUAL( 1, test._pGameMode->getVisitedAreaCount() );
     SW_EXPECT_TRUE( test._pGameMode->getRespawnState().getRespawnSite() == hashed_string( "bench" ) );
     Archive rewritten;
@@ -259,7 +268,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, PickupsUpgradeTheRunAndCharmsToggleAtThe
     test._pGameMode->writeState( written );
     vector<uint8> bytes( written.getData(), written.getData() + written.getSize() );
     sw::ComponentStateCodec::restoreComponent( *test._pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( 1, test._pGameMode->getAbilityCount() ); // 날개는 플래그에서 되살아난다
+    SW_EXPECT_EQUAL( 1, MetroidvaniaGameModeComponentTestAccess::getAbilityCount( *test._pGameMode ) ); // 날개는 플래그에서 되살아난다
     SW_EXPECT_EQUAL( rules._charmNotches + 1, *test._pGameMode->findNotchCount() );
     SW_EXPECT_EQUAL( 1, *test._pGameMode->findEquippedCharmCount() );
     test._manager.endPlay();

@@ -11,6 +11,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct MemoryBudgetMonitorTestAccess @brief `MemoryBudgetMonitor` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MemoryBudgetMonitorTestAccess
+    {
+        static void applyBudget( const MemoryBudgetSettings& budget, MemoryProfiler& profiler ) { MemoryBudgetMonitor::applyBudget( budget, profiler ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMemoryBudgetMonitor )
 
 using namespace sw;
@@ -25,7 +34,7 @@ namespace
         const expected<MemoryBudgetSettings> budget = ConfigSubsystem::parseConfig<MemoryBudgetSettings>( jsonText, "MemoryBudget" );
         if ( budget.has_value() == false )
             return sw::unexpected( budget.error() );
-        MemoryBudgetMonitor::applyBudget( *budget, profiler );
+        MemoryBudgetMonitorTestAccess::applyBudget( *budget, profiler );
         return {};
     }
 } // namespace
@@ -100,7 +109,7 @@ SW_TEST_CASE( MemoryBudgetMonitorTest, PlatformOverrideChangesOneTagOnly )
 SW_TEST_CASE( MemoryBudgetMonitorTest, EngineConfigBudgetApplies )
 {
     MemoryProfiler profiler;
-    MemoryBudgetMonitor::applyBudget( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._memoryBudget, profiler );
+    MemoryBudgetMonitorTestAccess::applyBudget( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._memoryBudget, profiler );
     SW_EXPECT_TRUE( profiler.getBudget( MemoryTag::Texture ) > 0 );
 }
 

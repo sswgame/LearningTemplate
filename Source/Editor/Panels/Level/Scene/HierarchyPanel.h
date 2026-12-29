@@ -36,16 +36,8 @@ namespace sw::editor
         const utf8*    getPanelTitle() const override { return kPanelTitle; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::Left; }
 
-        /** @brief 검색 필드의 글을 바꿉니다. 다음 프레임의 트리가 이 필터로 그려집니다(에디터 자체 테스트가 사람 대신 칩니다). */
-        void setFilterText( string_view filterText ) { _filterBuffer = filterText; }
         /** @brief 마지막으로 그린 프레임에 필터를 지난 루트 오브젝트 수입니다(서브트리 중 하나라도 맞으면 그 루트가 보인다). */
         uint32 getVisibleRootCount() const { return _state._visibleRootCount; }
-        /** @brief 검색 필드의 지금 글입니다(에디터 자체 테스트가 타이핑이 닿았는지 본다). */
-        string_view getFilterText() const { return _filterBuffer.view(); }
-        /** @brief 마지막 프레임에 실제로 그린 루트 수입니다(화면 밖의 행은 빈 공간만 두고 세지 않는다). */
-        uint32 getDrawnRootCount() const { return _drawnRootCount; }
-        /** @brief 마지막 프레임에 그린 마지막 루트의 오브젝트 id 입니다(없으면 0). */
-        uint64 getLastDrawnRootID() const { return _lastDrawnRootID; }
 
         /** @brief 이 창이 든 ViewModel 입니다(맥락 메뉴 · 단축키 명령이 창을 찾아 고친다). */
         HierarchyViewModel& editViewModel() { return _viewModel; }
@@ -57,6 +49,8 @@ namespace sw::editor
         void drawContent() override;
 
     private:
+        friend struct HierarchyPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 생성 버튼과 검색창이 있는 위쪽 막대를 그립니다. */
         void drawToolbar();
         /** @brief 모은 행을 그립니다. 화면 밖의 행은 같은 높이의 빈 공간으로 합치고, 펼친 행은 트리 깊이를 엽니다. */

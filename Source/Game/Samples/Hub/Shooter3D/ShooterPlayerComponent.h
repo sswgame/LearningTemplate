@@ -114,31 +114,6 @@ namespace sw
         static constexpr const utf8* kSurfaceBody  = "Flesh";
         static constexpr const utf8* kSurfaceCover = "Default";
 
-        /**
-         * @brief 의도 @p intent(버튼 차례는 폰 @p pawn 의 스키마)가 고른 무기 슬롯입니다 — 버튼 Weapon1..3 은 그 슬롯, SwitchWeapon 은 같은 이름 아날로그의 부호대로 앞 · 뒤로 한 칸(끝에서 돈다).
-         * @return 발동한 것이 없거나 방향이 0 이면 @p currentSlot 그대로입니다. 둘 다 발동하면 SwitchWeapon 이 이긴다.
-         */
-        [[nodiscard]] static int32 chooseWeaponSlot( const PawnComponent& pawn, const ControlIntent& intent, int32 currentSlot );
-        /**
-         * @brief 발에서 눈까지의 높이를 고릅니다. 네트가 움직이는 몸은 설정값 하나다 — 서버의 몸에는 보이는 몸이 없어 소켓 높이를 쓰면 발사 자리가 갈린다.
-         * @details 혼자 하는 몸은 보이는 몸의 눈 소켓(@p bodyEyeHeight — 조립 전이면 0)에 다리 올림을 더한 값입니다.
-         */
-        [[nodiscard]] static float32 chooseEyeHeight( float32 settingHeight, float32 bodyEyeHeight, float32 bodyLegLift, bool bNetDriven );
-        /**
-         * @brief 방금 쓰러뜨린 발을 바로 X선 킬캠으로 보일지 고릅니다(스나이퍼 엘리트). 이 화면의 사람이 혼자 하는 판에서 조준경으로 먼 거리를 맞힌 처치만입니다.
-         * @details 가까운 난전의 처치마다 카메라를 뺏지 않고, 자동 플레이 · 네트 판은 멈추지 않는다.
-         */
-        [[nodiscard]] static bool isKillcamWorthy( bool bLocalSolo, float32 adsBlend, float32 distance, float32 minDistance )
-        {
-            return bLocalSolo && adsBlend >= 0.5f && distance >= minDistance;
-        }
-        /**
-         * @brief 쏜 뒤 @p timeSinceShot 초에 총이 반동으로 밀려 있는 정도(0 = 제자리, 1 = 가장 크게 밀림)입니다. 쏜 순간 한 발의 반동 @p recoil / @p fullRecoil(1 에서 자른다)만큼 밀리고
-         *        @p recoverTime 초 동안 제자리로 돌아옵니다(처음에 빠르고 끝에 느리다).
-         * @details 상태 없이 마지막 발사 뒤 시간만 읽는다 — 되살린 판도 같은 값을 낸다. 1인칭 시점 총과 몸의 총 쥔 손이 이 값 하나를 따른다. @p fullRecoil · @p recoverTime 이 0 이하면 밀리지 않는다.
-         */
-        [[nodiscard]] static float32 computeKickAmount( float32 recoil, float32 fullRecoil, float32 timeSinceShot, float32 recoverTime );
-
         explicit ShooterPlayerComponent( GameObject& owner );
         ~ShooterPlayerComponent() override;
 
@@ -293,10 +268,38 @@ namespace sw
         bool isOut() const { return _bOut == SW_TRUE; }
 
     private:
+        friend struct ShooterPlayerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void despawnViews();
         /** @brief 위와 같되 쓰기 가능한 몸입니다 — 틱 밖 · 틱 뒤(`flushPending`)에서만 부른다(쓰기 가능한 매니저를 꺼낸다). */
         GameObject* findMutableBodyObject();
+        /**
+         * @brief 의도 @p intent(버튼 차례는 폰 @p pawn 의 스키마)가 고른 무기 슬롯입니다 — 버튼 Weapon1..3 은 그 슬롯, SwitchWeapon 은 같은 이름 아날로그의 부호대로 앞 · 뒤로 한 칸(끝에서 돈다).
+         * @return 발동한 것이 없거나 방향이 0 이면 @p currentSlot 그대로입니다. 둘 다 발동하면 SwitchWeapon 이 이긴다.
+         */
+        [[nodiscard]] static int32 chooseWeaponSlot( const PawnComponent& pawn, const ControlIntent& intent, int32 currentSlot );
+        /**
+         * @brief 발에서 눈까지의 높이를 고릅니다. 네트가 움직이는 몸은 설정값 하나다 — 서버의 몸에는 보이는 몸이 없어 소켓 높이를 쓰면 발사 자리가 갈린다.
+         * @details 혼자 하는 몸은 보이는 몸의 눈 소켓(@p bodyEyeHeight — 조립 전이면 0)에 다리 올림을 더한 값입니다.
+         */
+        [[nodiscard]] static float32 chooseEyeHeight( float32 settingHeight, float32 bodyEyeHeight, float32 bodyLegLift, bool bNetDriven );
+
+        /**
+         * @brief 방금 쓰러뜨린 발을 바로 X선 킬캠으로 보일지 고릅니다(스나이퍼 엘리트). 이 화면의 사람이 혼자 하는 판에서 조준경으로 먼 거리를 맞힌 처치만입니다.
+         * @details 가까운 난전의 처치마다 카메라를 뺏지 않고, 자동 플레이 · 네트 판은 멈추지 않는다.
+         */
+        [[nodiscard]] static bool isKillcamWorthy( bool bLocalSolo, float32 adsBlend, float32 distance, float32 minDistance )
+        {
+            return bLocalSolo && adsBlend >= 0.5f && distance >= minDistance;
+        }
+
+        /**
+         * @brief 쏜 뒤 @p timeSinceShot 초에 총이 반동으로 밀려 있는 정도(0 = 제자리, 1 = 가장 크게 밀림)입니다. 쏜 순간 한 발의 반동 @p recoil / @p fullRecoil(1 에서 자른다)만큼 밀리고
+         *        @p recoverTime 초 동안 제자리로 돌아옵니다(처음에 빠르고 끝에 느리다).
+         * @details 상태 없이 마지막 발사 뒤 시간만 읽는다 — 되살린 판도 같은 값을 낸다. 1인칭 시점 총과 몸의 총 쥔 손이 이 값 하나를 따른다. @p fullRecoil · @p recoverTime 이 0 이하면 밀리지 않는다.
+         */
+        [[nodiscard]] static float32 computeKickAmount( float32 recoil, float32 fullRecoil, float32 timeSinceShot, float32 recoverTime );
         /** @brief 이번 발의 탄도선 하나입니다. 틱이 끝난 뒤 디렉터의 풀에서 꺼냅니다. */
         struct TracerRequest
         {

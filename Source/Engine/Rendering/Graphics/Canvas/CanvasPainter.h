@@ -78,6 +78,8 @@ namespace sw
     class SW_API CanvasPainter
     {
     private:
+        friend struct CanvasPainterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 자르기 스택의 항목 하나입니다(물리 픽셀). */
         struct ClipState
         {
@@ -116,11 +118,6 @@ namespace sw
 
         /** @brief 지금 변환, 자르기 아래에서 사각형을 칠합니다. 이미지가 있으면 이미지(9-슬라이스는 `drawImage`)를, 없으면 단색, 둥근 모서리, 테두리를 칠합니다. */
         void fillRect( const float2& position, const float2& size, const CanvasBrush& brush );
-        /**
-         * @brief 이미지를 칠합니다. 여백(`_nineSliceMargin`)이 있으면 조각 아홉 개(가운데 조각은 늘려 그립니다)로 그리고, 사각형이 여백 합보다 작으면 여백을 비율대로 줄입니다.
-         * @details 줄이는 규칙은 `SlicedSpriteDef` 의 월드 9-슬라이스와 같다. 크기가 0이 된 조각은 내지 않는다.
-         */
-        void drawImage( const float2& position, const float2& size, const CanvasBrush& brush );
         /**
          * @brief 글리프 하나를 칠합니다. 아틀라스 사각형을 캐시에서 찾고(없으면 래스터화) SDF 사각형 하나를 냅니다. 빈 글리프(공백)는 내지 않습니다.
          * @param origin 기준선 위의 글리프 원점입니다(UI 단위).
@@ -190,6 +187,11 @@ namespace sw
         optional<RHILogicalRect> computeScissor() const;
         /** @brief UI 단위 사각형을 지금 변환으로 옮겨 물리 픽셀 사각형(위치, 크기, 축)을 채웁니다. */
         void placeRect( const float2& position, const float2& size, CanvasQuad& outQuad ) const;
+        /**
+         * @brief 이미지를 칠합니다. 여백(`_nineSliceMargin`)이 있으면 조각 아홉 개(가운데 조각은 늘려 그립니다)로 그리고, 사각형이 여백 합보다 작으면 여백을 비율대로 줄입니다.
+         * @details 줄이는 규칙은 `SlicedSpriteDef` 의 월드 9-슬라이스와 같다. 크기가 0이 된 조각은 내지 않는다.
+         */
+        void drawImage( const float2& position, const float2& size, const CanvasBrush& brush );
 
     private:
         CanvasDrawList*         _pDrawList; ///< 칠하는 목록(소유하지 않는다).

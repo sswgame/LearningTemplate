@@ -547,12 +547,6 @@ namespace sw
         _store.linkStore( nullptr );
     }
 
-    int32 ChatLogic::getLocalMemberCount( string_view channelID ) const
-    {
-        const auto channelIt = ContainerUtil::find( _channelToMember, channelID );
-        return channelIt != _channelToMember.end() ? static_cast<int32>( channelIt->second.size() ) : 0;
-    }
-
     ChatLogic::Member* ChatLogic::ensureMember( AccountID accountID, UnixMilliseconds now )
     {
         const auto memberIt = _accountToMember.find( accountID );

@@ -78,8 +78,6 @@ namespace sw
 
         explicit ParcelTracker( const DeliveryRules& rates );
 
-        /** @brief 요금입니다. 음수 거리면 값이 없습니다. int64 끝에서 멈춥니다. */
-        optional<int64> computeFee( int32 distance, bool bLinked ) const;
         /**
          * @brief 가방 칸에서 @p count 개를 부칩니다. @p bCollectOnDelivery 면 착불이라 지금 요금을 내지 않습니다. 실패하면 아무것도 바뀌지 않습니다.
          * @p outParcelID 는 성공했을 때만 씁니다.
@@ -94,6 +92,12 @@ namespace sw
         const vector<DeliveryParcel>& getParcels() const { return _parcels; }
 
         SW_DECLARE_STATE_IO();
+
+    private:
+        friend struct ParcelTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 요금입니다. 음수 거리면 값이 없습니다. int64 끝에서 멈춥니다. */
+        optional<int64> computeFee( int32 distance, bool bLinked ) const;
 
     private:
         vector<DeliveryParcel> _parcels;

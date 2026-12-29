@@ -265,16 +265,6 @@ namespace sw
             }
         }
 
-        /**
-         * @brief 이번 step 의 이벤트를 @p outEvents 끝에 붙입니다. 끝난 쌍은 잊습니다.
-         * @details 유지는 @p isStepped( first, second ) 가 참인 쌍만 냅니다 — 일부만 흐른 걸음에서 서 있던 쌍은 걸음을 지나지 않았습니다(`IPhysicsScene::beginPartialStep`).
-         */
-        void flushEvents( vector<Event>& outEvents )
-        {
-            flushEvents( outEvents, []( PhysicsBodyHandle /*first*/, PhysicsBodyHandle /*second*/ )
-            { return true; } );
-        }
-
         /** @brief 위와 같고 유지를 거릅니다. */
         template <typename TPredicate>
         void flushEvents( vector<Event>& outEvents, const TPredicate& isStepped )
@@ -331,8 +321,6 @@ namespace sw
 
         /** @brief 모든 쌍을 잊습니다(끝 이벤트 없이). */
         void clear() { _pairMap.clear(); }
-        /** @brief 지금 닿아 있다고 아는 바디 쌍의 수입니다. */
-        uint32 getActivePairCount() const { return static_cast<uint32>( _pairMap.size() ); }
 
         /** @brief `collectSavedPairs` 의 바디 자리 찾기가 짝 표에 없는 바디에 돌려주는 값입니다. */
         static constexpr uint32 kNoBodyIndex = ~0u;
@@ -427,6 +415,8 @@ namespace sw
         }
 
     private:
+        friend struct PhysicsContactTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         template <typename TResolveBody>
         static bool tryResolveSavedBody( const SavedBody& saved, const TResolveBody& resolveBody, PhysicsContactBody& outBody )
         {
@@ -485,6 +475,19 @@ namespace sw
                 return lhs._bodyB < rhs._bodyB;
             return static_cast<uint8>( lhs._phase ) < static_cast<uint8>( rhs._phase );
         }
+
+        /**
+         * @brief 이번 step 의 이벤트를 @p outEvents 끝에 붙입니다. 끝난 쌍은 잊습니다.
+         * @details 유지는 @p isStepped( first, second ) 가 참인 쌍만 냅니다 — 일부만 흐른 걸음에서 서 있던 쌍은 걸음을 지나지 않았습니다(`IPhysicsScene::beginPartialStep`).
+         */
+        void flushEvents( vector<Event>& outEvents )
+        {
+            flushEvents( outEvents, []( PhysicsBodyHandle /*first*/, PhysicsBodyHandle /*second*/ )
+            { return true; } );
+        }
+
+        /** @brief 지금 닿아 있다고 아는 바디 쌍의 수입니다. */
+        uint32 getActivePairCount() const { return static_cast<uint32>( _pairMap.size() ); }
 
     private:
         PairMap               _pairMap;

@@ -44,7 +44,6 @@ namespace sw
          */
         [[nodiscard]] bool loadFromDetachedText( string_view text, float32 tileSize, const float2& origin, PlatformTileMap& outMap );
 
-        bool isDirt( int32 x, int32 y ) const;
         bool isDirtAt( const float2& worldPosition ) const;
         /** @brief @p position 에서 가장 가까운 갈고리 지점(거리 [@p minDistance, @p maxDistance])의 인덱스를 반환합니다. 거리가 같으면 앞쪽 인덱스를 고르고, 없으면 비어 있습니다. */
         optional<int32> findGrapplePoint( const float2& position, float32 minDistance, float32 maxDistance ) const;
@@ -52,8 +51,11 @@ namespace sw
         const vector<float2>& getGrapplePoints() const { return _grapplePoints; }
 
     private:
+        friend struct ActionTerrainGridTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         int32 computeTileX( float32 worldX ) const;
         int32 computeTileY( float32 worldY ) const;
+        bool  isDirt( int32 x, int32 y ) const;
 
     private:
         vector<uint8> _dirts; ///< 칸마다 SW_TRUE 또는 SW_FALSE(`_topology` 의 칸 인덱스)

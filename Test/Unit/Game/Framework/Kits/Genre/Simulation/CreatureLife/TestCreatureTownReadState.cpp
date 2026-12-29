@@ -15,7 +15,9 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Simulation/CreatureLife/CreatureTownTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCreatureTownReadState )
 
@@ -90,7 +92,7 @@ namespace
             for ( const sw::HabitatInstance& habitat : _habitats )
             {
                 sw::StateIO::writeName( written, habitat._habitatID );
-                sw::StateIO::writeInt2( written, habitat._origin );
+                sw::StateIOTestAccess::writeInt2( written, habitat._origin );
                 written << habitat._id;
                 written << habitat._rotation;
                 written << static_cast<uint32>( habitat._tiles.size() );
@@ -149,7 +151,7 @@ namespace
  */
 SW_TEST_CASE_F( CreatureTownReadStateTest, RealAndCraftedStatesRead )
 {
-    SW_REQUIRE_TRUE( _town.setObject( 0, 0, "tree" ) );
+    SW_REQUIRE_TRUE( sw::CreatureTownTestAccess::setObject( _town, 0, 0, "tree" ) );
     SW_REQUIRE_EQUAL( 1, _town.attractVisitorsAt( 0, 8, sw::DayPhase::Day, "sunny" ) );
     SW_REQUIRE_TRUE( _town.placeHouse( 3, 3, 2 ) == 0 );
     SW_REQUIRE_EQUAL( 1, _town.assignHomeless() );

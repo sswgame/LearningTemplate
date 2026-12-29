@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/TagID.h"
 
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
@@ -17,8 +18,28 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponentTestAccess.h"
 
 #include <algorithm>
+
+namespace sw
+{
+    /** @struct CaptureSeatTestAccess @brief `CaptureSeat` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CaptureSeatTestAccess
+    {
+        static float3 samplePath( const vector<float3>& points, float32 cursor ) { return CaptureSeat::samplePath( points, cursor ); }
+    };
+
+    /** @struct CaptureFieldComponentTestAccess @brief `CaptureFieldComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CaptureFieldComponentTestAccess
+    {
+        static int32 getHeldCount( const CaptureFieldComponent& self ) { return self._heldCount; }
+        static int32 getCaptureCount( const CaptureFieldComponent& self ) { return self._captureCount; }
+        static int32 getReleaseCount( const CaptureFieldComponent& self ) { return self._releaseCount; }
+        static int32 getOverflowCount( const CaptureFieldComponent& self ) { return self._overflowCount; }
+        static int32 getHitCount( const CaptureFieldComponent& self ) { return self._hitCount; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestCaptureField )
 
@@ -58,9 +79,9 @@ namespace
 SW_TEST_CASE( CaptureFieldTest, SeatFollowsPathAndPicksReleaseDirection )
 {
     const vector<float3> points = makeRingPath();
-    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( points, 0.0f )._x, 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( points, 1.0f )._z, 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, CaptureSeat::samplePath( points, 4.0f )._x, 1.0e-4f ); // 한 바퀴
+    SW_EXPECT_NEAR( 1.0f, CaptureSeatTestAccess::samplePath( points, 0.0f )._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, CaptureSeatTestAccess::samplePath( points, 1.0f )._z, 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, CaptureSeatTestAccess::samplePath( points, 4.0f )._x, 1.0e-4f ); // 한 바퀴
 
     const float3 center{ 0.0f, 0.0f, 10.0f };
     CaptureSeat  seat;
@@ -102,30 +123,30 @@ SW_TEST_CASE( CaptureFieldTest, ShotIsHeldAndThrownBack )
     test::ReflectedFieldRead::write<float32>( *pField, "_hitRadius", 1.3f ); // 고리의 x 벗어남(1 m)보다 크고 놓는 자리(2 m 밖)보다 작다
     test::ReflectedFieldRead::edit<TagContainer>( *pField, "_targetTags" ).addTag( "Capture.Shooter"_tag );
 
-    for ( int32 step = 0; step < 29 && pField->getHeldCount() == 0; ++step )
+    for ( int32 step = 0; step < 29 && CaptureFieldComponentTestAccess::getHeldCount( *pField ) == 0; ++step )
     {
-        pTurret->stepOnce();
+        TurretComponentTestAccess::stepOnce( *pTurret );
         pField->step( manager );
     }
-    SW_REQUIRE_TRUE( pField->getHeldCount() == 1 );
-    SW_EXPECT_EQUAL( 1, pField->getCaptureCount() );
+    SW_REQUIRE_TRUE( CaptureFieldComponentTestAccess::getHeldCount( *pField ) == 1 );
+    SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getCaptureCount( *pField ) );
     for ( int32 step = 0; step < 60; ++step )
     {
         pField->step( manager );
     }
-    SW_EXPECT_EQUAL( 1, pField->getHeldCount() );
+    SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getHeldCount( *pField ) );
     // 왜곡 세기는 쥔 수 비율이다(용량 4 중 1)
     SW_EXPECT_NEAR( 0.06f * 0.25f, test::ReflectedFieldRead::read<float32>( *pField, "_distortionIntensity" ), 1.0e-5f );
 
     pField->releaseHeld();
-    SW_EXPECT_EQUAL( 0, pField->getHeldCount() );
+    SW_EXPECT_EQUAL( 0, CaptureFieldComponentTestAccess::getHeldCount( *pField ) );
     SW_EXPECT_NEAR( 0.0f, test::ReflectedFieldRead::read<float32>( *pField, "_distortionIntensity" ), 1.0e-5f );
-    SW_EXPECT_EQUAL( 1, pField->getReleaseCount() );
-    for ( int32 step = 0; step < 60 && pField->getHitCount() == 0; ++step )
+    SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getReleaseCount( *pField ) );
+    for ( int32 step = 0; step < 60 && CaptureFieldComponentTestAccess::getHitCount( *pField ) == 0; ++step )
     {
         pField->step( manager );
     }
-    SW_EXPECT_EQUAL( 1, pField->getHitCount() );
+    SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getHitCount( *pField ) );
 }
 
 /** @brief [CaptureFieldTest] 놓은 탄은 편이 바뀌고 유도 대상 · 날아간 거리 · 나이를 새로 시작한다 */
@@ -164,7 +185,7 @@ SW_TEST_CASE( CaptureFieldTest, BodiesExpireAndBurstOnOverflow )
     RigidBodyComponent* const pCrate = addBody( manager, float3{ 2.0f, 0.0f, 0.0f } );
 
     pField->step( manager );
-    SW_EXPECT_EQUAL( 1, pField->getHeldCount() );
+    SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getHeldCount( *pField ) );
     SW_EXPECT_TRUE( pCrate->getBodyType() == PhysicsBodyType::Kinematic );
     // 시전자가 움직이면 궤도가 따라간다
     const float3 moved{ 0.0f, 0.0f, -6.0f };
@@ -178,7 +199,7 @@ SW_TEST_CASE( CaptureFieldTest, BodiesExpireAndBurstOnOverflow )
     {
         pField->step( manager );
     }
-    SW_EXPECT_EQUAL( 0, pField->getHeldCount() );
+    SW_EXPECT_EQUAL( 0, CaptureFieldComponentTestAccess::getHeldCount( *pField ) );
     SW_EXPECT_TRUE( pCrate->getBodyType() == PhysicsBodyType::Dynamic );
 
     CaptureFieldComponent* const pSmall = addField( manager, float3{ 0.0f, 0.0f, 50.0f } );
@@ -189,9 +210,9 @@ SW_TEST_CASE( CaptureFieldTest, BodiesExpireAndBurstOnOverflow )
     RigidBodyComponent* const pSecond = addBody( manager, float3{ -2.0f, 0.0f, 50.0f } );
 
     pSmall->step( manager );
-    SW_EXPECT_EQUAL( 1, pSmall->getOverflowCount() );
-    SW_EXPECT_EQUAL( 0, pSmall->getHeldCount() );
-    SW_EXPECT_EQUAL( 2, pSmall->getReleaseCount() );
+    SW_EXPECT_EQUAL( 1, CaptureFieldComponentTestAccess::getOverflowCount( *pSmall ) );
+    SW_EXPECT_EQUAL( 0, CaptureFieldComponentTestAccess::getHeldCount( *pSmall ) );
+    SW_EXPECT_EQUAL( 2, CaptureFieldComponentTestAccess::getReleaseCount( *pSmall ) );
     SW_EXPECT_TRUE( pFirst->getBodyType() == PhysicsBodyType::Dynamic );
     SW_EXPECT_TRUE( pSecond->getBodyType() == PhysicsBodyType::Dynamic );
 }
@@ -204,7 +225,7 @@ SW_TEST_CASE( CaptureFieldTest, HeldBodyIDIsRecordedOnCapture )
     test::ReflectedFieldRead::edit<TagContainer>( *pField, "_bodyTags" ).addTag( "Capture.Crate"_tag );
     RigidBodyComponent* const pCrate = addBody( manager, float3{ 2.0f, 0.0f, 0.0f } );
     pField->step( manager );
-    SW_REQUIRE_TRUE( pField->getHeldCount() == 1 );
+    SW_REQUIRE_TRUE( CaptureFieldComponentTestAccess::getHeldCount( *pField ) == 1 );
 
     vector<uint8>  bytes;
     vector<uint64> recordedList;

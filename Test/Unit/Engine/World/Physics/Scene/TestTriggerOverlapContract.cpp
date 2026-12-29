@@ -19,6 +19,7 @@
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Engine/World/Physics/Scene/PhysicsOverlapTrackerTestAccess.h"
 
 namespace sw
 {
@@ -300,7 +301,7 @@ SW_TEST_CASE( TriggerOverlapContractTest, TwoBodiesCountOnce3D )
     manager.beginPlay();
     test::PhysicsTestBodies::runFrames( manager,3 );
     const ScenePhysicsSubsystem& physics = manager.getSubsystem<ScenePhysicsSubsystem>();
-    SW_EXPECT_EQUAL( 2u, physics.getOverlapTracker().getBodyPairCount( pCart->getObjectID(), pRecorder->getOwner().getObjectID() ) );
+    SW_EXPECT_EQUAL( 2u, PhysicsOverlapTrackerTestAccess::getBodyPairCount( physics.getOverlapTracker(), pCart->getObjectID(), pRecorder->getOwner().getObjectID() ) );
     SW_EXPECT_EQUAL( 1u, pRecorder->_beginCount );
 
     pBack->setActive( false ); // 몸 하나가 빠진다 — 오브젝트는 아직 안이다

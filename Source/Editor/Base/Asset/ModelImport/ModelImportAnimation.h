@@ -82,15 +82,6 @@ namespace sw::editor
         [[nodiscard]] static bool isValidNextKeyTime( const float32* pPrevious, float32 time );
 
         /**
-         * @brief 길이 × 표본율 @p sampleSpan 을 올림한 구간 수입니다(1 이상).
-         * @return 유한하지 않거나 `kMaxSampleIntervalCount` 를 넘으면 빈 값입니다(NaN 이 정수 변환 단언에 닿거나 큰 값이 거대한 할당이 되지 않게 한다).
-         */
-        [[nodiscard]] static optional<uint32> tryCountSampleIntervals( float32 sampleSpan );
-
-        /** @brief 채널 하나의 키 시각과 값을 접근자 단위로 통째로 읽습니다. 접근자를 읽지 못하거나 키 시각이 `isValidNextKeyTime` 을 어기면 false 입니다. */
-        [[nodiscard]] static bool readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ChannelData& outChannel );
-
-        /**
          * @brief glTF 애니메이션 하나를 관절마다 균일한 간격으로 다시 샘플링합니다. 샘플 레이트는 길이를 정확히 나누도록 조금 조정합니다(마지막 샘플이 끝 시각이 된다).
          * @return 채널 접근자를 읽지 못하거나 표본 수가 `kMaxSampleIntervalCount` 를 넘으면 false 입니다.
          */
@@ -122,5 +113,16 @@ namespace sw::editor
          *          인자는 `ClipExtra` 의 세 칸이다. 편집 모델은 같은 칸을 제 형식으로 들어(이 헤더가 cgltf 를 끌어 모델 헤더가 include 하지 않는다) 칸으로 받는다.
          */
         static void writeClipExtra( const JSONValue& clip, const optional<LoopMode>& loopMode, const vector<AnimationNotifyEvent>& notifies, const vector<AnimationClipCurve>& curves );
+
+    private:
+        friend struct ModelImportAnimationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 길이 × 표본율 @p sampleSpan 을 올림한 구간 수입니다(1 이상).
+         * @return 유한하지 않거나 `kMaxSampleIntervalCount` 를 넘으면 빈 값입니다(NaN 이 정수 변환 단언에 닿거나 큰 값이 거대한 할당이 되지 않게 한다).
+         */
+        [[nodiscard]] static optional<uint32> tryCountSampleIntervals( float32 sampleSpan );
+        /** @brief 채널 하나의 키 시각과 값을 접근자 단위로 통째로 읽습니다. 접근자를 읽지 못하거나 키 시각이 `isValidNextKeyTime` 을 어기면 false 입니다. */
+        [[nodiscard]] static bool readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ChannelData& outChannel );
     };
 } // namespace sw::editor

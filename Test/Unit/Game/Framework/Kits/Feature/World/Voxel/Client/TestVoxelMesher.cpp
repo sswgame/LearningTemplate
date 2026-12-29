@@ -13,6 +13,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/World/Voxel/VoxelWorldTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestVoxelMesher )
 
@@ -81,14 +82,14 @@ namespace
             {
                 for ( int32 x = 0; x < fixture._world.getSizeX(); ++x )
                 {
-                    SW_REQUIRE_TRUE( fixture._world.setBlock( x, 2, z, fixture._stone ) );
+                    SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 2, z, fixture._stone ) );
                     const uint32 hash = ( static_cast<uint32>( x ) * 73856093u ) ^ ( static_cast<uint32>( z ) * 19349663u );
                     if ( hash % 7u == 0u )
-                        SW_REQUIRE_TRUE( fixture._world.setBlock( x, 3, z, fixture._stone ) );
+                        SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 3, z, fixture._stone ) );
                     if ( hash % 11u == 0u )
-                        SW_REQUIRE_TRUE( fixture._world.setBlock( x, 2, z, kVoxelAirBlock ) );
+                        SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 2, z, kVoxelAirBlock ) );
                     if ( hash % 13u == 0u )
-                        SW_REQUIRE_TRUE( fixture._world.setBlock( x, 4, z, fixture._glass ) );
+                        SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 4, z, fixture._glass ) );
                 }
             }
         }
@@ -334,7 +335,7 @@ SW_TEST_CASE( VoxelMesherTest, FlatFloorIsOneQuadPerSide )
     {
         for ( int32 x = 0; x < fixture._world.getSizeX(); ++x )
         {
-            SW_REQUIRE_TRUE( fixture._world.setBlock( x, 0, z, fixture._stone ) );
+            SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 0, z, fixture._stone ) );
         }
     }
     VoxelChunkMesh mesh;
@@ -363,7 +364,7 @@ SW_TEST_CASE( VoxelMesherTest, MissingNeighborChunkReadsAsAir )
     {
         for ( int32 x = 0; x < fixture._world.getSizeX(); ++x )
         {
-            SW_REQUIRE_TRUE( fixture._world.setBlock( x, 0, z, fixture._stone ) );
+            SW_REQUIRE_TRUE( VoxelWorldTestAccess::setBlock( fixture._world, x, 0, z, fixture._stone ) );
         }
     }
     (void)fixture._world.updateResidency( 0, 0, 0, 1 ); // (0, 0) 만 남는다

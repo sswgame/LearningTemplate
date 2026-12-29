@@ -87,7 +87,6 @@ namespace sw
          */
         [[nodiscard]] bool open( INetPeers& peers, NetMessageRouter& router, int32 minVoteCount, int32 maxBanCount );
         void               close();
-        bool               isOpen() const { return _pPeers != nullptr; }
         /** @brief 요청자가 대상의 방장인지 묻는 창구입니다. true 면 표를 세지 않고 바로 내보냅니다. 걸지 않으면(허브 월드) 투표뿐입니다. */
         void setOwnerCheck( const Delegate<bool( AccountID, AccountID )>& ownerCheck ) { _ownerCheck = ownerCheck; }
 
@@ -98,12 +97,11 @@ namespace sw
         /** @brief 떠난 연결을 뺍니다. 그 사람의 표도 지우고, 방이 비면 차단까지 지웁니다. */
         void leave( int32 connectionID );
 
-        int32 getMemberCount() const { return static_cast<int32>( _members.size() ); }
-        bool  isBanned( AccountID accountID ) const { return _ballot.isBanned( accountID ); }
-
         NetHandleResult receive( NetMessageKey<HubKickRequestMessage>, const NetMessageContext& context, const HubKickRequestBody& body );
 
     private:
+        friend struct HubSessionKickServerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Member
         {
             AccountID _accountID{ kInvalidAccountID };
@@ -115,6 +113,7 @@ namespace sw
         void          kick( int32 connectionID, AccountID accountID, KickReason reason );
         void          sendKicked( int32 connectionID, KickReason reason );
         void          sendRoster();
+        int32         getMemberCount() const { return static_cast<int32>( _members.size() ); }
 
     private:
         VoteKickState                          _ballot;

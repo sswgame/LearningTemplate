@@ -9,6 +9,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
+#include "Unit/Core/Memory/MemoryTestAccess.h"
+
 namespace sw::test
 {
     /**
@@ -21,7 +23,7 @@ namespace sw::test
         static constexpr bool kCountsAreActive = build::kShipping == false;
 
         ScopedAllocationCount()
-            : _startCount{ Memory::getThreadAllocationCount() }
+            : _startCount{ sw::MemoryTestAccess::getThreadAllocationCount() }
         {
         }
         ~ScopedAllocationCount()                                         = default;
@@ -29,7 +31,7 @@ namespace sw::test
         ScopedAllocationCount& operator=( const ScopedAllocationCount& ) = delete;
 
         /** @brief 가드를 만든 뒤 이 스레드가 한 할당 횟수입니다. 만든 스레드에서 부릅니다. */
-        uint64 getCount() const { return Memory::getThreadAllocationCount() - _startCount; }
+        uint64 getCount() const { return sw::MemoryTestAccess::getThreadAllocationCount() - _startCount; }
 
     private:
         uint64 _startCount;

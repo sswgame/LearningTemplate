@@ -12,6 +12,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+namespace sw
+{
+    /** @struct ExtensionSceneProxyRegistrationTestAccess @brief `ExtensionSceneProxyRegistration` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExtensionSceneProxyRegistrationTestAccess
+    {
+        static bool isRegistered( const ExtensionSceneProxyRegistration& self ) { return self._id.isValid(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRenderExtensionRegistrySubsystem )
 
 using namespace sw;
@@ -389,7 +398,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, ProxyRegistrationFollowsItsLifetime )
     RenderExtensionRegistrySubsystem registry;
     {
         ExtensionSceneProxyRegistration registration{ registry, sw::make_unique<FakeSceneProxy>( &destroyCount ) };
-        SW_EXPECT_TRUE( registration.isRegistered() );
+        SW_EXPECT_TRUE( ExtensionSceneProxyRegistrationTestAccess::isRegistered( registration ) );
         SW_EXPECT_TRUE( registration.update( Util::makeUpdate( 1 ) ) );
         SW_EXPECT_EQUAL( 0, destroyCount );
     }
@@ -409,7 +418,7 @@ SW_TEST_CASE( RenderExtensionRegistryTest, ProxyRegistrationWithoutProxyIsInert 
     SW_EXPECT_TRUE( otherID.isValid() );
     {
         ExtensionSceneProxyRegistration registration{ registry, unique_ptr<IExtensionSceneProxy>{} };
-        SW_EXPECT_FALSE( registration.isRegistered() );
+        SW_EXPECT_FALSE( ExtensionSceneProxyRegistrationTestAccess::isRegistered( registration ) );
         SW_EXPECT_FALSE( registration.update( Util::makeUpdate( 1 ) ) );
     }
     SW_EXPECT_EQUAL( 0, destroyCount );

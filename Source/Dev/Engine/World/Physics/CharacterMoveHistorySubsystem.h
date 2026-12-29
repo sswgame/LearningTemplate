@@ -51,12 +51,12 @@ namespace sw
         void record( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result );
         /** @brief @p character 의 최근 스텝(오래된 것부터)을 @p outRecords 에 채웁니다(먼저 비운다). 적은 적이 없으면 비어 있다. */
         void collect( const CharacterControllerComponent& character, vector<MoveRecord>& outRecords ) const;
-        /** @brief @p character 의 기록을 놓습니다(캐릭터가 오브젝트에서 떨어질 때 엔진 창구가 부른다). 적은 적이 없으면 아무것도 하지 않는다. */
-        void removeCharacter( const CharacterControllerComponent& character );
         /** @brief 엔진 창구(`ICharacterMoveListener`)로 이 기록을 봅니다. 등록이 이것을 그 칸에 건다. */
         ICharacterMoveListener& getCharacterMoveListener() { return _characterMoveListener; }
 
     private:
+        friend struct CharacterMoveHistorySubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 캐릭터 하나의 열쇠입니다(컴포넌트 핸들의 두 id — 해시는 버킷만 고르고 같은지는 두 값이 가린다). */
         struct CharacterKey
         {
@@ -88,6 +88,8 @@ namespace sw
         };
 
         static CharacterKey makeKey( const CharacterControllerComponent& character );
+        /** @brief @p character 의 기록을 놓습니다(캐릭터가 오브젝트에서 떨어질 때 엔진 창구가 부른다). 적은 적이 없으면 아무것도 하지 않는다. */
+        void removeCharacter( const CharacterControllerComponent& character );
 
     private:
         mutable mutex                                                             _mutex;

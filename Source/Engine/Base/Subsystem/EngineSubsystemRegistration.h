@@ -199,16 +199,12 @@ namespace sw
                 requireDependency( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>(), SW_FUNCTION_SIGNATURE );
                 return ISubsystemLocator::getSubsystemFrom<T>( &_scope );
             }
-            /** @brief `get` 의 판정만 합니다(멈추지 않는다). 순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 어디에도 없는 타입이면 오류입니다. */
-            template <class T>
-            [[nodiscard]] expected<void> resolveDependency() const
-            {
-                return resolveDependencyOf( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>() );
-            }
             /** @brief 만든 객체가 기동 뒤에 쓰려고 들고 가는 범위이고, 짝 서브시스템(`DelegateSubsystem`)을 `add` 로 넣는 자리입니다. 공장 안의 받기에는 `get` 을 쓴다. */
             SubsystemCollection& getScope() { return _scope; }
 
         private:
+            friend struct ScopedEngineSubsystemFactoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
             /** @brief @p typeHash(등록 키, const 를 뗀 타입)와 @p lookupHash(찾는 타입) 판정입니다. */
             [[nodiscard]] expected<void> resolveDependencyOf( uint64 typeHash, uint64 lookupHash ) const;
             /** @brief `resolveDependencyOf` 가 오류면 `reportFatalError` 이다(@p pLookup 은 받은 자리의 함수 이름 — 타입이 들어 있다). */
@@ -249,8 +245,6 @@ namespace sw
             void unlinkSubsystemSlots( const ISubsystemLocator& subsystems );
             /** @brief 지금 묶인 범위입니다. 묶지 않았으면 nullptr 입니다. */
             [[nodiscard]] const ISubsystemLocator* findLinkedScope() const { return _pLinkedScope; }
-            /** @brief 지금 칸에서 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것)입니다. 모두 있으면 nullptr 입니다. */
-            [[nodiscard]] const utf8* findMissingRequiredSubsystem() const;
             /** @brief @p typeHash 가 `HostOnly` 로 선언한 서브시스템 칸이면 true 입니다(등록이 없는 타입은 false). */
             [[nodiscard]] bool isHostOnlySubsystem( uint64 typeHash ) const;
             /**
@@ -261,11 +255,6 @@ namespace sw
             void linkModuleSubsystems( SubsystemCollection& outScope, bool bGameModuleOnly, bool bSkipAlreadyBound ) const;
 
             /**
-             * @brief @p stage 의 공장 등록을 이름 순으로 모읍니다(받지 않는 공장끼리의 순서 — 링크 순서에 기대지 않는다).
-             * @return 같은 타입을 둘이 등록했으면 오류입니다.
-             */
-            [[nodiscard]] expected<void> collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outRecords ) const;
-            /**
              * @brief @p stage 의 공장을 이름 순으로 부릅니다. 공장이 받는 타입(`ScopedEngineSubsystemFactory::get`)의 공장은 그 자리에서 먼저 돈다.
              * @details 모으지 못하거나 받기가 어긋나면(순환 · 더 늦은 단계 · 등록 없이 같은 단계에 걸린 타입 · 이 호스트에서 만들지 않는 타입) 이유를 남기고 멈춘다 — 폴백이 없다.
              *          `build._host` 와 겹치지 않는 등록의 공장은 돌지 않는다.
@@ -273,6 +262,17 @@ namespace sw
             void createSubsystems( EngineSubsystemPhase stage, SubsystemCollection& scope, EngineSubsystemFactoryContext& build ) const;
             /** @brief @p typeHash 의 공장 등록입니다(단계와 무관). 없으면 nullptr 입니다. */
             [[nodiscard]] const EngineSubsystemRegistration* findSubsystemRegistration( uint64 typeHash ) const;
+
+        private:
+            friend struct EngineRegistrationListTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+            /** @brief 지금 칸에서 비어 있는 필수 칸의 타입 이름(이름 순으로 첫 것)입니다. 모두 있으면 nullptr 입니다. */
+            [[nodiscard]] const utf8* findMissingRequiredSubsystem() const;
+            /**
+             * @brief @p stage 의 공장 등록을 이름 순으로 모읍니다(받지 않는 공장끼리의 순서 — 링크 순서에 기대지 않는다).
+             * @return 같은 타입을 둘이 등록했으면 오류입니다.
+             */
+            [[nodiscard]] expected<void> collectStageSubsystems( EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outRecords ) const;
 
         private:
             const RegistrationChain<const EngineSubsystemSlotRegistration>& _slotChain;      ///< 서브시스템 칸 등록(나중에 단 것이 앞). 칸은 등록이 가리키는 곳에 있어 등록은 읽기만 한다

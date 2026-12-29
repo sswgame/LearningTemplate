@@ -6,6 +6,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
 
+namespace sw
+{
+    /** @struct PackUtilTestAccess @brief `PackUtil` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackUtilTestAccess
+    {
+        static constexpr uint32  extractBits( const uint32 value, const uint32 offset, const uint32 count ) { return PackUtil::extractBits( value, offset, count ); }
+        static constexpr uint32  packHalf( const float32 value ) { return PackUtil::packHalf( value ); }
+        static constexpr float32 unpackHalf( const uint32 bits ) { return PackUtil::unpackHalf( bits ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPackUtil )
 using namespace sw;
 
@@ -42,9 +53,9 @@ SW_TEST_CASE( PackUtilTest, RoundingFollowsHeaderRules )
 {
     SW_EXPECT_EQUAL( 128u, PackUtil::packUnorm8x4( float4{ 0.5f, 0.0f, 0.0f, 0.0f } ) );           // 127.5 → 128
     SW_EXPECT_EQUAL( 0xC0u, PackUtil::packSnorm8x4( float4{ -0.5f, 0.0f, 0.0f, 0.0f } ) & 0xFFu ); // -63.5 → -64
-    SW_EXPECT_EQUAL( 0x3C00u, PackUtil::packHalf( BitUtil::bitsToFloat( 0x3F801000u ) ) );         // 1 + 2^-11: 1.0 과 다음 값의 가운데 → 짝수(1.0)
-    SW_EXPECT_EQUAL( 0x3C02u, PackUtil::packHalf( BitUtil::bitsToFloat( 0x3F803000u ) ) );         // 1 + 3·2^-11 → 짝수(0x3C02)
-    SW_EXPECT_EQUAL( 0x3C01u, PackUtil::packHalf( BitUtil::bitsToFloat( 0x3F801001u ) ) );         // 가운데를 넘으면 위로
+    SW_EXPECT_EQUAL( 0x3C00u, PackUtilTestAccess::packHalf( BitUtil::bitsToFloat( 0x3F801000u ) ) ); // 1 + 2^-11: 1.0 과 다음 값의 가운데 → 짝수(1.0)
+    SW_EXPECT_EQUAL( 0x3C02u, PackUtilTestAccess::packHalf( BitUtil::bitsToFloat( 0x3F803000u ) ) ); // 1 + 3·2^-11 → 짝수(0x3C02)
+    SW_EXPECT_EQUAL( 0x3C01u, PackUtilTestAccess::packHalf( BitUtil::bitsToFloat( 0x3F801001u ) ) ); // 가운데를 넘으면 위로
 }
 
 /**
@@ -58,12 +69,12 @@ SW_TEST_CASE( PackUtilTest, OutOfRangeNaNAndNegativeZero )
     SW_EXPECT_EQUAL( 0u, PackUtil::packUnorm16x2( float2{ negativeZero, nan } ) );
     SW_EXPECT_EQUAL( 0x00007F81u, PackUtil::packSnorm8x4( float4{ -9.0f, 9.0f, nan, negativeZero } ) );
     SW_EXPECT_EQUAL( 0u, PackUtil::packSnorm16x2( float2{ negativeZero, nan } ) );
-    SW_EXPECT_EQUAL( 0x8000u, PackUtil::packHalf( negativeZero ) );
-    SW_EXPECT_EQUAL( 0x7E00u, PackUtil::packHalf( nan ) );
-    SW_EXPECT_EQUAL( 0x7C00u, PackUtil::packHalf( 65520.0f ) );                            // 65504 와 65536 의 가운데 → 짝수(무한대)
-    SW_EXPECT_EQUAL( 0x7BFFu, PackUtil::packHalf( BitUtil::bitsToFloat( 0x477FEFFFu ) ) ); // 65520 바로 아래 → 65504
-    SW_EXPECT_EQUAL( 0x0000u, PackUtil::packHalf( BitUtil::bitsToFloat( 0x33000000u ) ) ); // 2^-25 → 0(가운데 → 짝수)
-    SW_EXPECT_EQUAL( 0x0001u, PackUtil::packHalf( BitUtil::bitsToFloat( 0x33000001u ) ) ); // 그 위 → 가장 작은 비정규수
+    SW_EXPECT_EQUAL( 0x8000u, PackUtilTestAccess::packHalf( negativeZero ) );
+    SW_EXPECT_EQUAL( 0x7E00u, PackUtilTestAccess::packHalf( nan ) );
+    SW_EXPECT_EQUAL( 0x7C00u, PackUtilTestAccess::packHalf( 65520.0f ) );                            // 65504 와 65536 의 가운데 → 짝수(무한대)
+    SW_EXPECT_EQUAL( 0x7BFFu, PackUtilTestAccess::packHalf( BitUtil::bitsToFloat( 0x477FEFFFu ) ) ); // 65520 바로 아래 → 65504
+    SW_EXPECT_EQUAL( 0x0000u, PackUtilTestAccess::packHalf( BitUtil::bitsToFloat( 0x33000000u ) ) ); // 2^-25 → 0(가운데 → 짝수)
+    SW_EXPECT_EQUAL( 0x0001u, PackUtilTestAccess::packHalf( BitUtil::bitsToFloat( 0x33000001u ) ) ); // 그 위 → 가장 작은 비정규수
     SW_EXPECT_EQUAL( 0x7FFF8001u, PackUtil::packSnorm16x2( float2{ -2.0f, 2.0f } ) );
     // snorm 정수 최솟값은 만들지 않고, 풀면 -1 이다.
     SW_EXPECT_EQUAL( -1.0f, PackUtil::unpackSnorm16x2( 0x00008000u )._x );
@@ -94,12 +105,12 @@ SW_TEST_CASE( PackUtilTest, EveryRawValueRoundTrips )
             failedSnorm16 += PackUtil::packSnorm16x2( PackUtil::unpackSnorm16x2( word ) ) != word ? 1u : 0u;
         const bool bNaN = ( raw & 0x7C00u ) == 0x7C00u && ( raw & 0x03FFu ) != 0u;
         if ( bNaN == false )
-            failedHalf += PackUtil::packHalf( PackUtil::unpackHalf( raw ) ) != raw ? 1u : 0u;
+            failedHalf += PackUtilTestAccess::packHalf( PackUtilTestAccess::unpackHalf( raw ) ) != raw ? 1u : 0u;
     }
     SW_EXPECT_EQUAL( 0u, failedUnorm16 );
     SW_EXPECT_EQUAL( 0u, failedSnorm16 );
     SW_EXPECT_EQUAL( 0u, failedHalf );
-    SW_EXPECT_EQUAL( 0x7E00u, PackUtil::packHalf( PackUtil::unpackHalf( 0x7C01u ) ) & 0x7E00u );
+    SW_EXPECT_EQUAL( 0x7E00u, PackUtilTestAccess::packHalf( PackUtilTestAccess::unpackHalf( 0x7C01u ) ) & 0x7E00u );
 }
 
 /**
@@ -129,10 +140,10 @@ SW_TEST_CASE( PackUtilTest, UnpackHitsExactEndpoints )
  */
 SW_TEST_CASE( PackUtilTest, BitFieldExtractAndInsert )
 {
-    SW_EXPECT_EQUAL( 0x12u, PackUtil::extractBits( 0xABCD1234u, 8u, 8u ) );
-    SW_EXPECT_EQUAL( 0xAu, PackUtil::extractBits( 0xABCD1234u, 28u, 4u ) );
-    SW_EXPECT_EQUAL( 1u, PackUtil::extractBits( 0x80000000u, 31u, 1u ) );
-    SW_EXPECT_EQUAL( 0xABCD1234u, PackUtil::extractBits( 0xABCD1234u, 0u, 32u ) );
+    SW_EXPECT_EQUAL( 0x12u, PackUtilTestAccess::extractBits( 0xABCD1234u, 8u, 8u ) );
+    SW_EXPECT_EQUAL( 0xAu, PackUtilTestAccess::extractBits( 0xABCD1234u, 28u, 4u ) );
+    SW_EXPECT_EQUAL( 1u, PackUtilTestAccess::extractBits( 0x80000000u, 31u, 1u ) );
+    SW_EXPECT_EQUAL( 0xABCD1234u, PackUtilTestAccess::extractBits( 0xABCD1234u, 0u, 32u ) );
     SW_EXPECT_EQUAL( 0xAB5D1234u, PackUtil::insertBits( 0xABCD1234u, 0x5u, 20u, 4u ) );
     SW_EXPECT_EQUAL( 0xABCD12F4u, PackUtil::insertBits( 0xABCD1234u, 0x1Fu, 4u, 4u ) ); // 넘치는 위쪽 비트는 버린다
     SW_EXPECT_EQUAL( 0x02FFFFFFu, PackUtil::insertBits( 0xFFFFFFFFu, 2u, 24u, 8u ) );

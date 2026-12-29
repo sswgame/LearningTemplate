@@ -10,6 +10,17 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct AnimationRewindRecorderTestAccess @brief `AnimationRewindRecorder` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AnimationRewindRecorderTestAccess
+    {
+        static void setEnabled( AnimationRewindRecorder& self, bool bEnabled ) { self.setEnabled( bEnabled ); }
+        static void setWindowSeconds( AnimationRewindRecorder& self, Duration seconds ) { self.setWindowSeconds( seconds ); }
+        static void encodePose( const Pose& pose, AnimationRewindFrame& outFrame ) { AnimationRewindRecorder::encodePose( pose, outFrame ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAnimationRewindRecorder )
 
 using namespace sw;
@@ -32,7 +43,7 @@ SW_TEST_CASE( AnimationRewindRecorderTest, ZeroScalePoseKeepsItsStride )
     pose.setBoneTransform( 1, second );
 
     AnimationRewindFrame frame;
-    AnimationRewindRecorder::encodePose( pose, frame );
+    AnimationRewindRecorderTestAccess::encodePose( pose, frame );
     SW_EXPECT_TRUE( frame._bHasScale );
     Pose decoded;
     AnimationRewindRecorder::decodePose( frame, decoded );
@@ -53,8 +64,8 @@ SW_TEST_CASE( AnimationRewindRecorderTest, NewestFrameStaysNewestAfterAHitch )
     const Component&  target = *manager.createGameObject( hashed_string( "Rewind" ) )->addComponent<SceneComponent>();
 
     AnimationRewindRecorder recorder;
-    recorder.setEnabled( true );
-    recorder.setWindowSeconds( Duration::fromSeconds( 1.0f ) );
+    AnimationRewindRecorderTestAccess::setEnabled( recorder, true );
+    AnimationRewindRecorderTestAccess::setWindowSeconds( recorder, Duration::fromSeconds( 1.0f ) );
     const AnimationDebugState state;
     for ( const float32 deltaSeconds : { 0.5f, 0.5f, 0.6f } ) // 0 · 0.5 · 1.0 초에 기록한다(자리 셋)
     {

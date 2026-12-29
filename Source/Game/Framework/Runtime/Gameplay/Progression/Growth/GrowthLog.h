@@ -53,14 +53,14 @@ namespace sw
         void clear();
         /** @brief 남은 줄 수입니다(최대 `kCapacity`). */
         uint32 getCount() const { return _entries.size(); }
-        /** @brief 지금까지 적은 줄 수입니다(덮인 것 포함 — 감시 값 · 시나리오). */
-        uint32 getRecordedCount() const { return _recordedCount; }
         /** @brief @p index 번째 줄입니다(0 이 가장 오래된 것). */
         const GrowthEvent& getEntry( uint32 index ) const;
         /** @brief 종류 @p type 의 남은 줄 수입니다. */
         uint32 countOfType( GrowthEventType type ) const;
 
     private:
+        friend struct GrowthLogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RingBuffer<GrowthEvent, kCapacity> _entries;
         uint32                             _recordedCount;
     };

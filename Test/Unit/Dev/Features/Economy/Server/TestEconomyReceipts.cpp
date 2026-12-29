@@ -4,6 +4,7 @@
 #include "pch.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Dev/Features/Economy/Server/FakeReceiptValidator.h"
 
@@ -30,11 +31,31 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Features/Economy/Server/EconomyServiceTestAccess.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+namespace sw
+{
+    /** @struct EconomyStoreLogicTestAccess @brief `EconomyStoreLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EconomyStoreLogicTestAccess
+    {
+        static const ServiceRecordTable<EconomyRefundCursorRecord>& getRefundCursorTable() { return EconomyStoreLogic::getRefundCursorTable(); }
+    };
+
+    /** @struct FakeReceiptValidatorTestAccess @brief `FakeReceiptValidator` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FakeReceiptValidatorTestAccess
+    {
+        static void pushRefund( FakeReceiptValidator& self, string_view transactionID, UnixMilliseconds refunded )
+        {
+            self._refundBuffer.push( ReceiptRefundNotification::makeWholeOrder( self.getStoreName(), transactionID, refunded ) );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestEconomyReceipts )
 
@@ -446,7 +467,7 @@ namespace
             settings._policy = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &_data._currencies;
-            settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &_data._offers );
+            settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &_data._offers );
             settings._pItemCatalog                  = &_data._items;
             settings._pReceiptRegistry              = &_registry;
             settings._bAcceptSandboxReceipts        = bAcceptSandbox;
@@ -465,7 +486,7 @@ namespace
             for ( int32 round = 0; round < 4; ++round )
             {
                 _cache.pollUntilIdle(); // 지급 요청은 창 셈의 답을 받은 뒤에 레지스트리로 간다
-                _service.update( kNow );
+                EconomyServiceTestAccess::update( _service, kNow );
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
@@ -527,7 +548,7 @@ namespace
             settings._policy = makeEconomyPolicy();
             settings._pScheduler                    = &_scheduler;
             settings._pCurrencyCatalog              = &data._currencies;
-            settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+            settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &data._offers );
             settings._pItemCatalog                  = &data._items;
             settings._pReceiptRegistry              = &_registry;
             settings._policy._deliveryScanInterval  = Duration::fromMilliseconds( 1000 );
@@ -545,7 +566,7 @@ namespace
             for ( int32 round = 0; round < 4; ++round )
             {
                 _cache.pollUntilIdle();
-                _service.update( _now );
+                EconomyServiceTestAccess::update( _service, _now );
                 while ( _store.pollCompletions() > 0 )
                 {
                 }
@@ -926,7 +947,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRefusesLinkedBindingWithoutThePort )
     settings._policy = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
-    settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
@@ -963,7 +984,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RedeemRefusalsGrantNothing )
 SW_TEST_CASE( EconomyReceiptsTest, RedeemSurvivesLostCommitReply )
 {
     ReceiptFixture fixture;
-    fixture._database.armFault( ServiceStoreFault::LoseCommitReply );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::LoseCommitReply );
     (void)fixture.redeem( kBuyer );
     const EconomyRedeemReply retried = fixture.redeem( kBuyer );
     SW_EXPECT_TRUE( retried._result == EconomyResult::Ok );
@@ -1080,13 +1101,13 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundRetriesAfterStoreFailure )
 {
     ReceiptFixture fixture;
     SW_EXPECT_TRUE( fixture.redeem( kBuyer )._result == EconomyResult::Ok );
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.refund().hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_EQUAL( int64( 100 ), fixture.getBalanceOf( kBuyer ) );
     SW_EXPECT_TRUE( fixture.refund() == EconomyResult::Ok );
     SW_EXPECT_EQUAL( int64( 0 ), fixture.getBalanceOf( kBuyer ) );
 
-    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectRead );
     SW_EXPECT_TRUE( fixture.refund( "tx2" ).hasError( OnlineError::kUnavailable ) );
 }
 
@@ -1462,8 +1483,8 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceRevokesPushedRefunds )
 {
     EconomyServiceFixture fixture;
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
-    fixture._validator.pushRefund( "tx1", kNow );
-    fixture._validator.pushRefund( "tx1", kNow ); // 스토어는 다시 보낼 수 있다
+    FakeReceiptValidatorTestAccess::pushRefund( fixture._validator, "tx1", kNow );
+    FakeReceiptValidatorTestAccess::pushRefund( fixture._validator, "tx1", kNow ); // 스토어는 다시 보낼 수 있다
     fixture.poll();
     SW_EXPECT_EQUAL( int64( 0 ), fixture._data.getBalanceOf( kBuyer ) );
 }
@@ -1474,7 +1495,7 @@ SW_TEST_CASE( EconomyReceiptsTest, LedgerAuditStaysBalanced )
     EconomyServiceFixture fixture;
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "fake|com.x.gem100|tx1|ok" )._result == EconomyResult::Ok );
     fixture._data.spend( kBuyer, 70 );
-    fixture._validator.pushRefund( "tx1", kNow );
+    FakeReceiptValidatorTestAccess::pushRefund( fixture._validator, "tx1", kNow );
     fixture.poll();
     EconomyServiceTestAccess::requestLedgerAudit( fixture._service );
     fixture.poll();
@@ -1507,7 +1528,7 @@ SW_TEST_CASE( EconomyReceiptsTest, FailedGrantIsNotConfirmed )
     DeliveryServiceFixture fixture( data, store );
     fixture.poll(); // 기동 직후의 훑기를 먼저 끝낸다
 
-    data._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( data._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.redeem( kBuyer, "tx1" ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( fixture._validator._askedList.empty() );
     SW_EXPECT_EQUAL( size_t( 0 ), DeliveryTestUtil::countRecords( data ) );
@@ -1671,7 +1692,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
         settings._policy = makeEconomyPolicy();
         settings._pScheduler                    = &scheduler;
         settings._pCurrencyCatalog              = &data._currencies;
-        settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+        settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &data._offers );
         settings._pItemCatalog                  = &data._items;
         settings._pReceiptRegistry              = &registry;
         settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
@@ -1681,7 +1702,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorSurvivesARestart )
     {
         for ( int32 round = 0; round < 4; ++round )
         {
-            service.update( now );
+            EconomyServiceTestAccess::update( service, now );
             while ( store.pollCompletions() > 0 )
             {
             }
@@ -1730,7 +1751,7 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     settings._policy = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
-    settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._policy._refundCursorRetry     = Duration::fromMilliseconds( 1000 );
@@ -1739,18 +1760,18 @@ SW_TEST_CASE( EconomyReceiptsTest, UnreadableRefundCursorHoldsThePolling )
     EconomyService service{ metricRegistry };
     SW_EXPECT_TRUE( service.initialize( store, settings ) );
 
-    data._database.armFault( ServiceStoreFault::RejectRead );
-    service.update( kNow );
+    MemoryServiceDatabaseTestAccess::armFault( data._database, ServiceStoreFault::RejectRead );
+    EconomyServiceTestAccess::update( service, kNow );
     while ( store.pollCompletions() > 0 )
     {
     }
-    service.update( kNow + Duration::fromMilliseconds( 999 ) ); // 간격 전에는 다시 읽지 않는다
+    EconomyServiceTestAccess::update( service, kNow + Duration::fromMilliseconds( 999 ) ); // 간격 전에는 다시 읽지 않는다
     while ( store.pollCompletions() > 0 )
     {
     }
     SW_EXPECT_TRUE( validator._restoredList.empty() );
 
-    service.update( kNow + Duration::fromMilliseconds( 1000 ) );
+    EconomyServiceTestAccess::update( service, kNow + Duration::fromMilliseconds( 1000 ) );
     while ( store.pollCompletions() > 0 )
     {
     }
@@ -1771,7 +1792,7 @@ SW_TEST_CASE( EconomyReceiptsTest, RefundCursorRecord )
     SW_EXPECT_EQUAL( kNow.count(), lastRead.count() );
 
     ServiceTransaction broken;
-    ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogic::getRefundCursorTable(), "apple", vector<uint8>{} );
+    ServiceStoreTestAccess::putBytes( broken, EconomyStoreLogicTestAccess::getRefundCursorTable(), "apple", vector<uint8>{} );
     SW_EXPECT_TRUE( fixture._database.commit( broken ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( EconomyStoreLogic::readRefundCursor( fixture._database, "apple", lastRead ) == ServiceStoreResult::Invalid );
 }
@@ -1790,7 +1811,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsDependencies )
     EconomyServiceDesc settings;
     settings._policy = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
-    settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
     SW_EXPECT_FALSE( service.initialize( store, settings ) ); // 회수 정책은 코드 기본값이 없다 — 설정 `_refundRecovery` 가 고른다
 }
@@ -1804,7 +1825,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ServiceNeedsScheduler )
     EconomyServiceDesc settings;
     settings._policy = makeEconomyPolicy();
     settings._pCurrencyCatalog              = &data._currencies;
-    settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
     MetricRegistry metricRegistry;
@@ -1853,7 +1874,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     settings._policy = makeEconomyPolicy();
     settings._pScheduler                    = &scheduler;
     settings._pCurrencyCatalog              = &data._currencies;
-    settings._pOfferCatalog                 = SharedAssetRef<OfferCatalog>::borrow( &data._offers );
+    settings._pOfferCatalog                 = SharedAssetRefTestAccess::borrow( &data._offers );
     settings._pItemCatalog                  = &data._items;
     settings._pReceiptRegistry              = &registry;
     settings._refundRecovery                = EconomyRefundRecoveryMode::Debt;
@@ -1871,7 +1892,7 @@ SW_TEST_CASE( EconomyReceiptsTest, ShutdownAnswersAValidationInFlight )
     call._redeem._payload   = "r";
     service.submitCall( call, SW_DELEGATE_METHOD( EconomyService::ReplyDelegate, &EconomyReplySink::onReply, &sink ) );
     cache.pollUntilIdle();
-    service.update( kNow );
+    EconomyServiceTestAccess::update( service, kNow );
     while ( store.pollCompletions() > 0 )
     {
     }

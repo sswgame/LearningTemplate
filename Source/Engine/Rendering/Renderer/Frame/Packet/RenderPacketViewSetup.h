@@ -100,20 +100,9 @@ namespace sw
         /** @brief 실시간 반사 프로브의 데이터를 갈아 끼운 누계입니다(감시 값 `Render.RealtimeReflectionUpdates` — 게임 스레드). */
         uint32 getRealtimeReflectionUpdateCount() const;
 
-        /**
-         * @brief 지난 프레임과 화면이 이어지지 않는 주 시점인지(컷) 답합니다 — 카메라가 바뀌었거나 월드 원점이 옮겨졌습니다.
-         * @details 컷 표시(`CameraComponent::markCut`)는 한 카메라 안의 끊김이다. 다른 카메라로 바뀌는 길(시퀀서 컷 · 우선순위 · 씬 전환 · 씬 뷰 ↔ 게임 뷰)은 아무도 표시하지 않아
-         *          앞 카메라의 TAA · 깊이 기록을 이었고, 원점 이동은 지난 뷰-투영(옛 원점)으로 새 좌표를 되짚어 카메라 재투영과 가림 판정이 어긋났다.
-         *          언리얼은 뷰 타깃 전환이 `bCameraCut` 을 세우고 원점 이동이 지난 뷰 행렬을 옮긴다(여기서는 한 프레임 버린다 — 드물고 한 길이다).
-         */
-        static bool isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin );
-        /**
-         * @brief 카메라 뷰(캡처 카메라 · 화면 사각형 · 씬 뷰)가 쓸 수 있는 자리 수입니다. 실시간 반사를 찍는 뷰가 있으면 한 자리를 남깁니다.
-         * @details 찍는 뷰는 맨 뒤에 실려, 자리를 남기지 않으면 카메라 뷰가 다 찬 장면에서 반사가 한 번도 갱신되지 않는다. 자리가 하나뿐이면 카메라 뷰가 갖는다.
-         */
-        static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView );
-
     private:
+        friend struct RenderPacketViewSetupTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 자동 렌더 배율(`gv_autoRenderScale`)에 렌더러의 GPU 프레임 표본(`GPUFrameTimer`)을 넣고 주 시점 배율에 곱할 값을 돌려줍니다. 꺼져 있으면 1 입니다.
          * @details 장치에 타임스탬프가 없으면 오류를 한 번 남기고 끕니다(벽시계로 대신하지 않는다).
@@ -130,6 +119,18 @@ namespace sw
          * @details 뷰 고르기(`populateMainView` · `collectExtraViews`)가 끝난 뒤에 부릅니다 — 블렌더블은 뷰 설정을 만들 때 볼륨을 섞은 값이다.
          */
         void resolvePostProcessMaterials( RenderFramePacket& packet );
+        /**
+         * @brief 지난 프레임과 화면이 이어지지 않는 주 시점인지(컷) 답합니다 — 카메라가 바뀌었거나 월드 원점이 옮겨졌습니다.
+         * @details 컷 표시(`CameraComponent::markCut`)는 한 카메라 안의 끊김이다. 다른 카메라로 바뀌는 길(시퀀서 컷 · 우선순위 · 씬 전환 · 씬 뷰 ↔ 게임 뷰)은 아무도 표시하지 않아
+         *          앞 카메라의 TAA · 깊이 기록을 이었고, 원점 이동은 지난 뷰-투영(옛 원점)으로 새 좌표를 되짚어 카메라 재투영과 가림 판정이 어긋났다.
+         *          언리얼은 뷰 타깃 전환이 `bCameraCut` 을 세우고 원점 이동이 지난 뷰 행렬을 옮긴다(여기서는 한 프레임 버린다 — 드물고 한 길이다).
+         */
+        static bool isMainViewCut( uint64 previousCameraID, uint64 cameraID, const double3& previousOrigin, const double3& origin );
+        /**
+         * @brief 카메라 뷰(캡처 카메라 · 화면 사각형 · 씬 뷰)가 쓸 수 있는 자리 수입니다. 실시간 반사를 찍는 뷰가 있으면 한 자리를 남깁니다.
+         * @details 찍는 뷰는 맨 뒤에 실려, 자리를 남기지 않으면 카메라 뷰가 다 찬 장면에서 반사가 한 번도 갱신되지 않는다. 자리가 하나뿐이면 카메라 뷰가 갖는다.
+         */
+        static uint32 computeMaxCameraViewCount( uint32 maxExtraViewCount, bool bCaptureView );
 
     private:
         /** @brief 열 상태를 묻는 프레임 간격입니다. 질의가 바인더 IPC(Android)이고 피부 온도 센서는 초 단위로 바뀌어 60 Hz 에서 1 초쯤이면 된다. */

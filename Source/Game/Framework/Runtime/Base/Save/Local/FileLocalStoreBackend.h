@@ -36,6 +36,9 @@ namespace sw
         LocalStoreResult eraseSlot( const string& slot ) override;
         LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outSlotInfos ) override;
 
+    private:
+        friend struct FileLocalStoreBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         AbsolutePath makeSlotPath( const string& slot ) const;
 
     private:

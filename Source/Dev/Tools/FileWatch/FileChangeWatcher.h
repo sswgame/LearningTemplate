@@ -90,11 +90,6 @@ namespace sw
          */
         void update( MonotonicNanoseconds now );
 
-        /** @brief 워커에서 도는 훑기가 모두 끝날 때까지 기다립니다. 결과는 다음 `update` 가 나눠 준다. */
-        void waitForScan();
-
-        /** @brief 지금 열린 OS 감시자(루트) 수입니다. */
-        [[nodiscard]] size_t getRootCount() const { return _roots.size(); }
         /**
          * @brief 아직 나눠 주지 않은 변경을 든 루트 수입니다(조용해지기를 기다리는 사건 · 리스캔 신호 · 사건을 펼치는 훑기). 첫 스냅숏 짓기는 세지 않는다.
          * @details 시나리오의 정지 대기(`<EditorWaitStable/>`)와 끝(`<Pass/>`)이 이 수가 0 이 되기를 기다린다 — 바깥 쓰기 뒤 고정 프레임 수를 세지 않는다.
@@ -102,6 +97,8 @@ namespace sw
         [[nodiscard]] uint32 getPendingRootCount() const;
 
     private:
+        friend struct FileChangeWatcherTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 루트 하나의 디스크 스냅숏과 워커 일감입니다(.cpp). 워커가 도는 동안 메인 스레드는 만지지 않는다. */
         struct RootScan;
 

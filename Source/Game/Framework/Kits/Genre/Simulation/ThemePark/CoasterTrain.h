@@ -118,6 +118,10 @@ namespace sw
          * @details @p maxTime 초 안에 한 바퀴를 못 돌거나 멈추면 `_bCompleted` 가 꺼진 채 끝난다.
          */
         static CoasterRideStats analyze( const CoasterTrack& track, const CoasterPhysicsParams& params, float32 maxTime = kDefaultAnalyzeLimit );
+
+    private:
+        friend struct CoasterRideStatsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 측정값으로 세 평가를 채웁니다. `analyze` 가 호출하며, 측정을 따로 모은 쪽도 쓸 수 있게 공개합니다. */
         static void computeRatings( CoasterRideStats& inoutStats, const CoasterRatingWeights& weights );
     };

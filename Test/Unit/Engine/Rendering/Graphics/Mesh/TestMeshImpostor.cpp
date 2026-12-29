@@ -15,6 +15,8 @@
 #include "shared/surface/impostor_math.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshImpostorTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMeshImpostor )
 
@@ -111,7 +113,7 @@ SW_TEST_CASE( MeshImpostorTest, SelectFramesBlendsNearestThree )
     {
         for ( uint32 frameX = 0; frameX < impostor._framesPerAxis; ++frameX )
         {
-            const MeshImpostor::FrameBlend blend = impostor.selectFrames( impostor.computeFrameDirection( frameX, frameY ) );
+            const MeshImpostor::FrameBlend blend = impostor.selectFrames( MeshImpostorTestAccess::computeFrameDirection( impostor, frameX, frameY ) );
             float32                        own   = 0.0f;
             for ( uint32 slot = 0; slot < 3; ++slot )
             {
@@ -231,24 +233,24 @@ SW_TEST_CASE( MeshImpostorTest, ChunkRoundTrips )
 {
     MeshAssetData plain = MeshImpostorTestInternal::makeQuad();
     vector<uint8> plainBytes;
-    MeshAssetFormat::makeBytes( plain, plainBytes );
+    MeshAssetFormatTestAccess::makeBytes( plain, plainBytes );
 
     MeshAssetData withImpostor     = plain;
     withImpostor._impostor         = MeshImpostorTestInternal::makeImpostor( 8 );
     withImpostor._impostor._center = float3{ 0.0f, 0.25f, 0.0f };
     vector<uint8> bytes;
-    MeshAssetFormat::makeBytes( withImpostor, bytes );
+    MeshAssetFormatTestAccess::makeBytes( withImpostor, bytes );
     SW_EXPECT_EQUAL( plainBytes.size() + 8u + 24u, bytes.size() ); // 덩어리 머리 8 + 내용 24
 
     MeshAssetData read{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), read ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), read ) );
     SW_EXPECT_EQUAL( 8u, read._impostor._framesPerAxis );
     SW_EXPECT_EQUAL( 32u, read._impostor._frameResolution );
     SW_EXPECT_EQUAL( 0.25f, read._impostor._center._y );
     SW_EXPECT_EQUAL( 1.0f, read._impostor._radius );
 
     MeshAssetData readPlain{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( plainBytes.data(), plainBytes.size(), readPlain ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( plainBytes.data(), plainBytes.size(), readPlain ) );
     SW_EXPECT_EQUAL( 0u, readPlain._impostor._framesPerAxis );
 }
 

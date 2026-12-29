@@ -345,8 +345,6 @@ namespace sw
          *          `Completed` 는 대기를 확인한 경우(펜스 · 쿼리 · WebGPU 프레임 펜스)뿐이다. 언리얼 `FRHIGPUFence` 의 "끝났나" 질의와 같은 자리를 콜백으로 둔다.
          */
         void enqueueFrameCompletion( RHIFrameCompletionDelegate completionDelegate ) { _releaseQueue.enqueueCompletion( std::move( completionDelegate ), _frameFenceRing.getRecordingSerial() ); }
-        /** @brief 해제 큐에서 아직 불리지 않은 해제 · 통지 수입니다(전송을 기다리는 해제는 그 전송이 끝난 뒤부터 센다). `waitIdle` 과 `shutdown` 뒤에는 0 이어야 합니다(`shutdown` 이 단언한다). */
-        uint32 getPendingReleaseCount() const { return _releaseQueue.getPendingReleaseCount(); }
         /**
          * @brief 장치 제거(TDR)를 흉내 냅니다(개발 명령 `rhi.removeDevice`). 할 수 있는 백엔드만 true 를 반환합니다(DX12 는 `ID3D12Device5::RemoveDevice`, Vulkan · DX11 · GL 은 제거 API 가 없어 `VK_ERROR_DEVICE_LOST` · `DXGI_ERROR_DEVICE_REMOVED` · 실패한 펜스를 처음 본 뒤의 상태로 둔다. DX11 · GL 은 전송 제출이 거절되는 것만 만들고 GPU 는 살아 있다).
          * @details 실제 TDR 은 되풀이하면 어댑터가 망가지므로, 제거 뒤의 대기 · 종료 경로가 멈추지 않는지는 이것으로 확인한다. 어느 스레드에서 불러도 된다.
@@ -424,8 +422,6 @@ namespace sw
         [[nodiscard]] RHITextureSRVIndex reserveBindlessTexture( RHITextureHandle placeholder );
         /** @brief 예약한 번호를 모두 살립니다(렌더 스레드, 병렬 기록 밖). 살리지 못한 번호는 오류를 남긴다(자리 텍스처가 없는 결함이라 번호는 돌려받지 않는다). */
         void activateReservedBindlessTextures();
-        /** @brief 미뤄 둔 핸들을 기한과 무관하게 모두 해제합니다. `waitIdle` 에서, 렌더 스레드를 세우거나 해제할 때, `shutdown` 에서 부릅니다. */
-        void flushDeferredHandleReleases();
         /** @brief 렌더 스레드에 프레임 하나를 넘겼음을 알립니다(`RenderThread::submit`). */
         void notifyRenderFrameQueued();
         /** @brief 렌더 스레드가 프레임 하나를 끝냈음을 알리고, 그 프레임까지 기다리던 핸들을 해제합니다. 렌더 스레드(기록 밖)에서 부릅니다. */
@@ -527,8 +523,6 @@ namespace sw
          * @details 계측에는 쿼리 힙 · 풀과 프레임마다의 리셋 · resolve · 읽기가 따른다. 그래서 측정할 사람이 있을 때만 켠다. 켠 다음 프레임부터 슬롯이 열린다(자원은 그때 만든다).
          */
         void setTimestampEnabled( bool bEnabled ) { _bTimestampEnabled.store( bEnabled ? SW_TRUE : SW_FALSE, std::memory_order_relaxed ); }
-        /** @brief `setTimestampEnabled` 로 켰는지입니다. 켜도 슬롯이 열렸는지는 `getTimestampSlotCount` 가 답한다. */
-        [[nodiscard]] bool isTimestampEnabled() const { return _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE; }
         /** @brief 이번 프레임에 쓸 수 있는 타임스탬프 슬롯 수입니다. 0 이면 계측이 없거나 드라이버가 지원하지 않거나 아직 자원을 만들지 않았습니다. 슬롯은 프레임마다 0 부터 다시 쓴다. */
         virtual uint32 getTimestampSlotCount() const { return 0; }
         /**
@@ -640,8 +634,6 @@ namespace sw
          * @return 만들지 못하면 0 입니다(이유는 로그). 지우는 것은 `releaseHandle` 이다.
          */
         [[nodiscard]] RHIBufferHandle createBuffer( const RHIResourceCreateKey&, const RHIBufferDesc& desc );
-        /** @brief @p desc 가 범용(`Structured`) 버퍼 서술로 맞으면 true, 아니면 무엇이 틀렸는지 @p pCaller 와 함께 오류로 남기고 false 입니다. 값을 대신 채우지 않는다. */
-        [[nodiscard]] static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
 
         /**
          * @brief 새로 받은 페이지 구간 @p slice 에 내용을 씁니다(이번 프레임 칸 — 나머지 칸은 링이 그 칸으로 돌아올 때 같은 오프셋에 채운다, `RHIConstantBufferMirror`).
@@ -863,10 +855,6 @@ namespace sw
          */
         [[nodiscard]] bool rebindBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
         /**
-         * @brief 예약한 번호 @p index 에 @p texture 를 등록해 산 칸으로 만듭니다(렌더 스레드, 병렬 기록 밖 — 등록과 같은 조건). 실패하면 false 이고 번호는 예약된 채 남는다.
-         */
-        [[nodiscard]] bool activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
-        /**
          * @brief 살아 있는 텍스처의 첫 업로드가 끝나 등록 · 샘플해도 되는지 묻습니다(전송한 적이 없으면 true, 없는 핸들이면 false). 오류를 남기지 않습니다.
          * @details 받은 핸들의 내력을 모르는 쪽(에디터 UI 가 패널에서 받는 텍스처)이 등록 전에 묻는다 — 끝날 때까지 그 텍스처를 그리지 않고 다음 프레임에 다시 묻는다.
          *          예전에는 "넘기는 쪽이 첫 업로드를 끝낸 것만 넘긴다" 는 약속뿐이라 창 실행의 체인에서 가끔 `RHI.RegisterBeforeTransferDone` 가 났다.
@@ -1034,6 +1022,8 @@ namespace sw
          */
         bool                isGPUBreadcrumbsEnabled() const { return _bGPUBreadcrumbs; }
         RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
+        /** @brief 해제 큐에서 아직 불리지 않은 해제 · 통지 수입니다(전송을 기다리는 해제는 그 전송이 끝난 뒤부터 센다). `waitIdle` 과 `shutdown` 뒤에는 0 이어야 합니다(`shutdown` 이 단언한다). */
+        uint32 getPendingReleaseCount() const { return _releaseQueue.getPendingReleaseCount(); }
 
     public:
         /**
@@ -1410,8 +1400,6 @@ namespace sw
         [[nodiscard]] virtual bool prepareSwapChainImageInternal( IRHISwapChain& swapChain ) = 0;
         /** @brief `executeCommandList` 의 백엔드 몸통입니다. 빈 값(nullptr)은 무시한다. */
         virtual void executeCommandListInternal( IRHICommandList* pCmdList ) = 0;
-        /** @brief `executeCommandListImmediate` 의 백엔드 몸통입니다. 기본은 `executeCommandListInternal` 이다(기록이 곧 실행인 백엔드). */
-        virtual void executeCommandListImmediateInternal( IRHICommandList* pCmdList ) { executeCommandListInternal( pCmdList ); }
         /** @brief `submitAsyncCompute` 의 백엔드 몸통입니다. */
         virtual RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList );
         /** @brief bindless 등록표의 공간별 점유를 @p out 에 더합니다. 백엔드가 자기 `_bindless._mutex` 아래에서 읽는다. 등록표가 없는 백엔드는 비워 둔다. */
@@ -1442,9 +1430,10 @@ namespace sw
         [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadRunning() && ThreadUtil::getCurrentThreadID() != _renderThreadID.load( std::memory_order_relaxed ); }
 
     private:
-        friend class IRHICommandContext; ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
-        friend class RHIUploadPhase;     ///< 열린 업로드 구간을 센다(개발 구성)
-        friend class Texture2D;          ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
+        friend struct IRHIDeviceTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class IRHICommandContext;    ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
+        friend class RHIUploadPhase;        ///< 열린 업로드 구간을 센다(개발 구성)
+        friend class Texture2D;             ///< 셰이더로 가는 머티리얼 텍스처 번호는 표시 신호 표지를 얹는 `Texture2D::getMaterialTextureIndex` 한 곳에서만 낸다
         /**
          * @brief 머티리얼 텍스처 칸 @p ordinal 로 읽는 셰이더에 넘길 표지 없는 번호입니다. 네이티브 bindless 면 @p srv, 에뮬(DX11 · GL)이면 @p ordinal 이다(`bindTextureParameter` 와 같은 규약).
          * @details private 이다. 맨 번호가 머티리얼 데이터로 가면 표시 신호 렌더 타깃의 sRGB 를 셰이더가 풀지 못한다(데칼 · 렌즈 플레어가 그랬다).
@@ -1573,6 +1562,14 @@ namespace sw
          * @return 거절했으면 false 이고 아무것도 내지 않는다.
          */
         [[nodiscard]] bool acceptTextureReadback( RHITextureHandle texture, const utf8* pWhat );
+        /** @brief 미뤄 둔 핸들을 기한과 무관하게 모두 해제합니다. `waitIdle` 에서, 렌더 스레드를 세우거나 해제할 때, `shutdown` 에서 부릅니다. */
+        void flushDeferredHandleReleases();
+        /** @brief @p desc 가 범용(`Structured`) 버퍼 서술로 맞으면 true, 아니면 무엇이 틀렸는지 @p pCaller 와 함께 오류로 남기고 false 입니다. 값을 대신 채우지 않는다. */
+        [[nodiscard]] static bool isValidBufferDesc( const RHIBufferDesc& desc, const utf8* pCaller );
+        /**
+         * @brief 예약한 번호 @p index 에 @p texture 를 등록해 산 칸으로 만듭니다(렌더 스레드, 병렬 기록 밖 — 등록과 같은 조건). 실패하면 false 이고 번호는 예약된 채 남는다.
+         */
+        [[nodiscard]] bool activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
 
     protected:
         /**

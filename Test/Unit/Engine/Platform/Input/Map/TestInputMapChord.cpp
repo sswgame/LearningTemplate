@@ -1,13 +1,16 @@
 // InputMapChordTest — 같은 키의 맨 바인딩과 조합 바인딩이 함께 있을 때 지금 눌린 수정 키에 꼭 맞는 쪽만 발화한다(nogpu).
 #include "pch.h"
 
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Platform/Input/Device/KeyboardDevice.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/Platform/Input/Map/InputMapTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapChord )
 
@@ -26,12 +29,12 @@ namespace
 
         ChordScene()
         {
-            SW_EXPECT_TRUE( _input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+            SW_EXPECT_TRUE( InputSubsystemTestAccess::initialize( _input, sw::test::InputTestUtil::makeSettings() ) );
             _map.setInputSubsystem( &_input );
             _map.bind( _forward, Key::Z, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
             _map.bindShortcut( _back, Key::Z, ModifierKey::Shift, ActionTrigger::Pressed, hashed_string( "Gameplay" ) );
         }
-        ~ChordScene() { _input.shutdown(); }
+        ~ChordScene() { InputSubsystemTestAccess::shutdown( _input ); }
 
         /** @brief 한 프레임을 돈다 — 장치의 지난 프레임 상태를 넘기고(눌림 가장자리) 맵을 갱신한다. */
         void runFrame()
@@ -122,7 +125,7 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
     scene.press( Key::Z, false );
     SW_REQUIRE_TRUE( scene._map.isActionDown( scene._forward ) );
 
-    scene._map.getDebugActionStates( states );
+    InputMapTestAccess::getDebugActionStates( scene._map, states );
     SW_REQUIRE_EQUAL( size_t{ 2 }, states.size() );
     uint32 downCount = 0;
     for ( const DebugActionState& state : states )
@@ -136,7 +139,7 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
     SW_EXPECT_EQUAL( 1u, downCount ); // 맨 Z 만 눌렸다
 
     scene.releaseAll();
-    scene._map.getDebugActionStates( states ); // 다시 부르면 앞 내용을 비우고 채운다
+    InputMapTestAccess::getDebugActionStates( scene._map, states ); // 다시 부르면 앞 내용을 비우고 채운다
     SW_REQUIRE_EQUAL( size_t{ 2 }, states.size() );
     for ( const DebugActionState& state : states )
     {
@@ -151,7 +154,7 @@ SW_TEST_CASE( InputMapChordTest, DebugActionStatesMatchThePerActionQueries )
 SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     InputMap            shell;
     InputMap            plain; // 깃발이 없는 포커스 무시 맵은 그대로 가린다
     const hashed_string reload{ "ReloadShaders" };
@@ -194,7 +197,7 @@ SW_TEST_CASE( InputMapChordTest, ShellShortcutReadsThroughToolFocus )
     SW_EXPECT_FALSE( shell.wasActionPressed( console ) );
 
     toolFocus.reset();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

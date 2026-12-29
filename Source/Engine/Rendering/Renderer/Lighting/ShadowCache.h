@@ -78,10 +78,9 @@ namespace sw
         /** @brief 캐시 층 텍스처와 SRV 입니다. 없으면 텍스처 0 입니다. */
         const TransientAttachmentPool::Attachment& getLayer() const;
 
-        /** @brief 두 타일의 내용(뷰-투영 비트 · 아틀라스 칸)이 같은지입니다. 정체(`_key`)는 짝을 찾을 때 이미 같다. */
-        static bool isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second );
-
     private:
+        friend struct ShadowCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지난 프레임 타일 하나 — 내용과, 캐시 층에 그 타일의 정적 깊이가 들어 있는지입니다. */
         struct CachedTile
         {
@@ -93,6 +92,8 @@ namespace sw
         const CachedTile* findCached( uint64 key ) const;
         /** @brief 캐시를 버립니다(다음 `update` 가 모두 다시 그린다). 장치 교체 · 텍스처를 놓을 때 부른다. */
         void invalidate();
+        /** @brief 두 타일의 내용(뷰-투영 비트 · 아틀라스 칸)이 같은지입니다. 정체(`_key`)는 짝을 찾을 때 이미 같다. */
+        static bool isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second );
 
     private:
         unordered_map<uint64, CachedTile> _cachedMap;     ///< 지난 프레임 타일(정체 → 타일)

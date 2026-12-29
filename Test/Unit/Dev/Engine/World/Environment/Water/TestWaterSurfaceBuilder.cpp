@@ -7,8 +7,8 @@
 
 #include "Dev/Engine/World/Environment/Water/WaterSurfaceBuilder.h"
 
-#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Scene/Scene.h"
@@ -16,6 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
 SW_TEST_FILE_BEGIN( TestWaterSurfaceBuilder )
@@ -92,8 +93,8 @@ SW_TEST_CASE( WaterSurfaceCookTest, BakedSurfaceMatchesPreview )
         const WaterBodyComponent* const pWater = pObject->getComponent<WaterBodyComponent>();
         SW_REQUIRE_NOT_NULL( pWater );
         const hashed_string section = WaterSurfaceBuilder::makeBakedSectionName( key, 0 );
-        SW_EXPECT_EQUAL( outputID, pWater->getBakedSurface().path() );
-        SW_EXPECT_TRUE( pWater->getBakedSection() == section );
+        SW_EXPECT_EQUAL( outputID, WaterBodyComponentTestAccess::getBakedSurface( *pWater ).path() );
+        SW_EXPECT_TRUE( WaterBodyComponentTestAccess::getBakedSection( *pWater ) == section );
 
         // 구운 구간 = 미리보기(같은 원점, 지형 없음).
         MeshAssetData preview{};

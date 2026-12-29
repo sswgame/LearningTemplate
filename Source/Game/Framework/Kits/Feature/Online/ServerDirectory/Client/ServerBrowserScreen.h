@@ -36,6 +36,11 @@ namespace sw
 
         ServerBrowserScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
 
+        /**
+         * @brief 문서 @p documentPath 로 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. 모델이 한 번도 묻지 않았으면(`Idle`) @p type 로 목록을 묻습니다.
+         */
+        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view type, const ServerSelectedDelegate& onPicked );
+
         // 문서와 줄 단추가 내는 화면 명령이다(`UIScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더한다.
         /** @brief 누른 줄(`getCommandSource`)의 서버를 알리고 닫습니다. */
         FUNCTION( Category = "Server Browser Command", Tooltip = "Pick the server of the pressed row and close" )
@@ -43,14 +48,17 @@ namespace sw
         FUNCTION( Category = "Server Browser Command", Tooltip = "Ask the server list again" )
         void refresh();
 
+    protected:
+        optional<uint64> findModelRevision() const override;
+        void             rebuild() override;
+
+    private:
+        friend struct ServerBrowserScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 줄 위젯(글 하나를 든 단추, 명령 `Pick`)을 만듭니다. 목록이 보이는 줄 수만큼 부릅니다. */
         [[nodiscard]] static unique_ptr<Widget> makeRow();
         /** @brief 줄 위젯 @p row 가 서버 @p server 를 보이게 합니다. 받지 않는 서버의 단추는 끕니다. */
         static void bindRow( Widget& row, const ServerListEntry& server );
-
-    protected:
-        optional<uint64> findModelRevision() const override;
-        void             rebuild() override;
 
     private:
         ServerSelectedDelegate _onPicked;

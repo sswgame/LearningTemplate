@@ -148,8 +148,6 @@ namespace sw::editor
         void toggleSolo( int32 emitterIndex );
         /** @brief 격리한 방출기 번호입니다(`kNoSolo` 면 모두 보인다). */
         int32 getSoloEmitter() const { return _soloEmitter; }
-        /** @brief 격리 상태 @p soloEmitter 에서 방출기 @p emitterIndex 가 켜지는지입니다(격리가 없으면 모두 켜진다). */
-        [[nodiscard]] static bool computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex );
         /**
          * @brief @p pScene 의 효과에 격리를 걸고, 캐릭터 타깃을 놓고 움직입니다. 패널이 프레임마다 효과를 건 뒤 한 번 부른다(동기화 지점).
          * @param frameDeltaSeconds 이번 에디터 프레임의 시간입니다. 씬의 세계 시계 배속(재생 막대의 멈춤 · 한 프레임 · 속도)을 곱해 타깃이 효과와 같은 시간으로 돈다.
@@ -163,10 +161,10 @@ namespace sw::editor
         void commitTargetPrefabPath();
         /** @brief 놓은 타깃 몸이 있으면 true 입니다(감시 값 `Editor.VFXPreviewHasTarget`). */
         [[nodiscard]] bool hasTarget( Scene* pScene ) const;
-        /** @brief 타깃이 원을 따라 도는 자리입니다(반지름 `kTargetOrbitRadius`, 높이 0). 각은 라디안입니다. */
-        [[nodiscard]] static float3 computeOrbitPosition( float32 angle );
 
     private:
+        friend struct VFXPreviewViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 미리 보기의 표는 씬의 효과와 같은 한 벌을 읽는다(공유 캐시 — 핫 리로드가 떼어 낸 새 객체도 다시 열면 받는다). */
         ToolAssetLoadResult readDocument( string_view path, VFXPreviewDocument& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, VFXPreviewDocument&& staged, ToolAssetLoadResult result ) noexcept override;
@@ -176,6 +174,10 @@ namespace sw::editor
         void refreshEmitterRows();
         /** @brief 확정한 타깃 몸을 놓거나(경로가 바뀌었을 때만) 치우고, 효과 오브젝트를 몸에 붙이거나 원점으로 되돌립니다. */
         void syncTarget( Scene& scene, VFXComponent& subject );
+        /** @brief 격리 상태 @p soloEmitter 에서 방출기 @p emitterIndex 가 켜지는지입니다(격리가 없으면 모두 켜진다). */
+        [[nodiscard]] static bool computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex );
+        /** @brief 타깃이 원을 따라 도는 자리입니다(반지름 `kTargetOrbitRadius`, 높이 0). 각은 라디안입니다. */
+        [[nodiscard]] static float3 computeOrbitPosition( float32 angle );
 
     private:
         optional<uint32>             _selectedEmitter; ///< 고른 방출기(`getSelectedEmitter` 가 범위를 본다)

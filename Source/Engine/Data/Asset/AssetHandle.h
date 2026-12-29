@@ -28,7 +28,6 @@
 
 namespace sw
 {
-
     /**
      * @brief 완료 단계 한 걸음의 결과입니다(`AssetLoadOperation::beginCompletion` · `pollCompletion`).
      * @details GPU 업로드처럼 제출과 끝남 확인이 갈리는 종류만 `Submitted` · `Busy` 를 쓴다. 한 번에 끝나는 종류는 `Done` 이나 오류만 돌려준다.
@@ -78,8 +77,6 @@ namespace sw
          */
         void wait();
 
-        /** @brief 로드 단계를 아직 아무도 집지 않았으면 이 스레드가 실행합니다(워커 태스크 본문). */
-        void runLoadIfUnclaimed();
         /** @brief 로드가 끝나 완료를 기다리면 이 스레드가 완료 단계를 실행합니다(정해진 스레드의 펌프). 실행했으면 true 입니다. */
         bool runCompletionIfPending();
         /**
@@ -138,6 +135,8 @@ namespace sw
         void markFailedWithoutLoad( string error );
 
     private:
+        friend struct AssetLoadOperationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 단계 워드의 값입니다. */
         ENUM()
         enum Phase : uint32
@@ -162,6 +161,8 @@ namespace sw
         void finish( bool bSucceeded, string error );
         /** @brief 실패 이유 @p error 를 글(`문장 (대상)`)로 적어 실패로 끝냅니다. */
         void finishFailed( const Error& error );
+        /** @brief 로드 단계를 아직 아무도 집지 않았으면 이 스레드가 실행합니다(워커 태스크 본문). */
+        void runLoadIfUnclaimed();
 
     private:
         string                 _path;
@@ -257,22 +258,16 @@ namespace sw
             _operations.push_back( handle.getOperation() );
         }
 
-        /** @brief 모두 `Ready` 나 `Failed` 이면 true 입니다(빈 집합도 true). */
-        [[nodiscard]] bool isComplete() const;
-        /** @brief 모두 `Ready` 이면 true 입니다(빈 집합도 true). */
-        [[nodiscard]] bool isReady() const;
-        /** @brief 하나라도 `Failed` 이면 true 입니다. */
-        [[nodiscard]] bool hasFailed() const;
-        /** @brief 상태가 @p state 인 수입니다(로딩 화면의 진행은 `Pending` · `Ready`). */
-        [[nodiscard]] size_t countState( AsyncLoadState state ) const;
-        /** @brief 넣은 핸들 수입니다. */
-        size_t getCount() const { return _operations.size(); }
-        /** @brief 실패한 로드의 "종류 경로: 이유" 를 @p outErrors 에 덧붙입니다. */
-        void appendFailures( vector<string>& outErrors ) const;
         /** @brief 집합을 비웁니다. 쥐고 있던 에셋을 놓습니다(진행 중인 로드는 그대로 끝나고 버려집니다). */
         void clear() { _operations.clear(); }
 
     private:
+        /** @brief 상태가 @p state 인 수입니다(로딩 화면의 진행은 `Pending` · `Ready`). */
+        [[nodiscard]] size_t countState( AsyncLoadState state ) const;
+
+    private:
+        friend struct AssetReadySetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         vector<shared_ptr<AssetLoadOperation>> _operations;
     };
 } // namespace sw

@@ -4,16 +4,17 @@
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 
 #include "Engine/Animation/Notify/AnimationNotifyComponent.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/World/Object/Component/ComponentAssetPathUtil.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/EditorWorkspaceSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorWorkspaceSubsystem )
 
@@ -53,12 +54,12 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, ComponentAssetRefFollowsTh
     unordered_map<string, string> unrelatedMap;
     unrelatedMap.insert_or_assign( string( "scratch/p04/other.notifies.xml" ), string( "scratch/p04/else.notifies.xml" ) );
     vector<hashed_string> changedList;
-    SW_EXPECT_EQUAL( 0u, EditorWorkspaceSubsystem::remapComponentAssetPaths( *pNotify, unrelatedMap, changedList ) );
+    SW_EXPECT_EQUAL( 0u, EditorWorkspaceSubsystemTestAccess::remapComponentAssetPaths( *pNotify, unrelatedMap, changedList ) );
     SW_EXPECT_TRUE( pPath->getValuePointer<AssetRefBase>( pNotify )->path() == "scratch/p04/old.notifies.xml" );
 
     unordered_map<string, string> moveMap;
     moveMap.insert_or_assign( string( "scratch/p04/old.notifies.xml" ), string( "scratch/p04/new.notifies.xml" ) );
-    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapComponentAssetPaths( *pNotify, moveMap, changedList ) );
+    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystemTestAccess::remapComponentAssetPaths( *pNotify, moveMap, changedList ) );
     SW_EXPECT_TRUE( pPath->getValuePointer<AssetRefBase>( pNotify )->path() == "scratch/p04/new.notifies.xml" );
     SW_REQUIRE_EQUAL( size_t{ 1 }, changedList.size() );
     SW_EXPECT_TRUE( changedList[0] == hashed_string( "_notifyTablePath" ) );
@@ -75,7 +76,7 @@ SW_TEST_CASE( EditorWorkspaceSubsystemAssetRemapTest, GameObjectPrefabPathFollow
 
     unordered_map<string, string> moveMap;
     moveMap.insert_or_assign( string( "scratch/p04/old.prefab.xml" ), string( "scratch/p04/new.prefab.xml" ) );
-    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystem::remapSceneAssetPaths( scene, moveMap ) );
+    SW_EXPECT_EQUAL( 1u, EditorWorkspaceSubsystemTestAccess::remapSceneAssetPaths( scene, moveMap ) );
     SW_EXPECT_TRUE( scene.getGameObjectPrefabPath( objectID ) == "scratch/p04/new.prefab.xml" );
     SW_EXPECT_TRUE( scene.getObjectManager()->resolveGameObject( pObject->getHandle() ) == pObject );
 }

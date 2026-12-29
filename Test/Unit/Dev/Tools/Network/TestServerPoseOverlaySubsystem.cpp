@@ -11,6 +11,18 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ServerPoseOverlaySubsystemTestAccess @brief `ServerPoseOverlaySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ServerPoseOverlaySubsystemTestAccess
+    {
+        static void parsePoses( string_view text, vector<AuthorityPose>& outPoses ) { ServerPoseOverlaySubsystem::parsePoses( text, outPoses ); }
+        static void sortByName( vector<AuthorityPose>& inoutPoses ) { ServerPoseOverlaySubsystem::sortByName( inoutPoses ); }
+        static void computeDeltas( const vector<AuthorityPose>& localList, const vector<AuthorityPose>& servers, vector<AuthorityDelta>& outDeltas ) { ServerPoseOverlaySubsystem::computeDeltas( localList, servers, outDeltas ); }
+        static void writeReport( const vector<AuthorityDelta>& deltas, string& outText ) { ServerPoseOverlaySubsystem::writeReport( deltas, outText ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestServerPoseOverlaySubsystem )
 
 using namespace sw;
@@ -47,7 +59,7 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, WrittenPosesReadBack )
     string text;
     ServerPoseOverlaySubsystem::writePoses( poses, text );
     vector<AuthorityPose> reads;
-    ServerPoseOverlaySubsystem::parsePoses( text, reads );
+    ServerPoseOverlaySubsystemTestAccess::parsePoses( text, reads );
     SW_REQUIRE_EQUAL( size_t{ 2 }, reads.size() );
     SW_EXPECT_EQUAL( string( "Plain" ), reads[0]._name );
     SW_EXPECT_NEAR( 3.5f, reads[0]._position._value._z, 1.0e-4f );
@@ -68,7 +80,7 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, BrokenLinesAreSkipped )
 {
     vector<AuthorityPose> reads;
     reads.push_back( AuthorityPose{} ); // 지난 값은 비운다
-    ServerPoseOverlaySubsystem::parsePoses( "Crate 1 2\n\n1 2 3\nBarrel 7 8 9\r\nDoor x 2 3\n", reads );
+    ServerPoseOverlaySubsystemTestAccess::parsePoses( "Crate 1 2\n\n1 2 3\nBarrel 7 8 9\r\nDoor x 2 3\n", reads );
     SW_REQUIRE_EQUAL( size_t{ 1 }, reads.size() );
     SW_EXPECT_EQUAL( string( "Barrel" ), reads[0]._name );
     SW_EXPECT_NEAR( 9.0f, reads[0]._position._value._z, 1.0e-4f );
@@ -93,9 +105,9 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, DeltasPairByNameFarthestFirst )
     servers[1]._bHasBox      = true;
 
     vector<AuthorityDelta> deltas;
-    ServerPoseOverlaySubsystem::sortByName( localList ); // 짝 맞추기는 이름 순 두 목록을 병합으로 걷는다
-    ServerPoseOverlaySubsystem::sortByName( servers );
-    ServerPoseOverlaySubsystem::computeDeltas( localList, servers, deltas );
+    ServerPoseOverlaySubsystemTestAccess::sortByName( localList ); // 짝 맞추기는 이름 순 두 목록을 병합으로 걷는다
+    ServerPoseOverlaySubsystemTestAccess::sortByName( servers );
+    ServerPoseOverlaySubsystemTestAccess::computeDeltas( localList, servers, deltas );
     SW_REQUIRE_EQUAL( size_t{ 2 }, deltas.size() );
     SW_EXPECT_EQUAL( string( "Far" ), deltas[0]._name );
     SW_EXPECT_NEAR( 5.0f, deltas[0]._distance, 1.0e-4f );
@@ -107,7 +119,7 @@ SW_TEST_CASE( ServerPoseOverlaySubsystemTest, DeltasPairByNameFarthestFirst )
     SW_EXPECT_NEAR( 0.0f, deltas[1]._angleDegrees, 1.0e-4f );
 
     string report;
-    ServerPoseOverlaySubsystem::writeReport( deltas, report );
+    ServerPoseOverlaySubsystemTestAccess::writeReport( deltas, report );
     SW_EXPECT_TRUE( StringUtil::startsWith( report, "Far " ) );
     SW_EXPECT_TRUE( StringUtil::contains( report, "\nNear " ) );
     SW_EXPECT_TRUE( StringUtil::contains( report, " server " ) );

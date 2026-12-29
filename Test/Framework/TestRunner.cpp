@@ -25,10 +25,10 @@
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/JSONWriter.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -41,6 +41,8 @@
 #include "Framework/TestResultLine.h"
 #include "Framework/TestStepContext.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/LogOnceTestAccess.h"
+#include "Unit/Core/Module/DynamicLibraryTestAccess.h"
 
 #include <algorithm>
 #include <cmath>
@@ -750,7 +752,7 @@ namespace sw::test
     string TestRunnerInternal::makeChildModuleArgument( const TestCaseRegistration& testCase )
     {
         StringBuilder<constant::buffer::kMax256> argument;
-        argument.appendFormat( "-test-child-module=%#", DynamicLibrary::findImageNameContaining( testCase._location.file_name() ) );
+        argument.appendFormat( "-test-child-module=%#", sw::DynamicLibraryTestAccess::findImageNameContaining( testCase._location.file_name() ) );
         return argument.toString();
     }
 
@@ -1234,7 +1236,7 @@ namespace sw::test
                     state._bIsolatedRun      = bIsolatedRun;
                     state._bActive           = SW_TRUE;
                 }
-                LogOnce::clearClaims(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
+                sw::LogOnceTestAccess::clearClaims(); // 한 번만 알리는 로그(`LogOnce`)도 케이스마다 처음이다 — 앞 케이스 · 앞 회차가 알렸다고 기대 로그가 사라지지 않게
                 formatTruncated( buffers, constant::buffer::kMax1024, "%#%#", test::kCaseRunLinePrefix, pCase->_pName );
                 Internal::writeLine( buffers );
                 if ( params._pCrashHandler != nullptr )

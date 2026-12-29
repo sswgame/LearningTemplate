@@ -12,6 +12,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 
+namespace sw
+{
+    /** @struct EngineDefaultAssetsSubsystemTestAccess @brief `EngineDefaultAssetsSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineDefaultAssetsSubsystemTestAccess
+    {
+        static const vector<EngineDefaultAssetsSubsystem::LoadedSettings>& getLoadedSettings( const EngineDefaultAssetsSubsystem& self ) { return self._loadedSettingsList; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestEngineDefaultAssetsSubsystem )
 
 using namespace sw;
@@ -29,7 +38,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupLoadsEveryRegisteredDefault )
     uint32 hostCount = 0;
     {
         const ScopedDisallowDiskIO forbidden;
-        for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : pDefaultAssets->getLoadedSettings() )
+        for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : EngineDefaultAssetsSubsystemTestAccess::getLoadedSettings( *pDefaultAssets ) )
         {
             hostCount += string_view{ loaded._moduleName } == "Engine" ? 1u : 0u;
             SW_EXPECT_TRUE_MSG( loaded._pAutoRegister->_slot.get() == loaded._pValue.get(), loaded._moduleName.c_str() );
@@ -52,7 +61,7 @@ SW_TEST_CASE( EngineDefaultSettingsTest, StartupSettingsReadWithoutDiskIO )
     const EngineDefaultAssetsSubsystem* pDefaultAssets = engine::EngineScopeUtil::findSubsystem<EngineDefaultAssetsSubsystem>();
     SW_REQUIRE_NOT_NULL( pDefaultAssets );
     uint32 hostCount = 0;
-    for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : pDefaultAssets->getLoadedSettings() )
+    for ( const EngineDefaultAssetsSubsystem::LoadedSettings& loaded : EngineDefaultAssetsSubsystemTestAccess::getLoadedSettings( *pDefaultAssets ) )
     {
         hostCount += string_view{ loaded._moduleName } == "Engine" ? 1u : 0u;
     }

@@ -103,11 +103,15 @@ namespace sw
 
         /** @brief 글을 읽습니다. 부모와 하위 파일은 에셋에서 찾습니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
-        /** @brief 글을 읽습니다. 부모와 하위 파일을 @p source 에서 찾습니다(테스트 · 도구). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source );
 
         /** @brief 읽은 트리입니다. 읽기에 실패했거나 읽기 전이면 빈 트리(`isValid` 가 false)입니다. 이 객체보다 오래 쓰려면 복사한다. */
         const BehaviorTree& getTree() const { return _tree; }
+
+    private:
+        friend struct BehaviorTreeAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 글을 읽습니다. 부모와 하위 파일을 @p source 에서 찾습니다(테스트 · 도구). */
+        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName, DataInheritanceSource& source );
 
     private:
         static constexpr const utf8* kXMLRootName = "BehaviorTree"; ///< 루트 원소(`XMLCatalog`)

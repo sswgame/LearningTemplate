@@ -33,8 +33,6 @@ namespace sw
 
         /** @brief 등록된 뿌리를 @p outAssetIDs 끝에 더합니다(등록 순서). */
         static void appendRoots( vector<string>& outAssetIDs );
-        /** @brief @p assetID 가 등록돼 있으면 true 입니다(테스트). */
-        static bool hasRoot( string_view assetID ) { return NamedEntryRegistry<AssetCookRoot>::find( assetID ) != nullptr; }
     };
 
     /** @brief `SW_ASSET_COOK_ROOT` 가 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */

@@ -52,15 +52,6 @@ namespace sw::editor
         /** @brief Logger 구독을 해제합니다. */
         void shutdown() override;
 
-        /** @brief 태그(카테고리) 필터입니다. */
-        EditorLogTagFilter& getTagFilter() { return _tagFilter; }
-        /** @brief 입력란이 쓰는 개발 콘솔입니다. 명령 기록을 보관합니다. 응답은 로그로 남아 이 패널에 보입니다. */
-        DevConsole& getDevConsole() { return _devConsole; }
-        /** @brief 마지막으로 그린 로그(필터링 전)에 이 메시지가 있으면 true 입니다. 에디터 자체 테스트가 씁니다. */
-        bool isMessageInSnapshot( string_view message ) const;
-        /** @brief 마지막으로 그린 필터링된 목록에 이 메시지가 있으면 true 입니다. 에디터 자체 테스트가 씁니다. */
-        bool isMessageVisible( string_view message ) const;
-
         // ------------------------------------------------------------------------------
         // 3) Logger 구독. 콜백은 그리기 스레드가 아닌 곳에서 호출될 수 있다
         // ------------------------------------------------------------------------------
@@ -76,6 +67,8 @@ namespace sw::editor
         void drawContent() override;
 
     private:
+        friend struct OutputLogPanelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지우기, 필터, 레벨 토글 툴바를 그립니다. */
         void drawConsoleToolbar( bool& bNewLogs );
         /** @brief 필터를 통과한 로그 목록을 그립니다. */

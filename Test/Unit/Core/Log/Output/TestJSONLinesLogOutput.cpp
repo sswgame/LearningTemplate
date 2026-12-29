@@ -10,6 +10,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestJSONLinesLogOutput )
 
@@ -92,12 +93,12 @@ SW_TEST_CASE( JSONLinesLogOutputTest, BackendBuildsJSONOnlyWhenAStructuredOutput
     logger.initialize();
     unique_ptr<PlainCaptureOutput> plain  = make_unique<PlainCaptureOutput>();
     PlainCaptureOutput*            pPlain = plain.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( plain ) ) );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( plain ) ) );
     logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "before", source_location::current() } );
 
     unique_ptr<JSONCaptureOutput> json  = make_unique<JSONCaptureOutput>();
     JSONCaptureOutput*            pJSON = json.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( json ) ) );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( json ) ) );
     LogContext context;
     context._traceID = LogTraceID{ 0, 9 };
     {

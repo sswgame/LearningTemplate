@@ -233,13 +233,15 @@ namespace sw
         static void resolve( const AppearanceDatabase& database, const ExpandedAppearance& spec, ResolvedAppearance& outResolved );
         /** @brief 결과 전체의 해시입니다. 설명은 포함하지 않습니다. */
         static uint64 computeHash( const ResolvedAppearance& resolved ) { return computeHash( resolved, computeMeshHash( resolved ) ); }
-        /** @brief 병합 메시에 들어가는 것만으로 계산한 해시입니다. */
-        static uint64 computeMeshHash( const ResolvedAppearance& resolved );
         /** @brief 피해를 전송 정밀도(255 단계)로 맞춥니다. 해석기는 맞춘 값만 씁니다. */
         static float32 snapDamage( float32 damage );
 
     private:
+        friend struct ResolvedAppearanceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 메시 해시 @p meshHash 를 이미 계산했을 때의 결과 전체 해시입니다(`resolve` 가 메시 해시를 두 번 접지 않는다). */
         static uint64 computeHash( const ResolvedAppearance& resolved, uint64 meshHash );
+        /** @brief 병합 메시에 들어가는 것만으로 계산한 해시입니다. */
+        static uint64 computeMeshHash( const ResolvedAppearance& resolved );
     };
 } // namespace sw

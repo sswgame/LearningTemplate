@@ -82,11 +82,6 @@ namespace sw
          * @details 폴더를 읽을 때 `presets/` 의 파일마다 부르고, 에디터가 내보낸 파일을 실행 중인 데이터에 올릴 때도 부른다(`getRevision` 이 오른다).
          */
         [[nodiscard]] bool loadPresetFile( const AssetID& presetID );
-        /**
-         * @brief 읽은 데이터끼리 이름을 대조합니다. 오류가 없으면 true 입니다.
-         * @param pKnownBodyRegions 몸 영역 테이블(피팅 데이터)의 이름 목록입니다. 주면 숨김 영역 이름도 대조합니다.
-         */
-        [[nodiscard]] bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pKnownBodyRegions = nullptr );
         void               clear();
         /**
          * @brief `loadFromFolder` 의 읽기 몫 — 폴더의 데이터 · 프리셋 파일을 읽어 담습니다(검사 없음). 이 객체만 만지므로 새로 만든 객체라면 워커에서 부른다(합성 읽기는 로드 워커가 부르는 길이다).
@@ -128,6 +123,8 @@ namespace sw
         const CustomizationSchemaDef* findItemSchema( const hashed_string& itemID ) const { return findVisualSchema( findItemVisual( itemID ) ); }
 
     private:
+        friend struct AppearanceDatabaseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 파일 하나(@p document, 출처 이름 @p sourceName)를 루트 이름의 카탈로그로 읽습니다. 여러 파일이 한 문맥에 쌓이므로 표에는 경로와 그 문서의 원문을 함께 넘긴다. */
         [[nodiscard]] bool loadSectionFromDocument( const XMLDocument& document, string_view sourceName );
         /** @brief 프리셋 에셋 파일 하나를 읽어 카탈로그에 더합니다(검사 없음). 읽지 못하면 false 이고 오류는 `_loadIssues` 에 있습니다. */
@@ -164,6 +161,11 @@ namespace sw
         bool isSectionDeclared( const hashed_string& section ) const;
         /** @brief 이름이 외형 주인(슬롯 또는 어떤 스키마의 매개변수)이면 true 입니다. */
         bool isOwnerName( const hashed_string& name ) const;
+        /**
+         * @brief 읽은 데이터끼리 이름을 대조합니다. 오류가 없으면 true 입니다.
+         * @param pKnownBodyRegions 몸 영역 테이블(피팅 데이터)의 이름 목록입니다. 주면 숨김 영역 이름도 대조합니다.
+         */
+        [[nodiscard]] bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pKnownBodyRegions = nullptr );
 
     private:
         /** @brief 읽은 데이터 전부입니다. 다시 읽기는 새로 읽은 것을 통째로 옮겨 받는다 — 칸 하나를 빠뜨리거나 반쯤 바뀐 데이터가 보일 수 없다. */

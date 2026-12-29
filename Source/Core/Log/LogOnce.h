@@ -45,10 +45,10 @@ namespace sw
         [[nodiscard]] bool tryClaim( uint64 key );
         /** @brief 받은 키를 모두 잊습니다(다음 알림이 다시 나간다). */
         void clear();
-        /** @brief 받은 키 수입니다. */
-        [[nodiscard]] size_t getCount() const;
 
     private:
+        friend struct OnceKeySetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /// 이미 알린 키를 다시 묻는 일(같은 줄이 프레임마다 도는 길)이 대부분이라 공유 잠금으로 찾고, 처음 받는 키만 독점 잠금으로 넣는다.
         mutable shared_mutex              _mutex;
         unordered_set<uint64> _claimedSet SW_GUARDED_BY( _mutex );
@@ -87,8 +87,6 @@ namespace sw
          *          같은 까닭으로 부른 횟수를 세지 않는다. 거절 · 버림 지표는 부르는 쪽이 원자 카운터(`MetricCounter`)로 따로 센다.
          */
         [[nodiscard]] static bool tryClaim( LogOnceType type, uint64 key );
-        /** @brief 새 범위를 엽니다 — 모든 종류의 알린 키를 잊습니다. 테스트 하니스가 케이스마다 부릅니다. */
-        static void clearClaims();
         /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
         [[nodiscard]] static constexpr uint64 makeSiteKey( source_location location ) noexcept
         {

@@ -18,6 +18,7 @@
 #include "Unit/Game/Framework/Runtime/Online/Identity/Server/FakeAccountBlockList.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMailboxStoreLogic )
@@ -357,9 +358,9 @@ SW_TEST_CASE( MailboxStoreLogicTest, CapExceededLeavesTheMail )
     const string          small = sendReward( database, "reward.small", "gold", 60 );
     const string          large = sendReward( database, "reward.large", "gold", 90 );
     SW_EXPECT_TRUE( claim( database, kRecipient, small, policy ) == MailboxResult::Ok );
-    const uint64 hashBefore = database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
     SW_EXPECT_TRUE( claim( database, kRecipient, large, policy ).hasError( OnlineError::kCapExceeded ) );
-    SW_EXPECT_EQUAL( database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( database ), hashBefore );
     SW_EXPECT_EQUAL( test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ), int64( 60 ) );
 
     MemoryServiceDatabase batch;
@@ -515,12 +516,12 @@ SW_TEST_CASE( MailboxStoreLogicTest, NonTransferablePlayerMailIsNotClaimed )
     MemoryServiceDatabase  database;
     const NoTransferPolicy policy;
     const string           playerMail = sendFromPlayer( database, kStranger, kRecipient, "player.paid", 30, kNow + Duration::fromMilliseconds( 5000 ) );
-    const uint64           hashBefore = database.computeContentHash();
+    const uint64           hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
     SW_EXPECT_TRUE( claim( database, kRecipient, playerMail, policy ).hasError( OnlineError::kInvalidRequest ) );
     MailboxClaimReply reply;
     SW_EXPECT_TRUE( MailboxStoreLogic::claimAll( database, kRecipient, kNow + Duration::fromMilliseconds( 1000 ), kClaimed, 1, 16, 500, policy, reply ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( 0, reply._claimedCount );
-    SW_EXPECT_EQUAL( database.computeContentHash(), hashBefore );
+    SW_EXPECT_EQUAL( MemoryServiceDatabaseTestAccess::computeContentHash( database ), hashBefore );
     SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( database, kRecipient, "gold" ) );
 
     MailboxSweepStats stats;
@@ -585,9 +586,9 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelArrivesOnceAndReplayDoesNotCharge )
     const MailboxParcelRequest request = ParcelFixture::makeRequest( "recipient", 20 );
     SW_REQUIRE_TRUE( fixture.send( request, 1 ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( int64( 74 ), test::LedgerTestUtil::readAccountBalance( fixture._database, kSender, "gold" ) ); // 100 - 20 - (5 + 1)
-    const uint64 hashAfter = fixture._database.computeContentHash();
+    const uint64 hashAfter = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_EXPECT_TRUE( fixture.send( request, 1 ) == MailboxResult::Ok );
-    SW_EXPECT_EQUAL( hashAfter, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashAfter, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 
     SW_EXPECT_TRUE( fixture.list( kRecipient, kNow ).empty() );
     const vector<MailView> arrivedList = fixture.list( kRecipient, kArrived );
@@ -603,7 +604,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelArrivesOnceAndReplayDoesNotCharge )
 SW_TEST_CASE( MailboxStoreLogicTest, ParcelRefusalsMoveNothing )
 {
     ParcelFixture    fixture;
-    const uint64 hashBefore = fixture._database.computeContentHash();
+    const uint64     hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "nobody", 1 ), 1 ) == MailboxResult::UnknownRecipient );
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "sender", 1 ), 2 ) == MailboxResult::UnknownRecipient );
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "recipient", 100 ), 3 ) == MailboxResult::NotEnoughFunds ); // 첨부는 되지만 요금이 모자란다
@@ -618,7 +619,7 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelRefusalsMoveNothing )
     const MailboxParcelInput input{ fixture._policy, fixture._nameIndex, nullptr, kSender, 1, 7, kNow, 999 };
     MailboxParcelReply       reply;
     SW_EXPECT_TRUE( MailboxStoreLogic::sendParcel( fixture._database, ParcelFixture::makeRequest( "pal", 1 ), input, paidOnly, reply ) == MailboxResult::NotTradable );
-    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 8 ) == MailboxResult::Ok );
     SW_EXPECT_TRUE( fixture.send( ParcelFixture::makeRequest( "pal", 1 ), 9 ) == MailboxResult::Ok );
@@ -642,9 +643,9 @@ SW_TEST_CASE( MailboxStoreLogicTest, ParcelCashOnDeliveryIsPaidAtClaim )
     MailboxClaimReply reply;
     (void)MailboxStoreLogic::claimAll( fixture._database, kRecipient, kArrived, kClaimed, 1, 16, 500, fixture._ledgerPolicy, reply );
     SW_EXPECT_EQUAL( 0, reply._claimedCount );
-    const uint64 hashBefore = fixture._database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
     SW_EXPECT_TRUE( fixture.claimAt( kRecipient, arrivedList[0]._mailKey, kArrived ) == MailboxResult::NotEnoughFunds ); // 받는 금화 3 만으로는 요금 6 을 못 낸다
-    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
 
     (void)sendReward( fixture._database, "reward.cod", "gold", 4 );
     for ( const MailView& mail : fixture.list( kRecipient, kArrived ) )
@@ -710,16 +711,16 @@ SW_TEST_CASE( MailboxStoreLogicTest, EquipmentMailIssuesInstancesOnce )
 {
     MemoryServiceDatabase mail;
     const string          mailKey    = sendReward( mail, "reward.equip", kEquipment, 2 );
-    const uint64          hashBefore = mail.computeContentHash();
+    const uint64          hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( mail );
     // 난수는 요청이 아니라 서버(`MailboxService` 의 `SecureRandom`)가 뽑는다. 없는 것은 요청 잘못이 아니라 `toResult( LedgerResult::Invalid )` 의 `kUnavailable` 이다
     SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailType::Account, 0 ) ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( hashBefore, mail.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( mail ) );
     SW_REQUIRE_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailType::Account, 5 ) ) == MailboxResult::Ok );
     SW_EXPECT_EQUAL( 2, test::LedgerTestUtil::countAccountItems( mail, kRecipient ) );
     SW_EXPECT_EQUAL( int64( 0 ), test::LedgerTestUtil::readAccountBalance( mail, kRecipient, kEquipment ) ); // 수량으로는 들어가지 않는다
-    const uint64 hashClaimed = mail.computeContentHash();
+    const uint64 hashClaimed = MemoryServiceDatabaseTestAccess::computeContentHash( mail );
     SW_EXPECT_TRUE( claimEquipment( mail, makeEquipmentClaim( mailKey, MailboxMailType::Account, 6 ) ) == MailboxResult::AlreadyClaimed );
-    SW_EXPECT_EQUAL( hashClaimed, mail.computeContentHash() );
+    SW_EXPECT_EQUAL( hashClaimed, MemoryServiceDatabaseTestAccess::computeContentHash( mail ) );
 
     MemoryServiceDatabase campaign;
     const string          campaignKey = createEquipmentCampaign( campaign );

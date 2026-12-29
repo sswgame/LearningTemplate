@@ -220,7 +220,7 @@ SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
     SW_REQUIRE_TRUE( AdventureCampaignTestInternal::loadRegions( regions ) );
     AdventureCampaign campaign;
     SW_REQUIRE_TRUE( campaign.initialize( AdventureCampaignTestInternal::makeVitals(), hashed_string( "ridge" ) ) );
-    const int32 fullQuarters = campaign.getVitals().getMaxHealthQuarters();
+    const int32 fullQuarters = AdventureVitalsTestAccess::getMaxHealthQuarters( campaign.getVitals() );
     SW_EXPECT_FALSE( campaign.getVitals().applyDamage( 5 ) );
     SW_EXPECT_EQUAL( fullQuarters - 5, campaign.getVitals().computeHealthQuarters() );
     SW_EXPECT_FALSE( campaign.restAtCamp( *regions.find( hashed_string( "ridge" ) ) ) ); // 야영지가 없다

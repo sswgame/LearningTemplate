@@ -99,11 +99,6 @@ namespace sw
         /** @brief 값을 바꿉니다. 묶은 모든 머티리얼이 다음 프레임에 따릅니다. 없는 이름이면 오류를 남기고 false 입니다. 같은 값 · 전역 값(묶은 머티리얼이 없다)이면 세대가 그대로입니다. */
         bool setValue( const hashed_string& name, const float4& value );
         /**
-         * @brief 값 전체를 @p desc(다시 읽은 파일)로 바꾸고 세대를 올립니다. 런타임에 바꾼 값은 파일 값으로 돌아갑니다(파일이 정본이다 — 언리얼에서 묶음 에셋의 기본값을 고친 것과 같다).
-         * @details 같은 객체를 고치므로 쥔 머티리얼이 새 객체를 찾지 않는다. 없어진 이름을 묶은 머티리얼은 다음 동기화에서 오류를 남긴다.
-         */
-        void replaceValues( const MaterialParameterCollectionDef& desc );
-        /**
          * @brief 런타임에 바꾼 값(`setValue`)을 마지막으로 읽은 파일 값으로 되돌리고 되돌린 값 수를 돌려줍니다. 게임 인스턴스가 끝날 때 캐시가 부릅니다(`AssetCacheBase::resetGameInstanceValues`).
          * @details 묶음을 쥔 머티리얼이 프로세스 수명 캐시에 남으면 다음 게임 인스턴스도 같은 객체를 받는다. 되돌리지 않으면 앞 인스턴스가 바꾼 값으로 시작한다.
          *          언리얼은 런타임 값을 월드마다의 `UMaterialParameterCollectionInstance` 에 두어 월드와 함께 버린다. 묶은 머티리얼이 읽는 값을 되돌렸으면 세대가 오른다.
@@ -117,6 +112,8 @@ namespace sw
         [[nodiscard]] bool writeGlobals( MaterialGlobals& inoutGlobals ) const;
 
     private:
+        friend struct MaterialParameterCollectionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             hashed_string      _name;
@@ -127,6 +124,11 @@ namespace sw
 
         /** @brief @p desc 의 값으로 칸을 다시 채웁니다(생성 · `replaceValues`). */
         void assignEntries( const MaterialParameterCollectionDef& desc );
+        /**
+         * @brief 값 전체를 @p desc(다시 읽은 파일)로 바꾸고 세대를 올립니다. 런타임에 바꾼 값은 파일 값으로 돌아갑니다(파일이 정본이다 — 언리얼에서 묶음 에셋의 기본값을 고친 것과 같다).
+         * @details 같은 객체를 고치므로 쥔 머티리얼이 새 객체를 찾지 않는다. 없어진 이름을 묶은 머티리얼은 다음 동기화에서 오류를 남긴다.
+         */
+        void replaceValues( const MaterialParameterCollectionDef& desc );
 
     private:
         vector<Entry>         _entries;

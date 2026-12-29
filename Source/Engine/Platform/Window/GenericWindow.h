@@ -230,13 +230,6 @@ namespace sw
          */
         [[nodiscard]] virtual bool setFramePosition( int32 x, int32 y ) = 0;
         /**
-         * @brief 바둑판 칸 @p slot 에 놓을 틀 왼쪽 위 좌표입니다. 원점은 주 모니터의 작업 영역 @p workArea 왼쪽 위다(작업 표시줄 · 패널 밖).
-         * @details 칸 간격은 클라이언트 크기 + 틀 양쪽 두께라 이웃 창의 틀이 겹치지 않는다. 작업 영역이 모자라면 창 크기를 줄이지 않고(시나리오 그림 해상도다)
-         *          가로 간격을 열 수에 맞게 좁혀 겹침을 고르게 나누고, 아래로 넘치는 행은 작업 영역 아래끝에 붙인다 — 모든 창이 작업 영역 안에 보인다.
-         */
-        static void computeTilePosition( const WindowTileSlot& slot, uint32 clientWidth, uint32 clientHeight, const WindowFrameExtents& extents, const WindowMonitorRect& workArea, int32& outX,
-                                         int32& outY );
-        /**
          * @brief 명령줄로 주 창을 만듭니다 — 플랫폼 창을 고르고(`createPlatformWindow`), 위치(`-WinX` · `-WinY`)를 건 뒤 만들고(`initializeWindow`), 바둑판 칸(`-WinTile`)이면
          *        자기 틀 두께(`tryGetFrameExtents`)로 자리를 정해 옮깁니다. 띄우지는 않는다(`showWindow`).
          * @details 주 창을 만드는 곳(RHI 기동 · 헤드리스 App)이 모두 이 길로 만든다 — 위치 인자를 읽는 규칙이 한 곳이다.
@@ -383,6 +376,8 @@ namespace sw
         uint32 getMinimumClientHeight() const { return _minClientHeight; }
 
     private:
+        friend struct GenericWindowTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** 제목을 거는 길을 하나로 만든다 — 호출할 수 있는 곳은 `MainWindowSubsystem`(개발 도구의 제목 추적기가 `applyWindowTitle` 로 부른다) 뿐이다. 다른 곳은 컴파일 오류다. */
         friend class MainWindowSubsystem;
         /**
@@ -391,6 +386,14 @@ namespace sw
          *          `kTitleCapacity` 를 넘는 제목은 오류를 남기고 받지 않습니다(지금 제목이 그대로 남습니다).
          */
         void setTitle( const utf8* pTitle );
+
+        /**
+         * @brief 바둑판 칸 @p slot 에 놓을 틀 왼쪽 위 좌표입니다. 원점은 주 모니터의 작업 영역 @p workArea 왼쪽 위다(작업 표시줄 · 패널 밖).
+         * @details 칸 간격은 클라이언트 크기 + 틀 양쪽 두께라 이웃 창의 틀이 겹치지 않는다. 작업 영역이 모자라면 창 크기를 줄이지 않고(시나리오 그림 해상도다)
+         *          가로 간격을 열 수에 맞게 좁혀 겹침을 고르게 나누고, 아래로 넘치는 행은 작업 영역 아래끝에 붙인다 — 모든 창이 작업 영역 안에 보인다.
+         */
+        static void computeTilePosition( const WindowTileSlot& slot, uint32 clientWidth, uint32 clientHeight, const WindowFrameExtents& extents, const WindowMonitorRect& workArea, int32& outX,
+                                         int32& outY );
 
     public:
         /** @brief 지금 제목입니다(UTF-8, 널 종료). 창이 직접 들고 있어 힙을 쓰지 않습니다. */
@@ -452,8 +455,6 @@ namespace sw
          *          크기 통보를 모아 프레임에서 뷰포트를 바꾼다. 창 스레드(메인 스레드)에서만 부릅니다.
          */
         void applyPendingResize();
-        /** @brief 적용을 기다리는 크기 변경이 있는지입니다(`applyPendingResize`). */
-        [[nodiscard]] bool hasPendingResize() const { return _bResizePending == SW_TRUE; }
         /**
          * @brief 플랫폼 모달 루프(Win32 창 끌기 · 크기 조절) 동안 메인 루프 대신 프레임을 돌릴 콜백을 겁니다.
          * @details 그 루프 안에서는 메인 루프의 `processMessages` 가 돌아오지 않아 게임 · 리슨 호스트 · 오디오가 멈췄다(감사 P-2). Godot 은 `WM_ENTERSIZEMOVE` 에

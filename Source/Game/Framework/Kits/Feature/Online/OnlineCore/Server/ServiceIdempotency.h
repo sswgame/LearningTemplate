@@ -47,9 +47,6 @@ namespace sw
     {
         static constexpr int32 kCommitWriteCount = 2; ///< `commit` 이 트랜잭션에 더하는 쓰기(기록 · TTL 색인 줄). 쓰기 상한을 셈하는 쪽이 본다
 
-        static const ServiceOpaqueTable& getTable();       ///< "service_idempotency"
-        static const ServiceIndexTable&  getExpiryTable(); ///< "service_idempotency_expiry" — TTL 색인 `<쓴 시각 16 진>/<기록 키>`
-
         /** @brief 이미 처리한 요청이면 Ok 와 그때의 응답, 처음이면 NotFound, 같은 키로 지문이 다른 요청이면 Invalid 입니다. */
         [[nodiscard]] static ServiceStoreResult findReply( IServiceStoreConnection& connection, const ServiceIdempotentRequest& request, vector<uint8>& outReplyBytes );
         /**
@@ -62,12 +59,18 @@ namespace sw
         /** @brief 탈퇴한 계정 @p accountID 의 기록과 그 TTL 색인 줄을 모두 지웁니다. 기록을 쓰는 키트마다 탈퇴 훅에서 부른다(먼저 부른 쪽이 지웠으면 할 일이 없다). */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID );
 
-        /** @brief 기록의 TTL 규칙입니다(색인 `service_idempotency_expiry`). */
-        static ServiceTTLRule makeTTLRule( Duration expireAfter );
         /**
          * @brief 기록의 TTL 규칙을 `IOnlineServerKit::addSharedTTLRule` 로 올립니다. 기록을 쓰는 키트가 `initialize` 에서 부르고, 먼저 선 키트의 것 하나만 남는다.
          * @details 기간은 원장 보존(`OnlineServerConfig::_ledgerRetention`)과 같은 칸이라 분개 키보다 먼저 지워지지 않는다.
          */
         [[nodiscard]] static expected<void> addTTLRule( OnlineServerKitContext& context, const OnlineServerKitEntry& entry );
+
+    private:
+        friend struct ServiceIdempotencyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        static const ServiceOpaqueTable& getTable();       ///< "service_idempotency"
+        static const ServiceIndexTable&  getExpiryTable(); ///< "service_idempotency_expiry" — TTL 색인 `<쓴 시각 16 진>/<기록 키>`
+        /** @brief 기록의 TTL 규칙입니다(색인 `service_idempotency_expiry`). */
+        static ServiceTTLRule makeTTLRule( Duration expireAfter );
     };
 } // namespace sw

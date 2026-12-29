@@ -15,6 +15,7 @@
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Cook/PackPatchBuilderTestAccess.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestPackPatchCommandLine )
@@ -101,7 +102,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_REQUIRE_TRUE_MSG( pProvider != nullptr, "no INetSecurityProvider is published - GameFramework is not loaded" );
 
     const AbsolutePath outFolder    = root.join( Util::kOutFolder );
-    const string       manifestName = PackPatchBuilder::makeManifestFileName( Util::kNewBuild );
+    const string       manifestName = PackPatchBuilderTestAccess::makeManifestFileName( Util::kNewBuild );
     vector<uint8>      manifestBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( outFolder.join( manifestName ), manifestBytes ).has_value() );
     PackPatchManifest manifest;

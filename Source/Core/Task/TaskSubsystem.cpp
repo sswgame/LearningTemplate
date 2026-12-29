@@ -677,11 +677,6 @@ namespace sw
     // 4) 병렬 그룹 — 티켓 · 청크 · 조인
     // ------------------------------------------------------------------------------
 
-    TaskHandle TaskSubsystem::emplaceParallel( string_view name, uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity )
-    {
-        return emplaceParallelGroup( name, 0, count, nullptr, &delegate, affinity );
-    }
-
     TaskHandle TaskSubsystem::emplaceParallelBlock( uint32 start, uint32 end, const ParallelBlockDelegate& delegate, TaskThreadAffinity affinity )
     {
         return emplaceParallelGroup( "ParallelBlockTask", start, end, &delegate, nullptr, affinity );

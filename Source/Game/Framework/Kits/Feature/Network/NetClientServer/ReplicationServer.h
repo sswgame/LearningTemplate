@@ -171,17 +171,6 @@ namespace sw
         void onPeerLeftWorld( int32 connectionID ) override;
 
         /**
-         * @brief 이 연결에서 받아 둔 가장 오래된 입력 틱입니다. 없으면 비어 있습니다.
-         * @details 클라이언트는 접속 전에도 틱을 세므로 첫 입력의 틱을 서버가 미리 알 수 없다. 조종을 맡을 때 여기서 시작한다.
-         */
-        [[nodiscard]] optional<uint32> findOldestInputTick( int32 connectionID ) const;
-        /**
-         * @brief `popInput` 의 바이트를 의도와 근접 맞음 주장으로 읽습니다. 클라이언트의 `ReplicationClient::sendIntent` 와 짝입니다.
-         * @details 되풀이한 입력(@p bOutExact 가 false)이면 발동 비트 · 발동 순간의 시선 · 주장을 지웁니다 — 한 번 누름 · 한 번 맞음이 두 번 되지 않게. 받은 입력이 없거나 깨졌으면 false 이고
-         *          @p outIntent 는 그대로입니다. @p outClaims 은 늘 비우고 시작합니다. 주장의 `_frame` 은 입력 틱입니다.
-         */
-        [[nodiscard]] bool popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& bOutExact, vector<MeleeHitClaim>& outClaims, uint32* pOutPawnNetObjectID = nullptr );
-        /**
          * @brief 흐른 시간 @p elapsedSeconds(클라이언트의 입력 틱이 도는 시계) 만큼 연결마다 꺼낼 수 있는 입력 몫을 채웁니다(`_maxInputCatchUpTicks` 까지). `popNextIntent` 를 쓰는 게임이 프레임마다 한 번 부릅니다.
          */
         void accumulateInputBudget( float32 elapsedSeconds );
@@ -198,9 +187,10 @@ namespace sw
          * @details 틱과 상태는 늘 한 번에 정한다. 상태가 `NetSnapshot::kMaxNetObjectBytes` 를 넘으면 오류를 남기고 정하지 않으며 false 를 반환한다.
          */
         [[nodiscard]] bool setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer );
-        uint32             getAckedTick( int32 connectionID ) const;
 
     private:
+        friend struct ReplicationServerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 연결이 지난 스냅샷에서 관련 있다고 본 복제 객체 하나 — 휴면 복제 객체는 다시 묻지 않고 이 판단을 들고 간다. */
         struct RelevantRecord
         {
@@ -253,6 +243,17 @@ namespace sw
         bool isNetObjectDormant( const NetObjectState& netObject ) const;
         /** @brief 정책이 알린 복제 객체를 깨우고 이번 틱의 후보 목록(깨어 있는 것 · 전부)을 세웁니다(게임 스레드, 나눠 돌기 전). */
         void prepareCandidates( bool bNeedsAllIndex );
+        /**
+         * @brief 이 연결에서 받아 둔 가장 오래된 입력 틱입니다. 없으면 비어 있습니다.
+         * @details 클라이언트는 접속 전에도 틱을 세므로 첫 입력의 틱을 서버가 미리 알 수 없다. 조종을 맡을 때 여기서 시작한다.
+         */
+        [[nodiscard]] optional<uint32> findOldestInputTick( int32 connectionID ) const;
+        /**
+         * @brief `popInput` 의 바이트를 의도와 근접 맞음 주장으로 읽습니다. 클라이언트의 `ReplicationClient::sendIntent` 와 짝입니다.
+         * @details 되풀이한 입력(@p bOutExact 가 false)이면 발동 비트 · 발동 순간의 시선 · 주장을 지웁니다 — 한 번 누름 · 한 번 맞음이 두 번 되지 않게. 받은 입력이 없거나 깨졌으면 false 이고
+         *          @p outIntent 는 그대로입니다. @p outClaims 은 늘 비우고 시작합니다. 주장의 `_frame` 은 입력 틱입니다.
+         */
+        [[nodiscard]] bool popIntent( int32 connectionID, uint32 tick, ControlIntent& outIntent, bool& bOutExact, vector<MeleeHitClaim>& outClaims, uint32* pOutPawnNetObjectID = nullptr );
 
     private:
         NetConnectionTable<ClientState> _clientTable;

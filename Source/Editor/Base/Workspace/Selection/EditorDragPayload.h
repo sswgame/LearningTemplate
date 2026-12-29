@@ -92,10 +92,10 @@ namespace sw::editor
         }
         /** @brief @p type 를 받으면 true 입니다. */
         constexpr bool contains( EditorPayloadType type ) const { return ( _bits & makeBit( type ) ) != 0; }
-        /** @brief 받는 종류가 하나도 없으면 true 입니다. */
-        constexpr bool isEmpty() const { return _bits == 0; }
 
     private:
+        friend struct EditorPayloadTypeSetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static constexpr uint32 makeBit( EditorPayloadType type ) { return EnumUtil::bit<uint32>( type ); }
     };
 } // namespace sw::editor

@@ -68,13 +68,6 @@ namespace sw
         ModSession& operator=( const ModSession& ) = delete;
 
         /**
-         * @brief @p request 의 모드를 검증하고 마운트합니다. 켤 모드가 없으면 아무것도 하지 않고 true 입니다(모드 없는 실행은 그대로다).
-         * @return 어느 하나라도 실패하면 이유를 오류로 남기고, 이 호출이 올린 것을 모두 내린 뒤 false 입니다. 세션마다 한 번만 부른다(두 번째는 오류).
-         * @details 게임 스레드, 틱 밖(게임 시작)에서 부른다 — 캐시의 제자리 다시 읽기가 틱 밖에서만 된다. @p token 은 준비 단계의 증표다(`applyForGame` 과 같다).
-         */
-        [[nodiscard]] bool apply( const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings );
-
-        /**
          * @brief 게임의 표준 자리로 `apply` 를 부릅니다 — 켤 모드는 `-gv_modList=a,b`, 설치 폴더는 `getInstallFolder`(저장소 `Test/Mods` · 패키지 실행 파일 옆 `Mods`), 정책은 게임 팩의 `modsupport` 데이터(@p packRoot 아래).
          * @details 켤 모드가 없으면 정책 데이터도 읽지 않고 true 다 — 모드를 쓰지 않는 실행은 이 키트가 있어도 그대로다. 언리얼 UGC 예제가 프로젝트의 `Mods/` 를 훑는 자리다(기억에 의존).
          *          @p token 은 게임 인스턴스의 준비 훅(`onPrepareContent`)만 가진다 — 넷 세션 · 첫 씬 · 선언한 데이터를 읽은 뒤에 구성을 바꾸는 호출은 컴파일되지 않는다(감사 K-9).
@@ -92,10 +85,6 @@ namespace sw
         /** @brief 세이브 머리의 구성 글을 읽어 지금 구성과 견줍니다(`ModSetDigest::validateSaveCompatible`). 글이 틀렸으면 거절한다. */
         [[nodiscard]] bool validateSaveCompatible( string_view savedText ) const override;
 
-        /** @brief 이 프로세스의 모드 설치 폴더(`getInstallFolder( ProcessRoots::get() )`)입니다. */
-        static AbsolutePath getInstallFolder();
-        /** @brief @p roots 의 모드 설치 폴더입니다. 소스 트리(`ProcessRoots::_bSourceTree`)면 `<프로젝트>/Test/Mods`(시연 모드), 아니면(패키지 · Android) `<바이너리>/Mods` 다. */
-        static AbsolutePath getInstallFolder( const ProcessRoots& roots );
         /**
          * @brief 설치 폴더의 소스 모드 @p id(`<id>/content/`)를 배포 형태(`<내보내기 폴더>/<id>/mod.xml` + `content.pack`)로 묶습니다 — 배포 게임은 묶은 모드만 읽는다.
          * @details @p id 는 바깥 입력이라 형식(`ModManifest::isValidID`)부터 본다(경로를 id 로만 만든다). 매니페스트를 읽어 id 가 폴더와 같은지 보고, 팩은 같은 한계 · 경로 검사
@@ -104,6 +93,8 @@ namespace sw
         [[nodiscard]] static bool exportPackedMod( string_view id, string_view packRoot, AbsolutePath& outFolder );
 
     private:
+        friend struct ModSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이 세션이 바꾼 기본 에셋 id(덮어쓰기와 층, 겹치지 않게)입니다. 캐시를 다시 읽힐 목록이다. */
         vector<string> makeChangedPaths() const;
         /** @brief 켤 모드의 매니페스트를 읽습니다(id 형식 · 파일 크기 · id 와 폴더 이름의 일치). */
@@ -124,6 +115,16 @@ namespace sw
          *          모드를 끈 다음 세션이 그 이름을 데이터에서 새로 읽으면 선언되지 않은 이름으로 로드 오류다(세이브의 플래그 값은 이름 표와 대조하지 않아 그대로 남는다).
          */
         void release();
+        /**
+         * @brief @p request 의 모드를 검증하고 마운트합니다. 켤 모드가 없으면 아무것도 하지 않고 true 입니다(모드 없는 실행은 그대로다).
+         * @return 어느 하나라도 실패하면 이유를 오류로 남기고, 이 호출이 올린 것을 모두 내린 뒤 false 입니다. 세션마다 한 번만 부른다(두 번째는 오류).
+         * @details 게임 스레드, 틱 밖(게임 시작)에서 부른다 — 캐시의 제자리 다시 읽기가 틱 밖에서만 된다. @p token 은 준비 단계의 증표다(`applyForGame` 과 같다).
+         */
+        [[nodiscard]] bool apply( const ContentPreparationKey& token, const ModSessionRequest& request, const ModSupportSettings& settings );
+        /** @brief 이 프로세스의 모드 설치 폴더(`getInstallFolder( ProcessRoots::get() )`)입니다. */
+        static AbsolutePath getInstallFolder();
+        /** @brief @p roots 의 모드 설치 폴더입니다. 소스 트리(`ProcessRoots::_bSourceTree`)면 `<프로젝트>/Test/Mods`(시연 모드), 아니면(패키지 · Android) `<바이너리>/Mods` 다. */
+        static AbsolutePath getInstallFolder( const ProcessRoots& roots );
 
     private:
         AssetManager&          _assets;

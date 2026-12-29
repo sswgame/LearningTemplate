@@ -13,7 +13,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackendTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Progression/ProgressFileFixture.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Progression/RunAccountProgressTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestProgressFileRefusal )
 
@@ -93,7 +95,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, FileThePlatformCannotReadIsNotOverwritten
     }
 
     // 한 번만 쓴 슬롯이라 직전 세대가 없다 — 지금 봉투를 깨면 저장소는 Corrupt 로 답한다.
-    const AbsolutePath  slotPath = FileLocalStoreBackend{ fixture._root }.makeSlotPath( LocalPlatformServices::makeCloudSlotName( "unreadable.progress" ) );
+    const AbsolutePath  slotPath = FileLocalStoreBackendTestAccess::makeSlotPath( FileLocalStoreBackend{ fixture._root }, LocalPlatformServices::makeCloudSlotName( "unreadable.progress" ) );
     const vector<uint8> garbage{ 0xDE, 0xAD, 0xBE, 0xEF };
     SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, garbage.data(), garbage.size() ).has_value() );
 
@@ -131,7 +133,7 @@ SW_TEST_CASE( ProgressFileRefusalTest, FileTheCatalogRefusesIsNotOverwritten )
     RunAccountProgress        refused;
     refused._gold = 7;
     refused._permanent._ranks.push_back( SkillRank{ hashed_string( "ghost" ), 1 } ); // 상태 검사는 통과하고 카탈로그에는 없는 강화다
-    SW_REQUIRE_FALSE( refused.isAllowed( catalog ) );
+    SW_REQUIRE_FALSE( RunAccountProgressTestAccess::isAllowed( refused, catalog ) );
     {
         const test::ProgressFileRun run{ fixture };
         PlayerStatsSubsystem::saveProgress( *pGame, refused );

@@ -24,10 +24,6 @@ namespace sw
         static constexpr float32 kVectorOffsetY = 31.416f;
         static constexpr float32 kVectorOffsetZ = 67.123f;
 
-        /** @brief 정수 격자점의 값(0..1)입니다. `RandomMix::hashCoord` 를 씁니다. */
-        static float32 hashLattice( int32 x, int32 z, uint32 seed );
-        /** @brief 한 옥타브(0..1)입니다. */
-        static float32 sampleValue( float32 x, float32 z, uint32 seed );
         /** @brief 옥타브를 겹친 값(0..1)입니다. 옥타브마다 주파수 ×2 · 진폭 ×0.5. */
         static float32 sampleFractal( float32 x, float32 z, uint32 seed, int32 octaveCount );
 
@@ -39,5 +35,13 @@ namespace sw
         static float3 sampleVector3D( const float3& point, uint32 seed );
         /** @brief 1D 펄린(기울기) 노이즈(-1..1)입니다. 정수 격자점에서 0 이고, 페이드는 6t⁵ − 15t⁴ + 10t³ 입니다. */
         static float32 samplePerlin1D( float32 x, uint32 seed );
+
+    private:
+        friend struct NoiseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 정수 격자점의 값(0..1)입니다. `RandomMix::hashCoord` 를 씁니다. */
+        static float32 hashLattice( int32 x, int32 z, uint32 seed );
+        /** @brief 한 옥타브(0..1)입니다. */
+        static float32 sampleValue( float32 x, float32 z, uint32 seed );
     };
 } // namespace sw

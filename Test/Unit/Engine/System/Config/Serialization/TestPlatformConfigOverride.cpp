@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct RenderQualityOverrideTestAccess @brief `RenderQualityOverride` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderQualityOverrideTestAccess
+    {
+        static bool tryMakeOverrideJSON( string_view tiersJSON, string_view tierName, const utf8* pLabel, string& outOverrideJSON ) { return RenderQualityOverride::tryMakeOverrideJSON( tiersJSON, tierName, pLabel, outOverrideJSON ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPlatformConfigOverride )
 
 using namespace sw;
@@ -19,7 +28,7 @@ SW_TEST_CASE( RenderQualityOverrideTest, TierNamesComeFromTheTable )
     for ( const string& tierName : *tierNames )
     {
         string overrideJSON;
-        SW_EXPECT_TRUE( RenderQualityOverride::tryMakeOverrideJSON( kTiers, tierName, "tiers", overrideJSON ) );
+        SW_EXPECT_TRUE( RenderQualityOverrideTestAccess::tryMakeOverrideJSON( kTiers, tierName, "tiers", overrideJSON ) );
         SW_EXPECT_FALSE( overrideJSON.empty() );
     }
 

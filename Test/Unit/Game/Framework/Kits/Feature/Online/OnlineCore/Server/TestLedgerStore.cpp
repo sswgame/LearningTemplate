@@ -5,11 +5,12 @@
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
+#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
-#include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestLedgerStore )
@@ -74,11 +75,11 @@ SW_TEST_CASE( LedgerTest, MovesAndRefusesOverdraft )
     SW_EXPECT_EQUAL( int64( 70 ), readGold( database, kAlice ) );
     SW_EXPECT_EQUAL( int64( 30 ), readGold( database, kBob ) );
 
-    const uint64 commitsBefore = database.getCommitCount();
+    const uint64 commitsBefore = sw::MemoryServiceDatabaseTestAccess::getCommitCount( database );
     SW_EXPECT_TRUE( move( database, makeMove( sw::LedgerHolder::makeAccount( kBob ), sw::LedgerHolder::makeAccount( kAlice ), 31, "test/pay.2" ), result ) ==
                     sw::LedgerResult::InsufficientFunds );
     SW_EXPECT_TRUE( result._failedPostingIndex == 0 );
-    SW_EXPECT_EQUAL( commitsBefore, database.getCommitCount() );
+    SW_EXPECT_EQUAL( commitsBefore, sw::MemoryServiceDatabaseTestAccess::getCommitCount( database ) );
     SW_EXPECT_EQUAL( int64( 30 ), readGold( database, kBob ) );
     expectAuditBalanced( database );
 }
@@ -112,14 +113,14 @@ SW_TEST_CASE( LedgerTest, ExactlyOnceUnderStoreFaults )
     sw::LedgerTransferResult  result;
 
     const sw::LedgerTransferRequest rejected = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 10, "test/grant.rejected" );
-    database.armFault( sw::ServiceStoreFault::RejectCommit );
+    sw::MemoryServiceDatabaseTestAccess::armFault( database, sw::ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( move( database, rejected, result ) == sw::LedgerResult::Unavailable );
     SW_EXPECT_EQUAL( int64( 0 ), readGold( database, kAlice ) );
     SW_REQUIRE_TRUE( move( database, rejected, result ) == sw::LedgerResult::Ok ); // 같은 키로 다시
     SW_EXPECT_EQUAL( int64( 10 ), readGold( database, kAlice ) );
 
     const sw::LedgerTransferRequest lost = makeMove( sw::LedgerHolder::makeMint(), sw::LedgerHolder::makeAccount( kAlice ), 5, "test/grant.lostreply" );
-    database.armFault( sw::ServiceStoreFault::LoseCommitReply );
+    sw::MemoryServiceDatabaseTestAccess::armFault( database, sw::ServiceStoreFault::LoseCommitReply );
     SW_EXPECT_TRUE( move( database, lost, result ) == sw::LedgerResult::Ok ); // 적용됐다 — 분개가 있다
     SW_EXPECT_TRUE( result._bReplayed );
     SW_REQUIRE_TRUE( move( database, lost, result ) == sw::LedgerResult::Ok );

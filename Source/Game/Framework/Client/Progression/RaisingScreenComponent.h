@@ -46,17 +46,19 @@ namespace sw
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
         [[nodiscard]] FUNCTION( Category = "UI", Exec )
         bool pickRow( int32 row );
-        /** @brief 지금 줄 목록을 만듭니다. 상태 줄, 능력치 줄, 활동 줄(데이터 차례) 순서입니다. */
-        void populateRows( vector<PanelRow>& outRows );
 
         // 줄 명령이다(`RowPanelScreen::runCommand`).
         FUNCTION( Category = "Raising Screen Row", Tooltip = "Spend a schedule slot on the activity id" )
         bool performActivity( const hashed_string& id, int32 argument );
 
     private:
+        friend struct RaisingScreenComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `_subject` 의(비면 같은 오브젝트의) 육성 컴포넌트입니다. 없으면 nullptr 입니다. */
         RaisingComponent* findSubject() const;
         void              handleUsed( const GameObject& user );
+        /** @brief 지금 줄 목록을 만듭니다. 상태 줄, 능력치 줄, 활동 줄(데이터 차례) 순서입니다. */
+        void populateRows( vector<PanelRow>& outRows );
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )

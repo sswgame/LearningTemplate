@@ -91,11 +91,10 @@ namespace sw
     /** @brief 사용자 제작 콘텐츠 저장 함수 모음입니다. 저장소 스레드에서 부릅니다. */
     struct SW_KIT_SERVER_API UserContentStoreLogic
     {
-        static const ServiceRecordTable<UserContentRecord>&         getContentTable();        ///< "usercontent_item"
-        static const ServiceOpaqueTable&                            getBytesTable();          ///< "usercontent_bytes"
-        static const ServiceRecordTable<UserContentUploadRecord>&   getUploadTable();         ///< "usercontent_upload"
-        static const ServiceRecordTable<UserContentReportedRecord>& getReportedTable();       ///< "usercontent_reported"
-        static const ServiceIndexTable&                             getReportedExpiryTable(); ///< "usercontent_reported_expiry" — 신고한 표식의 TTL 색인(`<신고한 시각>/<표식 키>`)
+        static const ServiceRecordTable<UserContentRecord>&         getContentTable();  ///< "usercontent_item"
+        static const ServiceOpaqueTable&                            getBytesTable();    ///< "usercontent_bytes"
+        static const ServiceRecordTable<UserContentUploadRecord>&   getUploadTable();   ///< "usercontent_upload"
+        static const ServiceRecordTable<UserContentReportedRecord>& getReportedTable(); ///< "usercontent_reported"
 
         /**
          * @brief 콘텐츠 하나를 올립니다(한 트랜잭션: 재전송 확인 · 계정 상한 · 머리 · 바이트 · 계정 색인). 종류 · 크기 상한은 서비스가 먼저 가른다.
@@ -125,5 +124,10 @@ namespace sw
          * @return 다 지웠으면 Ok, 그사이 바뀌었으면 Conflict(다음 회차), 색인 줄이 깨졌으면 Corrupt, 저장소 문제면 Unavailable 입니다.
          */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
+
+    private:
+        friend struct UserContentStoreLogicTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        static const ServiceIndexTable& getReportedExpiryTable(); ///< "usercontent_reported_expiry" — 신고한 표식의 TTL 색인(`<신고한 시각>/<표식 키>`)
     };
 } // namespace sw

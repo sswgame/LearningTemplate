@@ -8,6 +8,23 @@
 #include "Engine/World/Environment/Terrain/TerrainHeightfield.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Terrain/TerrainHeightfieldTestAccess.h"
+
+namespace sw
+{
+    /** @struct LayerWeightsAssetTestAccess @brief `LayerWeightsAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LayerWeightsAssetTestAccess
+    {
+        static bool loadFromMemory( LayerWeightsAsset& self, const vector<uint8>& bytes, string_view sourceName ) { return self.loadFromMemory( bytes, sourceName ); }
+    };
+
+    /** @struct HeightfieldAssetTestAccess @brief `HeightfieldAsset` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HeightfieldAssetTestAccess
+    {
+        static bool loadFromMemory( HeightfieldAsset& self, const vector<uint8>& bytes, string_view sourceName ) { return self.loadFromMemory( bytes, sourceName ); }
+    };
+
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestTerrainAssetBytes )
 
@@ -27,7 +44,7 @@ SW_TEST_CASE( TerrainAssetBytesTest, HeightfieldRefusesTruncationAndCraftedResol
     source.saveToMemory( bytes );
 
     HeightfieldAsset read;
-    SW_REQUIRE_TRUE( read.loadFromMemory( bytes, "good" ) );
+    SW_REQUIRE_TRUE( HeightfieldAssetTestAccess::loadFromMemory( read, bytes, "good" ) );
     SW_EXPECT_EQUAL( 2u, read._resolution );
     SW_EXPECT_TRUE( read._heights == source._heights );
     SW_EXPECT_TRUE( read._holeCells.empty() );
@@ -36,18 +53,18 @@ SW_TEST_CASE( TerrainAssetBytesTest, HeightfieldRefusesTruncationAndCraftedResol
     {
         const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( length ) );
         HeightfieldAsset    asset;
-        SW_EXPECT_FALSE( asset.loadFromMemory( truncated, "truncated" ) );
+        SW_EXPECT_FALSE( HeightfieldAssetTestAccess::loadFromMemory( asset, truncated, "truncated" ) );
         SW_EXPECT_TRUE( asset._heights.empty() );
     }
 
     vector<uint8>    crafted = bytes;
     constexpr uint32 kHuge   = 0xFFFFFFFFu;
     Memory::copy( crafted.data() + 8, &kHuge, sizeof( kHuge ) );
-    SW_EXPECT_FALSE( read.loadFromMemory( crafted, "forged" ) );
+    SW_EXPECT_FALSE( HeightfieldAssetTestAccess::loadFromMemory( read, crafted, "forged" ) );
 
     vector<uint8> longer = bytes;
     longer.push_back( 0 );
-    SW_EXPECT_FALSE( read.loadFromMemory( longer, "longer" ) );
+    SW_EXPECT_FALSE( HeightfieldAssetTestAccess::loadFromMemory( read, longer, "longer" ) );
     SW_EXPECT_TRUE( read._heights == source._heights ); // 진 다시 읽기는 쓰던 높이장을 남긴다
 }
 
@@ -66,21 +83,21 @@ SW_TEST_CASE( TerrainAssetBytesTest, LayerWeightsRefuseTruncationAndCraftedSize 
     source.saveToMemory( bytes );
 
     LayerWeightsAsset read;
-    SW_REQUIRE_TRUE( read.loadFromMemory( bytes, "good" ) );
+    SW_REQUIRE_TRUE( LayerWeightsAssetTestAccess::loadFromMemory( read, bytes, "good" ) );
     SW_EXPECT_TRUE( read._bytes == source._bytes );
 
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         const vector<uint8> truncated( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( length ) );
         LayerWeightsAsset   asset;
-        SW_EXPECT_FALSE( asset.loadFromMemory( truncated, "truncated" ) );
+        SW_EXPECT_FALSE( LayerWeightsAssetTestAccess::loadFromMemory( asset, truncated, "truncated" ) );
         SW_EXPECT_TRUE( asset._bytes.empty() );
     }
 
     vector<uint8>    crafted = bytes;
     constexpr uint32 kHuge   = 0xFFFFFFFFu;
     Memory::copy( crafted.data() + 8, &kHuge, sizeof( kHuge ) );
-    SW_EXPECT_FALSE( read.loadFromMemory( crafted, "forged" ) );
+    SW_EXPECT_FALSE( LayerWeightsAssetTestAccess::loadFromMemory( read, crafted, "forged" ) );
     SW_EXPECT_TRUE( read._bytes == source._bytes ); // 진 다시 읽기는 쓰던 무게 맵을 남긴다
 }
 
@@ -117,13 +134,13 @@ SW_TEST_CASE( TerrainAssetBytesTest, EditorSaveRoundTripKeepsBytes )
     for ( uint32 passIndex = 0; passIndex < 2; ++passIndex )
     {
         HeightfieldAsset read;
-        SW_REQUIRE_TRUE( read.loadFromMemory( currentBytes, "roundtrip" ) );
+        SW_REQUIRE_TRUE( HeightfieldAssetTestAccess::loadFromMemory( read, currentBytes, "roundtrip" ) );
         TerrainHeightfield heightfield;
         SW_REQUIRE_TRUE( heightfield.initialize( read, origin, size, kHeightMin, kHeightMax ) );
         heightfield.setSplat( splat._width, splat._height, splat._bytes );
 
         HeightfieldAsset saved;
-        heightfield.makeHeightfieldAsset( kHeightMin, kHeightMax, saved );
+        TerrainHeightfieldTestAccess::makeHeightfieldAsset( heightfield, kHeightMin, kHeightMax, saved );
         vector<uint8> savedBytes;
         saved.saveToMemory( savedBytes );
         SW_EXPECT_TRUE( savedBytes == sourceBytes );

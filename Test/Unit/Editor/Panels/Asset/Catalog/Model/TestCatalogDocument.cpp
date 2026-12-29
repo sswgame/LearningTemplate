@@ -17,7 +17,30 @@
 #include "Engine/Data/Serialization/XML/XMLWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Panels/Asset/Catalog/Model/CatalogFileSessionTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+
+namespace sw::editor
+{
+    /** @struct CatalogCurveTestAccess @brief `CatalogCurve` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CatalogCurveTestAccess
+    {
+        static bool    trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outValues ) { return CatalogCurve::trySample( curve, endTime, sampleCount, outValues ); }
+        static float32 computeEndTime( const CatalogCurve& curve ) { return CatalogCurve::computeEndTime( curve ); }
+    };
+
+    /** @struct CatalogFileListTestAccess @brief `CatalogFileList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CatalogFileListTestAccess
+    {
+        static uint32 getGroupRebuildCount( const CatalogFileList& self ) { return self._groupRebuildCount; }
+    };
+
+    /** @struct CatalogDocumentTestAccess @brief `CatalogDocument` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CatalogDocumentTestAccess
+    {
+        static string getRootName( const CatalogDocument& self ) { return self.getRootName(); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestCatalogDocument )
 
@@ -329,7 +352,7 @@ SW_TEST_CASE( CatalogDocumentTest, GroupsCollectRowsAndColumnsInOrder )
     CommandStack    documentStack{ kTestLimit };
     CatalogDocument document{ documentStack };
     SW_REQUIRE_TRUE( document.load( Util::kItems ) );
-    SW_EXPECT_TRUE( document.getRootName() == "ItemCatalog" );
+    SW_EXPECT_TRUE( CatalogDocumentTestAccess::getRootName( document ) == "ItemCatalog" );
     SW_EXPECT_FALSE( document.isUnsaved() );
     SW_REQUIRE_EQUAL( size_t{ 2 }, document.getGroups().size() );
     const CatalogDocument::Group& items = document.getGroups()[0];
@@ -613,7 +636,7 @@ SW_TEST_CASE( CatalogDocumentTest, BrokenTextOpensButRefusesTableEdits )
     SW_EXPECT_FALSE( document.load( "<a><b></a>" ) );
     SW_EXPECT_FALSE( document.isParsed() );
     SW_EXPECT_FALSE( document.getError().empty() );
-    SW_EXPECT_TRUE( document.getRootName().empty() );
+    SW_EXPECT_TRUE( CatalogDocumentTestAccess::getRootName( document ).empty() );
     SW_EXPECT_TRUE( document.getText() == "<a><b></a>" );
     SW_EXPECT_FALSE( document.setCell( 0, "x", "1" ) );
     SW_EXPECT_FALSE( document.unsetCell( 0, "x" ) );
@@ -691,18 +714,18 @@ SW_TEST_CASE( CatalogCurveModelTest, SamplingUsesOnlyValidKeys )
     CatalogCurve::collectCurves( parsed, parsed.getRootIndex(), curves );
     const CatalogCurve& size = curves[0];
     SW_EXPECT_EQUAL( size_t{ 2 }, CatalogCurve::makeFloatCurve( size )._keys.size() );
-    SW_EXPECT_NEAR( 2.0f, CatalogCurve::computeEndTime( size ), 1e-5f );
+    SW_EXPECT_NEAR( 2.0f, CatalogCurveTestAccess::computeEndTime( size ), 1e-5f );
 
     vector<float32> values;
-    SW_REQUIRE_TRUE( CatalogCurve::trySample( size, 2.0f, 3, values ) );
+    SW_REQUIRE_TRUE( CatalogCurveTestAccess::trySample( size, 2.0f, 3, values ) );
     SW_REQUIRE_EQUAL( size_t{ 3 }, values.size() );
     SW_EXPECT_NEAR( 1.0f, values[0], 1e-4f );
     SW_EXPECT_NEAR( 2.0f, values[1], 1e-4f );
     SW_EXPECT_NEAR( 3.0f, values[2], 1e-4f );
 
-    SW_EXPECT_FALSE( CatalogCurve::trySample( size, 2.0f, 1, values ) );
-    SW_EXPECT_FALSE( CatalogCurve::trySample( curves[2], 2.0f, 3, values ) ); // 키가 없다
-    SW_EXPECT_NEAR( 1.0f, CatalogCurve::computeEndTime( curves[2] ), 1e-5f ); // 빈 곡선은 1 초 창이다
+    SW_EXPECT_FALSE( CatalogCurveTestAccess::trySample( size, 2.0f, 1, values ) );
+    SW_EXPECT_FALSE( CatalogCurveTestAccess::trySample( curves[2], 2.0f, 3, values ) ); // 키가 없다
+    SW_EXPECT_NEAR( 1.0f, CatalogCurveTestAccess::computeEndTime( curves[2] ), 1e-5f ); // 빈 곡선은 1 초 창이다
 }
 
 // 빈 채널에 처음 더하면 시각 0 값 1, 그다음은 마지막 키 뒤 한 걸음에 같은 값이다.
@@ -961,16 +984,16 @@ SW_TEST_CASE( CatalogFileListTest, GroupsAreRebuiltOnlyWhenTheFilterOrRowsChange
         CatalogFileRow{ "game/a.items.xml", "Items" }
     } );
     SW_REQUIRE_EQUAL( size_t{ 1 }, list.updateGroups( "items" ).size() );
-    const uint32 builtCount = list.getGroupRebuildCount();
+    const uint32 builtCount = CatalogFileListTestAccess::getGroupRebuildCount( list );
     SW_REQUIRE_EQUAL( size_t{ 1 }, list.updateGroups( "items" ).size() );
-    SW_EXPECT_EQUAL( builtCount, list.getGroupRebuildCount() ); // 같은 프레임 꼴의 물음은 모으지 않는다
+    SW_EXPECT_EQUAL( builtCount, CatalogFileListTestAccess::getGroupRebuildCount( list ) ); // 같은 프레임 꼴의 물음은 모으지 않는다
 
     list.setRows( {
         CatalogFileRow{"game/a.items.xml", "Items"},
         CatalogFileRow{  "game/b.vfx.xml",   "VFX"}
     } );
     SW_EXPECT_EQUAL( size_t{ 2 }, list.updateGroups( "" ).size() );
-    SW_EXPECT_EQUAL( builtCount + 1, list.getGroupRebuildCount() );
+    SW_EXPECT_EQUAL( builtCount + 1, CatalogFileListTestAccess::getGroupRebuildCount( list ) );
 
     list.setRows( {
         CatalogFileRow{ "game/b.vfx.xml", "VFX" }
@@ -989,7 +1012,7 @@ SW_TEST_CASE( CatalogFileSessionTest, RestoreBringsBackTheTextBeforeTheSaveAndKe
     SW_EXPECT_FALSE( session.canRestorePrevious() );
 
     SW_REQUIRE_TRUE( session.editDocument().setCell( 0, "x", "2" ) );
-    session.onSaved( "<r x=\"1\"/>" );
+    CatalogFileSessionTestAccess::onSaved( session, "<r x=\"1\"/>" );
     SW_EXPECT_FALSE( session.getDocument().isUnsaved() );
     SW_REQUIRE_TRUE( session.canRestorePrevious() );
     SW_EXPECT_TRUE( session.getPreviousText() == "<r x=\"1\"/>" );
@@ -1010,7 +1033,7 @@ SW_TEST_CASE( CatalogFileSessionTest, ASaveOverAnOutsideChangeKeepsThatText )
     CatalogFileSession session{ sessionStack };
     session.open( "Items", "<r/>" );
     SW_REQUIRE_TRUE( session.editDocument().setCell( 0, "x", "1" ) );
-    session.onSaved( "<outside again/>" );
+    CatalogFileSessionTestAccess::onSaved( session, "<outside again/>" );
     SW_EXPECT_TRUE( session.canRestorePrevious() );
     SW_EXPECT_TRUE( session.getPreviousText() == "<outside again/>" );
 }

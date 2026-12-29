@@ -10,6 +10,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTestCaseStateSnapshot )
 
@@ -64,7 +65,7 @@ SW_TEST_CASE( TestCaseStateSnapshotTest, UnrestoredVariableIsNamedAcrossRegistra
         constexpr string_view kModuleName = "TestCaseStateSnapshotTest";
         GlobalValue<int32> added{ 0 }; // 관리자는 맨 `int32` 칸을 받지 않는다(원자 칸)
         const ScopeExit unregisterAdded{ [&manager, kModuleName]() { manager.unregisterVariablesByModule( kModuleName ); } };
-        SW_REQUIRE_TRUE( manager.registerVariable( "gv_testCaseSnapshotAdded", added, int32{ 0 }, "test", "", kModuleName ) );
+        SW_REQUIRE_TRUE( GlobalVariableManagerTestAccess::registerVariable( manager, "gv_testCaseSnapshotAdded", added, int32{ 0 }, "test", "", kModuleName ) );
         probe.endCase( leaks );
     }
     pInfo->setValue<int32>( kept );

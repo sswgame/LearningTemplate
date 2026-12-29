@@ -11,6 +11,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGimmickDebugLines )
 
@@ -35,7 +36,7 @@ SW_TEST_CASE( GimmickDebugLinesTest, LinesNamePortsAndTransitions )
     threshold._defaultText = "1";
     trigger._params     = { threshold };
     trigger._pStep         = &stepTrigger;
-    SW_REQUIRE_TRUE( registry.registerType( trigger ) );
+    SW_REQUIRE_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, trigger ) );
 
     GimmickDef def;
     (void)def.addNode( hashed_string( "s" ), hashed_string( "Trigger" ) );

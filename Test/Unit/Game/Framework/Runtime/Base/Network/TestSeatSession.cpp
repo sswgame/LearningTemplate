@@ -3,13 +3,13 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Foundation/Compression/VoiceChatFormat.h"
-
 #include "Game/Framework/Runtime/Base/Network/SeatSessionMessage.h"
 
+#include "Foundation/Compression/VoiceChatFormat.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSeatSession )
 
@@ -49,7 +49,7 @@ namespace
             for ( const test::FakeNetPeers::Sent& sent : _serverPeers.takeSent() )
             {
                 if ( sent._connectionID == connectionID )
-                    SW_EXPECT_TRUE( _client.handleMessage( 0, sent._bytes ) == NetHandleResult::Handled );
+                    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _client, 0, sent._bytes ) == NetHandleResult::Handled );
             }
         }
 
@@ -57,7 +57,7 @@ namespace
         {
             for ( const test::FakeNetPeers::Sent& sent : _clientPeers.takeSent() )
             {
-                SW_EXPECT_TRUE( _server.handleMessage( connectionID, sent._bytes ) == NetHandleResult::Handled );
+                SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _server, connectionID, sent._bytes ) == NetHandleResult::Handled );
             }
         }
     };
@@ -117,7 +117,7 @@ SW_TEST_CASE( SeatSessionTest, OlderInputNeverReplacesANewerOne )
     SW_EXPECT_TRUE( fixture._client.sendInput( input ) > firstSequence );
     fixture.deliverToServer( 0 );
     SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( fixture._server, 0, firstList[0]._bytes ) == NetHandleResult::Handled );
     const SeatInput* pReceived = fixture._server.findInput( 1 );
     SW_REQUIRE_TRUE( pReceived != nullptr );
     SW_EXPECT_EQUAL( uint32{ 2 }, pReceived->_buttonMask );
@@ -143,7 +143,7 @@ SW_TEST_CASE( SeatSessionTest, StaleStateIsDroppedAndRecordsReachLateJoiners )
     SW_EXPECT_TRUE( fixture._server.sendState( 1, vector<uint8>{ uint8{ 2 } } ) );
     fixture.deliverToClient( 0 );
     SW_REQUIRE_EQUAL( size_t( 1 ), firstList.size() );
-    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, firstList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, firstList[0]._bytes ) == NetHandleResult::Handled );
     vector<uint8> state;
     SW_REQUIRE_TRUE( fixture._client.takeState( state ) );
     SW_EXPECT_TRUE( state == vector<uint8>{ uint8{ 2 } } );
@@ -205,8 +205,8 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     fixture._client.sendVoice( packet );
     const vector<test::FakeNetPeers::Sent> sentList = fixture._clientPeers.takeSent();
     SW_REQUIRE_EQUAL( size_t( 1 ), sentList.size() );
-    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
-    SW_EXPECT_TRUE( fixture._server.handleMessage( 0, sentList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( fixture._server, 0, sentList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( fixture._server, 0, sentList[0]._bytes ) == NetHandleResult::Handled );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture._server.takeVoice().size() );
 
     SeatVoiceBlock block;
@@ -220,8 +220,8 @@ SW_TEST_CASE( SeatSessionTest, VoiceReplaysAreDroppedAndTruncatedHeardIsRejected
     SW_REQUIRE_EQUAL( size_t( 1 ), heardSentList.size() );
     vector<uint8> truncated = heardSentList[0]._bytes;
     truncated.resize( truncated.size() / 2 );
-    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, truncated ) == NetHandleResult::Malformed );
-    SW_EXPECT_TRUE( fixture._client.handleMessage( 0, heardSentList[0]._bytes ) == NetHandleResult::Handled );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, truncated ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( fixture._client, 0, heardSentList[0]._bytes ) == NetHandleResult::Handled );
     const vector<SeatVoiceBlock> heardList = fixture._client.takeHeard();
     SW_REQUIRE_EQUAL( size_t( 1 ), heardList.size() );
     SW_EXPECT_EQUAL( uint32{ 3 }, heardList[0]._epoch );

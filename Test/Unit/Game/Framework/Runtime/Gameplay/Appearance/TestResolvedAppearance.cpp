@@ -4,18 +4,28 @@
 
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSocketRig.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/CustomizationSchemaDef.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceState.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceTestSlot.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct ResolvedAppearanceTestAccess @brief `ResolvedAppearance` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ResolvedAppearanceTestAccess
+    {
+        static uint64 computeMeshHash( const ResolvedAppearance& resolved ) { return ResolvedAppearance::computeMeshHash( resolved ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestResolvedAppearance )
 
@@ -83,7 +93,7 @@ namespace
             }
             load( kSlotsXML );
             load( kVisualsXML );
-            (void)_database.finishLoad( _noItems ); // 검증 결과가 아니라 아이템 표 묶기가 목적이다
+            (void)AppearanceDatabaseTestAccess::finishLoad( _database, _noItems ); // 검증 결과가 아니라 아이템 표 묶기가 목적이다
             _spec._bodyVisual = hashed_string( "body" );
         }
 
@@ -161,13 +171,13 @@ SW_TEST_CASE( EquipmentSetCatalogTest, TagSetTiersAreCheckedAgainstTheSlots )
     AppearanceDatabase fits; // 머리 칸 하나 + 반지 칸 둘 = 셋까지 낀다
     SW_REQUIRE_TRUE( fits.loadSectionFromDetachedText( kTagSlotsXML, "test" ) );
     SW_REQUIRE_TRUE( fits.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><TagSet tag="EquipmentSetCatalogTest.Ember"><Bonus count="3" effects="GE_Ember"/></TagSet></EquipmentSetCatalog>)", "test" ) );
-    SW_EXPECT_TRUE( fits.finishLoad( items ) );
+    SW_EXPECT_TRUE( AppearanceDatabaseTestAccess::finishLoad( fits, items ) );
 
     SW_EXPECT_LOG( "Appearance.TagSetBonusTier" );
     AppearanceDatabase tooMany;
     SW_REQUIRE_TRUE( tooMany.loadSectionFromDetachedText( kTagSlotsXML, "test" ) );
     SW_REQUIRE_TRUE( tooMany.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><TagSet tag="EquipmentSetCatalogTest.Ember"><Bonus count="4" effects="GE_Ember"/></TagSet></EquipmentSetCatalog>)", "test" ) );
-    SW_EXPECT_FALSE( tooMany.finishLoad( items ) );
+    SW_EXPECT_FALSE( AppearanceDatabaseTestAccess::finishLoad( tooMany, items ) );
     (void)tooMany.getLoadIssues().report();
 
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
@@ -215,7 +225,7 @@ SW_TEST_CASE_F( AppearanceResolverTest, ItemCatalogPicksTheVisual )
     ItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<ItemCatalog><Item id="iron_helm" category="Armor" slot="Head" maxStack="1" weight="1" visual="helmet"/></ItemCatalog>)", "test" ) );
     load( R"(<CustomizationSchemaCatalog><Schema id="Gun"><Slider name="Wear" min="0" max="1" default="0"/></Schema></CustomizationSchemaCatalog>)" );
-    (void)_database.finishLoad( catalog ); // 생성자가 빈 표로 한 번 묶었다. 다시 묶는 것이 목적이고 검증 결과는 아래 단언이 본다
+    (void)AppearanceDatabaseTestAccess::finishLoad( _database, catalog ); // 생성자가 빈 표로 한 번 묶었다. 다시 묶는 것이 목적이고 검증 결과는 아래 단언이 본다
 
     AppearanceSlotRequest& helm = equip( "Head", "helmet" );
     helm._itemID                = hashed_string( "iron_helm" );
@@ -603,7 +613,7 @@ SW_TEST_CASE( AppearanceResolverHashTest, HashSeesEveryOutputField )
     ResolvedAppearance scalar           = base;
     scalar._materialValues[0]._shape = ResolvedMaterialShape::Scalar;
     SW_EXPECT_NOT_EQUAL( ResolvedAppearance::computeHash( scalar ), ResolvedAppearance::computeHash( base ) );
-    SW_EXPECT_EQUAL( ResolvedAppearance::computeMeshHash( scalar ), ResolvedAppearance::computeMeshHash( base ) ); // 머티리얼 값은 메시를 다시 굽지 않는다(메시 해시 밖)
+    SW_EXPECT_EQUAL( ResolvedAppearanceTestAccess::computeMeshHash( scalar ), ResolvedAppearanceTestAccess::computeMeshHash( base ) ); // 머티리얼 값은 메시를 다시 굽지 않는다(메시 해시 밖)
 
     ResolvedAppearance otherAsset          = base;
     otherAsset._detachedParts[0]._asset = hashed_string( "b.prefab" );
@@ -617,7 +627,7 @@ SW_TEST_CASE( AppearanceResolverHashTest, HashSeesEveryOutputField )
     spritePart._type          = AppearancePartType::Sprite;
     ResolvedAppearance sprite = base;
     sprite._parts.push_back( spritePart );
-    SW_EXPECT_EQUAL( ResolvedAppearance::computeMeshHash( sprite ), ResolvedAppearance::computeMeshHash( base ) ); // 스킨드가 아니면 병합에 들지 않는다
+    SW_EXPECT_EQUAL( ResolvedAppearanceTestAccess::computeMeshHash( sprite ), ResolvedAppearanceTestAccess::computeMeshHash( base ) ); // 스킨드가 아니면 병합에 들지 않는다
 }
 
 // 장비 상태를 요청에 옮긴다: 아이템 · 꾸미기 · 떨어진 부품 · 숨김, 피해는 맞은 값과 닳은 값 중 큰 쪽. 빈 칸은 비운다.

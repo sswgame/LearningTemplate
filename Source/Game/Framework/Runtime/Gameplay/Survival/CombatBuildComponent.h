@@ -32,11 +32,14 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        /** @brief 닿는 방벽 하나를 짓거나 고칩니다(게임 스레드, 틱 밖). 할 것이 없거나 재료가 모자라면 false 입니다. */
-        bool buildNearest( GameObjectManager& manager );
-
         FUNCTION( Watch = "Build.Count", Tooltip = "Barricades built or repaired at once" )
         int32 getBuildCount() const { return _buildCount; }
+
+    private:
+        friend struct CombatBuildComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 닿는 방벽 하나를 짓거나 고칩니다(게임 스레드, 틱 밖). 할 것이 없거나 재료가 모자라면 false 입니다. */
+        bool buildNearest( GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Build", DisplayName = "Build Button", Tooltip = "Pawn button that builds at once" )

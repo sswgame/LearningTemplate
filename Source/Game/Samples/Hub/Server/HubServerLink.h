@@ -95,21 +95,9 @@ namespace sw
         HubActionResult            moveAvatar( uint32 avatarID, const AbsolutePosition& position, StepSeconds stepSeconds, bool bRiding ) override { return _world.moveAvatar( avatarID, position, stepSeconds, bRiding ); }
         [[nodiscard]] Subscription registerEquipment( uint32 avatarID, int32 connectionID, CharacterEquipmentComponent& equipment ) override;
 
-        /**
-         * @brief 연결을 계정 @p accountID 로 들입니다 — 진행 읽기를 맡기고, 읽히면 아바타를 세운다. 계정이 0 이면 받지 않고 끊습니다.
-         * @details 연결 열림(`onConnectionOpened`)이 주체로 부른다. 테스트는 주체 없는 루프백 연결에 계정을 직접 넘긴다.
-         */
-        void acceptConnection( int32 connectionID, uint64 accountID );
-
-        /** @brief 연결이 닫혔습니다 — 읽는 중이면 버리고, 들인 아바타는 진행 쓰기를 맡기고 내보냅니다. */
-        void onConnectionClosed( int32 connectionID, NetDisconnectReason reason );
-
-        HubSimulation&         getWorld() { return _world; }
-        const HubServerStats&  getStats() const { return _stats; }
-        const HubProfileStore& getProfiles() const { return _profiles; }
-        int32                  getOnlineCount() const { return static_cast<int32>( _agentMap.size() ); }
-
     private:
+        friend struct HubServerLinkTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 라우터에 다는 사건 처리기입니다 — 링크가 창구를 함께 상속하지 않고 멤버로 든다(기반은 하나). 게임 영역 마스크 0 으로 연결 사건만 받는다. */
         class NetEvents final : public INetMessageHandler
         {
@@ -199,6 +187,13 @@ namespace sw
         uint32 computeAttackReadyTick( uint32 avatarID ) const;
         /** @brief 연결이 열렸습니다 — 주체(계정)로 들입니다(라우터 사건 · 핫 리로드 뒤 붙어 있는 연결). */
         void onConnectionOpened( int32 connectionID );
+        /**
+         * @brief 연결을 계정 @p accountID 로 들입니다 — 진행 읽기를 맡기고, 읽히면 아바타를 세운다. 계정이 0 이면 받지 않고 끊습니다.
+         * @details 연결 열림(`onConnectionOpened`)이 주체로 부른다. 테스트는 주체 없는 루프백 연결에 계정을 직접 넘긴다.
+         */
+        void acceptConnection( int32 connectionID, uint64 accountID );
+        /** @brief 연결이 닫혔습니다 — 읽는 중이면 버리고, 들인 아바타는 진행 쓰기를 맡기고 내보냅니다. */
+        void onConnectionClosed( int32 connectionID, NetDisconnectReason reason );
 
     private:
         HubSimulation   _world;

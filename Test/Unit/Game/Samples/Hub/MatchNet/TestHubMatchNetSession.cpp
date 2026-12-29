@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
+#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 
 #include <limits>
 
@@ -69,7 +70,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, RaidInputGoesToTheSeatOfItsConnection )
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_REQUIRE_TRUE( session.startListening() );
     SubsystemCollection scope;
@@ -115,7 +116,7 @@ SW_TEST_CASE( HubMatchNetSessionTest, LeavingFreesTheRaidSeatAndPendingInputIsBo
     session.setRunWireContent( NetSessionWireContent{} );
     ServerConfig     config = test::LoopbackServerConfig::make();
     NetSessionParams params;
-    SW_REQUIRE_TRUE( session.tryMakeServerParams( config, params ) );
+    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( session, config, params ) );
     SW_REQUIRE_TRUE( session.initialize( params ) );
     SW_REQUIRE_TRUE( session.startListening() );
     SubsystemCollection scope;

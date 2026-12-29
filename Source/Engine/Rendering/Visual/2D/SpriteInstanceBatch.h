@@ -84,13 +84,12 @@ namespace sw
          */
         void setSorting( const hashed_string& layerName, int32 orderInLayer );
 
-        /** @brief 감싼 배치입니다. 테스트와 빌더가 항목을 읽습니다. 없으면 nullptr 입니다. */
-        const MeshInstanceBatch* getBatch() const { return _batch.get(); }
-
         /** @brief 중심 @p center 에 폭 @p width · 높이 @p height 인 사각형의 월드 행렬입니다(회전 없음, XY 평면). */
         static float4x4 makeQuadWorld( const float3& center, float32 width, float32 height );
 
     private:
+        friend struct SpriteInstanceBatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         MaterialCache::Handle         _materialHandle; ///< 배치가 그리는 머티리얼. 배치보다 먼저 선언해 배치가 먼저 사라진다
         unique_ptr<MeshInstanceBatch> _batch;
         const Component*              _pOwnerComponent; ///< 든 컴포넌트(빌림). 배치를 다시 만들어도 넘깁니다

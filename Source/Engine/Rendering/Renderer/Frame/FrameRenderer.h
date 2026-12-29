@@ -251,8 +251,6 @@ namespace sw
          * @details 시간 누적(카메라 정지 프레임 · 지터 위상)은 그린 뷰 모두(주 시점 + 추가 뷰)에서 모은다. 노출 · 물체 정지 프레임은 주 시점의 것이다.
          */
         RenderConvergenceSample getConvergenceSample() const;
-        /** @brief 초기화와 파이프라인 상태를 반환합니다. */
-        FrameRendererStatus getStatus() const { return _status; }
         /** @brief Failed 일 때의 원인 메시지입니다(그 밖에는 비어 있습니다). */
         const string& getStatusMessage() const { return _statusMessage; }
         /** @brief 지금 그리는 파이프라인 XML 입니다(불러오기 전이면 빈 글). */
@@ -395,6 +393,8 @@ namespace sw
         void releaseMaterialPSOVariants();
 
     private:
+        friend struct FrameRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
         void linkSubsystemSlots( TaskSubsystem* pTaskManager );
         /**

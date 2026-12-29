@@ -12,6 +12,17 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Online/Report/Server/ServiceReportStoreTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct UserContentStoreLogicTestAccess @brief `UserContentStoreLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UserContentStoreLogicTestAccess
+    {
+        static const ServiceIndexTable& getReportedExpiryTable() { return UserContentStoreLogic::getReportedExpiryTable(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestUserContentStoreLogic )
 
@@ -77,7 +88,7 @@ namespace
 
     int32 countReports( const MemoryServiceDatabase& database )
     {
-        return database.countRecords( ServiceReportStore::getTable() );
+        return database.countRecords( ServiceReportStoreTestAccess::getTable() );
     }
 
     /** @brief 계정의 영구 정지를 @p until 까지로 씁니다(기준점이면 풀기). */
@@ -126,10 +137,10 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReplayedUploadWritesNothing )
 {
     MemoryServiceDatabase database;
     const string          first      = uploadContent( database, kAuthor, 1 );
-    const uint64          hashBefore = database.computeContentHash();
+    const uint64          hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
     const string          replayed   = uploadContent( database, kAuthor, 1, kNow + Duration::fromMilliseconds( 5000 ) );
     SW_EXPECT_EQUAL( first, replayed );
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
     SW_EXPECT_EQUAL( 3, countRows( database ) );
 }
 
@@ -142,11 +153,11 @@ SW_TEST_CASE( UserContentStoreLogicTest, QuotaCountsTheAccountsOwnContent )
     {
         lastKey = uploadContent( database, kAuthor, uploadNumber, kNow + Duration::fromMilliseconds( static_cast<int64>( uploadNumber ) ) );
     }
-    const uint64           hashBefore = database.computeContentHash();
+    const uint64           hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
     UserContentUploadReply refused;
     SW_EXPECT_TRUE( UserContentStoreLogic::upload( database, makeUpload(), makeInput( kAuthor, 9 ), refused ) == UserContentResult::QuotaReached );
     SW_EXPECT_TRUE( refused._contentKey.empty() );
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
     SW_EXPECT_TRUE( uploadContent( database, kStranger, 1 ).empty() == false ); // 다른 계정은 자기 수만 센다
 
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kAuthor, lastKey ) == UserContentResult::Ok );
@@ -178,8 +189,8 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
 {
     MemoryServiceDatabase database;
     const string          contentKey = uploadContent( database, kAuthor, 1 );
-    const uint64          hashBefore = database.computeContentHash();
-    const uint64          commits    = database.getCommitCount();
+    const uint64          hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
+    const uint64          commits    = MemoryServiceDatabaseTestAccess::getCommitCount( database );
 
     string upperHex = contentKey;
     upperHex[upperHex.size() - 1] = 'A'; // 같은 수를 달리 적은 글이 다른 키로 읽히지 않는다
@@ -205,8 +216,8 @@ SW_TEST_CASE( UserContentStoreLogicTest, MalformedKeysNeverReachTheStore )
     badType._type = "Voxel/Island";
     SW_EXPECT_TRUE( UserContentStoreLogic::list( database, badType, makeInput( kStranger, 0 ), listed ).hasError( OnlineError::kInvalidRequest ) );
 
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
-    SW_EXPECT_EQUAL( commits, database.getCommitCount() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
+    SW_EXPECT_EQUAL( commits, MemoryServiceDatabaseTestAccess::getCommitCount( database ) );
 }
 
 /** @brief [UserContentStoreLogicTest] 빈 바이트 · 와이어 상한을 넘는 바이트 · 키 글자 밖의 종류 · 멱등 키 없는 올리기는 kInvalidRequest 이고 아무것도 쓰지 않는다 */
@@ -229,9 +240,9 @@ SW_TEST_CASE( UserContentStoreLogicTest, OnlyTheAuthorDeletes )
 {
     MemoryServiceDatabase database;
     const string          contentKey = uploadContent( database, kAuthor, 1 );
-    const uint64          hashBefore = database.computeContentHash();
+    const uint64          hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kStranger, contentKey ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
 
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteContent( database, kAuthor, contentKey ) == UserContentResult::Ok );
     SW_EXPECT_EQUAL( 0, countRows( database ) );
@@ -249,7 +260,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReportOpensOneQueueEntry )
     SW_EXPECT_TRUE( reportContent( database, kAuthor, contentKey ) == UserContentResult::OwnContent );
     SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey, "Free text reason!" ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( reportContent( database, kStranger, "voxel_island/0000000000000001/0000000000000001" ).hasError( OnlineError::kNotFound ) );
-    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStore::getTable() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( ServiceReportStoreTestAccess::getTable() ) );
 
     SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
     vector<ServiceReport> reports;
@@ -273,10 +284,10 @@ SW_TEST_CASE( UserContentStoreLogicTest, RepeatedReportsOpenOneEntry )
     MemoryServiceDatabase database;
     const string          contentKey = uploadContent( database, kAuthor, 1 );
     SW_REQUIRE_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
-    const uint64 hashBefore = database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
     SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
     SW_EXPECT_TRUE( reportContent( database, kStranger, contentKey, "spam" ) == UserContentResult::Ok );
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
     SW_EXPECT_EQUAL( 1, countReports( database ) );
 
     SW_EXPECT_TRUE( reportContent( database, kOther, contentKey ) == UserContentResult::Ok );
@@ -294,7 +305,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReportedMarkersExpire )
     MemoryServiceDatabase database;
     const string          contentKey = uploadContent( database, kAuthor, 1 );
     SW_REQUIRE_TRUE( reportContent( database, kStranger, contentKey ) == UserContentResult::Ok );
-    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedExpiryTable() ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogicTestAccess::getReportedExpiryTable() ) );
 
     ServiceTTLRule        rule = UserContentStoreLogic::makeReportedTTLRule( 90 * kDay );
     ServiceTTLSweepReport swept;
@@ -302,7 +313,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, ReportedMarkersExpire )
     SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedTable() ) );
     SW_REQUIRE_TRUE( ServiceTTLRule::sweep( database, rule, kNow + 91 * kDay, 100, 100, swept ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, database.countRecords( UserContentStoreLogic::getReportedTable() ) );
-    SW_EXPECT_EQUAL( 0, database.countRecords( UserContentStoreLogic::getReportedExpiryTable() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( UserContentStoreLogicTestAccess::getReportedExpiryTable() ) );
 }
 
 /** @brief [UserContentStoreLogicTest] 영구 정지된 계정의 콘텐츠는 다른 계정에게 없는 것과 같다(목록 · 받기 · 신고). 줄은 남아 자기 목록에는 보이고, 제재가 풀리면 다시 보인다 */
@@ -357,13 +368,13 @@ SW_TEST_CASE( UserContentStoreLogicTest, FindUploadedMatchesTheIdempotencyKey )
 {
     MemoryServiceDatabase  database;
     const string           contentKey = uploadContent( database, kAuthor, 1 );
-    const uint64           hashBefore = database.computeContentHash();
+    const uint64           hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( database );
     UserContentUploadReply reply;
     SW_EXPECT_TRUE( UserContentStoreLogic::findUploaded( database, makeInput( kAuthor, 1 ), reply ) == UserContentResult::Ok );
     SW_EXPECT_EQUAL( contentKey, reply._contentKey );
     SW_EXPECT_TRUE( UserContentStoreLogic::findUploaded( database, makeInput( kAuthor, 2 ), reply ).hasError( OnlineError::kNotFound ) );
     SW_EXPECT_TRUE( reply._contentKey.empty() );
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
 }
 
 /** @brief [UserContentStoreLogicTest] 올린 것이 없는 계정이 탈퇴해도 그 계정의 신고한 표식과 색인 줄은 지운다. 다른 계정의 표식은 둔다 */
@@ -377,7 +388,7 @@ SW_TEST_CASE( UserContentStoreLogicTest, DeleteAccountRemovesItsReportedMarkers 
 
     SW_EXPECT_TRUE( UserContentStoreLogic::deleteAccount( database, kStranger, kNow ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedTable() ) );
-    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogic::getReportedExpiryTable() ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( UserContentStoreLogicTestAccess::getReportedExpiryTable() ) );
     SW_EXPECT_EQUAL( 3, countRows( database ) );
 }
 

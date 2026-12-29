@@ -47,15 +47,12 @@ namespace sw
         /** @brief 방과 포털을 모두 지웁니다. */
         void clear();
 
-        /** @brief 점이 속한 방 번호입니다. 어느 방에도 없으면 `kOutside` 입니다. */
-        uint32 findRoom( const float3& point ) const;
-        /** @brief 방 수입니다. */
-        uint32 getRoomCount() const { return static_cast<uint32>( _rooms.size() ); }
-
         /** @brief 리스너 → 에미터의 가림(0 = 같은 방이거나 열린 길, 1 = 길이 없음)과, 문을 돌아 오는 길이면 겉보기 위치 · 회절입니다. */
         AudioPropagation computePropagation( const float3& listener, const float3& emitter ) const override;
 
     private:
+        friend struct AudioRoomGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Room
         {
             float3  _center{};
@@ -75,6 +72,8 @@ namespace sw
         uint32 toNode( uint32 room ) const;
         /** @brief 두 노드 사이 투과율이 가장 큰 길의 값입니다(0 = 길 없음). */
         float32 computeBestTransmittance( uint32 fromNode, uint32 targetNode ) const;
+        /** @brief 점이 속한 방 번호입니다. 어느 방에도 없으면 `kOutside` 입니다. */
+        uint32 findRoom( const float3& point ) const;
 
     private:
         vector<Room>            _rooms;

@@ -9,9 +9,18 @@
 
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 
+#include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
-
 #include "Unit/Dev/Game/ReflectedDevEntryTestComponent.h"
+
+namespace sw
+{
+    /** @struct ReflectedDevEntrySubsystemTestAccess @brief `ReflectedDevEntrySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReflectedDevEntrySubsystemTestAccess
+    {
+        static void collectEntries( const TypeInfo& type, bool bComponent, vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>>& outEntries ) { ReflectedDevEntrySubsystem::collectEntries( type, bComponent, outEntries ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectedDevEntrySubsystem )
 
@@ -26,7 +35,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, EntriesComeFromFunctionMetadata )
     const TypeInfo* const pType = ReflectedDevEntryTestComponent::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> entries;
-    ReflectedDevEntrySubsystem::collectEntries( *pType, true, entries );
+    ReflectedDevEntrySubsystemTestAccess::collectEntries( *pType, true, entries );
     SW_REQUIRE_EQUAL( size_t{ 7 }, entries.size() );
     uint32 commandCount = 0;
     uint32 watchCount   = 0;
@@ -159,7 +168,7 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, LocalStoreWatchesFollowTheWallCloc
     const TypeInfo* const pType = SaveGameSubsystem::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     vector<unique_ptr<ReflectedDevEntrySubsystem::Entry>> entries;
-    ReflectedDevEntrySubsystem::collectEntries( *pType, false, entries );
+    ReflectedDevEntrySubsystemTestAccess::collectEntries( *pType, false, entries );
     uint32 wallWatchCount = 0;
     for ( const unique_ptr<ReflectedDevEntrySubsystem::Entry>& pEntry : entries )
     {

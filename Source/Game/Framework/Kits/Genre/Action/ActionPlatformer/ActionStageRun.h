@@ -90,8 +90,6 @@ namespace sw
 
         /** @brief 스테이지를 시작합니다. 모르는 스테이지면 false 를 반환합니다. */
         [[nodiscard]] bool start( const hashed_string& stageID );
-        /** @brief 처음부터 다시 시작합니다. 목숨, 시간, 수집, 피격을 모두 되돌립니다(게임 오버 뒤 이어하기). */
-        void restartStage();
         /** @brief 시간을 흘립니다(진행 중일 때만). */
         void update( float32 deltaTime );
 
@@ -135,7 +133,11 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ActionStageRunTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void commitSecrets();
+        /** @brief 처음부터 다시 시작합니다. 목숨, 시간, 수집, 피격을 모두 되돌립니다(게임 오버 뒤 이어하기). */
+        void restartStage();
 
     private:
         const ActionPlatformerCatalog* _pCatalog;

@@ -60,6 +60,9 @@ namespace sw
         FUNCTION( Watch = "PlanarSkin.TipOffsetX", Tooltip = "Sideways offset of the chain's last bone from its rest position" )
         float32 computeTipOffsetX() const;
 
+    private:
+        friend struct PlanarSkinComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 원점에서 +Y 로 @p height 를 @p boneCount 마디로 나눈 본 사슬입니다. 지을 수 없으면 nullptr 입니다. */
         static shared_ptr<Skeleton> makeSkeleton( float32 height, uint32 boneCount );
         /** @brief 밑변 가운데가 원점인 XY 평면 격자(앞면은 -Z)를 짓고 정점을 높이에 따라 이웃 두 본에 묶습니다. 지을 수 없으면 nullptr 입니다. */

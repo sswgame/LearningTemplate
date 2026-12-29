@@ -5,6 +5,7 @@
 #include "Engine/System/Module/ModuleCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/System/Module/ModuleCatalogTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestModuleCatalog )
 
@@ -87,7 +88,7 @@ SW_TEST_CASE( ModuleCatalogTest, ParsesATable )
     // CRLF 도 받는다.
     Util::parse( catalog, "resolve\tpython\t-m\tScripts\r\n"
                           "module\tGame_Kit\tKit\t1.2.3\t0\t1\tBase,GameFramework\t\tnot built for the Server target\tdesc\r\n" );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, catalog.getManifestCount() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, ModuleCatalogTestAccess::getManifestCount( catalog ) );
     const ModuleManifest* const pManifest = catalog.findManifest( "Game_Kit" );
     SW_REQUIRE_TRUE( pManifest != nullptr );
     SW_EXPECT_TRUE( pManifest->_type == ModuleType::Kit );

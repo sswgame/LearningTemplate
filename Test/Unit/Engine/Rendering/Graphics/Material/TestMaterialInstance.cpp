@@ -1,12 +1,15 @@
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
 
+#include "Engine/Rendering/Graphics/Material/IMaterialChangeListener.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
@@ -15,6 +18,35 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
+
+namespace sw
+{
+    /** @struct MaterialInstanceTestAccess @brief `MaterialInstance` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialInstanceTestAccess
+    {
+        static void clearOverrides( MaterialInstance& self )
+        {
+            // 지운 값은 하나씩 적지 않고 덮어쓰기 수로 적는다.
+            const ScopedMaterialChange change( MaterialChangeType::Parameter, &self, self.getParentName(), hashed_string( "(all overrides)" ), [&self]
+            {
+                StringBuilder<constant::buffer::kMax32> text;
+                text.appendFormat( "%# overrides", static_cast<uint32>( self._valueOverrides.size() + self._keywordOverrides.size() ) );
+                return text.toString();
+            } );
+            self._valueOverrides.clear();
+            // 텍스처는 돌려준 뒤 뺀다(syncTextureOverrides) — 여기서 지우면 빌린 참조를 잃는다.
+            for ( MaterialInstance::TextureOverride& texture : self._textureOverrides )
+            {
+                texture._assetPath.clear();
+            }
+            self._keywordOverrides.clear();
+            self._bRebuildAll = SW_TRUE;
+            self._defineCache.markChanged( &self );
+            self.markRenderDirty();
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMaterialInstance )
 
@@ -201,9 +233,9 @@ SW_TEST_CASE( MaterialInstanceTest, ChangedValuePatchesOnlyItsProperty )
     SW_EXPECT_NEAR( 0.125f, readFloat( first, pRoughness->_offset ), 1e-6f ); // 건넨 사본은 불변이다
 
     // 부모의 값이 바뀌면 덮지 않은 칸이 따라온다(앞 사본을 베끼지 않는다).
-    instance->clearOverrides();
+    MaterialInstanceTestAccess::clearOverrides( *instance );
     instance->setScalarParameter( roughnessName, 0.5f );
-    SW_REQUIRE_TRUE( material->setParameter( colorName, "0.125 0.5 0.75 1" ) );
+    SW_REQUIRE_TRUE( MaterialTestAccess::setParameter( *material, colorName, "0.125 0.5 0.75 1" ) );
     const MaterialRenderBinding third = instance->updateRenderBinding( MaterialRenderInputs::capture() );
     SW_REQUIRE_TRUE( third._data != nullptr );
     SW_EXPECT_NEAR( toPacked( 0.125f ), readFloat( third, pColor->_offset ), 1e-6f );
@@ -229,17 +261,17 @@ SW_TEST_CASE( MaterialInstanceTest, ParameterHandleFollowsTheLayoutGeneration )
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
     const hashed_string           roughnessName( "_roughness" );
-    const MaterialParameterHandle handle = material->findParameter( roughnessName );
-    SW_REQUIRE_TRUE( material->findProperty( handle ) != nullptr );
-    SW_EXPECT_EQUAL( string( "_roughness" ), material->findProperty( handle )->_name );
-    SW_EXPECT_TRUE( material->findProperty( material->findParameter( hashed_string( "_missing" ) ) ) == nullptr );
-    SW_EXPECT_TRUE( material->findProperty( MaterialParameterHandle{} ) == nullptr );
+    const MaterialParameterHandle handle = MaterialTestAccess::findParameter( *material, roughnessName );
+    SW_REQUIRE_TRUE( MaterialTestAccess::findProperty( *material, handle ) != nullptr );
+    SW_EXPECT_EQUAL( string( "_roughness" ), MaterialTestAccess::findProperty( *material, handle )->_name );
+    SW_EXPECT_TRUE( MaterialTestAccess::findProperty( *material, MaterialTestAccess::findParameter( *material, hashed_string( "_missing" ) ) ) == nullptr );
+    SW_EXPECT_TRUE( MaterialTestAccess::findProperty( *material, MaterialParameterHandle{} ) == nullptr );
 
-    SW_REQUIRE_TRUE( material->setParameter( roughnessName, "0.25" ) );
-    SW_EXPECT_TRUE( material->findProperty( handle ) != nullptr );
+    SW_REQUIRE_TRUE( MaterialTestAccess::setParameter( *material, roughnessName, "0.25" ) );
+    SW_EXPECT_TRUE( MaterialTestAccess::findProperty( *material, handle ) != nullptr );
 
     SW_REQUIRE_TRUE( material->loadFromDetachedText( MaterialInstanceTestUtil::kTexturedMaterial ) );
-    SW_EXPECT_TRUE( material->findProperty( handle ) == nullptr );
+    SW_EXPECT_TRUE( MaterialTestAccess::findProperty( *material, handle ) == nullptr );
     MaterialParameterHandle renewed = handle;
     const MaterialProperty* pColor  = material->resolveProperty( hashed_string( "_color" ), renewed );
     SW_REQUIRE_TRUE( pColor != nullptr );
@@ -279,7 +311,7 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
 {
     shared_ptr<Material> textured = Material::create();
     SW_REQUIRE_TRUE( textured->loadFromDetachedText( MaterialInstanceTestUtil::kTexturedMaterial ) );
-    SW_EXPECT_EQUAL( 3u, textured->getTextureSlotCount() );
+    SW_EXPECT_EQUAL( 3u, MaterialTestAccess::getTextureSlotCount( *textured ) );
     fixed_string<constant::buffer::kMax64> expected;
     formatTruncated( expected, "%#=3", kMaterialTextureCountDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( textured->getCachedShaderDefines(), expected ) );
@@ -294,7 +326,7 @@ SW_TEST_CASE( MaterialInstanceTest, TextureSlotCountReachesShaderDefine )
 
     shared_ptr<Material> plain = Material::create();
     SW_REQUIRE_TRUE( plain->loadFromDetachedText( MaterialInstanceTestUtil::kMaterial ) );
-    SW_EXPECT_EQUAL( 0u, plain->getTextureSlotCount() );
+    SW_EXPECT_EQUAL( 0u, MaterialTestAccess::getTextureSlotCount( *plain ) );
     fixed_string<constant::buffer::kMax64> expectedPlain;
     formatTruncated( expectedPlain, "%#=0", kMaterialTextureCountDefine );
     SW_EXPECT_TRUE( MaterialInstanceTestUtil::hasDefine( plain->getCachedShaderDefines(), expectedPlain ) );
@@ -361,18 +393,7 @@ SW_TEST_CASE( MaterialInstanceTest, QueriesAnswerFromTheVariantDefines )
 
     shared_ptr<MaterialInstance> instance = MaterialInstance::create( material.get() );
     SW_REQUIRE_TRUE( instance->enableKeyword( hashed_string( "Detail" ) ) );
-    SW_EXPECT_TRUE( instance->isKeywordEnabled( "MATERIAL_DETAIL" ) );
     SW_EXPECT_FALSE( material->isKeywordEnabled( "MATERIAL_DETAIL" ) ); // 부모는 그대로다
-
-    MaterialPassFilter required;
-    required._requiredDefine = "MATERIAL_DETAIL";
-    MaterialPassFilter excluded;
-    excluded._excludedDefine = "MATERIAL_DETAIL";
-    SW_EXPECT_TRUE( instance->isDrawnByPass( required ) );
-    SW_EXPECT_FALSE( material->isDrawnByPass( required ) );
-    SW_EXPECT_FALSE( instance->isDrawnByPass( excluded ) );
-    SW_EXPECT_TRUE( material->isDrawnByPass( excluded ) );
-    SW_EXPECT_TRUE( material->isDrawnByPass( MaterialPassFilter{} ) );
 
     const vector<string> defines{ "MATERIAL_TEXTURE_COUNT=3", "MATERIAL_X" };
     SW_EXPECT_TRUE( MaterialPermutation::hasDefineName( defines, kMaterialTextureCountDefine ) ); // NAME=VALUE 는 이름으로 본다
@@ -578,9 +599,7 @@ SW_TEST_CASE( MaterialInstanceTest, ReadersFollowThePackingAndDefineRules )
     SW_EXPECT_NEAR( 1.0f, tint._w, 1e-6f );
 
     float32 scalar = -1.0f;
-    SW_EXPECT_FALSE( material->tryGetScalarParameter( hashed_string( "_useDetail" ), scalar ) ); // 오프셋 0 의 다른 칸을 읽지 않는다
-
-    SW_EXPECT_TRUE( material->isDrawnByPass( MaterialPassFilter{ "MATERIAL_TAG_OUTLINE", "" } ) );
+    SW_EXPECT_FALSE( MaterialTestAccess::tryGetScalarParameter( *material, hashed_string( "_useDetail" ), scalar ) ); // 오프셋 0 의 다른 칸을 읽지 않는다
 }
 
 SW_TEST_FILE_END()

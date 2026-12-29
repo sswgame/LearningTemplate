@@ -4,6 +4,7 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
+#include "Foundation/Reflection/FunctionInfo.h"
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectedValue.h"
@@ -13,6 +14,16 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+
+namespace sw
+{
+    /** @struct ReflectionInvokeTestAccess @brief `ReflectionInvoke` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReflectionInvokeTestAccess
+    {
+        static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler ) { return ReflectionInvoke::registerEventHandler( event, pInstance, handler ); }
+        static bool         canBindEventToFunction( const EventInfo& event, const FunctionInfo& function ) { return ReflectionInvoke::canBindEventToFunction( event, function ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionInvoke )
 
@@ -306,9 +317,9 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsBroadcastsAndUnbindsByName )
 
     sw::vector<sw::ReflectedValue> receivedList;
     uint32                         callCount    = 0;
-    sw::Subscription               subscription = sw::ReflectionInvoke::registerEventHandler( *pEvent, &subject,
-                                                                                              SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&receivedList, &callCount]( const sw::vector<sw::ReflectedValue>& arguments )
-                  {
+    sw::Subscription               subscription = sw::ReflectionInvokeTestAccess::registerEventHandler( *pEvent, &subject,
+                                                                                                        SW_DELEGATE_LAMBDA( sw::ReflectEventHandler, [&receivedList, &callCount]( const sw::vector<sw::ReflectedValue>& arguments )
+    {
         receivedList = arguments;
         ++callCount;
     } ) );
@@ -369,14 +380,14 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsToFunctionByName )
     SW_REQUIRE_NOT_NULL( pDescribe );
 
     // (int32, string) → reportHp(int32): 앞쪽 인자만 넘긴다
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::canBindEventToFunction( *pEvent, *pReportHp ) );
+    SW_EXPECT_TRUE( sw::ReflectionInvokeTestAccess::canBindEventToFunction( *pEvent, *pReportHp ) );
     const sw::Subscription hpSubscription = sw::ReflectionInvoke::registerEventFunction( *pEvent, &source, *pType, "reportHp", &target );
     SW_REQUIRE_TRUE( hpSubscription.isActive() );
     source._onHpChanged.broadcast( 33, sw::string( "hit" ) );
     SW_EXPECT_EQUAL( 33, target._lastReported );
 
     // () → reportHp(int32): 넘길 인자가 없고 기본 인자도 없다 / () → setStatus(=Moving): 기본 인자로 채운다
-    SW_EXPECT_FALSE( sw::ReflectionInvoke::canBindEventToFunction( *pDied, *pReportHp ) );
+    SW_EXPECT_FALSE( sw::ReflectionInvokeTestAccess::canBindEventToFunction( *pDied, *pReportHp ) );
     SW_EXPECT_FALSE( sw::ReflectionInvoke::registerEventFunction( *pDied, &source, *pType, "reportHp", &target ).isActive() );
     const sw::Subscription statusSubscription = sw::ReflectionInvoke::registerEventFunction( *pDied, &source, *pType, "setStatus", &target );
     SW_EXPECT_TRUE( statusSubscription.isActive() );
@@ -384,7 +395,7 @@ SW_TEST_CASE( ReflectionInvokeTest, EventBindsToFunctionByName )
     SW_EXPECT_TRUE( target._status == sw::SampleStatus::Moving );
 
     // (int32, string) → describe(string): int32 를 글로 넘길 수 있다 / 없는 함수는 묶지 않는다
-    SW_EXPECT_TRUE( sw::ReflectionInvoke::canBindEventToFunction( *pEvent, *pDescribe ) );
+    SW_EXPECT_TRUE( sw::ReflectionInvokeTestAccess::canBindEventToFunction( *pEvent, *pDescribe ) );
     SW_EXPECT_FALSE( sw::ReflectionInvoke::registerEventFunction( *pEvent, &source, *pType, "noSuchFunction", &target ).isActive() );
 }
 

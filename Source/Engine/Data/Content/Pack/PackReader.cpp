@@ -274,12 +274,6 @@ namespace sw
             _pDigestSlot->release();
     }
 
-    bool PackReader::isOpen() const
-    {
-        ScopedLock<mutex> lock{ _fileMutex };
-        return _file.isValid();
-    }
-
     optional<PackReader::EntryIndex> PackReader::findEntryIndex( uint64 pathHash ) const
     {
         // FAT 은 경로 해시 오름차순이고 같은 해시가 없다(열 때 확인했다) — 이진 탐색이다. 30 만 항목에 19 단계.

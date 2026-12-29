@@ -1,0 +1,34 @@
+/**
+ * @file FontSubsystemTestAccess.h
+ * @brief 테스트가 `FontSubsystem` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
+ */
+#pragma once
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Text/FontSubsystem.h"
+
+#include "Unit/Core/Log/OnceKeySetTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+#if defined( SW_SHIPPING )
+    #error "FontSubsystemTestAccess.h is test-only"
+#endif
+
+namespace sw
+{
+    /** @brief 폰트 서비스의 경고 기록을 `PROPERTY( Transient )` 개발 구성 칸으로 읽습니다. */
+    struct FontSubsystemTestAccess
+    {
+        static constexpr const utf8* kWarnedOnceField = "_warnedOnce";
+
+        static uint32 getWarnedOnceCount( const sw::FontSubsystem& service ) { return static_cast<uint32>( sw::OnceKeySetTestAccess::getCount( sw::test::ReflectedFieldRead::readReference<sw::OnceKeySet>( service, kWarnedOnceField ) ) ); }
+        static void   registerMemoryFontFile( FontSubsystem& self, string_view path, vector<uint8> bytes )
+        {
+            self._memoryFileMap[StringUtil::toLower( path )] = std::move( bytes );
+        }
+        static bool   initialize( FontSubsystem& self, const AssetID& assetID ) { return self.initialize( assetID ); }
+        static bool   initializeFromCatalog( FontSubsystem& self, FontCatalogDef catalog ) { return self.initializeFromCatalog( catalog ); }
+        static string getCurrentLanguage( const FontSubsystem& self ) { return self.getCurrentLanguage(); }
+    };
+} // namespace sw

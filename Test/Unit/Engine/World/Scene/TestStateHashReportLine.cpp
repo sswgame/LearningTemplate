@@ -9,6 +9,21 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct StateHashHistorySubsystemTestAccess @brief `StateHashHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StateHashHistorySubsystemTestAccess
+    {
+        static void recordChannels( StateHashHistorySubsystem& self, uint64 hostTick ) { self.recordChannels( hostTick ); }
+    };
+
+    /** @struct GameObjectHashTestAccess @brief `GameObjectHash` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameObjectHashTestAccess
+    {
+        static bool parseObjectReport( string_view text, vector<GameObjectHash>& outObjects ) { return GameObjectHash::parseObjectReport( text, outObjects ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestStateHashReportLine )
 
 using namespace sw;
@@ -61,7 +76,7 @@ SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
     string text;
     GameObjectHash::writeObjectReport( leftList, text );
     vector<GameObjectHash> parsedList;
-    SW_REQUIRE_TRUE( GameObjectHash::parseObjectReport( text, parsedList ) );
+    SW_REQUIRE_TRUE( GameObjectHashTestAccess::parseObjectReport( text, parsedList ) );
     SW_REQUIRE_EQUAL( size_t( 3 ), parsedList.size() );
     SW_EXPECT_TRUE( parsedList[2]._name == "Spawn Point" );
     SW_EXPECT_EQUAL( uint64( 0x3333ull ), parsedList[2]._hash );
@@ -79,7 +94,7 @@ SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
     SW_EXPECT_TRUE( names[0] == "Door" );
     SW_EXPECT_TRUE( names[1] == "Hero" );
 
-    SW_EXPECT_FALSE( GameObjectHash::parseObjectReport( "not a hash line\n", parsedList ) );
+    SW_EXPECT_FALSE( GameObjectHashTestAccess::parseObjectReport( "not a hash line\n", parsedList ) );
     SW_EXPECT_TRUE( parsedList.empty() );
 }
 
@@ -292,13 +307,13 @@ SW_TEST_CASE( StateHashReportLineTest, KitChannelsRecordPerHostTickAndKeepHistor
             SW_EXPECT_FALSE( history.registerChannel( "destruction", &other ).isActive() );
             SW_EXPECT_FALSE( history.registerChannel( "Bad Name", &other ).isActive() );
         }
-        history.recordChannels( 1 );
+        StateHashHistorySubsystemTestAccess::recordChannels( history, 1 );
         provider._hash = 0xBBu;
-        history.recordChannels( 2 );
+        StateHashHistorySubsystemTestAccess::recordChannels( history, 2 );
         provider._bReady = SW_FALSE;
-        history.recordChannels( 3 ); // 제공자가 남길 것이 없다고 하면 그 틱은 비어 있다
+        StateHashHistorySubsystemTestAccess::recordChannels( history, 3 ); // 제공자가 남길 것이 없다고 하면 그 틱은 비어 있다
         provider._bReady = SW_TRUE;
-        history.recordChannels( 4 );
+        StateHashHistorySubsystemTestAccess::recordChannels( history, 4 );
 
         vector<StateHashSample> list;
         history.collectChannel( "destruction", 0, 10, list );
@@ -311,7 +326,7 @@ SW_TEST_CASE( StateHashReportLineTest, KitChannelsRecordPerHostTickAndKeepHistor
         SW_EXPECT_EQUAL( uint64( 8 ), latest._tick );
     }
     // 구독이 풀려도 줄과 이력은 남고, 새 샘플은 더 이상 쌓이지 않는다.
-    history.recordChannels( 5 );
+    StateHashHistorySubsystemTestAccess::recordChannels( history, 5 );
     vector<StateHashSample> afterReleases;
     history.collectChannel( "destruction", 0, 10, afterReleases );
     SW_EXPECT_EQUAL( size_t( 3 ), afterReleases.size() );
@@ -325,7 +340,7 @@ SW_TEST_CASE( StateHashReportLineTest, KitChannelsRecordPerHostTickAndKeepHistor
     // 같은 이름으로 다시 등록하면 그 줄을 이어 쓴다.
     Subscription again = history.registerChannel( "destruction", &provider );
     SW_REQUIRE_TRUE( again.isActive() );
-    history.recordChannels( 6 );
+    StateHashHistorySubsystemTestAccess::recordChannels( history, 6 );
     history.collectChannel( "destruction", 0, 10, afterReleases );
     SW_EXPECT_EQUAL( size_t( 4 ), afterReleases.size() );
 }

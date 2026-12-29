@@ -141,7 +141,6 @@ namespace sw
         void recordDroppedArrival() { ++_droppedArrivalCount; }
         void setServerStats( const LoadBotServerStats& serverStats ) { _serverStats = serverStats; }
 
-        void   summarize( vector<LoadBotActionSummary>& outSummaries ) const;
         string formatTable( Duration elapsed ) const;
         /** @brief 보고서 JSON 글입니다. 시나리오 이름 등에 잘못된 UTF-8 이 있으면 오류입니다(`JSONDocument::dump`). */
         [[nodiscard]] expected<string> formatJSON( const LoadBotScenario& scenario, Duration elapsed ) const;
@@ -149,14 +148,17 @@ namespace sw
         // 동작 · 푸시 · 연결 · 버린 도착의 수는 요약(`summarize`)과 보고서(`formatTable` · `formatJSON`)로만 읽는다.
         int64                     getTotalCompletedCount() const;
         int64                     getTotalErrorCount() const;
-        int64                     getErrorKeyCount( string_view errorKey ) const;
         const LoadBotServerStats& getServerStats() const { return _serverStats; }
 
     private:
+        friend struct LoadBotMetricsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 서로 다른 경기 id 수입니다. */
         int64 getDistinctMatchCount() const;
         /** @brief 봇이 받은 `kBusy`(저장소 충돌을 서버 재시도 안에 풀지 못함) 수입니다. */
         int64 getBusyCount() const;
+        void  summarize( vector<LoadBotActionSummary>& outSummaries ) const;
+        int64 getErrorKeyCount( string_view errorKey ) const;
 
     private:
         vector<vector<int64>> _samplesByAction; ///< 동작 번호 → 지연 표본

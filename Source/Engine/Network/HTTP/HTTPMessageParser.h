@@ -159,11 +159,12 @@ namespace sw
 
         string_view getBodyText() const { return _bodyBytes.view(); }
 
+    private:
+        friend struct HTTPClientResponseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        const HTTPHeader* findHeader( string_view name ) const;
         /** @brief HTTP 날짜(IMF-fixdate, `Sun, 06 Nov 1994 08:49:37 GMT`)를 유닉스 시각(밀리초)으로 읽습니다. 꼴이 다르면 비어 있습니다. */
         [[nodiscard]] static optional<int64> parseDate( string_view text );
-
-    private:
-        const HTTPHeader* findHeader( string_view name ) const;
 
     private:
         string _failureText{};
@@ -181,7 +182,6 @@ namespace sw
 
         const HTTPHeader* findHeader( string_view name ) const;
         const HTTPHeader* findQuery( string_view name ) const;
-        string_view       getBodyText() const { return _bodyBytes.view(); }
     };
 
     /** @brief 서버가 돌려줄 응답입니다. */
@@ -254,8 +254,6 @@ namespace sw
         /** @brief 실패한 요청에 서버가 돌려줄 상태 코드입니다(431 머리 · 트레일러 상한, 413 몸 · 원시 바이트 상한, 405 받지 않는 방법, 그 밖 400). */
         int32               getFailureStatus() const { return _failureStatus; }
         int32               getStatusCode() const { return _statusCode; }
-        HTTPMethod          getMethod() const { return _method; }
-        const string&       getTarget() const { return _target; }
         vector<HTTPHeader>& getHeaders() { return _headers; } // 끝난 응답의 머리를 옮겨 가는 쪽이 쓴다(`getBody` 와 같다)
         SecretBuffer&       getBody() { return _bodyBytes; }
 

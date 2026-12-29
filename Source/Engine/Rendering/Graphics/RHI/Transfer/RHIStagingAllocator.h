@@ -110,14 +110,6 @@ namespace sw
         void shutdown();
 
         /**
-         * @brief @p sizeBytes 를 담을 구간을 잡습니다. 먼저 @p completedSerial 이하로 끝난 구간을 모두 돌려받습니다.
-         * @param completedSerial 전송 완료 워터마크입니다(`RHITransferSerials::getWatermark`).
-         * @return `Allocated` 면 @p outSpan 이 유효합니다(링보다 크면 단독 구간). `Full` 과 `TooLarge` 면 @p outSpan 은 빈 구간입니다.
-         *         단독 구간도 링 구간과 같이 `markSubmitted` 나 `free` 로 한 번 돌려줍니다(돌려주지 않으면 구간의 소멸자가 `free` 한다).
-         */
-        [[nodiscard]] RHIStagingAllocateResult allocate( uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan );
-
-        /**
          * @brief 구간을 실은 전송의 시리얼을 붙입니다. 워터마크가 이 시리얼을 지나면 구간이 돌아옵니다.
          * @details 되읽기 링은 제출 때 붙이지 않는다(GPU 가 끝나도 CPU 가 아직 읽지 않았다). 결과를 버릴 때(`discardTextureReadback`)만 붙여 GPU 가 그 구간에 다 쓴 뒤 돌려받는다.
          */
@@ -154,6 +146,8 @@ namespace sw
         }
 
     private:
+        friend struct RHIStagingAllocatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 바이트 크기를 할당기의 칸 수로 올림합니다. */
         [[nodiscard]] uint32 toSlotCount( uint64 sizeBytes ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief `_mutex` 를 쥔 채 부릅니다. */
@@ -179,6 +173,14 @@ namespace sw
          */
         [[nodiscard]] static RHISubmitResult completeAllocation( RHIStagingAllocator& tracker, const RHITransferSerials& serials, RHIStagingAllocateResult result, uint64 sizeBytes,
                                                                  const utf8* pBackend, const utf8* pCaller, RHIStagingSpan& span );
+
+        /**
+         * @brief @p sizeBytes 를 담을 구간을 잡습니다. 먼저 @p completedSerial 이하로 끝난 구간을 모두 돌려받습니다.
+         * @param completedSerial 전송 완료 워터마크입니다(`RHITransferSerials::getWatermark`).
+         * @return `Allocated` 면 @p outSpan 이 유효합니다(링보다 크면 단독 구간). `Full` 과 `TooLarge` 면 @p outSpan 은 빈 구간입니다.
+         *         단독 구간도 링 구간과 같이 `markSubmitted` 나 `free` 로 한 번 돌려줍니다(돌려주지 않으면 구간의 소멸자가 `free` 한다).
+         */
+        [[nodiscard]] RHIStagingAllocateResult allocate( uint64 sizeBytes, uint64 completedSerial, RHIStagingSpan& outSpan );
 
     private:
         mutable mutex                      _mutex;

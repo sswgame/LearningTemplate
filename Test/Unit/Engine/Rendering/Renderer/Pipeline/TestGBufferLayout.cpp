@@ -11,6 +11,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct GBufferLayoutTestAccess @brief `GBufferLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GBufferLayoutTestAccess
+    {
+        static const utf8* getShadingModelName( optional<ShadingModelID> id ) { return GBufferLayout::getShadingModelName( std::move( id ) ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGBufferLayout )
 
 // G버퍼 명세 한 벌 — 셰이더 판 번호 · PSO 포맷 · 값 풀이가 같은 표를 본다.
@@ -93,7 +102,7 @@ SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
     }
     SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 0.0f ) == ShadingModelID::None );
     SW_EXPECT_FALSE( GBufferLayout::decodeShadingModel( 1.0f ).has_value() );
-    SW_EXPECT_TRUE( string_view( GBufferLayout::getShadingModelName( nullopt ) ) == "Shading model: (out of table)" );
+    SW_EXPECT_TRUE( string_view( GBufferLayoutTestAccess::getShadingModelName( nullopt ) ) == "Shading model: (out of table)" );
 }
 
 /**

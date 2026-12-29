@@ -105,8 +105,6 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 바이트가 깨졌거나 값이 범위 밖이면 상태를 바꾸지 않고 false 를 반환합니다(id 가 카탈로그에 있는지는 `isKnownTo` 입니다).
          */
         SW_DECLARE_REFLECTED_STATE_IO()
-        /** @brief 칸 사이 규칙(PP ≤ 최대 PP, 노력치 합, HP ≤ 최대 HP)을 지키는지입니다. 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. */
-        [[nodiscard]] bool isStateConsistent() const;
         /** @brief 칸 사이 규칙(`isStateConsistent`)을 어기면 오류를 적어 읽기를 거절합니다(`REFLECT( ReadValidate )`). 이 개체를 안쪽 구조체 칸으로 싣는 보관함 · 전투에서도 원소마다 돈다. */
         void validateRead( ValidationContext& context ) const;
         /** @brief 종, 성격, 기술, 지닌 물건이 모두 카탈로그에 있고 친밀도가 카탈로그 범위 안인지입니다. 카탈로그를 가진 쪽이 읽은 뒤에 봅니다. */
@@ -119,10 +117,6 @@ namespace sw
         static constexpr int32 kMaxEvTotal     = 510;
         static constexpr int32 kMaxStatusTurns = 16; ///< `_statusTurns` 의 상한이다(맹독의 n 이 15 에서 멈추고 다음 값으로 16 을 둔다. 수면은 3 까지)
 
-        /** @brief 능력치 하나를 위 공식으로 계산합니다. */
-        static int32 computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent );
-        /** @brief 개체의 능력치를 다시 계산합니다. 최대 HP 가 바뀐 만큼 지금 HP 도 옮깁니다(기절한 개체는 0으로 그대로 둡니다). */
-        static void computeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster );
         /**
          * @brief 종과 레벨로 새 개체를 만듭니다. 개체값은 0..31 을 굴리고 성격은 카탈로그의 성격 중 하나를 굴립니다(시드가 같으면 같은 개체가 나옵니다).
          * @details 기술은 그 레벨까지 배우는 것 중 마지막 네 개다. 종이 없거나 레벨이 1 ~ `kMaxLevel` 밖이면 빈 종 id 의 개체가 된다(레벨을 맞추지 않는다).
@@ -140,11 +134,6 @@ namespace sw
         /** @brief 기술을 배웁니다. 빈 슬롯이 있으면 거기에, 없으면 @p replaceSlot 을 바꿉니다(−1이면 실패). 이미 아는 기술도 실패합니다. */
         [[nodiscard]] static bool learnMove( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& moveID,
                                              int32 replaceSlot = constant::invalid_index::kInt32 );
-        /**
-         * @brief 맞는 첫 진화 분기의 종을 반환합니다. 없으면 빈 이름을 반환합니다.
-         * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
-         */
-        static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
         /** @brief 종을 바꾸고 능력치를 다시 계산하며 새 종이 지금 레벨에 배우는 기술을 배웁니다(개체값, 노력치, 성격, 경험치는 그대로 둡니다). 배웠거나 슬롯이 차 막힌 기술은 @p outEvents 에 더합니다. */
         [[nodiscard]] static bool evolve( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster, const hashed_string& targetSpeciesID, vector<MonsterGrowthEvent>& outEvents );
         /** @brief HP, PP, 상태이상을 모두 회복합니다(포켓몬 센터). 알은 그대로 둡니다. */
@@ -160,8 +149,21 @@ namespace sw
                                                               DeterministicRandom32& random );
 
     private:
+        friend struct MonsterInstanceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 노력치 여섯 칸의 합입니다(`kMaxEvTotal` 이하가 규칙이다). */
         int32 getEvTotal() const;
+        /** @brief 칸 사이 규칙(PP ≤ 최대 PP, 노력치 합, HP ≤ 최대 HP)을 지키는지입니다. 칸마다의 범위는 `PROPERTY( Min · Max )` 가 지킨다. */
+        [[nodiscard]] bool isStateConsistent() const;
+        /** @brief 능력치 하나를 위 공식으로 계산합니다. */
+        static int32 computeStat( MonsterStat stat, int32 baseStat, int32 iv, int32 ev, int32 level, int32 naturePercent );
+        /** @brief 개체의 능력치를 다시 계산합니다. 최대 HP 가 바뀐 만큼 지금 HP 도 옮깁니다(기절한 개체는 0으로 그대로 둡니다). */
+        static void computeStats( const MonsterCollectorCatalog& catalog, MonsterInstance& inoutMonster );
+        /**
+         * @brief 맞는 첫 진화 분기의 종을 반환합니다. 없으면 빈 이름을 반환합니다.
+         * @param context 계기(아이템 · 교환 · 없으면 성장)와 시간대 · 장소. 레벨 · 친밀도는 개체의 값을 씁니다(`EvolutionDef`).
+         */
+        static hashed_string findEvolution( const MonsterCollectorCatalog& catalog, const MonsterInstance& monster, EvolutionContext context );
     };
 
     /** @brief 성장에서 일어난 일입니다. */

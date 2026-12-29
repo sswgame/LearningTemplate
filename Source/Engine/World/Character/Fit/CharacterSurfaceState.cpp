@@ -21,11 +21,6 @@ namespace sw
     {
     }
 
-    bool SurfaceChannelTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );
-    }
-
     bool SurfaceChannelTable::loadFromAsset( const AssetID& assetID )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "SurfaceChannels", *this, &SurfaceChannelTable::readRoot );

@@ -277,12 +277,6 @@ namespace sw
          *          주소는 로그인 흐름에서 서버 · 플랫폼 응답으로 올 수 있다.
          */
         static bool launchURL( string_view url );
-        /**
-         * @brief @p url 이 `http://` · `https://`(대소문자 무시) 뒤에 비지 않은 호스트가 오고, RFC 3986 글자(비예약 · 예약 · `%`) 가운데 따옴표 · `$` 를 뺀 것만 쓰면 true 입니다.
-         * @details 공백 · 따옴표 · 역슬래시 · 백틱 · `$` · 제어 문자를 거절한다. 셸을 거치지는 않지만 `xdg-open` 이 셸 스크립트라 잘못 만든 주소를 입구에서 거른다.
-         *          외부 로그인 주소는 쿼리를 퍼센트 인코딩하므로(`PercentUtil::encode`) 이 규칙에 걸리지 않는다.
-         */
-        [[nodiscard]] static bool isOpenableURL( string_view url );
 
         /**
          * @brief 파일 관리자에서 @p filePath 를 고른 채 엽니다. 기다리지 않습니다. 열었으면 true 입니다.
@@ -374,6 +368,8 @@ namespace sw
         [[nodiscard]] static bool writeStandardOutput( string_view text );
 
     private:
+        friend struct ProcessTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void shutdown();
         /** @brief 이동 생성 · 이동 대입이 칸을 맞바꾸는 한 곳입니다. 칸을 더하면 여기만 고친다. */
         void swapWith( Process& other ) noexcept;
@@ -385,6 +381,12 @@ namespace sw
         [[nodiscard]] size_t readOutputBytes( utf8* pBuffer, size_t capacity );
         /** @brief (플랫폼) `isOpenableURL` 을 통과한 @p url 을 기본 브라우저로 엽니다. */
         [[nodiscard]] static bool launchURLPlatform( string_view url );
+        /**
+         * @brief @p url 이 `http://` · `https://`(대소문자 무시) 뒤에 비지 않은 호스트가 오고, RFC 3986 글자(비예약 · 예약 · `%`) 가운데 따옴표 · `$` 를 뺀 것만 쓰면 true 입니다.
+         * @details 공백 · 따옴표 · 역슬래시 · 백틱 · `$` · 제어 문자를 거절한다. 셸을 거치지는 않지만 `xdg-open` 이 셸 스크립트라 잘못 만든 주소를 입구에서 거른다.
+         *          외부 로그인 주소는 쿼리를 퍼센트 인코딩하므로(`PercentUtil::encode`) 이 규칙에 걸리지 않는다.
+         */
+        [[nodiscard]] static bool isOpenableURL( string_view url );
 
     private:
         void*  _pNativeHandle;

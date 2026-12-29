@@ -45,8 +45,6 @@ namespace sw::editor
 
         /** @brief 기준 글을 @p text 로 맞춥니다(로드 · 저장 · 되돌리기 뒤). 쥔 구간은 버린다 — 그 기준선이 없어졌다. */
         void resetBaseline( string text );
-        /** @brief 마지막으로 기록한(또는 맞춘) 글입니다. */
-        const string& getBaseline() const { return *_pBaseline; }
         /** @brief 구간을 쥐고 있으면 true 입니다(편집이 있었고 아직 기록하지 않았다). */
         bool isHolding() const { return _bHolding == SW_TRUE; }
 
@@ -73,6 +71,8 @@ namespace sw::editor
         [[nodiscard]] optional<DocumentEdit> finish( string after );
 
     private:
+        friend struct DocumentEditTransactionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지금 글 @p after 로 편집을 판정합니다(`updateEdit` 가 글이 필요할 때만 부른다). */
         [[nodiscard]] optional<DocumentEdit> updateEditText( string_view label, string after, EditInteraction interaction );
 

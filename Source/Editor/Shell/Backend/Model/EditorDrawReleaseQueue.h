@@ -72,10 +72,10 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief GPU 가 쉬고 렌더 스레드가 멈춘 뒤에 호출합니다. 넘기지 않은 해제를 지금 모두 실행합니다. */
         void flushAll();
-        /** @brief 아직 디바이스로 넘기지 않은 해제 수를 반환합니다. */
-        uint32 getPendingCount() const;
 
     private:
+        friend struct EditorDrawReleaseQueueTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RetireList<RHIResourceReleaseDelegate> _entries SW_GUARDED_BY( _mutex ); ///< 키 = 이 번호 이상의 스냅샷은 해제된 리소스를 그리지 않는다
         mutable mutex                                   _mutex;
         uint64 _lastPublishedSequence                   SW_GUARDED_BY( _mutex );

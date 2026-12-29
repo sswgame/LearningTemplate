@@ -42,8 +42,6 @@ namespace sw::editor
         [[nodiscard]] static bool saveLocalizationProject( AssetWriter& writer, LocalizationSheet& inoutSheet );
         /** @brief `saveLocalizationProject` 가 쓸 수 있는 파일(원문 테이블 · 문화권마다 번역 테이블, 디스크 경로)을 @p outPaths 에 더합니다. 쓰기 전 읽기 전용 확인이 본다. */
         static void collectLocalizationFiles( const LocalizationSheet& sheet, vector<DiskPath>& outPaths );
-        /** @brief @p dataFolder(`collectGameDataFolders` 의 하나) 아래 XML 파일 목록을 @p outList 뒤에 더합니다. 에디터 상태를 읽지 않아 워커에서 불러도 된다. 폴더가 없거나 목록이 도중에 멈췄으면 false 입니다(`EditorContentScan::collectFiles` 와 같다). */
-        [[nodiscard]] static bool collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList );
 
         /** @brief 활성 게임이 싣는 팩마다의 `data` 폴더 디스크 경로입니다(`EditorPaths::collectGamePackRoots`). 폴더가 없는 팩은 빠진다. */
         static vector<GameDataFolder> collectGameDataFolders();
@@ -52,5 +50,11 @@ namespace sw::editor
         static optional<LocalizationSheet> loadLocalizationJob( const string& projectPath, const StopToken& stopToken );
         /** @brief 워커 본문: @p dataFolders(`collectGameDataFolders`, 게임 스레드가 찾는다)마다 XML 목록을 모아 잇습니다. 종료 신호가 오르면 싣지 않는다. */
         static optional<vector<GameDataFileEntry>> collectGameDataJob( const vector<GameDataFolder>& dataFolders, const StopToken& stopToken );
+
+    private:
+        friend struct EditorLocalizationCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief @p dataFolder(`collectGameDataFolders` 의 하나) 아래 XML 파일 목록을 @p outList 뒤에 더합니다. 에디터 상태를 읽지 않아 워커에서 불러도 된다. 폴더가 없거나 목록이 도중에 멈췄으면 false 입니다(`EditorContentScan::collectFiles` 와 같다). */
+        [[nodiscard]] static bool collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList );
     };
 } // namespace sw::editor

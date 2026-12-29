@@ -99,8 +99,6 @@ namespace sw
 
         static constexpr uint32 getFirstRoomID( HubCardGameType type ) { return kFirstRoomID + static_cast<uint32>( type ) * kRoomsPerType; }
         static constexpr uint32 getLastRoomID( HubCardGameType type ) { return getFirstRoomID( type ) + kRoomsPerType - 1; }
-        /** @brief 방 번호가 속한 종류입니다. 번호는 `kFirstRoomID` ~ `kMaxRoomID` 안이어야 한다(`canCreateRoom` 이 그 밖의 방을 만들지 못하게 한다). */
-        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return static_cast<HubCardGameType>( ( roomID - kFirstRoomID ) / kRoomsPerType ); }
 
         HubCardTurnPolicy();
 
@@ -126,6 +124,12 @@ namespace sw
          *          다른 길(@p bAlternate): 셰딩 카드 게임은 뽑기, 맞고는 스톱, 포커는 폴드. 내 차례가 아니어도 행동을 만든다 — 거절은 서버가 한다.
          */
         [[nodiscard]] static CardAction chooseAction( const HubCardSeatView& view, bool bAlternate );
+
+    private:
+        friend struct HubCardTurnPolicyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 방 번호가 속한 종류입니다. 번호는 `kFirstRoomID` ~ `kMaxRoomID` 안이어야 한다(`canCreateRoom` 이 그 밖의 방을 만들지 못하게 한다). */
+        static constexpr HubCardGameType getTypeOfRoom( uint32 roomID ) { return static_cast<HubCardGameType>( ( roomID - kFirstRoomID ) / kRoomsPerType ); }
 
     private:
         SipHashKey _shuffleKey;

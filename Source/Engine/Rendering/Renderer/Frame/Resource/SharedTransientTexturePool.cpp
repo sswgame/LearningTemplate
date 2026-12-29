@@ -55,16 +55,6 @@ namespace sw
         SW_ASSERT( false && "transient texture returned by a holder that does not lease it" );
     }
 
-    uint32 SharedTransientTexturePool::getLiveCount() const
-    {
-        uint32 count{ 0 };
-        for ( const Entry& entry : _entries )
-        {
-            count += entry._holders.empty() ? 0u : 1u;
-        }
-        return count;
-    }
-
     bool SharedTransientTexturePool::isSameDesc( const RHITextureDesc& left, const RHITextureDesc& right )
     {
         const bool bSameShape = left._width == right._width && left._height == right._height && left._arraySize == right._arraySize && left._mipLevels == right._mipLevels &&

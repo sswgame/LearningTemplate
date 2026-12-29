@@ -25,5 +25,6 @@ namespace sw
         /** @brief 수치 묶음을 직접 고칩니다(읽기 검사에 틀린 바이트를 만들 때 · 마력을 쓸 때). */
         static NeedSet&                    editNeeds( AdventureVitals& vitals ) { return test::ReflectedFieldRead::edit<NeedSet>( vitals, kNeedsField ); }
         static bool                        isDead( const AdventureVitals& vitals ) { return getHealth( vitals ).isDead(); }
+        static int32                       getMaxHealthQuarters( const AdventureVitals& self ) { return self.getMaxHealthQuarters(); }
     };
 } // namespace sw

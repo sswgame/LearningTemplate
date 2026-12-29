@@ -58,8 +58,6 @@ namespace sw::editor
          * @return 원본도 저장소 주소도 없거나, 저장소 설정이 틀렸거나, 로컬 저장소에 그 내용이 없으면 까닭입니다.
          */
         [[nodiscard]] static expected<DiskPath> resolve( const DiskPath& sourcePath );
-        /** @brief `resolve` 를 저장소 뿌리 @p storeRoot 로 합니다. */
-        [[nodiscard]] static expected<DiskPath> resolveInStore( const DiskPath& sourcePath, const AbsolutePath& storeRoot );
         /** @brief 원본 @p sourcePath 의 바이트를 읽습니다(`resolve`). 풀지 못했거나 읽지 못했거나 비었으면 false 입니다 — 저장소 주소를 풀지 못한 까닭은 오류로 남기고, 없는 파일은 부르는 쪽이 알린다. */
         [[nodiscard]] static bool readBytes( const DiskPath& sourcePath, vector<uint8>& outBytes );
 
@@ -72,6 +70,11 @@ namespace sw::editor
         /** @brief @p folder(하위까지)에서 파일은 없고 서술이 저장소 주소를 적은 원본의 디스크 경로를 @p inoutSourcePaths(그 폴더에서 찾은 파일들) 끝에 더합니다 — 원본을 훑는 쪽이 파일 목록에 더한다. */
         static void collectStoredSources( const AbsolutePath& folder, vector<AbsolutePath>& inoutSourcePaths );
 
+    private:
+        friend struct AssetSourceLocatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `resolve` 를 저장소 뿌리 @p storeRoot 로 합니다. */
+        [[nodiscard]] static expected<DiskPath> resolveInStore( const DiskPath& sourcePath, const AbsolutePath& storeRoot );
         /** @brief 설정(`AssetSourceStoreConfig`)의 저장소 뿌리입니다. 설정이 없거나 틀렸거나 환경 변수가 비었으면 까닭입니다. */
         [[nodiscard]] static expected<AbsolutePath> loadStoreRoot();
     };

@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBlockAndPipe )
 
@@ -21,10 +22,10 @@ using namespace sw;
 /** @brief [BumpBlockTest] 올라가는 몸만 두들긴 것이다 */
 SW_TEST_CASE( BumpBlockTest, OnlyRisingBodiesBump )
 {
-    SW_EXPECT_TRUE( ItemBoxComponent::isBumpFromBelow( float3{ 0.0f, 3.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( ItemBoxComponent::isBumpFromBelow( float3{ 2.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( ItemBoxComponent::isBumpFromBelow( float3{ 0.0f, -3.0f, 0.0f } ) );
-    SW_EXPECT_FALSE( ItemBoxComponent::isBumpFromBelow( nullopt ) );
+    SW_EXPECT_TRUE( ItemBoxComponentTestAccess::isBumpFromBelow( float3{ 0.0f, 3.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( ItemBoxComponentTestAccess::isBumpFromBelow( float3{ 2.0f, 0.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( ItemBoxComponentTestAccess::isBumpFromBelow( float3{ 0.0f, -3.0f, 0.0f } ) );
+    SW_EXPECT_FALSE( ItemBoxComponentTestAccess::isBumpFromBelow( nullopt ) );
 }
 
 /** @brief [PipeTest] 버튼 관은 들어오기만 해서는 옮기지 않고, 발동하면 옮기며, 짝 관이 도착한 것을 막지 않아 곧바로 되돌아갈 수 있다 */

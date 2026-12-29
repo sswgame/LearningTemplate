@@ -175,19 +175,6 @@ namespace sw
         }
     }
 
-    void MaterialGraphNodeRegistry::collectProblems( vector<string>& outProblems )
-    {
-        for ( const MaterialGraphNodeType* pType : MaterialGraphNodeType::getEntries().getItems() )
-        {
-            if ( pType->findProblem() != nullptr )
-            {
-                string problem{ pType->getName() };
-                problem.append( ": " ).append( pType->findProblem() );
-                outProblems.push_back( std::move( problem ) );
-            }
-        }
-    }
-
     bool MaterialGraphNodeRegistry::parseInputInfo( string_view entry, MaterialGraphInputInfo& outPin )
     {
         string_view name;

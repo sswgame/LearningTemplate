@@ -75,26 +75,22 @@ namespace sw
             const Entry* pEntry = findEntry( name, slot, RenderGraphViewableType::Buffer );
             return pEntry != nullptr ? pEntry->getBuffer() : RHIBufferHandle{};
         }
-        /** @brief 이름 @p name 칸 @p slot 의 텍스처입니다. 없으면 0 입니다. */
-        RHITextureHandle findTexture( const hashed_string& name, uint32 slot ) const
-        {
-            const Entry* pEntry = findEntry( name, slot, RenderGraphViewableType::Texture );
-            return pEntry != nullptr ? pEntry->getTexture() : RHITextureHandle{};
-        }
         /** @brief 등록 전부입니다(등록 순서). */
         const vector<Entry>& getEntries() const { return _entries; }
         /** @brief 이름마다 처음 등록한 원소의 번호(`getEntries`)입니다. 이름마다 한 번 할 일(그래프에 들이기)이 이것만 돈다. */
         const vector<uint32>& getFirstEntries() const { return _firstEntries; }
         /** @brief 이름 @p name 의 칸마다 원소 번호입니다(`getEntries`, 등록하지 않은 칸은 `constant::invalid_index::kUint32`). 등록이 없으면 nullptr 입니다. 레벨 콜백이 이름의 모든 칸을 한 묶음으로 옮긴다. */
         const vector<uint32>* findSlots( const hashed_string& name ) const;
-        /** @brief 이름 @p name 칸 @p slot 의 등록입니다. 없으면 nullptr 입니다. */
-        const Entry* findEntry( const hashed_string& name, uint32 slot ) const;
         /** @brief 이름 @p name 칸 @p slot 의 등록이 종류 @p viewable 이면 그 등록입니다. 없거나 다른 종류면 nullptr 입니다(조회 한 번으로 핸들 · 뷰 번호를 함께 읽는다). */
         const Entry* findEntry( const hashed_string& name, uint32 slot, RenderGraphViewableType viewable ) const;
 
     private:
+        friend struct RenderGraphImportedResourceTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void registerEntry( const Entry& entry );
         void registerBufferEntry( Entry entry, const RHIStructuredBuffer& buffer );
+        /** @brief 이름 @p name 칸 @p slot 의 등록입니다. 없으면 nullptr 입니다. */
+        const Entry* findEntry( const hashed_string& name, uint32 slot ) const;
 
     private:
         vector<Entry>                                _entries;

@@ -7,6 +7,18 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
+namespace sw
+{
+    /** @struct HeistTargetComponentTestAccess @brief `HeistTargetComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HeistTargetComponentTestAccess
+    {
+        static int32           computeScore( const GameFlags& flags, const vector<HeistPreparation>& preparations, const FlagName& approach ) { return HeistTargetComponent::computeScore( flags, preparations, approach ); }
+        static int32           computeCrewScore( const GameFlags& flags, const vector<HeistCrewMember>& crews, const FlagName& approach ) { return HeistTargetComponent::computeCrewScore( flags, crews, approach ); }
+        static int64           computePlayerTake( const GameFlags& flags, const vector<HeistCrewMember>& crews, int64 take ) { return HeistTargetComponent::computePlayerTake( flags, crews, take ); }
+        static HeistHireResult hireMember( GameFlags& flags, Wallet& wallet, const hashed_string& currency, const vector<HeistCrewMember>& crews, const FlagName& member, int32 maxSharePercent ) { return HeistTargetComponent::hireMember( flags, wallet, currency, crews, member, maxSharePercent ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHeistTarget )
 
 SW_TEST_CASE( HeistTarget, OnlyFinishedPreparationsForTheApproachCount )
@@ -20,11 +32,11 @@ SW_TEST_CASE( HeistTarget, OnlyFinishedPreparationsForTheApproachCount )
         sw::HeistPreparation{ bomb, loud, 2 },
     };
     sw::GameFlags flags;
-    SW_EXPECT_EQUAL( sw::HeistTargetComponent::computeScore( flags, preparations, quiet ), 0 );
+    SW_EXPECT_EQUAL( sw::HeistTargetComponentTestAccess::computeScore( flags, preparations, quiet ), 0 );
     flags.setFlag( scout );
     flags.setFlag( bomb );
-    SW_EXPECT_EQUAL( sw::HeistTargetComponent::computeScore( flags, preparations, quiet ), 1 );
-    SW_EXPECT_EQUAL( sw::HeistTargetComponent::computeScore( flags, preparations, loud ), 3 );
+    SW_EXPECT_EQUAL( sw::HeistTargetComponentTestAccess::computeScore( flags, preparations, quiet ), 1 );
+    SW_EXPECT_EQUAL( sw::HeistTargetComponentTestAccess::computeScore( flags, preparations, loud ), 3 );
 }
 
 SW_TEST_CASE( HeistTarget, HiringChecksRoleShareAndMoneyBeforeSpending )
@@ -44,7 +56,7 @@ SW_TEST_CASE( HeistTarget, HiringChecksRoleShareAndMoneyBeforeSpending )
     sw::Wallet    wallet;
     SW_EXPECT_TRUE( wallet.add( dollar, 20 ) );
     const auto hire = [&]( const sw::FlagName& member )
-    { return sw::HeistTargetComponent::hireMember( flags, wallet, dollar, crews, member, 50 ); };
+    { return sw::HeistTargetComponentTestAccess::hireMember( flags, wallet, dollar, crews, member, 50 ); };
 
     SW_EXPECT_TRUE( hire( sw::test::declareTestFlag( "heistTest.stranger" ) ) == sw::HeistHireResult::UnknownMember );
     SW_EXPECT_TRUE( hire( first ) == sw::HeistHireResult::Hired );
@@ -54,7 +66,7 @@ SW_TEST_CASE( HeistTarget, HiringChecksRoleShareAndMoneyBeforeSpending )
     SW_EXPECT_TRUE( hire( third ) == sw::HeistHireResult::NotEnoughMoney );
     SW_EXPECT_EQUAL( wallet.getBalance( dollar ), int64( 12 ) );
     SW_EXPECT_FALSE( flags.hasFlag( third ) );
-    SW_EXPECT_EQUAL( sw::HeistTargetComponent::computeCrewScore( flags, crews, sw::FlagName{} ), 1 );
+    SW_EXPECT_EQUAL( sw::HeistTargetComponentTestAccess::computeCrewScore( flags, crews, sw::FlagName{} ), 1 );
 }
 
 SW_TEST_CASE( HeistTarget, CrewSharesAreFlooredAndTheRestIsThePlayers )
@@ -66,11 +78,11 @@ SW_TEST_CASE( HeistTarget, CrewSharesAreFlooredAndTheRestIsThePlayers )
         sw::HeistCrewMember{ second, sw::hashed_string( "b" ), sw::FlagName{}, 1, 0, 30 },
     };
     sw::GameFlags flags;
-    SW_EXPECT_EQUAL( sw::HeistTargetComponent::computePlayerTake( flags, crews, 101 ), int64( 101 ) );
+    SW_EXPECT_EQUAL( sw::HeistTargetComponentTestAccess::computePlayerTake( flags, crews, 101 ), int64( 101 ) );
     flags.setFlag( first );
     flags.setFlag( second );
-    SW_EXPECT_EQUAL( sw::HeistTargetComponent::computePlayerTake( flags, crews, 101 ), int64( 51 ) );
-    SW_EXPECT_EQUAL( sw::HeistTargetComponent::computePlayerTake( flags, crews, 0 ), int64( 0 ) );
+    SW_EXPECT_EQUAL( sw::HeistTargetComponentTestAccess::computePlayerTake( flags, crews, 101 ), int64( 51 ) );
+    SW_EXPECT_EQUAL( sw::HeistTargetComponentTestAccess::computePlayerTake( flags, crews, 0 ), int64( 0 ) );
 }
 
 SW_TEST_FILE_END()

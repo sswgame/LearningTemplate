@@ -90,7 +90,6 @@ namespace sw
         uint32                   _outputBits{ 0 }; ///< 들어올 때는 지난 스텝의 출력이고, 나갈 때는 이번 스텝의 출력이다
 
         bool isInput( uint32 port ) const { return ( _inputBits & ( 1u << port ) ) != 0; }
-        bool wasInput( uint32 port ) const { return ( _previousInputBits & ( 1u << port ) ) != 0; }
         bool isRising( uint32 port ) const { return isInput( port ) && wasInput( port ) == false; }
         bool wasOutput( uint32 port ) const { return ( _outputBits & ( 1u << port ) ) != 0; }
         /** @brief 연결됐으면 그 수준이고, 아니면 @p bUnconnected 입니다. 자동 시작이나 처음부터 켜짐 같은 매개변수가 기본값을 정합니다. */
@@ -104,7 +103,10 @@ namespace sw
         void setOutput( uint32 port, bool bValue );
 
     private:
+        friend struct GimmickNodeContextTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool isConnected( uint32 port ) const { return ( _connectedInputBits & ( 1u << port ) ) != 0; }
+        bool wasInput( uint32 port ) const { return ( _previousInputBits & ( 1u << port ) ) != 0; }
     };
 
     /**
@@ -208,14 +210,18 @@ namespace sw
 
         /** @brief 종류를 모두 뺍니다(서브시스템이 다시 세울 때). */
         void clear();
-        /** @brief 종류를 추가합니다. 이름이 이미 있거나, 이름의 32 비트 해시가 다른 종류와 같거나(오류 로그), 포트가 32 개를 넘거나, 상태 슬롯이 `GimmickNodeState::kMaxSlotCount` 를 넘거나, 에셋 매개변수가 대상 종류를 선언하지 않았으면 false 입니다. */
-        [[nodiscard]] bool registerType( const GimmickNodeType& type );
         /** @brief 이름에 해당하는 종류입니다. 없으면 nullptr 입니다. */
         const GimmickNodeType*          findType( const hashed_string& name ) const;
         const vector<GimmickNodeType*>& getTypes() const { return _registry.getItems(); }
 
         /** @brief 내장 종류를 @p inoutRegistry 에 추가합니다. `GimmickNodeRegistrySubsystem` 가 씁니다. */
         static void registerBuiltinTypes( GimmickNodeRegistry& inoutRegistry );
+
+    private:
+        friend struct GimmickNodeRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 종류를 추가합니다. 이름이 이미 있거나, 이름의 32 비트 해시가 다른 종류와 같거나(오류 로그), 포트가 32 개를 넘거나, 상태 슬롯이 `GimmickNodeState::kMaxSlotCount` 를 넘거나, 에셋 매개변수가 대상 종류를 선언하지 않았으면 false 입니다. */
+        [[nodiscard]] bool registerType( const GimmickNodeType& type );
 
     private:
         RegistrationList<GimmickNodeType> _registry; ///< 종류 이름 → 정의(목록이 소유, 대소문자 무시)

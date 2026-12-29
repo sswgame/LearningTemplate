@@ -36,14 +36,14 @@ namespace sw::editor
     public:
         /** @brief 파일이 있고 글이 @p text 그대로여야 합니다. */
         static AssetFileExpectation existingText( string_view text ) { return AssetFileExpectation{ string{ text }, true }; }
-        /** @brief 파일이 없어야 합니다(만드는 단계). */
-        static AssetFileExpectation absent() { return AssetFileExpectation{ string{}, false }; }
 
         /** @brief 파일이 있어야 하면 true 입니다. */
         bool          isFileRequired() const { return _bFileRequired == SW_TRUE; }
         const string& getText() const { return _text; }
 
     private:
+        friend struct AssetFileExpectationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         AssetFileExpectation( string text, bool bFileRequired )
             : _text{ std::move( text ) }
             , _bFileRequired{ static_cast<uint8>( bFileRequired ? SW_TRUE : SW_FALSE ) }

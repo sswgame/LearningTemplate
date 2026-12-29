@@ -200,10 +200,6 @@ namespace sw
         TextureHandle request( string_view relativePath, TaskExecutionThread placement, TextureStreamingGroup group );
         /** @brief 올릴 디바이스를 붙이거나(엔진이 RHI 를 세울 때) 뗍니다(nullptr, 내릴 때). 붙은 디바이스가 없으면 `request` 는 실패 핸들을 돌려준다. */
         void linkDevice( IRHIDevice* pDevice );
-        /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
-        IRHIDevice* getBoundDevice() const;
-        /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensurePlaceholderTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
-        void releasePlaceholderTextures();
         /**
          * @brief 자리 텍스처(로드 중 텍스처 · 누락 체커)를 올려 둡니다. 엔진 서비스가 없으면 아무것도 하지 않는다.
          * @details 동기 `acquire` 로 올리므로 디스크를 읽는다. 엔진은 장치를 묶은 게임 스레드에서 한 번 부른다(`SceneRHISubsystem`). 첫 비동기 요청이 렌더 스레드 패킷(VFX 텍스처)에서
@@ -380,6 +376,8 @@ namespace sw
         void clear() override;
 
     private:
+        friend struct TextureCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 렌더 타깃 크기 수신 능력입니다. 선언 몸통이 여기 있고 캐시의 선언 표(`_renderTargetDeclarationMap`)를 고칩니다(수명은 캐시와 같다). */
         class RenderTargetDeclarationSink final : public IRenderTargetDeclarationSink
         {
@@ -415,6 +413,10 @@ namespace sw
         void collectStreamingDecisions( const unordered_map<string, TextureStreamingDemand>& frameDemandMap, const TextureStreamingBudget& budget, unordered_map<string, uint8>& outDemotionKeyMap );
         /** @brief `completePendingLoads` · `flushPendingLoads` 의 본체입니다 — 제출한 로드의 끝남 확인(@p asyncWait 가 `Block` 이면 끝날 때까지) 뒤 @p maxCount 개까지 새로 제출합니다. */
         uint32 processPendingLoads( IRHIDevice* pDevice, uint32 maxCount, AsyncWait asyncWait );
+        /** @brief 붙은 디바이스입니다(`linkDevice`). 없으면 nullptr 입니다. */
+        IRHIDevice* getBoundDevice() const;
+        /** @brief 캐시가 쥔 자리 텍스처 참조를 놓고 자리를 비웁니다(붙은 디바이스에서). 다음 `ensurePlaceholderTextures` 가 다시 올린다. 그 디바이스를 떼기 전에 부른다. */
+        void releasePlaceholderTextures();
 
     private:
         shared_ptr<Impl> _impl; ///< 로드 작업이 약한 참조로 가리킨다 — 캐시가 먼저 사라지면 로드 작업은 놓을 것이 없다

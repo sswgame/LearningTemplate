@@ -57,10 +57,14 @@ namespace sw::editor
 
         /** @brief 선택 @p selection 이 바뀌었다. 미리보기에 묶인 선택이면 미리보기 문맥, 아니면 메인 씬 문맥의 칸을 고칩니다(고른 첫 오브젝트의 애셋). */
         void onSelectionChanged( const EditorSelectionSubsystem& selection );
-        /** @brief 문맥 @p context 의 칸을 @p assetPath · @p objectID 로 고칩니다. 같은 값이면 번호를 올리지 않는다 — 받는 쪽이 "바뀌었나" 를 번호로 본다. */
-        void publish( EditorSelectionContext context, string_view assetPath, uint64 objectID );
         /** @brief 문맥 @p context 의 칸입니다. 아직 알린 적 없으면 번호가 0 이고, 애셋이 없는 선택이면 경로가 비어 있다. */
         const EditorSelectionSyncEntry& getEntry( EditorSelectionContext context ) const;
+
+    private:
+        friend struct EditorSelectionSyncSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 문맥 @p context 의 칸을 @p assetPath · @p objectID 로 고칩니다. 같은 값이면 번호를 올리지 않는다 — 받는 쪽이 "바뀌었나" 를 번호로 본다. */
+        void publish( EditorSelectionContext context, string_view assetPath, uint64 objectID );
 
     private:
         EnumArray<EditorSelectionContext, EditorSelectionSyncEntry> _entries{};

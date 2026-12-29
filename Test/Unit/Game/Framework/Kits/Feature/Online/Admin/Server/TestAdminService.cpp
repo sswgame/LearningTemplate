@@ -22,8 +22,19 @@
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct AdminServiceTestAccess @brief `AdminService` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AdminServiceTestAccess
+    {
+        static void  update( AdminService& self ) { self.update(); }
+        static int32 getPendingCallCount( const AdminService& self ) { return self.getPendingCallCount(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAdminService )
 
@@ -289,7 +300,7 @@ namespace
             return take();
         }
 
-        void update() { _service.update(); }
+        void update() { AdminServiceTestAccess::update( _service ); }
     };
 
     AdminRequest makeRequest()
@@ -340,7 +351,7 @@ SW_TEST_CASE( AdminServiceTest, EntryRules )
     AdminFixture fixture;
     SW_EXPECT_TRUE( fixture.call( kInvalidAccountID, AdminMethod::LookupAccount::kID, makeRequest() )._serviceResult.hasError( OnlineError::kUnauthenticated ) );
     SW_EXPECT_TRUE( fixture.call( kSuper, 9999, makeRequest() )._serviceResult.hasError( OnlineError::kForbidden ) );
-    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCallCount() );
+    SW_EXPECT_EQUAL( 0, AdminServiceTestAccess::getPendingCallCount( fixture._service ) );
 
     AdminService   unstarted;
     AdminReplySink sink;
@@ -464,7 +475,7 @@ SW_TEST_CASE( AdminServiceTest, DirectoryCommandsForwardAndFinishOnCompletion )
 
     fixture.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
     SW_EXPECT_TRUE( fixture._sink._replies.empty() ); // 아직 끝나지 않았다
-    SW_EXPECT_EQUAL( 1, fixture._service.getPendingCallCount() );
+    SW_EXPECT_EQUAL( 1, AdminServiceTestAccess::getPendingCallCount( fixture._service ) );
     SW_EXPECT_EQUAL( string( "game" ), fixture._directoryControl._maintenance._scope );
     SW_EXPECT_EQUAL( string( "maint.key" ), fixture._directoryControl._maintenance._messageKey );
     SW_REQUIRE_EQUAL( size_t( 1 ), fixture._directoryControl._maintenance._allowedAccounts.size() );
@@ -558,7 +569,7 @@ SW_TEST_CASE( AdminServiceTest, ForwardWithoutKitIsUnavailable )
     AdminRequest takeDown = makeRequest();
     takeDown._contentKey  = "voxel_island/1/2";
     SW_EXPECT_TRUE( fixture.call( kOperator, AdminMethod::TakeDownContent::kID, takeDown )._serviceResult.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCallCount() );
+    SW_EXPECT_EQUAL( 0, AdminServiceTestAccess::getPendingCallCount( fixture._service ) );
 }
 
 /** @brief [AdminServiceTest] 모르는 호출의 완료는 경고만 남기고 지나간다 */
@@ -592,7 +603,7 @@ SW_TEST_CASE( AdminServiceTest, SeedRoleOnlyWhenAbsent )
     SW_REQUIRE_TRUE( AdminStoreLogic::readRole( fixture._database, kPlayer + 1, role, version ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( role == AdminRole::None );
 
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     fixture._service.seedRole( kPlayer + 2, AdminRole::Viewer, now );
     while ( fixture._store.pollCompletions() > 0 )
     {
@@ -607,11 +618,11 @@ SW_TEST_CASE( AdminServiceTest, ShutdownDrainsForwardedCalls )
     AdminRequest maintenance = makeRequest();
     maintenance._scope       = "game";
     fixture.send( kOperator, AdminMethod::SetMaintenance::kID, maintenance );
-    SW_REQUIRE_EQUAL( 1, fixture._service.getPendingCallCount() );
+    SW_REQUIRE_EQUAL( 1, AdminServiceTestAccess::getPendingCallCount( fixture._service ) );
     fixture._directoryControl.finishLast( OnlineError::kOk );
     fixture._service.shutdown();
     SW_EXPECT_TRUE( fixture.take()._serviceResult == AdminResult::Ok );
-    SW_EXPECT_EQUAL( 0, fixture._service.getPendingCallCount() );
+    SW_EXPECT_EQUAL( 0, AdminServiceTestAccess::getPendingCallCount( fixture._service ) );
 }
 
 /** @brief [AdminServiceTest] 다시 시도할 공통 범주(버전 충돌 · 일시 장애)는 요청 층이 기억하지 않아 같은 멱등 키의 지급 재시도가 서비스에 다시 닿고, 끝난 결과는 기억한다 */

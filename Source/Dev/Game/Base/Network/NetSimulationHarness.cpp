@@ -411,15 +411,6 @@ namespace sw
         return worldIndex > 0 ? findClient( worldIndex ) : nullptr;
     }
 
-    void NetSimulationHarness::collectClients( vector<NetSimulationWorld*>& outWorlds ) const
-    {
-        outWorlds.clear();
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clients )
-        {
-            outWorlds.push_back( pWorld.get() );
-        }
-    }
-
     void NetSimulationHarness::collectWorldIndices( vector<int32>& outWorldIndices ) const
     {
         outWorldIndices.clear();
@@ -428,16 +419,6 @@ namespace sw
         {
             outWorldIndices.push_back( pWorld->getWorldIndex() );
         }
-    }
-
-    bool NetSimulationHarness::isEveryClientConnected() const
-    {
-        for ( const unique_ptr<NetSimulationWorld>& pWorld : _clients )
-        {
-            if ( pWorld->isConnected() == false )
-                return false;
-        }
-        return true;
     }
 
     void NetSimulationHarness::step()
@@ -485,18 +466,5 @@ namespace sw
         {
             step();
         }
-    }
-
-    optional<uint32> NetSimulationHarness::stepUntil( bool ( *pPredicate )( const NetSimulationHarness&, void* ), void* pContext, uint32 maxTicks )
-    {
-        SW_ASSERT( pPredicate != nullptr );
-        for ( uint32 index = 0; index <= maxTicks; ++index )
-        {
-            if ( pPredicate( *this, pContext ) )
-                return index;
-            if ( index < maxTicks )
-                step();
-        }
-        return nullopt;
     }
 } // namespace sw

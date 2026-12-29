@@ -1,6 +1,7 @@
 // UICanvasPaintStateTest — 화면 UI 그리기 목록의 공유 출력(내용이 바뀔 때만 새 목록 · 번호), 레이어 숨김 요청 수, 지난 목록 재사용 판정(nogpu).
 #include "pch.h"
 
+#include "Core/Memory/Memory.h"
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/EngineThreadAccess.h"
@@ -9,6 +10,7 @@
 #include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Text/GlyphAtlas.h"
 #include "Engine/Text/TextLayoutEngine.h"
+#include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Layout/CanvasPanel.h"
 #include "Engine/UI/Layout/ScrollPanel.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
@@ -23,8 +25,27 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Compose/ScopedAssetTags.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 #include "Unit/Engine/Text/FakeFontRasterizer.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
+#include "Unit/Engine/UI/WidgetTree/PanelWidgetTestAccess.h"
+
+namespace sw
+{
+    /** @struct UICanvasPaintStateTestAccess @brief `UICanvasPaintState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UICanvasPaintStateTestAccess
+    {
+        static bool            isLayerHidden( const UICanvasPaintState& self, UILayer layer ) { return self._layerHideCounts[static_cast<uint32>( layer )] > 0; }
+        static void            paintScreens( UICanvasPaintState& self, const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed ) { self.paintScreens( screens, input, context, physicalSize, bSuppressed ); }
+        static bool            canReuseLastCanvas( const UICanvasPaintState& self, bool bReusableFrame, size_t screenCount, const float2& targetSize ) { return self.canReuseLastCanvas( bReusableFrame, screenCount, targetSize ); }
+        static bool            isPaintedTree( const UICanvasPaintState& self, size_t index, const WidgetTree& tree ) { return self.isPaintedTree( index, tree ); }
+        static void            markLastCanvasReused( UICanvasPaintState& self ) { self.markLastCanvasReused(); }
+        static CanvasDrawList& beginPaint( UICanvasPaintState& self, bool bReusableFrame, const float2& targetSize ) { return self.beginPaint( bReusableFrame, targetSize ); }
+        static void            addPaintedTree( UICanvasPaintState& self, const WidgetTree& tree ) { self.addPaintedTree( tree ); }
+        static void            endPaint( UICanvasPaintState& self, uint32 deferredGlyphCount ) { self.endPaint( deferredGlyphCount ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestUICanvasPaintState )
 
@@ -136,11 +157,11 @@ SW_TEST_CASE( UICanvasPaintStateTest, LayerHideRequestsCount )
     const UILayerMask  both = EnumUtil::setFlag( UILayerMask::HUD, UILayerMask::Overlay );
     state.addLayerHideRequest( both );
     state.addLayerHideRequest( UILayerMask::HUD );
-    SW_EXPECT_TRUE( state.isLayerHidden( UILayer::HUD ) && state.isLayerHidden( UILayer::Overlay ) );
-    SW_EXPECT_FALSE( state.isLayerHidden( UILayer::Menu ) );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::HUD ) && UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::Overlay ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::Menu ) );
     state.removeLayerHideRequest( both );
-    SW_EXPECT_TRUE( state.isLayerHidden( UILayer::HUD ) );
-    SW_EXPECT_FALSE( state.isLayerHidden( UILayer::Overlay ) );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::HUD ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::isLayerHidden( state, UILayer::Overlay ) );
     state.removeLayerHideRequest( UILayerMask::HUD );
     SW_EXPECT_TRUE( state.getHiddenLayers() == UILayerMask::None );
 }
@@ -150,31 +171,31 @@ SW_TEST_CASE( UICanvasPaintStateTest, ReuseNeedsTheSameFrame )
 {
     UICanvasPaintState state;
     WidgetTree         tree;
-    SW_EXPECT_FALSE( state.canReuseLastCanvas( true, 0, float2{} ) ); // 칠한 적이 없다
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 0, float2{} ) ); // 칠한 적이 없다
     const auto paintFrame = [&state, &tree]( const float2& size )
     {
-        Util::paintQuad( state.beginPaint( true, size ), 0.25f );
-        state.addPaintedTree( tree );
-        state.endPaint( 0 );
+        Util::paintQuad( UICanvasPaintStateTestAccess::beginPaint( state, true, size ), 0.25f );
+        UICanvasPaintStateTestAccess::addPaintedTree( state, tree );
+        UICanvasPaintStateTestAccess::endPaint( state, 0 );
     };
     paintFrame( Util::kSize );
-    SW_EXPECT_TRUE( state.canReuseLastCanvas( true, 1, Util::kSize ) );
-    SW_EXPECT_TRUE( state.isPaintedTree( 0, tree ) );
-    SW_EXPECT_FALSE( state.canReuseLastCanvas( false, 1, Util::kSize ) );
-    SW_EXPECT_FALSE( state.canReuseLastCanvas( true, 2, Util::kSize ) );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, Util::kSize ) );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::isPaintedTree( state, 0, tree ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, false, 1, Util::kSize ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 2, Util::kSize ) );
 
     const float2 resized{ 1920.0f, 1080.0f };
-    SW_EXPECT_FALSE( state.canReuseLastCanvas( true, 1, resized ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
     paintFrame( resized );
-    SW_EXPECT_TRUE( state.canReuseLastCanvas( true, 1, resized ) );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
 
     state.addLayerHideRequest( UILayerMask::HUD );
-    SW_EXPECT_FALSE( state.canReuseLastCanvas( true, 1, resized ) );
+    SW_EXPECT_FALSE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
     paintFrame( resized );
-    SW_EXPECT_TRUE( state.canReuseLastCanvas( true, 1, resized ) );
-    state.endPaint( 3 );
+    SW_EXPECT_TRUE( UICanvasPaintStateTestAccess::canReuseLastCanvas( state, true, 1, resized ) );
+    UICanvasPaintStateTestAccess::endPaint( state, 3 );
     SW_EXPECT_EQUAL( 3u, state.getDeferredGlyphCount() );
-    state.markLastCanvasReused();
+    UICanvasPaintStateTestAccess::markLastCanvasReused( state );
     SW_EXPECT_EQUAL( 0u, state.getDeferredGlyphCount() );
 }
 
@@ -183,10 +204,10 @@ SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
 {
     const test::ScopedAssetTags tagScope{ AssetTagSet{} }; // 화면 갱신이 올리는 화면 등급 태그를 케이스 끝에 되돌린다
     InputSubsystem              input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         UISubsystem uiSystem;
-        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
         unique_ptr<BorderPanel> root  = make_unique<BorderPanel>();
         BorderPanel* const      pRoot = root.get();
         const UIBrush           brush = UIBrush::makeSolid( float4{ 1.0f, 0.0f, 0.0f, 1.0f }, 0.0f );
@@ -197,8 +218,8 @@ SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
         const Subscription subscription     = uiSystem.onUpdateAfterLayout().add( SW_DELEGATE_LAMBDA( Delegate<void( RealSeconds )>, [&afterLayoutCount]( RealSeconds )
         { ++afterLayoutCount; } ) );
 
-        const UIViewport viewport = uiSystem.computeViewport( float2{ 640.0f, 360.0f }, 1.0f, float4{} );
-        uiSystem.beginUpdate( RealSeconds{ 0.016f }, viewport );
+        const UIViewport viewport = UISubsystemTestAccess::computeViewport( uiSystem, float2{ 640.0f, 360.0f }, 1.0f, float4{} );
+        UISubsystemTestAccess::beginUpdate( uiSystem, RealSeconds{ 0.016f }, viewport );
         SW_EXPECT_EQUAL( 1u, afterLayoutCount );
         SW_EXPECT_FALSE( uiSystem.getPaintState().getCanvas().isEmpty() ); // 접근자가 스스로 기다린다
         uiSystem.completePaint();
@@ -207,11 +228,11 @@ SW_TEST_CASE( UICanvasPaintStateTest, LaunchedPaintMatchesSerialPaint )
 
         pRoot->setBackground( brush ); // 위젯 캐시를 버려 아래 직렬 그리기가 새로 칠하게 한다
         UICanvasPaintState serial;
-        serial.paintScreens( uiSystem.getScreens(), uiSystem.getInputRouter(), uiSystem.makePaintContext(), viewport._physicalSize, false );
+        UICanvasPaintStateTestAccess::paintScreens( serial, uiSystem.getScreens(), uiSystem.getInputRouter(), uiSystem.makePaintContext(), viewport._physicalSize, false );
         SW_EXPECT_TRUE( serial.getCanvas().isSameContent( uiSystem.getPaintState().getCanvas() ) );
-        uiSystem.shutdown();
+        UISubsystemTestAccess::shutdown( uiSystem );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [UICanvasPaintStateTest] 글이 여럿 바뀌어 배치를 미리 나눈 칠하기는 하나씩 바꿔 직렬로 칠한 것과 같은 목록을 내고, 자르기 밖 글은 배치하지 않는다 */
@@ -238,7 +259,7 @@ SW_TEST_CASE( UICanvasPaintStateTest, PreparedTextLayoutMatchesSerialPaint )
     const auto buildScene = []( Scene& scene )
     {
         unique_ptr<CanvasPanel> root = make_unique<CanvasPanel>();
-        root->setClipChildren( true );
+        PanelWidgetTestAccess::setClipChildren( *root, true );
         for ( uint32 index = 0; index < kTextCount; ++index )
         {
             unique_ptr<TextWidget> text = make_unique<TextWidget>();

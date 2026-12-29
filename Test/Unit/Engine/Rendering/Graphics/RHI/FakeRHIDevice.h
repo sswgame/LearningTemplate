@@ -11,23 +11,24 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/System/Config/RHIBackend.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIContractValidator.h"
-#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandContext.h"
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIContractValidator.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferSlice.h"
 #include "Engine/Rendering/Graphics/RHI/Resource/RHIBufferTransition.h"
-#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedBufferWrite.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHICheckedTextureUpload.h"
-#include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
-#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
-#include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
-#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHIUploadPhase.h"
+#include "Engine/System/Config/RHIBackend.h"
 
+#include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -307,7 +308,7 @@ namespace sw::test
         IRHICommandContext* getFrameStreamContext() override { return _pFrameStreamContext; }
         RHIBackend          getBackendType() const override { return RHIBackend::DirectX12; }
         const utf8*         getBackendName() const override { return "Fake"; }
-        uint32              getTimestampSlotCount() const override { return isTimestampEnabled() ? _timestampSlotCount : 0u; }
+        uint32              getTimestampSlotCount() const override { return sw::IRHIDeviceTestAccess::isTimestampEnabled( *this ) ? _timestampSlotCount : 0u; }
         RHIFormat           getBackBufferFormat() const override { return RHISwapChainDesc::getFormatFor( _colorSpace, _sdrBackBufferFormatForTest ); }
         RHIColorSpace       getBackBufferColorSpace() const override { return _colorSpace; }
         [[nodiscard]] bool  setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& ) override

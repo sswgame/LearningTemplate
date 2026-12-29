@@ -37,8 +37,6 @@ namespace sw
             const float32 magnitude = static_cast<float32>( 1u + ( edgeMask & kSeamEdgeMaskAll ) ) / kSeamCodeScale;
             return handedness < 0.0f ? -magnitude : magnitude;
         }
-        /** @brief 두 정점을 잇는 변이 이음매면 true 입니다 — 둘 다 이음매 정점이고 같은 변 묶음에 든다. 두 끝이 이음매여도 이음매가 아닌 안쪽 변(큐브 면의 대각선)은 false 다. */
-        [[nodiscard]] static bool isSeamEdge( const MeshVertex& lhs, const MeshVertex& rhs ) { return ( lhs.getSeamEdgeMask() & rhs.getSeamEdgeMask() ) != 0u; }
 
         float32 _positions[3]; ///< 정점 위치 (X, Y, Z)
         /**

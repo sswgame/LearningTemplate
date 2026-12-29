@@ -87,8 +87,5 @@ namespace sw
         [[nodiscard]] static bool isToken( string_view text );
         /** @brief CR · LF · NUL 이 있으면 true 입니다. 받는 머리 줄과 쓰는 머리 값이 같은 규칙으로 줄 주입을 막는다. */
         [[nodiscard]] static bool hasLineBreakOrNul( string_view text );
-
-        /** @brief 이름이 같은(대소문자 무시) 첫 머리 줄입니다. 없으면 null 이다. */
-        const HTTP1Field* findField( string_view name ) const;
     };
 } // namespace sw

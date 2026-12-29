@@ -13,6 +13,18 @@
 #include "Editor/Base/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
+#include "Unit/Dev/Tools/Console/DevConsoleTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct EditorNetPlaySessionSubsystemTestAccess @brief `EditorNetPlaySessionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorNetPlaySessionSubsystemTestAccess
+    {
+        static vector<string> makeDedicatedServerArguments( uint16 listenPort, uint16 debugChannelPort, bool bStartPaused, string_view firstSceneArgument ) { return EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( listenPort, debugChannelPort, bStartPaused, firstSceneArgument ); }
+        static SecretText     makeDebugChannelTokenCommand( string_view token ) { return EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( token ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorNetPlayServerArguments )
 
@@ -24,7 +36,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly )
 {
-    const vector<string> arguments = EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( 7777, 7778, true, "-gv_firstScene=game/maps/test/a.scene.xml" );
+    const vector<string> arguments = EditorNetPlaySessionSubsystemTestAccess::makeDedicatedServerArguments( 7777, 7778, true, "-gv_firstScene=game/maps/test/a.scene.xml" );
     SW_EXPECT_EQUAL( size_t{ 5 }, arguments.size() );
     for ( const string& argument : arguments )
     {
@@ -34,11 +46,11 @@ SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly 
     // 서버 쪽(`ServerDebugControl`)과 같은 이름 · 형식의 변수에 서버 콘솔이 쓴다.
     GlobalVariableManager variables;
     GlobalSecret          token;
-    SW_REQUIRE_TRUE( variables.registerVariable( SW_GLOBAL_VARIABLE_NAME( gv_debugChannelToken ), token, string{}, "test" ) );
+    SW_REQUIRE_TRUE( GlobalVariableManagerTestAccess::registerVariable( variables, SW_GLOBAL_VARIABLE_NAME( gv_debugChannelToken ), token, string{}, "test" ) );
     DevConsole console( &variables );
-    SW_EXPECT_TRUE( console.submit( EditorNetPlaySessionSubsystem::makeDebugChannelTokenCommand( "0123abcd" ).reveal() ) == DevConsoleResult::Ok );
+    SW_EXPECT_TRUE( console.submit( EditorNetPlaySessionSubsystemTestAccess::makeDebugChannelTokenCommand( "0123abcd" ).reveal() ) == DevConsoleResult::Ok );
     SW_EXPECT_EQUAL( string_view( "0123abcd" ), token.reveal().view() );
-    for ( const string& line : console.getHistory() )
+    for ( const string& line : DevConsoleTestAccess::getHistory( console ) )
     {
         SW_EXPECT_TRUE( line.find( "0123abcd" ) == string::npos );
     }

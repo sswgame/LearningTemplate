@@ -279,12 +279,7 @@ namespace sw
          * @brief 순간이동(`SceneComponent::teleportTo`)했을 때 `_bAppearOnTeleport` 면 새 자리에서 다시 나타납니다. 틱 중(워커)에도 불리므로 표시만 하고, 씬 프레임의
          *        도착 단계가 등장을 시작한다.
          */
-        void onTeleported( TeleportType type ) override;
-        /**
-         * @brief 등장 램프를 한 걸음 나아갑니다(비율 0 ~ 1, 속도는 초당). 램프 방향의 끝(오르면 1, 내리면 0)에 닿으면 속도를 0 으로 두고 false, 아직이면 true 입니다.
-         * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
-         */
-        static bool               stepFadeRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
+        void                      onTeleported( TeleportType type ) override;
         const InstanceCameraFade& getCameraFade() const { return _cameraFade; }
         /** @brief 오브젝트의 모든 메시 컴포넌트에 카메라 가림 값을 정합니다. */
         static void setCameraFadeOnObject( const GameObject& owner, const InstanceCameraFade& fade );
@@ -370,6 +365,8 @@ namespace sw
         void setSortKey( uint32 sortKey );
 
     private:
+        friend struct MeshComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 메시 로드 · 등장 대기 · 등장 진행 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 아직 할 일이 있으면 true 입니다. */
         static bool updateLoadCompletion( Component& component, GameSeconds deltaTime );
         /** @brief 끝난 메시 로드의 결과를 메시로 삼고 핸들을 놓습니다. 실패면 메시 없이 둔다. */
@@ -395,6 +392,11 @@ namespace sw
          * @details 등장 비율과 따로 든다. 등장 디더는 그림자도 함께 버리지만 가림 디더는 카메라 뷰에서만 버려 벽의 그림자가 남는다(binding.hlsli 8-1 절).
          */
         void setCameraFade( const InstanceCameraFade& fade );
+        /**
+         * @brief 등장 램프를 한 걸음 나아갑니다(비율 0 ~ 1, 속도는 초당). 램프 방향의 끝(오르면 1, 내리면 0)에 닿으면 속도를 0 으로 두고 false, 아직이면 true 입니다.
+         * @details 시간 0 인 걸음은 아무 것도 끝내지 않는다 — 텔레포트 직후 · 멈춘 프레임에 0 에서 오르기 시작한 램프가 끝난 것으로 굳으면 메시가 영영 보이지 않는다.
+         */
+        static bool stepFadeRamp( float32& inoutAppearance, float32& inoutRate, float32 deltaSeconds );
 
     private:
         PROPERTY( Transient )

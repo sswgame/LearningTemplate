@@ -58,8 +58,6 @@ namespace sw
         [[nodiscard]] constexpr bool isLoaded() const { return isClean() && _loadedCount > 0; }
         /** @brief 읽기에 성공한 원소 중 세는 줄의 수입니다. 로그 · 테스트에만 쓴다. 성공 판정은 `isClean` · `isLoaded` 다. */
         [[nodiscard]] constexpr uint32 getLoadedCount() const { return _loadedCount; }
-        /** @brief 틀린 원소 수입니다. 로그 · 테스트에만 쓴다. */
-        [[nodiscard]] constexpr uint32 getFailedCount() const { return _failedCount; }
         /**
          * @brief 판정을 @p context 의 오류로 하는 읽기(한 문맥에 여러 원소 · 여러 파일의 오류를 모아 끝에서 한 번 판정한다)가 결과를 넘기고 끝냅니다. 결과를 `(void)` 로 버리지 않는다.
          * @details 틀린 원소의 까닭은 표와 줄 읽기가 이미 @p context 에 적었으므로 다시 적지 않는다. 틀린 원소가 있는데 이 읽기가 @p context 에 오류를 하나도 더하지 않았을 때만
@@ -69,6 +67,8 @@ namespace sw
         void relayTo( ValidationContext& context ) const;
 
     private:
+        friend struct XMLElementReadResultTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         constexpr XMLElementReadResult( uint32 loadedCount, uint32 failedCount, int32 errorCountBefore )
             : _loadedCount{ loadedCount }
             , _failedCount{ failedCount }

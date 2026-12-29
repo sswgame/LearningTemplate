@@ -44,8 +44,6 @@ namespace sw::editor
         {
         }
 
-        /** @brief 타입 이름과 프로퍼티 이름으로 키를 만듭니다. 인스펙터는 선언한 타입을 고르는 `makePropertyKey` 를 씁니다. */
-        static string makeKey( string_view typeName, string_view propertyName );
         /**
          * @brief @p type 에서 보이는 프로퍼티 @p prop 의 키입니다. 소유 타입은 @p type 부터 기반 쪽으로 올라가며 그 이름의 프로퍼티를 처음 선언한 타입입니다.
          * @details 파생 타입이 같은 이름을 다시 선언하면 파생 타입이 이긴다(리플렉션의 병합 규칙과 같다).
@@ -60,8 +58,6 @@ namespace sw::editor
 
         /** @brief 키가 집합에 있으면 true 입니다. */
         bool contains( string_view key ) const;
-        /** @brief 키를 넣습니다. 새로 넣었으면 true, 이미 있거나 비었으면 false 입니다. */
-        bool add( string_view key );
         /** @brief 있으면 빼고 없으면 넣습니다. 바꾼 뒤 들어 있으면 true 입니다. */
         bool toggle( string_view key );
         /** @brief 키가 없으면 true 입니다. */
@@ -78,12 +74,18 @@ namespace sw::editor
         AbsolutePath getFilePath() const;
 
     private:
+        friend struct PropertyGridFavoritesTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 키를 뺍니다. 있었으면 true 입니다. */
         [[nodiscard]] bool remove( string_view key );
         /** @brief 이 타입 이름으로 시작하는 키가 하나라도 있으면 true 입니다. */
         bool hasAnyForType( string_view typeName ) const;
         /** @brief 텍스트를 읽어 집합을 바꿉니다. 빈 줄과 앞뒤 공백 · CR 은 무시하고 중복은 하나로 합칩니다. */
         void fromText( string_view text );
+        /** @brief 타입 이름과 프로퍼티 이름으로 키를 만듭니다. 인스펙터는 선언한 타입을 고르는 `makePropertyKey` 를 씁니다. */
+        static string makeKey( string_view typeName, string_view propertyName );
+        /** @brief 키를 넣습니다. 새로 넣었으면 true, 이미 있거나 비었으면 false 입니다. */
+        bool add( string_view key );
 
     private:
         set<string, KeyLess> _keySet;

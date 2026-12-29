@@ -174,8 +174,6 @@ namespace sw
         vector<SkillRank> _curses{}; ///< 아직 저주인 선택지와 남은 방 수(`_rank`)
 
         int32 getRank( const hashed_string& id ) const;
-        /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
-        int32 getCurseRooms( const hashed_string& id ) const;
         /** @brief 방 하나를 지났습니다. 남은 방이 0 이 된 저주는 축복이 됩니다. */
         void clearRoom();
         /**
@@ -195,8 +193,6 @@ namespace sw
         void banish( const hashed_string& id );
         /** @brief 고른 모든 선택지의 값과 채운 태그 개수 효과를 더합니다. */
         void computeStats( const RunUpgradeCatalog& catalog, StatBlock& outStats ) const;
-        /** @brief 태그 @p tag 를 단 고른 선택지 수에 고른 선택지의 덧수(`tagBonus`)를 더한 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
-        int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
         /** @brief 채운 태그 개수 단계 수입니다(모든 태그의 합). */
         int32 countTagBonuses( const RunUpgradeCatalog& catalog ) const;
         /** @brief 고른 난이도 조건의 열기 합입니다. */
@@ -207,10 +203,16 @@ namespace sw
         static constexpr uint32 makeMask( RunUpgradeType type ) { return 1u << static_cast<uint32>( type ); }
 
     private:
+        friend struct RunBuildTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 최대 랭크 아래이고, 선행을 채웠고, 배타 선택지가 없고, 제외하지 않았으면 true 입니다.
          * @param pPermanent 판을 넘는 영구 강화의 벌입니다. 선행의 랭크는 이 벌과 @p pPermanent 의 합으로 본다(영구 강화를 선행으로 건 축복). 없으면 그런 선택지는 나오지 않는다.
          */
         bool isAvailable( const RunUpgradeDef& def, const RunBuild* pPermanent = nullptr ) const;
+        /** @brief 저주가 남은 방 수입니다(저주가 아니면 0). */
+        int32 getCurseRooms( const hashed_string& id ) const;
+        /** @brief 태그 @p tag 를 단 고른 선택지 수에 고른 선택지의 덧수(`tagBonus`)를 더한 수입니다. 랭크는 세지 않고, 아직 저주인 선택지도 센다(고르는 순간 단계가 보인다). */
+        int32 countTag( const RunUpgradeCatalog& catalog, const hashed_string& tag ) const;
     };
 } // namespace sw

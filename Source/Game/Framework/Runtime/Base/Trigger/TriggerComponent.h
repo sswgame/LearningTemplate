@@ -101,8 +101,6 @@ namespace sw
         bool hasFired() const;
         /** @brief 일을 한 횟수입니다(이 볼륨의 상태 칸, 진행 플래그와 상관없다). */
         int32 getFireCount() const { return _fireCount; }
-        /** @brief 처음 한 번만 할지(참) 들어올 때마다 할지(거짓)를 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        void setOnce( bool bOnce ) { _bOnce = bOnce; }
         /** @brief 발동을 적을 판 상태 플래그를 정합니다(빈 이름: 이 볼륨의 발동 수). 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void setProgressFlag( const FlagName& progressFlag ) { _progressFlag = progressFlag; }
         /**
@@ -156,8 +154,12 @@ namespace sw
         /** @brief 겹침 진입 · 이탈 사건을 구독하고 진입 동작 글을 읽습니다(겹침을 듣는 길은 이 바탕 하나다, `GameFrameworkOverlapAccess` 친구 목록). */
         void onRegister( GameObjectManager& manager ) override;
         void onOwnerActiveInHierarchyChanged() override;
+        /** @brief 처음 한 번만 할지(참) 들어올 때마다 할지(거짓)를 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
+        void setOnce( bool bOnce ) { _bOnce = bOnce; }
 
     private:
+        friend struct TriggerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 볼륨이 나타났다(시작 · 다시 켜짐) — 나타남 창을 다시 연다. */
         void markAppeared();
         /** @brief 겹침 진입(`GameObjectEvents::_overlapBegin`)을 활성자의 진입으로 칩니다(상대 트리거 · 거리로 재는 활성자 · 받지 않는 나타남은 거른다). */

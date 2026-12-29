@@ -355,7 +355,6 @@ namespace sw
 
         /** @brief 파일을 읽습니다. 실패하면 그 이유(대상은 경로 · 칸 이름)입니다. */
         [[nodiscard]] static expected<LoadBotScenario> loadFromFile( const AbsolutePath& path );
-        [[nodiscard]] static expected<LoadBotScenario> loadFromDetachedText( string_view jsonText );
 
         /**
          * @brief 읽은 시나리오의 규모를 봇 @p botCount 로 바꿉니다. 도착률 실행기는 초당 도착 수도 같은 비율로 바꿉니다(길이는 그대로라 규모마다 걸리는 시간이 같다).
@@ -364,5 +363,10 @@ namespace sw
         [[nodiscard]] expected<void> scaleToBotCount( int32 botCount );
         /** @brief 단계 나무 어디에든 @p action 이 있으면 true 입니다. */
         [[nodiscard]] bool hasAction( LoadBotAction action ) const;
+
+    private:
+        friend struct LoadBotScenarioTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        [[nodiscard]] static expected<LoadBotScenario> loadFromDetachedText( string_view jsonText );
     };
 } // namespace sw

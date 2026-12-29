@@ -17,6 +17,21 @@
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
 #include "Unit/Engine/World/Physics/Scene/FakePhysicsScene.h"
 
+namespace sw
+{
+    /** @struct LightProbeBakeJobTestAccess @brief `LightProbeBakeJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightProbeBakeJobTestAccess
+    {
+        static bool isDone( const LightProbeBakeJob& self ) { return self.isDone(); }
+    };
+
+    /** @struct LightProbeBakeInputTestAccess @brief `LightProbeBakeInput` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightProbeBakeInputTestAccess
+    {
+        static bool tryComputeLightIncidence( const GPULight& light, const float3& position, float3& outToLight, float32& outAttenuation, float32& outDistance ) { return LightProbeBakeInput::tryComputeLightIncidence( light, position, outToLight, outAttenuation, outDistance ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestLightProbeBakeInput )
 using namespace sw;
 
@@ -100,11 +115,11 @@ SW_TEST_CASE( LightProbeBakerTest, PointLightIncidenceMatchesTheShader )
     sw::float3         toLight{};
     float32            attenuation = 0.0f;
     float32            distance    = 0.0f;
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::tryComputeLightIncidence( light, sw::float3{ 0.0f, 0.0f, 0.0f }, toLight, attenuation, distance ) );
+    SW_REQUIRE_TRUE( LightProbeBakeInputTestAccess::tryComputeLightIncidence( light, sw::float3{ 0.0f, 0.0f, 0.0f }, toLight, attenuation, distance ) );
     SW_EXPECT_NEAR( 1.0f, toLight._y, 1e-5f );
     SW_EXPECT_NEAR( 4.0f, distance, 1e-5f );
     SW_EXPECT_NEAR( 0.25f, attenuation, 1e-5f ); // (1 − 4 / 8)²
-    SW_REQUIRE_TRUE( sw::LightProbeBakeInput::tryComputeLightIncidence( light, sw::float3{ 0.0f, -5.0f, 0.0f }, toLight, attenuation, distance ) );
+    SW_REQUIRE_TRUE( LightProbeBakeInputTestAccess::tryComputeLightIncidence( light, sw::float3{ 0.0f, -5.0f, 0.0f }, toLight, attenuation, distance ) );
     SW_EXPECT_NEAR( 0.0f, attenuation, 1e-6f );
 }
 
@@ -191,7 +206,7 @@ SW_TEST_CASE( LightProbeBakerTest, SteppedBakeMatchesOneShotBake )
         SW_REQUIRE_TRUE( stepCount < 16u );
     }
     SW_EXPECT_EQUAL( 3u, stepCount );
-    SW_EXPECT_TRUE( job.isDone() );
+    SW_EXPECT_TRUE( LightProbeBakeJobTestAccess::isDone( job ) );
     sw::LightProbeGrid stepped{};
     SW_REQUIRE_TRUE( job.takeGrid( stepped ) );
     SW_REQUIRE_EQUAL( oneShot._probes.size(), stepped._probes.size() );
@@ -217,7 +232,7 @@ SW_TEST_CASE( LightProbeBakerTest, AnUnboundedStepFinishesAfterPartialSteps )
     SW_REQUIRE_TRUE( job.getProbeCount() > 1u );
     SW_EXPECT_FALSE( job.step( 1 ) );
     SW_EXPECT_TRUE( job.step( std::numeric_limits<uint32>::max() ) );
-    SW_EXPECT_TRUE( job.isDone() );
+    SW_EXPECT_TRUE( LightProbeBakeJobTestAccess::isDone( job ) );
 }
 
 /**

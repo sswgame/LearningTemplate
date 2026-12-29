@@ -5,6 +5,7 @@
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Samples/Hub/Shooter3D/ShooterPlayerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShooterGunKick )
 
@@ -20,34 +21,34 @@ namespace
 /** @brief [ShooterGunKickTest] 쏜 순간 반동의 비만큼 밀리고, 가장 큰 반동을 넘는 발은 1 에서 잘린다 */
 SW_TEST_CASE( ShooterGunKickTest, KicksInProportionToTheShotRecoil )
 {
-    SW_EXPECT_NEAR( 1.0f, ShooterPlayerComponent::computeKickAmount( kFullRecoil, kFullRecoil, 0.0f, kRecoverTime ), kTolerance );
-    SW_EXPECT_NEAR( 0.25f, ShooterPlayerComponent::computeKickAmount( kFullRecoil * 0.25f, kFullRecoil, 0.0f, kRecoverTime ), kTolerance );
-    SW_EXPECT_NEAR( 1.0f, ShooterPlayerComponent::computeKickAmount( kFullRecoil * 3.0f, kFullRecoil, 0.0f, kRecoverTime ), kTolerance );
-    SW_EXPECT_NEAR( 0.0f, ShooterPlayerComponent::computeKickAmount( 0.0f, kFullRecoil, 0.0f, kRecoverTime ), kTolerance ); // 반동이 없는 총은 밀리지 않는다
+    SW_EXPECT_NEAR( 1.0f, ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, kFullRecoil, 0.0f, kRecoverTime ), kTolerance );
+    SW_EXPECT_NEAR( 0.25f, ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil * 0.25f, kFullRecoil, 0.0f, kRecoverTime ), kTolerance );
+    SW_EXPECT_NEAR( 1.0f, ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil * 3.0f, kFullRecoil, 0.0f, kRecoverTime ), kTolerance );
+    SW_EXPECT_NEAR( 0.0f, ShooterPlayerComponentTestAccess::computeKickAmount( 0.0f, kFullRecoil, 0.0f, kRecoverTime ), kTolerance ); // 반동이 없는 총은 밀리지 않는다
 }
 
 /** @brief [ShooterGunKickTest] 밀린 총은 돌아오는 시간 동안 줄기만 하다가 그 시간에 제자리(0)다 — 처음 절반에 더 많이 돌아온다 */
 SW_TEST_CASE( ShooterGunKickTest, SettlesBackWithinTheRecoverTime )
 {
     constexpr int32 kStepCount = 12;
-    float32         previous   = ShooterPlayerComponent::computeKickAmount( kFullRecoil, kFullRecoil, 0.0f, kRecoverTime );
+    float32         previous   = ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, kFullRecoil, 0.0f, kRecoverTime );
     for ( int32 step = 1; step < kStepCount; ++step )
     {
-        const float32 kick = ShooterPlayerComponent::computeKickAmount( kFullRecoil, kFullRecoil, kRecoverTime * static_cast<float32>( step ) / static_cast<float32>( kStepCount ), kRecoverTime );
+        const float32 kick = ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, kFullRecoil, kRecoverTime * static_cast<float32>( step ) / static_cast<float32>( kStepCount ), kRecoverTime );
         SW_EXPECT_TRUE( kick < previous );
         SW_EXPECT_TRUE( kick > 0.0f );
         previous = kick;
     }
-    SW_EXPECT_TRUE( ShooterPlayerComponent::computeKickAmount( kFullRecoil, kFullRecoil, kRecoverTime * 0.5f, kRecoverTime ) < 0.5f );
-    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponent::computeKickAmount( kFullRecoil, kFullRecoil, kRecoverTime, kRecoverTime ) );
-    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponent::computeKickAmount( kFullRecoil, kFullRecoil, 10.0f, kRecoverTime ) ); // 쏜 적이 없는 플레이어의 첫 값
+    SW_EXPECT_TRUE( ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, kFullRecoil, kRecoverTime * 0.5f, kRecoverTime ) < 0.5f );
+    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, kFullRecoil, kRecoverTime, kRecoverTime ) );
+    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, kFullRecoil, 10.0f, kRecoverTime ) ); // 쏜 적이 없는 플레이어의 첫 값
 }
 
 /** @brief [ShooterGunKickTest] 가장 큰 반동이나 돌아오는 시간이 0 인 설정은 밀지 않는다(0 으로 나누지 않는다) */
 SW_TEST_CASE( ShooterGunKickTest, ZeroSettingsDoNotKick )
 {
-    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponent::computeKickAmount( kFullRecoil, 0.0f, 0.0f, kRecoverTime ) );
-    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponent::computeKickAmount( kFullRecoil, kFullRecoil, 0.0f, 0.0f ) );
+    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, 0.0f, 0.0f, kRecoverTime ) );
+    SW_EXPECT_EQUAL( 0.0f, ShooterPlayerComponentTestAccess::computeKickAmount( kFullRecoil, kFullRecoil, 0.0f, 0.0f ) );
 }
 
 SW_TEST_FILE_END()

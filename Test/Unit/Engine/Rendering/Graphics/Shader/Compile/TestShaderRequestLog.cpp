@@ -3,6 +3,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetPaths.h"
@@ -13,6 +14,20 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderSourceResolver.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct ShaderRequestLogTestAccess @brief `ShaderRequestLog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShaderRequestLogTestAccess
+    {
+        static string                     makeText( const ShaderRequestLog& self ) { return self.makeText(); }
+        static expected<void>             mergeText( ShaderRequestLog& self, string_view text ) { return self.mergeText( text ); }
+        static vector<ShaderCompileDesc>  collectDescs( const ShaderRequestLog& self ) { return self.collectDescs(); }
+        static expected<ShaderRequestLog> readFolder( const AbsolutePath& folder, vector<AbsolutePath>* pOutFiles = nullptr ) { return ShaderRequestLog::readFolder( folder, pOutFiles ); }
+        static bool                       isStale( const ShaderRequestLog& self, const ShaderCompileDesc& desc, uint64 currentDependencyKey ) { return self.isStale( desc, currentDependencyKey ); }
+        static void                       appendOtherBackends( const ShaderRequestLog& self, vector<ShaderCompileDesc>& inoutList ) { self.appendOtherBackends( inoutList ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestShaderRequestLog )
 
@@ -86,20 +101,20 @@ SW_TEST_CASE( ShaderRequestLogTest, TextRoundTripsAndMerges )
     ShaderRequestLog first;
     (void)first.add( withDefine, kDependencyKey );
     (void)first.add( makeRequestDesc( "engine/shaders/surface/decal.hlsl", RHIBackend::OpenGL ), kDependencyKey );
-    const string text = first.makeText();
+    const string text = ShaderRequestLogTestAccess::makeText( first );
 
     ShaderRequestLog reread;
-    SW_REQUIRE_TRUE( reread.mergeText( text ).has_value() );
-    SW_EXPECT_EQUAL( text, reread.makeText() );
+    SW_REQUIRE_TRUE( ShaderRequestLogTestAccess::mergeText( reread, text ).has_value() );
+    SW_EXPECT_EQUAL( text, ShaderRequestLogTestAccess::makeText( reread ) );
 
     ShaderRequestLog other;
     (void)other.add( makeRequestDesc( "engine/shaders/surface/decal.hlsl", RHIBackend::OpenGL ), kDependencyKey );
     (void)other.add( makeRequestDesc( "engine/shaders/sprite/canvas.hlsl", RHIBackend::DirectX11 ), kDependencyKey );
-    SW_REQUIRE_TRUE( other.mergeText( text ).has_value() );
+    SW_REQUIRE_TRUE( ShaderRequestLogTestAccess::mergeText( other, text ).has_value() );
     SW_EXPECT_EQUAL( size_t( 3 ), other.size() );
 
     bool bFound = false;
-    for ( const ShaderCompileDesc& desc : reread.collectDescs() )
+    for ( const ShaderCompileDesc& desc : ShaderRequestLogTestAccess::collectDescs( reread ) )
     {
         if ( desc._targetFormat != RHIBackend::DirectX12 )
             continue;
@@ -130,8 +145,8 @@ SW_TEST_CASE( ShaderRequestLogTest, AppendedRequestsReadAsOneLog )
     string appended = ShaderRequestLog::makeAppendText( first, kDependencyKey );
     appended += ShaderRequestLog::makeAppendText( second, kDependencyKey );
     ShaderRequestLog reread;
-    SW_REQUIRE_TRUE( reread.mergeText( appended ).has_value() );
-    SW_EXPECT_EQUAL( atOnce.makeText(), reread.makeText() );
+    SW_REQUIRE_TRUE( ShaderRequestLogTestAccess::mergeText( reread, appended ).has_value() );
+    SW_EXPECT_EQUAL( ShaderRequestLogTestAccess::makeText( atOnce ), ShaderRequestLogTestAccess::makeText( reread ) );
 }
 
 /**
@@ -145,13 +160,13 @@ SW_TEST_CASE( ShaderRequestLogTest, RejectsWrongHeaderOrBadLineWithoutPartialAdd
 
     string badLine{ ShaderRequestLog::kHeaderLine };
     badLine += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\t#0000000000001234\nnot-a-format\tps\tengine/shaders/canvas.hlsl\tPSMain\t#0000000000001234\n";
-    SW_EXPECT_FALSE( requestLog.mergeText( badLine ).has_value() );
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::mergeText( requestLog, badLine ).has_value() );
     string noKey{ ShaderRequestLog::kHeaderLine };
     noKey += "\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\n";
-    SW_EXPECT_FALSE( requestLog.mergeText( noKey ).has_value() );
-    SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 0\n" ).has_value() );
-    SW_EXPECT_FALSE( requestLog.mergeText( "SW shader request log 1\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\n" ).has_value() ); // 의존 키가 없던 옛 판
-    SW_EXPECT_FALSE( requestLog.mergeText( "" ).has_value() );
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::mergeText( requestLog, noKey ).has_value() );
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::mergeText( requestLog, "SW shader request log 0\n" ).has_value() );
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::mergeText( requestLog, "SW shader request log 1\nvk\tps\tengine/shaders/canvas.hlsl\tPSMain\n" ).has_value() ); // 의존 키가 없던 옛 판
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::mergeText( requestLog, "" ).has_value() );
     SW_EXPECT_EQUAL( size_t( 1 ), requestLog.size() );
 }
 
@@ -161,7 +176,7 @@ SW_TEST_CASE( ShaderRequestLogTest, RejectsWrongHeaderOrBadLineWithoutPartialAdd
 SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
 {
     const AbsolutePath               folder  = sw::test::makeScratchPath( "ShaderRequests" );
-    const expected<ShaderRequestLog> missing = ShaderRequestLog::readFolder( folder.join( "none" ) );
+    const expected<ShaderRequestLog> missing = ShaderRequestLogTestAccess::readFolder( folder.join( "none" ) );
     SW_REQUIRE_TRUE( missing.has_value() );
     SW_EXPECT_EQUAL( size_t( 0 ), missing->size() );
 
@@ -171,12 +186,12 @@ SW_TEST_CASE( ShaderRequestLogTest, ReadFolderMergesChildFiles )
     (void)vkChild.add( makeRequestDesc( "engine/shaders/surface/decal.hlsl", RHIBackend::Vulkan ), kDependencyKey );
     (void)vkChild.add( makeRequestDesc( "engine/shaders/surface/decal.hlsl", RHIBackend::DirectX11 ), kDependencyKey ); // 백엔드를 바꾼 자식 — 다른 자식과 겹친다
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.hub.dx11.shaderrequests" ), dx11Child.makeText() ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.hub.vk.shaderrequests" ), vkChild.makeText() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.hub.dx11.shaderrequests" ), ShaderRequestLogTestAccess::makeText( dx11Child ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "Scenario.hub.vk.shaderrequests" ), ShaderRequestLogTestAccess::makeText( vkChild ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "notes.txt" ), "not a request log" ).has_value() );
 
     vector<AbsolutePath>             files;
-    const expected<ShaderRequestLog> merged = ShaderRequestLog::readFolder( folder, &files );
+    const expected<ShaderRequestLog> merged = ShaderRequestLogTestAccess::readFolder( folder, &files );
     SW_REQUIRE_TRUE( merged.has_value() );
     SW_EXPECT_EQUAL( size_t( 2 ), merged->size() );
     SW_EXPECT_EQUAL( size_t( 2 ), files.size() ); // 굽기가 합친 뒤 지울 파일이다 — 기록이 아닌 파일은 들지 않는다
@@ -196,9 +211,9 @@ SW_TEST_CASE( ShaderRequestLogTest, RequestSpreadsToEveryScenarioBackend )
     }
     (void)requestLog.add( makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", backends.front() ), kDependencyKey );
 
-    vector<ShaderCompileDesc> descs = requestLog.collectDescs();
+    vector<ShaderCompileDesc> descs = ShaderRequestLogTestAccess::collectDescs( requestLog );
     SW_REQUIRE_EQUAL( backends.size() + 1, descs.size() );
-    requestLog.appendOtherBackends( descs );
+    ShaderRequestLogTestAccess::appendOtherBackends( requestLog, descs );
     SW_EXPECT_EQUAL( backends.size() * 2, descs.size() );
 }
 
@@ -237,16 +252,16 @@ SW_TEST_CASE( ShaderRequestLogTest, IncludeOnlyChangeIsStale )
     ShaderRequestLog recorded;
     (void)recorded.add( desc, recordedKey );
     ShaderRequestLog reread;
-    SW_REQUIRE_TRUE( reread.mergeText( recorded.makeText() ).has_value() );
-    SW_EXPECT_TRUE( reread.isStale( desc, includeKey ) );
-    SW_EXPECT_FALSE( reread.isStale( desc, recordedKey ) );
-    SW_EXPECT_FALSE( reread.isStale( desc, 0 ) );                                                                              // 입력을 풀기 전에 진 컴파일
-    SW_EXPECT_FALSE( reread.isStale( makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", RHIBackend::Vulkan ), includeKey ) ); // 기록에 없는 요청
+    SW_REQUIRE_TRUE( ShaderRequestLogTestAccess::mergeText( reread, ShaderRequestLogTestAccess::makeText( recorded ) ).has_value() );
+    SW_EXPECT_TRUE( ShaderRequestLogTestAccess::isStale( reread, desc, includeKey ) );
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::isStale( reread, desc, recordedKey ) );
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::isStale( reread, desc, 0 ) );                                                                                      // 입력을 풀기 전에 진 컴파일
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::isStale( reread, makeRequestDesc( "engine/shaders/surface/forward_lit.hlsl", RHIBackend::Vulkan ), includeKey ) ); // 기록에 없는 요청
 
     ShaderRequestLog newer;
     (void)newer.add( desc, includeKey );
-    SW_REQUIRE_TRUE( reread.mergeText( newer.makeText() ).has_value() );
-    SW_EXPECT_FALSE( reread.isStale( desc, includeKey ) );
+    SW_REQUIRE_TRUE( ShaderRequestLogTestAccess::mergeText( reread, ShaderRequestLogTestAccess::makeText( newer ) ).has_value() );
+    SW_EXPECT_FALSE( ShaderRequestLogTestAccess::isStale( reread, desc, includeKey ) );
     SW_EXPECT_EQUAL( size_t( 1 ), reread.size() );
 }
 

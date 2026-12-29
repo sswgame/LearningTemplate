@@ -13,7 +13,6 @@ namespace sw
         constexpr float64 kShelfGainDbDivisor = 40.0;  ///< RBJ 식의 A = 10^(dB / 40) — 진폭의 제곱근이라 `AudioMath::kAmplitudeDbScale` 의 두 배다
         constexpr float64 kMaxFrequencyRatio  = 0.999; ///< 나이퀴스트 바로 아래에서 멈춘다
         constexpr float64 kMinQ               = 0.01;
-
     } // namespace
 
     AudioBiquadRaw AudioBiquadRaw::makeLowPass( const AudioBiquadTerm& term )
@@ -90,23 +89,6 @@ namespace sw
         coefficients._a1 = static_cast<float32>( raw._a1 / raw._a0 );
         coefficients._a2 = static_cast<float32>( raw._a2 / raw._a0 );
         return coefficients;
-    }
-
-    float32 AudioBiquadCoefficients::computeMagnitude( float32 frequencyHz, float32 sampleRate ) const
-    {
-        // H(z) = (b0 + b1 z⁻¹ + b2 z⁻²) / (1 + a1 z⁻¹ + a2 z⁻²), z = e^{jω}.
-        const float64 omega         = 2.0 * MathUtil::kPi64 * static_cast<float64>( frequencyHz ) / static_cast<float64>( sampleRate );
-        const float64 cos1          = MathUtil::cos( omega );
-        const float64 sin1          = MathUtil::sin( omega );
-        const float64 cos2          = MathUtil::cos( 2.0 * omega );
-        const float64 sin2          = MathUtil::sin( 2.0 * omega );
-        const float64 numeratorReal = static_cast<float64>( _b0 ) + static_cast<float64>( _b1 ) * cos1 + static_cast<float64>( _b2 ) * cos2;
-        const float64 numeratorImag = -( static_cast<float64>( _b1 ) * sin1 + static_cast<float64>( _b2 ) * sin2 );
-        const float64 denomReal     = 1.0 + static_cast<float64>( _a1 ) * cos1 + static_cast<float64>( _a2 ) * cos2;
-        const float64 denomImag     = -( static_cast<float64>( _a1 ) * sin1 + static_cast<float64>( _a2 ) * sin2 );
-        const float64 numerator     = MathUtil::sqrt( numeratorReal * numeratorReal + numeratorImag * numeratorImag );
-        const float64 denominator   = MathUtil::sqrt( denomReal * denomReal + denomImag * denomImag );
-        return denominator <= 0.0 ? 0.0f : static_cast<float32>( numerator / denominator );
     }
 
     void AudioBiquadFilter::reset()

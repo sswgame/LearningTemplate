@@ -187,10 +187,6 @@ namespace sw
         int32            getRemainingBallCount() const { return _remainingBallCount; }
         int32            getCaptureCount() const { return _captureCount; }
         int32            getCaptureGoal() const { return _captureGoal; }
-        /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
-        int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
-        /** @brief 파티 맨 앞 개체의 총 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
-        int32 getLeaderXP() const;
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(보관함이 아직 없다). */
         FUNCTION( Watch = "MonsterCollector.PartySize", Tooltip = "Monsters in the party" )
         optional<int32> findPartySize() const { return _run.transformWith( *this, &MonsterCollectorGameModeComponent::getPartySize ); }
@@ -240,6 +236,8 @@ namespace sw
         bool               isWalkPhase() const override { return _phase == MonsterCollectorPhase::Explore; }
 
     private:
+        friend struct MonsterCollectorGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 열린 판의 규칙 상태입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const MonsterCollectorGameState& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         MonsterCollectorGameState&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
@@ -284,6 +282,10 @@ namespace sw
         EvolutionContext makeEvolutionContext( const MonsterInstance& monster, const hashed_string& itemID, bool bTrade ) const;
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
         void finishGame( MatchResult result );
+        /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
+        int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
+        /** @brief 파티 맨 앞 개체의 총 경험치입니다. 열린 판에서만 부른다(열린 판의 파티는 비지 않는다). */
+        int32 getLeaderXP() const;
 
     private:
         PROPERTY( Category = "Rules", DisplayName = "Element Chart", Tooltip = "Type chart of the battles (required)" )

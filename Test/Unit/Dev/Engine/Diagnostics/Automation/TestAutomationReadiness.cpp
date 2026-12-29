@@ -7,6 +7,7 @@
 #include "Engine/Diagnostics/Automation/AutomationReadiness.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Diagnostics/Automation/AutomationReadinessTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationReadiness )
 
@@ -16,9 +17,9 @@ using namespace sw;
 SW_TEST_CASE( AutomationReadinessTest, NotApplicableDoesNotWait )
 {
     SW_EXPECT_FALSE( AutomationReadiness::notApplicable().isWaiting() );
-    SW_EXPECT_TRUE( AutomationReadiness::notApplicable().isNotApplicable() );
+    SW_EXPECT_TRUE( AutomationReadinessTestAccess::isNotApplicable( AutomationReadiness::notApplicable() ) );
     SW_EXPECT_FALSE( AutomationReadiness::ready().isWaiting() );
-    SW_EXPECT_FALSE( AutomationReadiness::ready().isNotApplicable() );
+    SW_EXPECT_FALSE( AutomationReadinessTestAccess::isNotApplicable( AutomationReadiness::ready() ) );
     const AutomationReadiness waiting = AutomationReadiness::waiting( 7, "the camera moves" );
     SW_EXPECT_TRUE( waiting.isWaiting() );
     SW_EXPECT_EQUAL( 7u, static_cast<uint32>( waiting.getProgress() ) );

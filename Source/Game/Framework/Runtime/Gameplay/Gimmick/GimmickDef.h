@@ -78,8 +78,6 @@ namespace sw
         hashed_string           _type{};
         vector<GimmickParamDef> _params{};
 
-        /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
-        void setParam( const hashed_string& name, string_view text );
         /** @brief 매개변수 문자열입니다. 없으면 nullptr 입니다. */
         const string* findParam( const hashed_string& name ) const;
         /**
@@ -87,6 +85,12 @@ namespace sw
          * @param outBadPairs 이름=값 꼴이 아니거나 따옴표가 깨진 조각을 더한다(@p text 를 가리킨다). 알리는 것은 출처를 아는 호출자다.
          */
         void applyParamsText( string_view text, vector<string_view>& outBadPairs );
+
+    private:
+        friend struct GimmickNodeDefTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 매개변수를 추가하거나(새 이름) 바꿉니다. */
+        void setParam( const hashed_string& name, string_view text );
     };
 
     /** @brief 배선 하나입니다. `from` 노드의 출력 포트에서 `to` 노드의 입력 포트로 이어집니다. `_bInvert` 가 켜져 있으면 값을 뒤집어서 넣습니다. */

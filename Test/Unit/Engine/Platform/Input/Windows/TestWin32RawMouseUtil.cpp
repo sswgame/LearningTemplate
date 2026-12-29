@@ -5,6 +5,7 @@
 #include "Engine/Platform/Input/Windows/XInputGamepadBackend.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestWin32RawMouseUtil )
@@ -65,7 +66,7 @@ SW_TEST_CASE( Win32RawMouseTest, FakeReportsAccumulateIntoTheFrame )
 {
     using Util = Win32RawMouseTestUtil;
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_NOT_NULL( input.getMouse() );
 
     optional<int2> lastAbsolute;
@@ -79,7 +80,7 @@ SW_TEST_CASE( Win32RawMouseTest, FakeReportsAccumulateIntoTheFrame )
     SW_EXPECT_NEAR( 7.0f, input.getMouse()->getMovementDelta()._x, 0.0001f );
     SW_EXPECT_NEAR( 1.0f, input.getMouse()->getMovementDelta()._y, 0.0001f );
     input.endFrame();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [Win32RawMouseTest] 다른 코드가 카운터를 두 번 내려 둔 상태에서도 보이기 한 번이 커서를 보이게 하고, 숨기기 한 번이 숨긴다 */

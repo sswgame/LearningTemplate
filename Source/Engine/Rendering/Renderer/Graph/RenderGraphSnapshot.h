@@ -58,7 +58,5 @@ namespace sw
 
         /** @brief 컴파일한 @p graph 의 사본을 만듭니다. 컴파일 전이면 패스가 없다. */
         static RenderGraphSnapshot capture( const RenderGraph& graph, string_view graphName );
-        /** @brief 이름 @p name 의 자원 번호입니다. 없으면 nullopt 입니다. */
-        optional<uint32> findResource( string_view name ) const;
     };
 } // namespace sw

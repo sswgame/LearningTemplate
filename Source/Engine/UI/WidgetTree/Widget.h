@@ -121,8 +121,7 @@ namespace sw
 
         // --- 무효화 ---------------------------------------------------------------
         /** @brief 바뀐 이유(WidgetDirty 비트)를 알립니다. 트리에 붙어 있지 않으면 표시만 해 두고, 붙을 때 트리가 모읍니다. */
-        void        invalidate( WidgetDirty dirtyReason );
-        WidgetDirty getDirtyFlags() const { return _dirtyFlags; }
+        void invalidate( WidgetDirty dirtyReason );
         /**
          * @brief 크기가 자식에 의존하지 않는 위젯이면 true 입니다(레이아웃 경계). 자식의 Layout 은 여기서 멈춥니다.
          * @details 기본값은 슬롯의 크기 덮어쓰기가 두 축 모두 있을 때 true 이다. 위젯이 1 만 개여도 텍스트 하나가 바뀐 비용을 국소적으로 만든다.
@@ -191,8 +190,6 @@ namespace sw
         virtual bool supportsTextInput() const { return false; }
         /** @brief 글 커서(조합이 시작하는 자리)의 가로 위치입니다(이 위젯 로컬 UI 단위). 입력기 후보 창이 커서를 따라간다 — 글자 배치를 아는 텍스트 입력 위젯이 답한다. */
         virtual float32 getTextCaretLocalX() const { return 0.0f; }
-        /** @brief 지금 포커스를 가지고 있으면 true 입니다. */
-        bool hasFocus() const;
 
         // --- 이벤트: 기본 구현은 모두 "처리 안 함" ---------------------------------
         /** @brief 포인터 이벤트입니다(히트 테스트 경로, 터널링 다음 버블링). */
@@ -211,11 +208,6 @@ namespace sw
         // --- 스타일 ---------------------------------------------------------------
         /** @brief 포인터가 이 위젯(또는 자손) 위에 있으면 true 입니다(호버 경로, 스타일 `:hover`). */
         bool isHovered() const { return _bHovered; }
-        /**
-         * @brief 이 위젯이 포인터를 잡고 있으면 true 입니다(누름 · 끌기 상태). 포인터 상태(`UIPointerState`)가 잡기와 함께 적고 지우며, 바뀌면 스타일 · 그리기를 무효화합니다.
-         * @details 누름 · 끌기를 위젯 멤버로 따로 들지 않는다 — 잡기를 잃는 길(뗌 · 취소 · 마우스 잠금)마다 그 멤버를 지워야 해서 빠뜨린 위젯이 버튼 없이 커서를 따라갔다(슬레이트 `HasMouseCapture` 와 같은 자리).
-         */
-        bool hasPointerCapture() const { return _bPointerCaptured; }
 
         // --- 툴팁과 커서 -----------------------------------------------------------
         /**
@@ -316,8 +308,16 @@ namespace sw
          * @details "스타일이 정했으면 그 값, 아니면 내 칸" 을 필드마다 다시 적지 않게 한다 — 자기 값 목록은 `fillOwnStyle` 한 곳이다. 계산된 스타일이 없으면 자기 필드 그대로다.
          */
         WidgetStyle computeEffectiveStyle() const;
+        /** @brief 지금 포커스를 가지고 있으면 true 입니다. */
+        bool hasFocus() const;
+        /**
+         * @brief 이 위젯이 포인터를 잡고 있으면 true 입니다(누름 · 끌기 상태). 포인터 상태(`UIPointerState`)가 잡기와 함께 적고 지우며, 바뀌면 스타일 · 그리기를 무효화합니다.
+         * @details 누름 · 끌기를 위젯 멤버로 따로 들지 않는다 — 잡기를 잃는 길(뗌 · 취소 · 마우스 잠금)마다 그 멤버를 지워야 해서 빠뜨린 위젯이 버튼 없이 커서를 따라갔다(슬레이트 `HasMouseCapture` 와 같은 자리).
+         */
+        bool hasPointerCapture() const { return _bPointerCaptured; }
 
     private:
+        friend struct WidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class PanelWidget;
         friend class WidgetTree;
         friend class UILayoutPass;

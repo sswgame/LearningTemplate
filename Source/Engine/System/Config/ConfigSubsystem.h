@@ -163,54 +163,6 @@ namespace sw
         void shutdownSubsystem() override;
 
         /**
-         * @brief 설정 하나를 파일에서 읽어 등록합니다. 테이블에 이미 같은 타입이 있으면 덮어씁니다.
-         * @param overridePath 바탕 위에 덮을 선택 파일입니다(`PlatformConfigOverride::apply` 규칙). 비었거나 파일이 없으면 바탕만 읽는다. 둘 중 어느 파일이 바뀌어도 다시 읽는다.
-         * @param qualityPath 그 위에 덮을 품질 단계 표 파일입니다(`RenderQualityOverride`). @p qualityTier 가 비면 층이 없고, 있으면 표는 필수다. 표가 바뀌어도 다시 읽는다.
-         * @param qualityTier 고른 품질 단계 이름입니다.
-         * @return 없으면 `Missing`(로그 없음, 부르는 쪽이 기본값을 쓴다), 틀렸으면 `Invalid`(키 이름과 함께 오류를 남겼다)
-         * @note 없는 파일은 정상 상태라 `readOptionalTextFile` 한 번으로 읽는다(있는지 묻고 읽지 않는다 - R7).
-         */
-        template <typename T>
-        [[nodiscard]] ReadResult loadConfigFile( const string& filePath, const string& overridePath = string(), const string& qualityPath = string(),
-                                                 const string& qualityTier = string() )
-        {
-            static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
-
-            HotReloadType    layers = resolveDiskLayers( filePath, overridePath, qualityPath, qualityTier );
-            string           jsonString;
-            string           label;
-            const ReadResult read = readLayeredFile( layers, jsonString, label );
-            if ( read != ReadResult::Read )
-                return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 합치기가 오류로 남겼다)
-            if ( loadConfigFromDetachedText<T>( jsonString, label.c_str() ) == false )
-                return ReadResult::Invalid;
-            layers._typeName              = T::StaticType()->_name;
-            layers._pReload               = SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ); // 배포는 다시 읽지 않는다
-            _sourceMap[getConfigKey<T>()] = std::move( layers );
-            return ReadResult::Read;
-        }
-
-        /**
-         * @brief 호스트 엔진 설정을 @p source 에서 읽고 그 출처를 기억합니다(`applyRenderQuality` 가 같은 출처에 단계만 바꿔 다시 읽는다). 결과는 `loadHostConfig` 와 같습니다.
-         */
-        EngineConfig* loadEngineConfig( const ConfigSource& source );
-        /**
-         * @brief 품질 단계를 @p tierName 으로 바꿔 엔진 설정의 `_render` 만 제자리에서 덮고 `onConfigReloaded` 를 알립니다(언리얼 `ScalabilityQuality` 즉시 적용 자리).
-         * @details 사용자 옵션 `graphics.renderQuality` 가 `gv_renderQuality` 를 바꾸면 이것이 불린다(기동 때 저장값 적용 포함). 같은 단계면 아무것도 하지 않는다.
-         *          단계 층은 형식상 `_render` 밖을 못 바꾸므로 다른 칸은 그대로 둔다(울타리 없이 읽는 워커가 있다). `loadEngineConfig` 를 부른 스레드가 아니면 모든 구성에서 오류를 남기고 false 다(`Config.EngineConfigWrongThread`).
-         *          읽지 못하면(없는 단계 · 모르는 키 — 오류를 남겼다) 이전 값과 이전 단계를 그대로 둔다. 디스크 출처면 파일 다시 읽기도 새 단계로 합친다.
-         * @return 반영했거나 이미 그 단계면 true, `loadEngineConfig` 전이거나 읽지 못했으면 false 입니다.
-         */
-        [[nodiscard]] bool applyRenderQuality( const string& tierName );
-
-        /** @brief `loadConfigFile` 이 `Loaded` 이면 true 입니다. */
-        template <typename T>
-        [[nodiscard]] bool loadConfig( const string& filePath )
-        {
-            return loadConfigFile<T>( filePath ) == ReadResult::Read;
-        }
-
-        /**
          * @brief 파일에서 읽은 설정 중 경로(바탕 · 덮어쓰기 · 품질 단계 표 파일)가 @p changedPath 인 것을 제자리에서 다시 읽고 `onConfigReloaded` 를 알립니다.
          * @details 설정 객체는 바꾸지 않고 값만 덮어쓴다(엔진 설정은 `_render` 만, `overwriteEngineConfig`). 기동 때 받아 둔 포인터(`Engine::_pEngineConfig`)가 그대로 유효하다. JSON 이
          *          깨졌으면 경고를 남기고 이전 값을 그대로 둔다. 경로는 `PathUtil::isSameDiskPath` 로 비교한다.
@@ -226,8 +178,6 @@ namespace sw
         void setWriteFence( ConfigWriteFenceDelegate fence ) { _writeFence = std::move( fence ); }
         /** @brief 설정을 다시 읽을 때마다 호출되는 델리게이트입니다. */
         ConfigReloadedDelegate& onConfigReloaded() { return _onConfigReloaded; }
-        /** @brief 다시 읽을 수 있는(파일에서 읽은) 설정 수입니다. */
-        uint32 getReloadableCount() const { return static_cast<uint32>( _sourceMap.size() ); }
         /**
          * @brief 파일에서 읽은 설정마다 (리플렉션 타입 이름, 찾은 경로)를 넘깁니다. 순서는 정하지 않는다.
          * @details 편집기의 프로젝트 설정 창이 이것으로 페이지를 만든다 — 읽힌 설정이 곧 고칠 수 있는 설정이다(언리얼 Project Settings 가 로드된 설정 객체에서 페이지를 만드는 것과 같다).
@@ -243,60 +193,6 @@ namespace sw
 
         // 호스트가 기동 때 만든 테이블은 엔진 기동 범위의 서브시스템이다 — 엔진은 `engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>()`, 에디터는 모듈 호스트가 에디터 서비스 범위에
         // 건 것을 `editor::EditorSubsystem::findSubsystem<ConfigSubsystem>()` 로 찾는다(정적 창구를 두지 않는다). 서비스 목록에 올리지 않은 것은 게임 모듈이 볼 이유가 없기 때문이다.
-
-        /**
-         * @brief 설정 하나를 JSON 본문에서 엄격하게(`readConfigJSON`) 읽어 등록합니다. 틀리면 테이블을 바꾸지 않습니다.
-         * @details 이미 같은 타입이 있으면(호스트 자리 포함) 그 객체에 값으로 덮어쓴다 — 서비스 표가 쥔 주소가 바뀌지 않는다.
-         */
-        template <typename T>
-        [[nodiscard]] bool loadConfigFromDetachedText( const string& jsonString, const utf8* pSourceLabel = "json" )
-        {
-            static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
-
-            unique_ptr<T> newConfig = make_unique<T>();
-            if ( readConfigJSON( *newConfig, jsonString, pSourceLabel ) == false )
-                return false;
-            const uint32 key  = getConfigKey<T>();
-            auto         iter = _configMap.find( key );
-            if ( iter != _configMap.end() )
-            {
-                if ( overwriteLoaded( *static_cast<T*>( iter->second.get() ), *newConfig ) == false )
-                    return false;
-            }
-            else
-            {
-                unique_ptr<IConfig>* pHostSlot = findHostSlot( *T::StaticType() );
-                if ( pHostSlot != nullptr )
-                {
-                    *static_cast<T*>( pHostSlot->get() ) = std::move( *newConfig ); // 서비스 표가 이 주소를 쥐고 있다 — 새 객체로 바꾸지 않고 자리에 담는다
-                    _configMap[key]                      = std::move( *pHostSlot );
-                }
-                else
-                {
-                    _configMap[key] = std::move( newConfig );
-                }
-            }
-            SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", pSourceLabel );
-            return true;
-        }
-
-        /**
-         * @brief 선택 설정 하나를 @p source 에서 읽어 등록합니다. 없는 것을 `Missing` 으로 돌려주고 로그는 남기지 않습니다.
-         * @details `makeFromDisk` 는 `loadConfigFile` 과 같다. `makeFromBaked` 는 베이크한 JSON 을 읽으며 없음이 없다(읽으면 `Loaded`, 틀리면 `Invalid`).
-         *          없어도 되는 설정만 쓴다 — 없을 때 무엇을 할지는 부르는 쪽이 정하되 `T{}` 를 대신 만들어 쓰지 않는다.
-         */
-        template <typename T>
-        [[nodiscard]] ReadResult loadOptionalConfig( const ConfigSource& source )
-        {
-            if ( source.isBaked() == false )
-                return loadConfigFile<T>( source.getPath(), source.getOverridePath(), source.getQualityTiers(), source.getQualityTier() );
-            string           jsonString;
-            string           label;
-            const ReadResult read = readSourceText( source, jsonString, label );
-            if ( read != ReadResult::Read )
-                return read;
-            return loadConfigFromDetachedText<T>( jsonString, label.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
-        }
 
         /**
          * @brief 필수 호스트 설정 하나를 @p source 에서 읽어 등록하고 포인터를 반환합니다. 없거나 틀리면 nullptr 이고, 부르는 쪽이 기동을 멈춥니다.
@@ -378,16 +274,6 @@ namespace sw
         {
             return readConfigAt<T>( resolveProjectPath( file.getPath() ), file.getPath(), file.getSection() );
         }
-        /** @brief 디스크 경로를 받는 `readConfig` 입니다(테스트). @p pPathLabel 은 오류 대상 · 로그에 적을 경로 글입니다. */
-        template <typename T>
-        [[nodiscard]] static expected<T> readConfigAt( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection )
-        {
-            const expected<string> text = readSectionText( path, pPathLabel, pSection );
-            if ( text.has_value() == false )
-                return unexpected( text.error() );
-            const string label = makeSourceLabel( pPathLabel, pSection );
-            return parseConfig<T>( *text, label.c_str() );
-        }
         /** @brief 설정 자리의 표시 글입니다 — 섹션이 없으면 @p pPath, 있으면 `경로:섹션`(`readConfig` 의 오류 대상 · 로그 출처). */
         [[nodiscard]] static string makeSourceLabel( const utf8* pPath, const utf8* pSection );
         /** @brief `readConfig` 의 글 판입니다(테스트). */
@@ -452,6 +338,8 @@ namespace sw
         [[nodiscard]] static bool collectEqualKeys( const void* pLeft, const void* pRight, const TypeInfo& typeInfo, string_view jsonString, vector<string>& outKeys );
 
     private:
+        friend struct ConfigSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 형식 없는 검사 함수 자리(`validateConfig` · `reportConfigValidation`)에 넘길 @p T 의 `validate` 입니다. */
         template <typename T>
         static void callValidate( const void* pConfig, ValidationContext& context )
@@ -585,6 +473,112 @@ namespace sw
         /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 결과를 로그로 냅니다(`ValidationContext::report`). 오류가 없으면 true 입니다. */
         [[nodiscard]] static bool reportConfigValidation( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
 
+        /**
+         * @brief 설정 하나를 파일에서 읽어 등록합니다. 테이블에 이미 같은 타입이 있으면 덮어씁니다.
+         * @param overridePath 바탕 위에 덮을 선택 파일입니다(`PlatformConfigOverride::apply` 규칙). 비었거나 파일이 없으면 바탕만 읽는다. 둘 중 어느 파일이 바뀌어도 다시 읽는다.
+         * @param qualityPath 그 위에 덮을 품질 단계 표 파일입니다(`RenderQualityOverride`). @p qualityTier 가 비면 층이 없고, 있으면 표는 필수다. 표가 바뀌어도 다시 읽는다.
+         * @param qualityTier 고른 품질 단계 이름입니다.
+         * @return 없으면 `Missing`(로그 없음, 부르는 쪽이 기본값을 쓴다), 틀렸으면 `Invalid`(키 이름과 함께 오류를 남겼다)
+         * @note 없는 파일은 정상 상태라 `readOptionalTextFile` 한 번으로 읽는다(있는지 묻고 읽지 않는다 - R7).
+         */
+        template <typename T>
+        [[nodiscard]] ReadResult loadConfigFile( const string& filePath, const string& overridePath = string(), const string& qualityPath = string(),
+                                                 const string& qualityTier = string() )
+        {
+            static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
+
+            HotReloadType    layers = resolveDiskLayers( filePath, overridePath, qualityPath, qualityTier );
+            string           jsonString;
+            string           label;
+            const ReadResult read = readLayeredFile( layers, jsonString, label );
+            if ( read != ReadResult::Read )
+                return read; // 없으면 Missing, 틀리면 Invalid(이유는 읽기 · 합치기가 오류로 남겼다)
+            if ( loadConfigFromDetachedText<T>( jsonString, label.c_str() ) == false )
+                return ReadResult::Invalid;
+            layers._typeName              = T::StaticType()->_name;
+            layers._pReload               = SW_DEV_ONLY_FUNCTION( &ConfigSubsystem::reloadFromSource<T> ); // 배포는 다시 읽지 않는다
+            _sourceMap[getConfigKey<T>()] = std::move( layers );
+            return ReadResult::Read;
+        }
+
+        /**
+         * @brief 호스트 엔진 설정을 @p source 에서 읽고 그 출처를 기억합니다(`applyRenderQuality` 가 같은 출처에 단계만 바꿔 다시 읽는다). 결과는 `loadHostConfig` 와 같습니다.
+         */
+        EngineConfig* loadEngineConfig( const ConfigSource& source );
+        /**
+         * @brief 품질 단계를 @p tierName 으로 바꿔 엔진 설정의 `_render` 만 제자리에서 덮고 `onConfigReloaded` 를 알립니다(언리얼 `ScalabilityQuality` 즉시 적용 자리).
+         * @details 사용자 옵션 `graphics.renderQuality` 가 `gv_renderQuality` 를 바꾸면 이것이 불린다(기동 때 저장값 적용 포함). 같은 단계면 아무것도 하지 않는다.
+         *          단계 층은 형식상 `_render` 밖을 못 바꾸므로 다른 칸은 그대로 둔다(울타리 없이 읽는 워커가 있다). `loadEngineConfig` 를 부른 스레드가 아니면 모든 구성에서 오류를 남기고 false 다(`Config.EngineConfigWrongThread`).
+         *          읽지 못하면(없는 단계 · 모르는 키 — 오류를 남겼다) 이전 값과 이전 단계를 그대로 둔다. 디스크 출처면 파일 다시 읽기도 새 단계로 합친다.
+         * @return 반영했거나 이미 그 단계면 true, `loadEngineConfig` 전이거나 읽지 못했으면 false 입니다.
+         */
+        [[nodiscard]] bool applyRenderQuality( const string& tierName );
+
+        /**
+         * @brief 설정 하나를 JSON 본문에서 엄격하게(`readConfigJSON`) 읽어 등록합니다. 틀리면 테이블을 바꾸지 않습니다.
+         * @details 이미 같은 타입이 있으면(호스트 자리 포함) 그 객체에 값으로 덮어쓴다 — 서비스 표가 쥔 주소가 바뀌지 않는다.
+         */
+        template <typename T>
+        [[nodiscard]] bool loadConfigFromDetachedText( const string& jsonString, const utf8* pSourceLabel = "json" )
+        {
+            static_assert( std::is_base_of_v<IConfig, T>, "T must inherit from IConfig" );
+
+            unique_ptr<T> newConfig = make_unique<T>();
+            if ( readConfigJSON( *newConfig, jsonString, pSourceLabel ) == false )
+                return false;
+            const uint32 key  = getConfigKey<T>();
+            auto         iter = _configMap.find( key );
+            if ( iter != _configMap.end() )
+            {
+                if ( overwriteLoaded( *static_cast<T*>( iter->second.get() ), *newConfig ) == false )
+                    return false;
+            }
+            else
+            {
+                unique_ptr<IConfig>* pHostSlot = findHostSlot( *T::StaticType() );
+                if ( pHostSlot != nullptr )
+                {
+                    *static_cast<T*>( pHostSlot->get() ) = std::move( *newConfig ); // 서비스 표가 이 주소를 쥐고 있다 — 새 객체로 바꾸지 않고 자리에 담는다
+                    _configMap[key]                      = std::move( *pHostSlot );
+                }
+                else
+                {
+                    _configMap[key] = std::move( newConfig );
+                }
+            }
+            SW_LOG_INFO_ID( "ConfigSubsystem.ConfigLoadedSuccessfully", "Config loaded successfully from %#", pSourceLabel );
+            return true;
+        }
+
+        /**
+         * @brief 선택 설정 하나를 @p source 에서 읽어 등록합니다. 없는 것을 `Missing` 으로 돌려주고 로그는 남기지 않습니다.
+         * @details `makeFromDisk` 는 `loadConfigFile` 과 같다. `makeFromBaked` 는 베이크한 JSON 을 읽으며 없음이 없다(읽으면 `Loaded`, 틀리면 `Invalid`).
+         *          없어도 되는 설정만 쓴다 — 없을 때 무엇을 할지는 부르는 쪽이 정하되 `T{}` 를 대신 만들어 쓰지 않는다.
+         */
+        template <typename T>
+        [[nodiscard]] ReadResult loadOptionalConfig( const ConfigSource& source )
+        {
+            if ( source.isBaked() == false )
+                return loadConfigFile<T>( source.getPath(), source.getOverridePath(), source.getQualityTiers(), source.getQualityTier() );
+            string           jsonString;
+            string           label;
+            const ReadResult read = readSourceText( source, jsonString, label );
+            if ( read != ReadResult::Read )
+                return read;
+            return loadConfigFromDetachedText<T>( jsonString, label.c_str() ) ? ReadResult::Read : ReadResult::Invalid;
+        }
+
+        /** @brief 디스크 경로를 받는 `readConfig` 입니다(테스트). @p pPathLabel 은 오류 대상 · 로그에 적을 경로 글입니다. */
+        template <typename T>
+        [[nodiscard]] static expected<T> readConfigAt( const DiskPath& path, const utf8* pPathLabel, const utf8* pSection )
+        {
+            const expected<string> text = readSectionText( path, pPathLabel, pSection );
+            if ( text.has_value() == false )
+                return unexpected( text.error() );
+            const string label = makeSourceLabel( pPathLabel, pSection );
+            return parseConfig<T>( *text, label.c_str() );
+        }
+
     private:
         unordered_map<uint32, unique_ptr<IConfig>> _configMap;
         unique_ptr<IConfig>                        _pEngineSlot;               ///< 호스트 엔진 설정의 객체 - 읽기 전까지 여기 있고 읽은 뒤 `_configMap` 가 쥔다
@@ -598,5 +592,4 @@ namespace sw
         ConfigReloadedDelegate                     _onConfigReloaded;
         ConfigWriteFenceDelegate                   _writeFence; ///< 덮기 전 울타리(`setWriteFence`) — 없으면(테스트 · 렌더 없는 호스트) 바로 덮는다
     };
-
 } // namespace sw

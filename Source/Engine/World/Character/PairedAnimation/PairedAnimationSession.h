@@ -131,9 +131,7 @@ namespace sw
         /** @brief `Aborted` 로 끝난 까닭입니다. */
         PairedAnimationAbortReason getAbortReason() const { return _abortReason; }
         bool                       isPlaying() const { return _state == PairedAnimationSessionState::Playing; }
-        /** @brief 마지막으로 읽은 공유 타임라인 시각(앵커 시각, 초)입니다. */
-        float32                   getTime() const { return _anchorTime; }
-        const PairedAnimationDef& getDef() const { return *_def; }
+        const PairedAnimationDef&  getDef() const { return *_def; }
         /** @brief 그 애니메이터가 이 세션에 묶여 아직 나가지 않았으면 true 입니다. */
         bool hasParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const;
         /** @brief 역할(에셋의 역할 인덱스)에 묶인 애니메이터입니다. 바인딩이 없는 선택 역할이면 빈 핸들입니다. 네트워크 복제가 역할 → 오브젝트 대응을 보낼 때 씁니다. */
@@ -142,6 +140,8 @@ namespace sw
         bool isRolePlaying( const hashed_string& roleName ) const;
 
     private:
+        friend struct PairedAnimationSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 역할 하나의 실행 상태입니다(에셋의 역할과 인덱스가 같다). */
         struct RoleState
         {

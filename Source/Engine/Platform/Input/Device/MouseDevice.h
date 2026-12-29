@@ -32,8 +32,6 @@ namespace sw
     class SW_API MouseDevice : public IInputDevice
     {
     public:
-        static constexpr float32 kMaxSmoothing = 0.99f; ///< 1 이면 커서가 멈춘다
-
         /**
          * @brief 스무딩과 가속 설정값이 기준으로 삼는 시간(60 Hz 한 프레임)입니다.
          * @details 설정값의 뜻은 "이 시간 동안 남기는 비율" 입니다. 프레임이 길든 짧든 같은 시간이 지나면 같은 만큼 따라옵니다.
@@ -99,8 +97,6 @@ namespace sw
         }
         /** @brief 플랫폼이 원시 입력을 등록해 두었으면 true 입니다(보고가 왔는지와 무관 — `isRawMotionConfirmed`). */
         bool isRawMotionSource() const { return _bRawMotionSource == SW_TRUE; }
-        /** @brief 등록 뒤 원시 이동 보고가 왔으면 true 입니다. 이 동안 원시 델타만 이동으로 쓴다. */
-        bool isRawMotionConfirmed() const { return _bRawMotionSource == SW_TRUE && _bRawMotionConfirmed == SW_TRUE; }
         /** @brief 가속과 스무딩을 적용한 이번 프레임의 이동량입니다. 프레임당 한 번 갱신합니다(`onEventsDispatched`). */
         float2 getSmoothDelta() const { return _smoothDelta; }
 
@@ -148,8 +144,12 @@ namespace sw
         void setPointerInsideState( bool bInside );
 
     private:
+        friend struct MouseDeviceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이번 프레임에 쌓인 원시 이동 · 휠을 지웁니다(프레임 시작 · 끝, 리셋, 순간 값 숨기기). */
         void clearFrameMotion();
+        /** @brief 등록 뒤 원시 이동 보고가 왔으면 true 입니다. 이 동안 원시 델타만 이동으로 쓴다. */
+        bool isRawMotionConfirmed() const { return _bRawMotionSource == SW_TRUE && _bRawMotionConfirmed == SW_TRUE; }
 
     private:
         static constexpr size_t kButtonCount = kEnumCount<MouseButton>;

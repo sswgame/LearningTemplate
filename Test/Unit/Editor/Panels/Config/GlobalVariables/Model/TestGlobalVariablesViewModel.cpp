@@ -10,7 +10,23 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+
+namespace sw::editor
+{
+    /** @struct GlobalVariablesViewModelTestAccess @brief `GlobalVariablesViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GlobalVariablesViewModelTestAccess
+    {
+        static CommandStack& getCommandStack( GlobalVariablesViewModel& self )
+        {
+            return self._history.getStack();
+        }
+        static const vector<GlobalVariableInfo*>& refreshVariableList( GlobalVariablesViewModel& self, const GlobalVariableManager& gvm, string_view filterText ) { return self.refreshVariableList( gvm, filterText ); }
+        static bool                               pollPresetFilesIn( GlobalVariablesViewModel& self, const DiskPath& presetFolder ) { return self.pollPresetFilesIn( presetFolder ); }
+        static void                               markPresetListStale( GlobalVariablesViewModel& self ) { self.markPresetListStale(); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestGlobalVariablesViewModel )
 
@@ -44,24 +60,24 @@ namespace
             , _model{ _history }
             , _value{ 0 }
         {
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_zeta", _value, int32{ 0 }, "last letter", "", "ModA" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_alpha", _value, int32{ 0 }, "first letter", "", "ModB" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_beta", _value, int32{ 0 }, "second letter", "", "ModA" ) );
-            SW_EXPECT_TRUE( _manager.registerVariable( "gv_testOnly", _value, int32{ 0 }, "switch", "", "ModA", true ) );
+            SW_EXPECT_TRUE( GlobalVariableManagerTestAccess::registerVariable( _manager, "gv_zeta", _value, int32{ 0 }, "last letter", "", "ModA" ) );
+            SW_EXPECT_TRUE( GlobalVariableManagerTestAccess::registerVariable( _manager, "gv_alpha", _value, int32{ 0 }, "first letter", "", "ModB" ) );
+            SW_EXPECT_TRUE( GlobalVariableManagerTestAccess::registerVariable( _manager, "gv_beta", _value, int32{ 0 }, "second letter", "", "ModA" ) );
+            SW_EXPECT_TRUE( GlobalVariableManagerTestAccess::registerVariable( _manager, "gv_testOnly", _value, int32{ 0 }, "switch", "", "ModA", true ) );
         }
 
         /** @brief 훑기가 끝날 때까지 폴링합니다(작업 시스템이 있으면 워커가 돈다). 시한 안에 끝나면 true 입니다. */
         bool waitForPresetScan( const AbsolutePath& folder )
         {
             return test::waitUntil( [this, folder]()
-            { return _model.pollPresetFilesIn( folder ) == false; } );
+            { return GlobalVariablesViewModelTestAccess::pollPresetFilesIn( _model, folder ) == false; } );
         }
     };
 } // namespace
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListSortsByModuleThenNameAndHidesTestOnly )
 {
-    const vector<GlobalVariableInfo*>& visibleList = _model.refreshVariableList( _manager, "" );
+    const vector<GlobalVariableInfo*>& visibleList = GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "" );
 
     SW_REQUIRE_EQUAL( size_t{ 3 }, visibleList.size() );
     SW_EXPECT_TRUE( visibleList[0]->_name == "gv_beta" );
@@ -72,39 +88,39 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListSortsByModuleThenNameAndHidesT
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, FilterMatchesNameDescriptionAndModule )
 {
-    SW_EXPECT_EQUAL( size_t{ 1 }, _model.refreshVariableList( _manager, "ALPHA" ).size() );
-    SW_EXPECT_EQUAL( size_t{ 1 }, _model.refreshVariableList( _manager, "last letter" ).size() );
-    SW_EXPECT_EQUAL( size_t{ 2 }, _model.refreshVariableList( _manager, "moda" ).size() );
-    SW_EXPECT_TRUE( _model.refreshVariableList( _manager, "gv_testOnly" ).empty() );
-    SW_EXPECT_TRUE( _model.refreshVariableList( _manager, "no such variable" ).empty() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "ALPHA" ).size() );
+    SW_EXPECT_EQUAL( size_t{ 1 }, GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "last letter" ).size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "moda" ).size() );
+    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "gv_testOnly" ).empty() );
+    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "no such variable" ).empty() );
     SW_EXPECT_EQUAL( 3u, _model.getTotalVariableCount() ); // 수는 필터 전이다
 }
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ListRebuildsOnlyWhenFilterOrRegistrationChanges )
 {
-    (void)_model.refreshVariableList( _manager, "gv" );
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "gv" );
     SW_EXPECT_EQUAL( 1u, _model.getListRebuildCount() );
-    (void)_model.refreshVariableList( _manager, "gv" );
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "gv" );
     SW_EXPECT_EQUAL( 1u, _model.getListRebuildCount() );
 
-    (void)_model.refreshVariableList( _manager, "gv_" );
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "gv_" );
     SW_EXPECT_EQUAL( 2u, _model.getListRebuildCount() );
 
     _manager.unregisterVariablesByModule( "ModB" );
-    SW_EXPECT_EQUAL( size_t{ 2 }, _model.refreshVariableList( _manager, "gv_" ).size() );
+    SW_EXPECT_EQUAL( size_t{ 2 }, GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "gv_" ).size() );
     SW_EXPECT_EQUAL( 3u, _model.getListRebuildCount() );
     SW_EXPECT_EQUAL( 2u, _model.getTotalVariableCount() );
 }
 
 SW_TEST_CASE_F( GlobalVariablesViewModelTest, ModuleRangesCoverTheFilteredList )
 {
-    (void)_model.refreshVariableList( _manager, "" );
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "" );
     const vector<GlobalVariableModuleRange>& ranges = _model.getModuleRanges();
     SW_REQUIRE_EQUAL( size_t{ 2 }, ranges.size() );
     SW_EXPECT_TRUE( ranges[0]._name == "ModA" && ranges[0]._begin == 0 && ranges[0]._end == 2 );
     SW_EXPECT_TRUE( ranges[1]._name == "ModB" && ranges[1]._begin == 2 && ranges[1]._end == 3 );
 
-    (void)_model.refreshVariableList( _manager, "alpha" );
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "alpha" );
     SW_REQUIRE_EQUAL( size_t{ 1 }, ranges.size() );
     SW_EXPECT_TRUE( ranges[0]._name == "ModB" && ranges[0]._begin == 0 && ranges[0]._end == 1 );
 }
@@ -114,15 +130,15 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PinToggleAppliesOnNextRefreshOnly 
     _model.requestTogglePin( "gv_beta" );
     SW_EXPECT_FALSE( _model.isPinned( "gv_beta" ) ); // 핀 섹션을 도는 중일 수 있어 미룬다
 
-    (void)_model.refreshVariableList( _manager, "" );
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "" );
     SW_EXPECT_TRUE( _model.isPinned( "gv_beta" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.getPinnedVariables().size() );
 
-    (void)_model.refreshVariableList( _manager, "" ); // 요청은 한 번만 적용한다
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "" ); // 요청은 한 번만 적용한다
     SW_EXPECT_TRUE( _model.isPinned( "gv_beta" ) );
 
     _model.requestTogglePin( "gv_beta" );
-    (void)_model.refreshVariableList( _manager, "" );
+    (void)GlobalVariablesViewModelTestAccess::refreshVariableList( _model, _manager, "" );
     SW_EXPECT_FALSE( _model.isPinned( "gv_beta" ) );
 }
 
@@ -177,10 +193,10 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, CleanListIsNotScannedAgain )
     SW_EXPECT_TRUE( _model.getPresetFiles().empty() );
 
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "late.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
-    SW_EXPECT_FALSE( _model.pollPresetFilesIn( folder ) );
+    SW_EXPECT_FALSE( GlobalVariablesViewModelTestAccess::pollPresetFilesIn( _model, folder ) );
     SW_EXPECT_TRUE( _model.getPresetFiles().empty() );
 
-    _model.markPresetListStale();
+    GlobalVariablesViewModelTestAccess::markPresetListStale( _model );
     SW_REQUIRE_TRUE( waitForPresetScan( folder ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, _model.getPresetFiles().size() );
 }
@@ -192,9 +208,9 @@ SW_TEST_CASE_F( GlobalVariablesViewModelTest, PresetSavedDuringScanIsListed )
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "first.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
 
-    SW_EXPECT_TRUE( _model.pollPresetFilesIn( folder ) ); // 훑기를 건다 — 결과는 아직 받지 않았다
+    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::pollPresetFilesIn( _model, folder ) ); // 훑기를 건다 — 결과는 아직 받지 않았다
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "second.gvpreset.xml" ), "<GlobalVariablesPreset/>" ).has_value() );
-    _model.markPresetListStale(); // `savePreset` 이 쓴 뒤 하는 일
+    GlobalVariablesViewModelTestAccess::markPresetListStale( _model ); // `savePreset` 이 쓴 뒤 하는 일
 
     SW_REQUIRE_TRUE( waitForPresetScan( folder ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, _model.getPresetFiles().size() );
@@ -220,11 +236,11 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     interaction = EditInteraction::Continuous; // 값 칸을 끄는 중이다
     model.recordEdited();
     model.flushEdit();
-    SW_EXPECT_FALSE( model.getCommandStack().undo() ); // 끄는 동안은 거절한다
+    SW_EXPECT_FALSE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() ); // 끄는 동안은 거절한다
     interaction = EditInteraction::Commit;             // 놓았다
     model.flushEdit();
     pOther->setValue<bool>( bOther == false ); // 창 밖(콘솔)에서 고쳤다
-    SW_EXPECT_TRUE( model.getCommandStack().undo() );
+    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() );
     SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );
     SW_EXPECT_TRUE( pOther->getValue<bool>() != bOther );
     SW_EXPECT_TRUE( model.takeUndoMoved() );
@@ -240,10 +256,10 @@ SW_TEST_CASE( GlobalVariablesViewModelUndoTest, EditsPresetAndResetAllUndoAsOneS
     model.resetAllToDefault();
     SW_EXPECT_TRUE( pCulling->isAtDefault() );
     SW_EXPECT_TRUE( pOther->isAtDefault() );
-    SW_EXPECT_TRUE( model.getCommandStack().undo() ); // Reset All
+    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() ); // Reset All
     SW_EXPECT_TRUE( pCulling->getValue<bool>() != bCulling );
     SW_EXPECT_TRUE( pOther->getValue<bool>() != bOther );
-    SW_EXPECT_TRUE( model.getCommandStack().undo() ); // 프리셋
+    SW_EXPECT_TRUE( GlobalVariablesViewModelTestAccess::getCommandStack( model ).undo() ); // 프리셋
     SW_EXPECT_TRUE( pCulling->getValue<bool>() == bCulling );
 
     pOther->setValue<bool>( bOther );

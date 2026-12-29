@@ -5,6 +5,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAbilityCatalogReferences )
 
@@ -55,20 +56,20 @@ SW_TEST_CASE( AbilityCatalogReferencesTest, DuplicateIDIsRejectedInTextAndCode )
     SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) != pFirst );
 
     const shared_ptr<const AbilityEffectDef> pSecond = catalog.findEffect( "GE_Once" );
-    const expected<shared_ptr<const AbilityEffectDef>> added = catalog.addEffect( *pSecond );
+    const expected<shared_ptr<const AbilityEffectDef>> added   = AbilityCatalogTestAccess::addEffect( catalog, *pSecond );
     SW_REQUIRE_FALSE( added.has_value() );
     SW_EXPECT_TRUE( added.error().type() == ErrorType::AlreadyExists );
     SW_EXPECT_TRUE( catalog.findEffect( "GE_Once" ) == pSecond );
 
     AbilityDef ability;
     ability._id = "GA_Twice";
-    SW_EXPECT_TRUE( catalog.addAbility( ability ).has_value() );
-    SW_EXPECT_FALSE( catalog.addAbility( ability ).has_value() );
+    SW_EXPECT_TRUE( AbilityCatalogTestAccess::addAbility( catalog, ability ).has_value() );
+    SW_EXPECT_FALSE( AbilityCatalogTestAccess::addAbility( catalog, ability ).has_value() );
     AbilitySetDef abilitySet;
     abilitySet._id = "AS_Twice";
-    SW_EXPECT_TRUE( catalog.addAbilitySet( abilitySet ).has_value() );
-    SW_EXPECT_FALSE( catalog.addAbilitySet( abilitySet ).has_value() );
-    SW_EXPECT_FALSE( catalog.addAbility( AbilityDef{} ).has_value() ); // 빈 id
+    SW_EXPECT_TRUE( AbilityCatalogTestAccess::addAbilitySet( catalog, abilitySet ).has_value() );
+    SW_EXPECT_FALSE( AbilityCatalogTestAccess::addAbilitySet( catalog, abilitySet ).has_value() );
+    SW_EXPECT_FALSE( AbilityCatalogTestAccess::addAbility( catalog, AbilityDef{} ).has_value() ); // 빈 id
 }
 
 /** @brief [AbilityCatalogTest] 부여 태그가 없거나 즉시인 쿨다운 이펙트를 쓰는 어빌리티는 카탈로그를 파일째 거절한다 — 받으면 `isOnCooldown` 이 늘 거짓이라 연타가 된다(감사 G-8) */
@@ -168,7 +169,7 @@ SW_TEST_CASE( AbilityCatalogTest, InvertedAttributeRangeIsRejected )
     codeSet._attributeSets.push_back( AbilitySetAttributeSetEntry{} );
     codeSet._attributeSets.back()._className = "Generic";
     codeSet._attributeSets.back()._attributes.push_back( inverted );
-    const expected<int32> added = catalog.addAbilitySet( codeSet ); // 코드로 더하는 길도 같은 규칙이다
+    const expected<int32> added = AbilityCatalogTestAccess::addAbilitySet( catalog, codeSet ); // 코드로 더하는 길도 같은 규칙이다
     SW_REQUIRE_FALSE( added.has_value() );
     SW_EXPECT_TRUE( added.error().type() == ErrorType::InvalidArgument );
 }

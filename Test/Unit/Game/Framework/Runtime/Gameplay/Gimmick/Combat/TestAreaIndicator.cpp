@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
@@ -14,6 +15,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct AreaIndicatorComponentTestAccess @brief `AreaIndicatorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AreaIndicatorComponentTestAccess
+    {
+        static void rebuildVertices( const vector<float3>& points, uint32 rowCount, vector<MeshVertex>& outVertices ) { AreaIndicatorComponent::rebuildVertices( points, rowCount, outVertices ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAreaIndicator )
 
@@ -51,7 +61,7 @@ SW_TEST_CASE( AreaIndicatorTest, BuildKeepsVertexCount )
     vector<float3> points( AreaIndicatorComponent::kPointCount, float3{ 0.0f, 0.0f, 0.0f } );
     points.back() = float3{ 1.0f, 0.0f, 1.0f };
     vector<MeshVertex> vertices;
-    AreaIndicatorComponent::rebuildVertices( points, 1, vertices );
+    AreaIndicatorComponentTestAccess::rebuildVertices( points, 1, vertices );
     SW_EXPECT_EQUAL( static_cast<size_t>( AreaIndicatorComponent::kRowCount * AreaIndicatorComponent::kVerticesPerRow ), vertices.size() );
     // 채우지 않은 행은 첫 점에 접는다.
     SW_EXPECT_NEAR( 0.0f, vertices.back().getPosition()._x, 0.0001f );

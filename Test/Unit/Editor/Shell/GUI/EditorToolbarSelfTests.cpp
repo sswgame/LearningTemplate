@@ -14,6 +14,7 @@
 #include "Editor/Shell/GUI/Model/EditorMainFrameSubsystem.h"
 
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
+#include "Unit/Editor/Shell/GUI/Model/EditorPlayToolbarViewModelTestAccess.h"
 
 namespace sw::editor
 {
@@ -41,7 +42,7 @@ namespace sw::editor
                         testState._pAutoRegister           = make_unique<GameAutoplayAutoRegister>( &testState._registration );
                         return test::TestStep::Continue;
                     }
-                    const bool bDrawn = EditorSubsystem::getInEditorScope<EditorMainFrameSubsystem>().getPlayToolbar().getUIState()._bAutoplayOffered != SW_FALSE;
+                    const bool bDrawn = sw::editor::EditorPlayToolbarViewModelTestAccess::getUIState( EditorSubsystem::getInEditorScope<EditorMainFrameSubsystem>().getPlayToolbar() )._bAutoplayOffered != SW_FALSE;
                     if ( bDrawn == false && stepIndex < EditorSelfTestUtil::kMaxWaitFrame )
                         return test::TestStep::Continue;
                     (void)context.expect( bDrawn, "the editor toolbar never offered the autoplay button for a registered game" );

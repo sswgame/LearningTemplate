@@ -12,7 +12,9 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGlobalVariableMacro )
 
@@ -117,7 +119,7 @@ SW_TEST_CASE( GlobalVariableMacroTest, DefinitionTakesStorageFromTypeAndDefaultF
         modeTable._nameToValue.insert_or_assign( name, value );
         modeTable._valueToName.try_emplace( value, name );
     }
-    sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>().registerEnum( std::move( modeTable ) );
+    sw::TypeRegistryTestAccess::registerEnum( sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>(), std::move( modeTable ) );
 
     // 쓰고 되돌리면 등록 때 변수에서 읽은 기본값으로 돌아온다. 1 바이트 enum 에 1 바이트만 쓴다.
     SW_EXPECT_TRUE( pEnumInfo->setValue<int32>( static_cast<int32>( TestGlobalVariableMode::First ) ) );
@@ -162,8 +164,8 @@ namespace
 SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
 {
     sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
-    SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
-                                               "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
+    SW_REQUIRE_TRUE( sw::GlobalVariableManagerTestAccess::registerVariable( manager, kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
+                                                                            "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
     sw::GlobalVariableInfo* pInfo = manager.findVariable( kTestEngineEnumVariable );
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )
@@ -185,8 +187,8 @@ SW_TEST_CASE( GlobalVariableMacroTest, EngineEnumVariableTakesEnumeratorNames )
 SW_TEST_CASE( GlobalVariableMacroTest, ChangeHookIsASubscriptionAndSilentWriteSkipsIt )
 {
     sw::GlobalVariableManager& manager = sw::engine::EngineScopeUtil::getSubsystem<sw::GlobalVariableManager>();
-    SW_REQUIRE_TRUE( manager.registerVariable( kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
-                                               "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
+    SW_REQUIRE_TRUE( sw::GlobalVariableManagerTestAccess::registerVariable( manager, kTestEngineEnumVariable, s_testEngineEnumVariable, static_cast<int32>( sw::RHIBackend::DirectX12 ),
+                                                                            "engine enum test variable", "RHIBackend", kTestEngineEnumModule, true ) );
     sw::GlobalVariableInfo* pInfo = manager.findVariable( kTestEngineEnumVariable );
     SW_EXPECT_NOT_NULL( pInfo );
     if ( pInfo != nullptr )

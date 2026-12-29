@@ -39,6 +39,10 @@ namespace sw
         // 고르기입니다.
         /** @brief 고른 서버의 번호(@p statuses 안)입니다. 후보가 없으면 false 이고 @p outIndex 는 -1. */
         [[nodiscard]] static bool pickServer( const vector<ServerStatus>& statuses, const ServerSelectionQuery& query, UnixMilliseconds now, int32& outIndex );
+
+    private:
+        friend struct ServerSelectionQueryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p status 가 질의의 후보인가입니다(지역은 보지 않는다). */
         static bool isCandidate( const ServerStatus& status, const ServerSelectionQuery& query, UnixMilliseconds now );
     };

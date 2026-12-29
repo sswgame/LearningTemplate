@@ -13,6 +13,7 @@
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
+#include "Unit/Foundation/Network/Security/NetReplayWindowTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestNetPacketSealer )
 
@@ -207,7 +208,7 @@ SW_TEST_CASE( NetPacketSealerTest, ReservedPacketNumberIsNeitherSealedNorOpened 
     SW_REQUIRE_TRUE( client._sendAEAD->seal( nonces, aads, NetPacketSealer::kAadSize, plainArray, 3, reservedBody.data() + NetPacketSealer::kSecureHeadSize ) );
     SW_EXPECT_TRUE( NetPacketSealer::open( server._receive, NetPacketSealerTestInternal::kProtocolID, reservedBody.data(), static_cast<int32>( reservedBody.size() ),
                                            plainList ) == NetPacketSealer::OpenResult::Replayed );
-    SW_EXPECT_EQUAL( kReserved - 1, server._receive._replayWindow.getHighest() );
+    SW_EXPECT_EQUAL( kReserved - 1, NetReplayWindowTestAccess::getHighest( server._receive._replayWindow ) );
 }
 
 SW_TEST_CASE( NetPacketSealerTest, KeyConfirmTagBindsSlotIndexAndServerSalt )

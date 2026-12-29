@@ -93,6 +93,8 @@ namespace sw
 
         static constexpr const utf8* kEntryType = "Component state codec";
         const utf8*                  getEntryName() const { return _pTypeName; }
+        /** @brief 형식을 묻는 함수와 뜨기 · 되돌리기가 모두 찼으면 true 입니다. */
+        bool isEntryValid() const;
         /** @brief 코덱 표입니다(등록 순서). 정적 등록 · 게임 인스턴스 등록이 함께 오른다. */
         static RegistrationList<const ComponentStateCodec>& getEntries();
 
@@ -187,9 +189,6 @@ namespace sw
         {
             restoreComponent( static_cast<TComponent&>( component ), std::move( bytes ), pRemap );
         }
-
-        /** @brief 형식을 묻는 함수와 뜨기 · 되돌리기가 모두 찼으면 true 입니다. */
-        bool isEntryValid() const;
     };
 
     /** @brief `SW_COMPONENT_STATE_CODEC` · `StatefulComponentAutoRegister` 가 두는 정적 등록자입니다. 형식 이름으로 올라 겹치면 거절하고, 모듈이 내려가면 뺀다. */

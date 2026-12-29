@@ -9,6 +9,7 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestUserSettingsViewModel )
 
@@ -42,7 +43,7 @@ SW_TEST_CASE( UserSettingsViewModelTest, PendingThenApplyCommits )
 {
     using Internal = UserSettingsViewModelTestInternal;
     sw::UserSettingsSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( Internal::kSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( sw::UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, Internal::kSchemaXML, "test" ) );
     sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &manager ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
@@ -79,7 +80,7 @@ SW_TEST_CASE( UserSettingsViewModelTest, RevertDropsPending )
 {
     using Internal = UserSettingsViewModelTestInternal;
     sw::UserSettingsSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( Internal::kSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( sw::UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, Internal::kSchemaXML, "test" ) );
     sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &manager ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );
@@ -113,7 +114,7 @@ SW_TEST_CASE( UserSettingsViewModelTest, RejectedValueShowsStatus )
 {
     using Internal = UserSettingsViewModelTestInternal;
     sw::UserSettingsSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( Internal::kSchemaXML, "test" ) );
+    SW_REQUIRE_TRUE( sw::UserSettingsSubsystemTestAccess::loadSchemaFromDetachedText( manager, Internal::kSchemaXML, "test" ) );
     sw::SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &manager ) );
     const sw::editor::ScopedEditorScope scopedEditor( scope );

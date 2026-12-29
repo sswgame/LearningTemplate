@@ -38,8 +38,6 @@ namespace sw
         LogTraceID _traceID{};
         uint64     _principalID{ 0 }; ///< 계정 id(0 = 없음)
 
-        bool isEmpty() const { return _traceID.isValid() == false && _principalID == 0; }
-
         /**
          * @brief 로그 줄 꼬리표 `[trace=<16 진 32> acct=<16 진 16>] `(있는 칸만)를 @p pOutBuffer 에 널로 끝나게 씁니다. 빈 문맥이면 빈 글입니다.
          * @return 쓴 글자 수(널 제외). @p capacity 가 `kMaxTagSize` 보다 작으면 빈 글로 0 입니다.
@@ -48,6 +46,11 @@ namespace sw
 
         /** @brief 이 스레드의 문맥을 복사해 돌려줍니다(없으면 빈 문맥). 바꾸는 길은 `ScopedLogContext` 하나다. */
         SW_API static LogContext getCurrent();
+
+    private:
+        friend struct LogContextTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool isEmpty() const { return _traceID.isValid() == false && _principalID == 0; }
     };
 
     /** @class ScopedLogContext @brief 사는 동안 이 스레드의 문맥을 바꾸고, 사라질 때 앞의 문맥으로 되돌립니다. */
@@ -230,6 +233,10 @@ namespace sw
         [[nodiscard]] string_view view() const noexcept { return string_view{ c_str(), _length }; }
         /** @brief 글자 수(바이트)입니다. */
         [[nodiscard]] size_t size() const noexcept { return _length; }
+
+    private:
+        friend struct LogLineTextTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 칸에 담겼으면 true(힙 글을 쓰지 않는다)입니다. */
         [[nodiscard]] bool isInline() const noexcept { return _length < kInlineCapacity; }
 

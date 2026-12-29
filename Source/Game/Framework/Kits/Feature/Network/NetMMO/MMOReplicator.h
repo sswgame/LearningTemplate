@@ -283,11 +283,6 @@ namespace sw
         void setTaskManager( TaskSubsystem* pTaskManager, uint32 serialThreshold = NetParallelFor::kDefaultSerialThreshold );
 
         /**
-         * @brief 관찰자마다 스트리밍 소스(조종하는 복제 객체 위치 · 관찰자 반경 · 우선순위)를 채웁니다. 활성이고 복제 객체가 있는 관찰자만 연결 번호 순으로 담습니다.
-         * @param outSources 비우고 채웁니다.
-         */
-        void collectStreamingSources( vector<StreamingSource>& outSources ) const;
-        /**
          * @brief 서버의 월드 스트리밍 원점을 관찰자 소스로 정합니다(`collectStreamingSources` → `SceneStreamingSubsystem::setExternalSources`). 서버 게임 코드가 틱마다 `update` 뒤에 부릅니다.
          * @details 원점은 이번 틱의 관찰자 위치(`update` 가 반영한 뒤)여야 한다. 관찰자가 없으면 빈 목록을 넣는다 — 아무 셀도 원하지 않는다(카메라 원점으로 돌아가지 않는다).
          */
@@ -301,6 +296,8 @@ namespace sw
         NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) override;
 
     private:
+        friend struct MMOReplicatorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct VisibleEntry
         {
             vector<uint8> _sentStates{};     ///< 클라이언트가 가진 것으로 확인된 상태. 새로 보임과 확인된 갱신이 해당한다
@@ -359,6 +356,11 @@ namespace sw
         /** @brief 판정을 기다리는 갱신을 판정 테이블로 정리합니다. 전달됐으면 확인된 상태로 옮기고, 잃었으면 우선도를 되돌립니다(`NetPrioritizer::resolveSend`). */
         void                resolveInFlightUpdates( Observer& observer ) const;
         const MMONetObject& getNetObject( uint32 netObjectID ) const;
+        /**
+         * @brief 관찰자마다 스트리밍 소스(조종하는 복제 객체 위치 · 관찰자 반경 · 우선순위)를 채웁니다. 활성이고 복제 객체가 있는 관찰자만 연결 번호 순으로 담습니다.
+         * @param outSources 비우고 채웁니다.
+         */
+        void collectStreamingSources( vector<StreamingSource>& outSources ) const;
 
     private:
         unordered_map<uint32, MMONetObject> _netObjectMap;

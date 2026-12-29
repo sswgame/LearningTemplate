@@ -929,16 +929,6 @@ namespace sw
         return {};
     }
 
-    string AutomationTestParams::makeLaunchArguments() const
-    {
-        StringBuilder<constant::buffer::kMax256> arguments;
-        for ( const NamedText& variable : _launchVariables )
-        {
-            arguments.appendFormat( "%#%#=%#", arguments.size() == 0 ? "-" : " -", variable._name, variable._value );
-        }
-        return arguments.toString();
-    }
-
     expected<uint32> AutomationLoad::selectScale( uint32 requestedScale ) const
     {
         uint64 previous = 0;

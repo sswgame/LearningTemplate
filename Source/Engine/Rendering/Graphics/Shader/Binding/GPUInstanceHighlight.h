@@ -38,6 +38,14 @@ namespace sw
         static_assert( static_cast<uint32>( InstanceHighlightStyle::OccludedFill ) == SW_HIGHLIGHT_STYLE_OCCLUDED_FILL, "강조 방식 OccludedFill 이 셰이더 값과 다르다" );
         static_assert( static_cast<uint32>( InstanceHighlightStyle::OccludedOutline ) == SW_HIGHLIGHT_STYLE_OCCLUDED_OUTLINE, "강조 방식 OccludedOutline 이 셰이더 값과 다르다" );
 
+        /** @brief 강조 하나를 담습니다(렌더러의 인스턴스 수집이 부른다). */
+        static uint32 pack( const InstanceHighlight& highlight ) { return pack( highlight._style, highlight._color, highlight._opacity ); }
+        /** @brief 담긴 방식입니다. */
+        static InstanceHighlightStyle getStyle( uint32 packed ) { return static_cast<InstanceHighlightStyle>( ( packed >> kStyleShift ) & kStyleMask ); }
+
+    private:
+        friend struct GPUInstanceHighlightTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 방식 · 색 · 불투명도로 담습니다. 방식이 None 이면 색과 무관하게 0 입니다. */
         static uint32 pack( InstanceHighlightStyle style, const float3& color, float32 opacity = 1.0f )
         {
@@ -48,11 +56,5 @@ namespace sw
             const uint32  alpha   = MathUtil::roundToInt<uint32>( clamped * static_cast<float32>( kOpacityMax ) );
             return rgb | ( static_cast<uint32>( style ) << kStyleShift ) | ( alpha << kOpacityShift );
         }
-        /** @brief 강조 하나를 담습니다(렌더러의 인스턴스 수집이 부른다). */
-        static uint32 pack( const InstanceHighlight& highlight ) { return pack( highlight._style, highlight._color, highlight._opacity ); }
-        /** @brief 담긴 방식입니다. */
-        static InstanceHighlightStyle getStyle( uint32 packed ) { return static_cast<InstanceHighlightStyle>( ( packed >> kStyleShift ) & kStyleMask ); }
-        /** @brief 담긴 불투명도(0~1)입니다. */
-        static float32 getOpacity( uint32 packed ) { return static_cast<float32>( packed >> kOpacityShift ) / static_cast<float32>( kOpacityMax ); }
     };
 } // namespace sw

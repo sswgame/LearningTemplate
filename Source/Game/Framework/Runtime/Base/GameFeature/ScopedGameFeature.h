@@ -81,25 +81,6 @@ namespace sw
         [[nodiscard]] bool activateFeatures( const vector<hashed_string>& features );
 
         /**
-         * @brief @p pService 를 게임 범위에 타입 @p T 로 겁니다(`GameInstanceSubsystem::findSubsystem<T>()` 가 찾는다). 끌 때 풉니다. @p pService 는 끌 때까지 살아야 한다.
-         * @return 같은 타입(const 든 아니든)이 게임 범위나 그 위(엔진)에 이미 있으면 알리고 false 입니다 — 기능 둘이 같은 서비스를 걸어 뒤의 것이 앞의 것을 소리 없이 가리지 않게.
-         */
-        template <class T>
-        [[nodiscard]] bool registerService( T* pService )
-        {
-            using TPlain            = std::remove_const_t<T>;
-            const bool bCanRegister = pService != nullptr && ISubsystemLocator::findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
-            if ( bCanRegister == false || _gameScope.registerBorrowed( pService ) == false )
-            {
-                reportServiceConflict( Hash::computeTypeKey<T>() );
-                return false;
-            }
-            addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
-            { _gameScope.unregisterBorrowed<T>(); } ) );
-            return true;
-        }
-
-        /**
          * @brief 카탈로그 @p TCatalog(종류 `TCatalog::kDataType`)를 공유 캐시에서 받아 게임 범위에 const 로 겁니다(`GameInstanceSubsystem::findSubsystem<const TCatalog>()`). 끌 때 풀고 놓습니다.
          * @details 팩 매니페스트에 그 종류의 줄이 있어야 한다(`CatalogRule`). 경로는 게임 인스턴스의 필수 데이터와 같은 규칙이다(`GamePack::makeRequiredDataPath`).
          *          공유 캐시의 `SharedAssetRef` 를 쥐고 다시 읽히면 `rebindReloadedCatalogs` 가 칸을 새 판으로 바꿔 건다 — 게임 인스턴스의 필수 카탈로그
@@ -206,6 +187,8 @@ namespace sw
         }
 
     private:
+        friend struct ScopedGameFeatureTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `addComponent` 의 몸통입니다. */
         [[nodiscard]] bool addComponentRule( const hashed_string& receiver, const hashed_string& componentType, void ( *pConfigure )( Component& ) );
         /** @brief `registerCatalog` 의 경로입니다 — 경로를 못 만들면 알리고 false 입니다. */
@@ -228,6 +211,25 @@ namespace sw
         StateSnapshot captureState() const;
         /** @brief 켜기가 바꾸고(`_before` ≠ `_activated`) 끈 뒤(@p after)에도 남은 것을 알리고 그 수를 돌려줍니다. */
         uint32 reportLeaks( const StateSnapshot& after ) const;
+
+        /**
+         * @brief @p pService 를 게임 범위에 타입 @p T 로 겁니다(`GameInstanceSubsystem::findSubsystem<T>()` 가 찾는다). 끌 때 풉니다. @p pService 는 끌 때까지 살아야 한다.
+         * @return 같은 타입(const 든 아니든)이 게임 범위나 그 위(엔진)에 이미 있으면 알리고 false 입니다 — 기능 둘이 같은 서비스를 걸어 뒤의 것이 앞의 것을 소리 없이 가리지 않게.
+         */
+        template <class T>
+        [[nodiscard]] bool registerService( T* pService )
+        {
+            using TPlain            = std::remove_const_t<T>;
+            const bool bCanRegister = pService != nullptr && ISubsystemLocator::findSubsystemFrom<const TPlain>( &_gameScope ) == nullptr;
+            if ( bCanRegister == false || _gameScope.registerBorrowed( pService ) == false )
+            {
+                reportServiceConflict( Hash::computeTypeKey<T>() );
+                return false;
+            }
+            addCleanup( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
+            { _gameScope.unregisterBorrowed<T>(); } ) );
+            return true;
+        }
 
     private:
         SubsystemCollection&           _gameScope;        ///< 서비스를 거는 게임 범위

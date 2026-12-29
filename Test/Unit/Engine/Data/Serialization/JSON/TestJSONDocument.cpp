@@ -16,21 +16,12 @@ SW_TEST_FILE_BEGIN( TestJSONDocument )
 // 깨진 글과 아주 깊은 중첩(믿을 수 없는 입력이 스택을 다 쓰는 모양), 잘못된 UTF-8 쓰기(예외 대신 오류 값)(nogpu).
 
 /**
- * @brief [JSONDocumentTest] 비밀 읽기는 글 멤버를 지우는 형식으로 바로 옮기고, 글이 아니거나 비면 false 다. `secureZero` 뒤 문서는 비어 있다
+ * @brief [JSONDocumentTest] `secureZero` 뒤 문서는 비어 있고 다시 쓸 수 있다
  */
-SW_TEST_CASE( JSONDocumentTest, SecretReadAndWipe )
+SW_TEST_CASE( JSONDocumentTest, SecureZeroWipesTheDocument )
 {
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( R"({"private_key": "-----BEGIN TEST-----", "empty": "", "count": 7, "nested": {"k": ["a", "b"]}})" ) );
-    const sw::JSONValue root = document.getRoot();
-    sw::SecretText      secret;
-    SW_EXPECT_TRUE( root.readSecret( "private_key", secret ) );
-    SW_EXPECT_TRUE( secret.reveal() == "-----BEGIN TEST-----" );
-    SW_EXPECT_FALSE( root.readSecret( "empty", secret ) );
-    SW_EXPECT_TRUE( secret.empty() ); // 실패한 읽기는 앞 값을 남기지 않는다
-    SW_EXPECT_FALSE( root.readSecret( "count", secret ) );
-    SW_EXPECT_FALSE( root.readSecret( "absent", secret ) );
-
     document.secureZero();
     SW_EXPECT_TRUE( document.getRoot().isNull() );
     SW_EXPECT_TRUE( document.parse( R"({"again": 1})" ) ); // 지운 뒤에도 다시 쓸 수 있다
@@ -140,40 +131,6 @@ SW_TEST_CASE( JSONDocumentTest, TypedReadsRefuseWrongValues )
     SW_EXPECT_EQUAL( 5, number );
     SW_EXPECT_EQUAL( sw::string( "kept" ), text ); // 읽지 못한 칸은 값을 바꾸지 않는다
 }
-/**
- * @brief [JSONDocumentTest] 시간 길이 멤버는 부르는 쪽이 준 단위로 읽고(키 이름은 단위를 정하지 않는다), int64 나노초를 넘으면 값을 감지 않고 오류로 거절한다
- */
-SW_TEST_CASE( JSONDocumentTest, DurationReadRefusesNanosecondOverflow )
-{
-    constexpr int64  kSecond      = sw::constant::time::kNanosecondsPerSecond;
-    constexpr int64  kMillisecond = sw::constant::time::kNanosecondsPerMillisecond;
-    sw::JSONDocument document;
-    SW_REQUIRE_TRUE( document.parse( R"({"poll": 3600, "half": 0.5, "negative": -2, "max": 9000000000, "huge": 9300000000, "hugeNegative": -9300000000, "text": "5"})" ) );
-    const sw::JSONValue root = document.getRoot();
-    sw::Duration        duration;
-    SW_REQUIRE_TRUE( root.readMember( "poll", sw::Requirement::Required, kSecond, duration ) );
-    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( 3600 ) );
-    SW_REQUIRE_TRUE( root.readMember( "poll", sw::Requirement::Required, kMillisecond, duration ) ); // 같은 수라도 단위가 다르면 다른 길이다
-    SW_EXPECT_TRUE( duration == sw::Duration::fromMilliseconds( 3600 ) );
-    SW_REQUIRE_TRUE( root.readMember( "half", sw::Requirement::Required, kMillisecond, duration ) );
-    SW_EXPECT_EQUAL( int64( 500'000 ), duration.toNanoseconds() );
-    SW_REQUIRE_TRUE( root.readMember( "negative", sw::Requirement::Required, kSecond, duration ) );
-    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( -2 ) );
-    SW_REQUIRE_TRUE( root.readMember( "max", sw::Requirement::Required, kSecond, duration ) );
-    SW_EXPECT_TRUE( duration == sw::Duration::fromSeconds( int64( 9'000'000'000 ) ) );
-    SW_EXPECT_TRUE( root.readMember( "absent", sw::Requirement::Optional, kSecond, duration ) ); // 없으면 넣어 둔 값을 두고 true
-
-    const sw::Duration before = duration;
-    SW_EXPECT_LOG( "JSON.DurationOutOfRange" );
-    SW_EXPECT_FALSE( root.readMember( "huge", sw::Requirement::Required, kSecond, duration ) );
-    SW_EXPECT_FALSE( root.readMember( "hugeNegative", sw::Requirement::Optional, kSecond, duration ) );
-    SW_EXPECT_LOG( "JSON.WrongType" );
-    SW_EXPECT_FALSE( root.readMember( "text", sw::Requirement::Required, kSecond, duration ) );
-    SW_EXPECT_LOG( "JSON.MissingRequired" );
-    SW_EXPECT_FALSE( root.readMember( "absent", sw::Requirement::Required, kSecond, duration ) );
-    SW_EXPECT_TRUE( duration == before );
-}
-
 /**
  * @brief [JSONDocumentTest] 키 순서를 지키고, 쓰기기로 쓴 글을 다시 읽으면 같은 값이다
  */

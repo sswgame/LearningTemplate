@@ -93,17 +93,10 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `SkeletonBoneLOD.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDesc kAssetType{ "SkeletonBoneLOD", kAssetSuffixes, static_cast<uint32>( SW_COUNT_OF( kAssetSuffixes ) ), {}, 0, {} };
 
-        /** @brief XML 을 읽습니다(`_base` 는 에셋에서 부모를 읽어 펼친다). 형식이 틀리면 오류를 남기고 false 이며 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
-        /** @brief XML 을 읽습니다. `_base` 의 부모는 @p source 에서 읽습니다(테스트 · 쿠커). */
-        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );
-
         /** @brief 내용 토큰입니다(`IdentityToken`). 읽을 때마다 새 토큰이 되므로(핫 리로드 뒤 다시 받은 객체는 새 토큰이다) 마스크를 만든 쪽이 토큰을 들고 비교해 변경을 알아챕니다. */
         const IdentityToken& getRevision() const { return _revision; }
         /** @brief 손으로 쓴 단계 수입니다(0 이면 메시 LOD 에서 자동으로 만든다). */
         uint32 getLevelCount() const { return static_cast<uint32>( _levels.size() ); }
-        /** @brief 데이터가 선언한 핵심 본입니다(부모 파일에서 물려받은 것 포함). */
-        const vector<hashed_string>& getCoreBones() const { return _coreBones; }
         /** @brief @p screenSize 에 맞는 단계입니다. 0 은 모든 본, n 은 `getLevel( n - 1 )` 까지 뺀 것입니다. */
         uint32 selectLevel( float32 screenSize ) const;
         /**
@@ -135,12 +128,16 @@ namespace sw
         static void makeSkeletonCandidatePaths( string_view boneLODPath, string& outImportedPath, string& outSiblingPath );
 
     private:
+        friend struct SkeletonBoneLODTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<SkeletonBoneLOD>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 루트 객체를 읽습니다. */
         [[nodiscard]] bool parseRoot( const XMLNode& root, ValidationContext& context );
         /** @brief 펼친 글을 읽습니다. */
         [[nodiscard]] bool parseFlat( string_view xml, string_view sourceLabel );
+        /** @brief XML 을 읽습니다. `_base` 의 부모는 @p source 에서 읽습니다(테스트 · 쿠커). */
+        [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel, DataInheritanceSource& source );
 
     private:
         vector<SkeletonBoneLODLevel> _levels;

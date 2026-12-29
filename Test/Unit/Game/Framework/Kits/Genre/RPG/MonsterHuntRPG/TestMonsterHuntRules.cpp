@@ -27,8 +27,26 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntMutagensTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Character/Combat/Damage/ElementChartTestAccess.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct MonsterHuntCombatTestAccess @brief `MonsterHuntCombat` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterHuntCombatTestAccess
+    {
+        static float32 getActionCost( const MonsterHuntCombat& self, MonsterHuntAction action ) { return self.getActionCost( action ); }
+    };
+
+    /** @struct MonsterHuntAlchemyTestAccess @brief `MonsterHuntAlchemy` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterHuntAlchemyTestAccess
+    {
+        static int32         getCharges( const MonsterHuntAlchemy& self, const hashed_string& itemID ) { return self.getCharges( itemID ); }
+        static hashed_string getOilElement( const MonsterHuntAlchemy& self ) { return self.getOilElement(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestMonsterHuntRules )
 
@@ -182,12 +200,12 @@ namespace
         MonsterHuntCombatTest()
         {
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
-            _chart.addElement( "Fire" );
+            sw::ElementChartTestAccess::addElement( _chart, "Fire" );
             sw::ElementStatusChance burn;
             burn._element = "Fire";
             burn._status  = "Burn";
             burn._chance  = 0.5f;
-            _chart.addStatusChance( burn );
+            sw::ElementChartTestAccess::addStatusChance( _chart, burn );
             _combat = sw::MonsterHuntCombat::make( _catalog, 7 );
             SW_REQUIRE_TRUE( _combat.has_value() );
         }
@@ -322,14 +340,14 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, ToxicityCapIsInclusiveAndRefusalSpendsNo
 {
     brew( "make_swallow" );
     brew( "make_thunder" );
-    SW_EXPECT_EQUAL( 2, _alchemy.getCharges( "swallow" ) );
+    SW_EXPECT_EQUAL( 2, sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "swallow" ) );
 
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "thunder", _inventory ) );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "swallow", _inventory ) );
     SW_EXPECT_NEAR( 100.0f, _alchemy.getToxicity(), kMonsterHuntTolerance );
 
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::TooToxic, _alchemy.drink( "swallow", _inventory ) );
-    SW_EXPECT_EQUAL( 1, _alchemy.getCharges( "swallow" ) );
+    SW_EXPECT_EQUAL( 1, sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "swallow" ) );
     SW_EXPECT_NEAR( 100.0f, _alchemy.getToxicity(), kMonsterHuntTolerance );
 }
 
@@ -342,7 +360,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, DecoctionLocksToxicityUntilItEnds )
     brew( "make_swallow" );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "decoct", _inventory ) );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::AlreadyActive, _alchemy.drink( "decoct", _inventory ) );
-    SW_EXPECT_EQUAL( 1, _alchemy.getCharges( "decoct" ) );
+    SW_EXPECT_EQUAL( 1, sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "decoct" ) );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "swallow", _inventory ) );
     SW_EXPECT_NEAR( 90.0f, _alchemy.getToxicity(), kMonsterHuntTolerance );
 
@@ -394,7 +412,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, UsePathsRefuseWrongTypesAndMissingItems 
     brew( "make_grapeshot" );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.throwBomb( "grapeshot", _inventory, element ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Fire" ), element );
-    SW_EXPECT_EQUAL( 1, _alchemy.getCharges( "grapeshot" ) );
+    SW_EXPECT_EQUAL( 1, sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "grapeshot" ) );
 }
 
 /**
@@ -411,7 +429,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, OilRunsOutAfterItsHits )
     SW_EXPECT_EQUAL( sw::hashed_string( "Silver" ), _alchemy.consumeOilHit() );
     SW_EXPECT_TRUE( _alchemy.consumeOilHit().empty() );
     SW_EXPECT_EQUAL( 0, _alchemy.getOilHits() );
-    SW_EXPECT_TRUE( _alchemy.getOilElement().empty() );
+    SW_EXPECT_TRUE( sw::MonsterHuntAlchemyTestAccess::getOilElement( _alchemy ).empty() );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::NoCharges, _alchemy.applyOil( "necro_oil", _inventory ) );
 
     SW_EXPECT_TRUE( _alchemy.meditate( _inventory ) == false ); // 술이 없다
@@ -421,7 +439,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, OilRunsOutAfterItsHits )
     SW_EXPECT_EQUAL( sw::hashed_string( "Silver" ), _alchemy.consumeOilHit() );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.applyOil( "beast_oil", _inventory ) );
     SW_EXPECT_EQUAL( 3, _alchemy.getOilHits() );
-    SW_EXPECT_EQUAL( sw::hashed_string( "Beast" ), _alchemy.getOilElement() );
+    SW_EXPECT_EQUAL( sw::hashed_string( "Beast" ), sw::MonsterHuntAlchemyTestAccess::getOilElement( _alchemy ) );
 }
 
 /**
@@ -432,7 +450,7 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, MeditationSpendsFirstAlcoholAndRefillsOw
     brew( "make_swallow" );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "swallow", _inventory ) );
     SW_EXPECT_EQUAL( sw::MonsterHuntUseResult::Ok, _alchemy.drink( "swallow", _inventory ) );
-    SW_EXPECT_EQUAL( 0, _alchemy.getCharges( "swallow" ) );
+    SW_EXPECT_EQUAL( 0, sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "swallow" ) );
     SW_EXPECT_FALSE( _alchemy.meditate( _inventory ) );
 
     SW_EXPECT_EQUAL( 1, _inventory.addItem( "spirit", 1 ) );
@@ -440,8 +458,8 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, MeditationSpendsFirstAlcoholAndRefillsOw
     SW_REQUIRE_TRUE( _alchemy.meditate( _inventory ) );
     SW_EXPECT_EQUAL( 0, _inventory.getItemCount( "spirit" ) );
     SW_EXPECT_EQUAL( 1, _inventory.getItemCount( "gull" ) );
-    SW_EXPECT_EQUAL( 2, _alchemy.getCharges( "swallow" ) );
-    SW_EXPECT_EQUAL( 0, _alchemy.getCharges( "thunder" ) ); // 만든 적이 없다
+    SW_EXPECT_EQUAL( 2, sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "swallow" ) );
+    SW_EXPECT_EQUAL( 0, sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "thunder" ) ); // 만든 적이 없다
 }
 
 /**
@@ -464,9 +482,9 @@ SW_TEST_CASE_F( MonsterHuntAlchemyTest, StateRoundTrips )
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
     SW_EXPECT_NEAR( _alchemy.getToxicity(), restored.getToxicity(), kMonsterHuntTolerance );
-    SW_EXPECT_EQUAL( _alchemy.getCharges( "swallow" ), restored.getCharges( "swallow" ) );
+    SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyTestAccess::getCharges( _alchemy, "swallow" ), sw::MonsterHuntAlchemyTestAccess::getCharges( restored, "swallow" ) );
     SW_EXPECT_EQUAL( _alchemy.getOilHits(), restored.getOilHits() );
-    SW_EXPECT_EQUAL( _alchemy.getOilElement(), restored.getOilElement() );
+    SW_EXPECT_EQUAL( sw::MonsterHuntAlchemyTestAccess::getOilElement( _alchemy ), sw::MonsterHuntAlchemyTestAccess::getOilElement( restored ) );
     SW_EXPECT_EQUAL( getActiveEffects( _alchemy ).size(), getActiveEffects( restored ).size() );
 }
 
@@ -584,9 +602,9 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, MultiplierIgnoresKnowledge )
     sw::MonsterHuntCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kMonsterHuntXML, "MonsterHuntTest" ) );
     sw::ElementChart chart;
-    chart.addElement( "Silver" );
-    chart.addElement( "Necrophage" );
-    SW_REQUIRE_TRUE( chart.setMultiplier( "Silver", "Necrophage", 2.0f ) );
+    sw::ElementChartTestAccess::addElement( chart, "Silver" );
+    sw::ElementChartTestAccess::addElement( chart, "Necrophage" );
+    SW_REQUIRE_TRUE( sw::ElementChartTestAccess::setMultiplier( chart, "Silver", "Necrophage", 2.0f ) );
     sw::MonsterHuntBestiary bestiary{ catalog, chart };
 
     SW_EXPECT_EQUAL( 0, bestiary.getKnowledge( "ghoul" ) );
@@ -644,7 +662,7 @@ SW_TEST_CASE( MonsterHuntBestiaryTest, StateRoundTripsAndRefusesBadEntries )
  */
 SW_TEST_CASE_F( MonsterHuntCombatTest, ActionsSpendStaminaOnlyWhenAffordable )
 {
-    SW_EXPECT_NEAR( 0.0f, _combat->getActionCost( sw::MonsterHuntAction::FastAttack ), kMonsterHuntTolerance );
+    SW_EXPECT_NEAR( 0.0f, sw::MonsterHuntCombatTestAccess::getActionCost( *_combat, sw::MonsterHuntAction::FastAttack ), kMonsterHuntTolerance );
     for ( int32 roll = 0; roll < 9; ++roll )
     {
         SW_EXPECT_EQUAL( sw::MonsterHuntCombatResult::Ok, _combat->spendActionCost( sw::MonsterHuntAction::Roll ) );
@@ -1112,7 +1130,7 @@ SW_TEST_CASE_F( MonsterHuntMutagensTest, ReadStateRefusesDuplicateSkills )
     const sw::hashed_string kNone{};
     SW_REQUIRE_TRUE( readFixture( 5, "red_a", kNone, "blue_a", "red_m" ) ); // 형식은 맞다
     SW_EXPECT_EQUAL( 1, _mutagens->countMatches( 0 ) );
-    SW_EXPECT_TRUE( _mutagens->isGroupOpen( 1 ) );
+    SW_EXPECT_TRUE( sw::MonsterHuntMutagensTestAccess::isGroupOpen( *_mutagens, 1 ) );
 
     SW_EXPECT_FALSE( readFixture( 5, "red_a", "red_a", kNone, "red_m" ) );
     SW_EXPECT_FALSE( readFixture( 5, "red_a", kNone, "red_a", "red_m" ) );

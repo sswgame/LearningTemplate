@@ -44,10 +44,14 @@ namespace sw
         uint32 _y{ SW_GPU_MESSAGE_NO_COORD }; ///< 픽셀 y 또는 번호의 종류(`SW_GPU_MESSAGE_NO_COORD` = 스레드, `SW_GPU_MESSAGE_Y_VERTEX`, `SW_GPU_MESSAGE_Y_PRIMITIVE`)
         uint32 _arguments[SW_GPU_MESSAGE_ARG_COUNT]{};
 
-        /** @brief 픽셀 셰이더의 기록이면 true 입니다. 종류 표지 셋은 가장 큰 세 값이고 `SW_GPU_MESSAGE_Y_PRIMITIVE` 가 그 가운데 가장 작다. */
-        bool isPixel() const { return _y < SW_GPU_MESSAGE_Y_PRIMITIVE; }
         /** @brief 기록을 낸 곳을 로그에 실을 글("pixel 3,4" · "vertex 7" …)로 @p pOut 에 씁니다(넘치면 자른다). */
         void formatLocation( utf8* pOut, uint32 capacity ) const;
+
+    private:
+        friend struct GPUMessageRecordTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 픽셀 셰이더의 기록이면 true 입니다. 종류 표지 셋은 가장 큰 세 값이고 `SW_GPU_MESSAGE_Y_PRIMITIVE` 가 그 가운데 가장 작다. */
+        bool isPixel() const { return _y < SW_GPU_MESSAGE_Y_PRIMITIVE; }
     };
 
     /**

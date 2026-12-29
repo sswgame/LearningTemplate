@@ -10,16 +10,18 @@
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
 #include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
+#include "Unit/Engine/Rendering/Visual/Component/InstancedMeshComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
 SW_TEST_FILE_BEGIN( TestSceneHLODMeshCooker )
@@ -88,9 +90,9 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
     SW_REQUIRE_EQUAL( size_t{ 2 }, data._sections.size() ); // 셀 둘, 머티리얼 하나씩
     SW_EXPECT_EQUAL( static_cast<size_t>( Util::getMergedIndexCount( "Cube" ) * 3 + Util::getMergedIndexCount( "Sphere" ) ), data._indices.size() );
     vector<uint8> bytes;
-    MeshAssetFormat::makeBytes( data, bytes );
+    MeshAssetFormatTestAccess::makeBytes( data, bytes );
     MeshAssetData readBack{};
-    SW_REQUIRE_TRUE( MeshAssetFormat::readFromBytes( bytes.data(), bytes.size(), readBack ) );
+    SW_REQUIRE_TRUE( MeshAssetFormatTestAccess::readFromBytes( bytes.data(), bytes.size(), readBack ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, readBack._sections.size() );
 
     // 대리가 그릴 메시를 실제로 두고 먼저 받아 쥔다 — 없는 파일의 비동기 로드는 이 테스트가 끝난 뒤 다른 테스트에 경고를 낸다.
@@ -120,17 +122,17 @@ SW_TEST_CASE( SceneHLODMeshCookerTest, ProxiesDrawSectionsOfOneCookedMesh )
         }
         const InstancedMeshComponent* pInstanced = pProxy->getComponent<InstancedMeshComponent>();
         SW_REQUIRE_NOT_NULL( pInstanced );
-        SW_EXPECT_EQUAL( meshID, pInstanced->getMeshID() );
-        SW_REQUIRE_EQUAL( size_t{ 1 }, pInstanced->getInstances().size() );
+        SW_EXPECT_EQUAL( meshID, InstancedMeshComponentTestAccess::getMeshID( *pInstanced ) );
+        SW_REQUIRE_EQUAL( size_t{ 1 }, InstancedMeshComponentTestAccess::getInstances( *pInstanced ).size() );
         bool bSectionFound = false;
         for ( const MeshSection& section : data._sections )
         {
-            bSectionFound = bSectionFound || section._name == pInstanced->getSectionName();
+            bSectionFound = bSectionFound || section._name == InstancedMeshComponentTestAccess::getSectionName( *pInstanced );
         }
         SW_EXPECT_TRUE( bSectionFound );
     }
     const InstancedMeshComponent* pSecond = objects.findGameObjectByName( hashed_string( "HLOD_2_0" ) )->getComponent<InstancedMeshComponent>();
-    SW_EXPECT_NEAR( 24.0f, pSecond->getInstances()[0]._position._x, 1e-4f ); // (22 + 26) / 2
+    SW_EXPECT_NEAR( 24.0f, InstancedMeshComponentTestAccess::getInstances( *pSecond )[0]._position._x, 1e-4f ); // (22 + 26) / 2
 }
 
 SW_TEST_FILE_END()

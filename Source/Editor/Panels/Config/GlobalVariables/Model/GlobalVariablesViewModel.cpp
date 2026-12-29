@@ -223,11 +223,6 @@ namespace sw::editor
         _editName.clear(); // 다음 편집은 그때의 값부터다. 그 사이 콘솔이 고쳤을 수 있다
     }
 
-    CommandStack& GlobalVariablesViewModel::getCommandStack()
-    {
-        return _history.getStack();
-    }
-
     bool GlobalVariablesViewModel::takeUndoMoved()
     {
         const bool bMoved = _bUndoMoved == SW_TRUE;

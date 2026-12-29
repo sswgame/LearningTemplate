@@ -8,6 +8,8 @@
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestServiceStore )
@@ -83,7 +85,7 @@ SW_TEST_CASE( ServiceStoreTest, CommitsAreAtomic )
     sw::ServiceTransaction    seed;
     sw::ServiceStoreTestAccess::putBytes( seed, kTable, "taken", makeBytesOf( "x" ) );
     SW_REQUIRE_TRUE( database.commit( seed ) == sw::ServiceStoreResult::Ok );
-    const uint64 hashBefore = database.computeContentHash();
+    const uint64 hashBefore = sw::MemoryServiceDatabaseTestAccess::computeContentHash( database );
 
     sw::ServiceTransaction mixed;
     sw::ServiceStoreTestAccess::putBytes( mixed, kTable, "fresh", makeBytesOf( "y" ), sw::ServiceRecord::kAbsentVersion );
@@ -91,7 +93,7 @@ SW_TEST_CASE( ServiceStoreTest, CommitsAreAtomic )
     sw::ServiceCommitResult info;
     SW_EXPECT_TRUE( sw::ServiceCommitRunner::commitOnce( database, mixed, &info ) == sw::ServiceStoreResult::Conflict );
     SW_EXPECT_EQUAL( 1, info._conflictIndex );
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, sw::MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
     sw::ServiceRecord read;
     SW_EXPECT_TRUE( database.readRecord( kTable, "fresh", read ) == sw::ServiceStoreResult::NotFound );
 
@@ -103,7 +105,7 @@ SW_TEST_CASE( ServiceStoreTest, CommitsAreAtomic )
     sw::ServiceStoreTestAccess::putBytes( twice, kTable, "dup", makeBytesOf( "2" ) );
     SW_EXPECT_TRUE( database.commit( twice ) == sw::ServiceStoreResult::Invalid );
     SW_EXPECT_TRUE( database.commit( sw::ServiceTransaction{} ) == sw::ServiceStoreResult::Invalid );
-    SW_EXPECT_EQUAL( hashBefore, database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, sw::MemoryServiceDatabaseTestAccess::computeContentHash( database ) );
 }
 
 /**
@@ -149,10 +151,10 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsExpireAfterTheRetention )
 {
     sw::MemoryServiceDatabase database;
     SW_REQUIRE_TRUE( commitIdempotency( database, kOwner, 1 ) == sw::ServiceStoreResult::Ok );
-    SW_REQUIRE_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) );
+    SW_REQUIRE_EQUAL( 1, database.countRecords( sw::ServiceIdempotencyTestAccess::getExpiryTable().getName() ) );
 
     const sw::Duration        retention = sw::Duration::fromSeconds( 10 * sw::constant::time::kSecondsPerDay );
-    sw::ServiceTTLRule        rule      = sw::ServiceIdempotency::makeTTLRule( retention );
+    sw::ServiceTTLRule        rule      = sw::ServiceIdempotencyTestAccess::makeTTLRule( retention );
     sw::ServiceTTLSweepReport report;
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kWritten + retention - sw::Duration::fromSeconds( 1 ), 100, 100, report ) == sw::ServiceStoreResult::Ok );
     sw::vector<uint8> reply;
@@ -161,8 +163,8 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyRecordsExpireAfterTheRetention )
     SW_REQUIRE_TRUE( sw::ServiceTTLRule::sweep( database, rule, kWritten + retention + sw::Duration::fromSeconds( 1 ), 100, 100, report ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._deletedCount );
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::NotFound );
-    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceIdempotency::getTable().getName() ) );
-    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceIdempotencyTestAccess::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, database.countRecords( sw::ServiceIdempotencyTestAccess::getExpiryTable().getName() ) );
 }
 
 /**
@@ -179,8 +181,8 @@ SW_TEST_CASE( ServiceStoreTest, IdempotencyDeleteAccountRemovesOnlyThatOwner )
     sw::vector<uint8> reply;
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::NotFound );
     SW_EXPECT_TRUE( sw::ServiceIdempotency::findReply( database, makeRequest( kOwner + 1, "scope", 1, kHash ), reply ) == sw::ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getTable().getName() ) );
-    SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotency::getExpiryTable().getName() ) );         // 지운 기록의 색인 줄도 함께 갔다
+    SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotencyTestAccess::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 1, database.countRecords( sw::ServiceIdempotencyTestAccess::getExpiryTable().getName() ) ); // 지운 기록의 색인 줄도 함께 갔다
     SW_EXPECT_TRUE( sw::ServiceIdempotency::deleteAccount( database, kOwner ) == sw::ServiceStoreResult::Ok ); // 멱등
 }
 

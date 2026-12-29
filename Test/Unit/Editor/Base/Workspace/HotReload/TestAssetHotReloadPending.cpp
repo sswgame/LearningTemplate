@@ -4,8 +4,8 @@
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
+#include "Unit/Editor/Base/Workspace/HotReload/AssetHotReloadSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAssetHotReloadPending )
 
@@ -16,20 +16,20 @@ using namespace sw::editor;
 SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
 {
     test::FakeModuleStateTable store;
-    AssetHotReloadSubsystem::storePendingPaths( store, {} );
+    AssetHotReloadSubsystemTestAccess::storePendingPaths( store, {} );
     SW_EXPECT_EQUAL( size_t{ 0 }, store.getStoredCount() );
 
     const vector<string> paths{ "game/models/hub/a.fbx", "engine/materials/b.material" };
-    AssetHotReloadSubsystem::storePendingPaths( store, paths );
+    AssetHotReloadSubsystemTestAccess::storePendingPaths( store, paths );
     vector<string> takenList;
-    AssetHotReloadSubsystem::takePendingPaths( store, takenList );
+    AssetHotReloadSubsystemTestAccess::takePendingPaths( store, takenList );
     SW_EXPECT_TRUE( takenList == paths );
-    AssetHotReloadSubsystem::takePendingPaths( store, takenList );
+    AssetHotReloadSubsystemTestAccess::takePendingPaths( store, takenList );
     SW_EXPECT_TRUE( takenList.empty() );
 
     SW_EXPECT_LOG( "AssetHotReloadSubsystem.PendingPathsUnreadable" );
     store.store( "editor.assetHotReload.pending", vector<uint8>{ 0xFF, 0xFF, 0xFF, 0xFF } );
-    AssetHotReloadSubsystem::takePendingPaths( store, takenList );
+    AssetHotReloadSubsystemTestAccess::takePendingPaths( store, takenList );
     SW_EXPECT_TRUE( takenList.empty() );
 }
 
@@ -43,7 +43,7 @@ SW_TEST_CASE( AssetHotReloadPendingTest, OverwriteQuestionsAreHandedOver )
     questions[0]._item._relativePath = "game/models/hub/a.fbx";
     questions[1]._item._relativePath = "game/models/hub/c.fbx";
     vector<string> paths{ "game/models/hub/a.fbx", "game/textures/hub/b.png" };
-    AssetHotReloadSubsystem::appendQuestionPaths( questions, paths );
+    AssetHotReloadSubsystemTestAccess::appendQuestionPaths( questions, paths );
     const vector<string> expectedList{ "game/models/hub/a.fbx", "game/textures/hub/b.png", "game/models/hub/c.fbx" };
     SW_EXPECT_TRUE( paths == expectedList );
 }

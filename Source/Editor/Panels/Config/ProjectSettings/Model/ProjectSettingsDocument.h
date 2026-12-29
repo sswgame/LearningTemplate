@@ -92,8 +92,6 @@ namespace sw::editor
 
         /** @brief 지금 값에서 기본값과 다른 말단 키의 수입니다(구조체 필드는 안으로 들어가 센다). */
         [[nodiscard]] uint32 countNonDefaultKeys() const;
-        /** @brief 파일에 쓸 글 — 기본값과 다른 키만 가진 JSON(들여쓰기 4)이고, 요소 모드는 그 요소의 XML 입니다. 열려 있지 않으면 빈 글입니다. */
-        [[nodiscard]] string makeDifferenceText() const;
         /**
          * @brief `makeDifferenceText` 와 같은 글을 만들되 못 만들면 그 이유를 돌려줍니다. 파일에 쓰는 길은 이것만 씁니다 — 빈 글을 "성공한 빈 설정" 으로 쓰면
          *        설정 파일이 비워집니다.
@@ -102,11 +100,6 @@ namespace sw::editor
         /** @brief `tryMakeDifferenceText` 의 글 @p differenceText 를 저장하지 않은 값으로 입힙니다(자동 저장 사본 복원). 읽지 못하면 false 이고 값은 그대로입니다. */
         [[nodiscard]] bool restoreDifferenceText( string_view differenceText );
 
-        /** @brief 되돌리기 단계가 쥘 지금 값 전체의 글입니다(차이 글이 아니다 — 필수 칸이 기본값인 중간 상태도 그대로 담는다). 열려 있지 않으면 빈 글입니다. */
-        [[nodiscard]] string captureText() const;
-        /** @brief `captureText` 의 글 @p text 를 현재 값으로 둡니다. 읽지 못하면 현재 값을 두고 false 입니다. 기록하지 않는다. 편집으로 남기려면 `applyEdit` 안에서 부른다. */
-        [[nodiscard]] bool applyText( string_view text );
-
         static constexpr const utf8* kBaseLayerMeta = "ConfigBaseLayer"; ///< 바탕 층 표시 메타
 
         /** @brief 편집할 현재 값입니다. 그리드가 `applyEdit` 안에서 고친다. 열려 있지 않으면 nullptr 입니다. */
@@ -114,6 +107,8 @@ namespace sw::editor
         const TypeInfo* getType() const { return _pType; }
 
     private:
+        friend struct ProjectSettingsDocumentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 파일 글 @p fileText 를 @p pInstance 에 엄격하게 읽습니다(JSON 은 파일 전체, 요소 모드는 그 요소). 요소가 없으면 `Missing` 입니다. */
         [[nodiscard]] ReadResult readInto( void* pInstance, string_view fileText ) const;
         /** @brief 차이 글 @p text(`tryMakeDifferenceText` 의 글)의 말단 키 수입니다. 읽지 못하면 0 입니다. */
@@ -132,6 +127,12 @@ namespace sw::editor
         [[nodiscard]] bool isElementMode() const { return _elementName.empty() == false; }
         /** @brief 타입이 바탕 층(`REFLECT( Meta = "ConfigBaseLayer" )` — 값이 파일에만 있다)이면 true 입니다. 그때 저장은 모든 키를 쓰고 되돌리기는 파일 값입니다. */
         [[nodiscard]] bool isBaseLayer() const;
+        /** @brief 파일에 쓸 글 — 기본값과 다른 키만 가진 JSON(들여쓰기 4)이고, 요소 모드는 그 요소의 XML 입니다. 열려 있지 않으면 빈 글입니다. */
+        [[nodiscard]] string makeDifferenceText() const;
+        /** @brief 되돌리기 단계가 쥘 지금 값 전체의 글입니다(차이 글이 아니다 — 필수 칸이 기본값인 중간 상태도 그대로 담는다). 열려 있지 않으면 빈 글입니다. */
+        [[nodiscard]] string captureText() const;
+        /** @brief `captureText` 의 글 @p text 를 현재 값으로 둡니다. 읽지 못하면 현재 값을 두고 false 입니다. 기록하지 않는다. 편집으로 남기려면 `applyEdit` 안에서 부른다. */
+        [[nodiscard]] bool applyText( string_view text );
 
     private:
         const TypeInfo*   _pType;

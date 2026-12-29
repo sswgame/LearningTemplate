@@ -39,7 +39,6 @@ namespace sw
 
         /** @brief 커집니다. 이미 크거나 머리 위가 막혀 있으면 false 입니다. */
         bool grow();
-        bool isGrown() const { return _growCount > _shrinkCount; }
         /** @brief 공중에서 점프를 다시 누르면 활강하는 능력을 줍니다. 이미 있거나 캐릭터 이동이 없으면 false 입니다. */
         bool grantGlide();
         bool hasGlide() const { return _bGlide == SW_TRUE; }
@@ -47,10 +46,13 @@ namespace sw
         void onStateApplied( bool bRestored ) override;
 
     private:
+        friend struct SizePowerUpComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void handleHit( const HitInfo& hit );
         /** @brief 같은 오브젝트의 캐릭터 이동에 활강을 켜고 끕니다. 캐릭터 이동이 없으면 false 입니다. */
         bool applyGlide( bool bGlide );
         void stepOnce();
+        bool isGrown() const { return _growCount > _shrinkCount; }
 
     private:
         PROPERTY( Category = "Power", DisplayName = "Grown Scale", Min = 1.0 )

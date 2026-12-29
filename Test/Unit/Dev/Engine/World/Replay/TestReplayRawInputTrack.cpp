@@ -13,7 +13,19 @@
 #include "Engine/World/Replay/ReplayFile.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/World/Replay/ReplayFileTestAccess.h"
+
+namespace sw
+{
+    /** @struct ReplayRawInputTrackTestAccess @brief `ReplayRawInputTrack` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReplayRawInputTrackTestAccess
+    {
+        static void writeChunks( const ReplayRawInputTrack& self, ReplayFile& outFile ) { self.writeChunks( outFile ); }
+        static bool readChunks( ReplayRawInputTrack& self, const ReplayFile& file, string_view sourceName ) { return self.readChunks( file, sourceName ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReplayRawInputTrack )
 
@@ -126,16 +138,16 @@ SW_TEST_CASE( ReplayRawInputTrackTest, ChunksRoundTrip )
     const ReplayRawInputTrack source = makeThreeFrameTrack();
     ReplayFile                file{ 1 };
     file.addChunk( ReplayTrack::FrameDelta, 0, vector<uint8>{ 9 } );
-    source.writeChunks( file );
+    ReplayRawInputTrackTestAccess::writeChunks( source, file );
     SW_REQUIRE_EQUAL( size_t( 4 ), file.getChunks().size() );
     SW_EXPECT_EQUAL( uint32( 2 ), file.getChunks()[3]._tick );
 
     vector<uint8> bytes;
-    file.write( bytes );
+    ReplayFileTestAccess::write( file, bytes );
     ReplayFile read;
     SW_REQUIRE_TRUE( read.read( bytes.data(), bytes.size(), 1, "raw-input" ) );
     ReplayRawInputTrack loaded;
-    SW_REQUIRE_TRUE( loaded.readChunks( read, "raw-input" ) );
+    SW_REQUIRE_TRUE( ReplayRawInputTrackTestAccess::readChunks( loaded, read, "raw-input" ) );
     SW_EXPECT_TRUE( isSameFrames( source, loaded ) );
     SW_EXPECT_TRUE( loaded.getFrames()[0]._rawEvents[0]._payload._keyData._key == Key::Space );
     SW_EXPECT_EQUAL( -7, loaded.getFrames()[0]._rawEvents[1]._payload._mouseData._x );
@@ -150,7 +162,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, BrokenChunksAreRefused )
     {
         ReplayFile file{ 1 };
         file.addChunk( ReplayTrack::RawInput, tick, std::move( bytes ) );
-        SW_EXPECT_FALSE( kept.readChunks( file, "broken" ) );
+        SW_EXPECT_FALSE( ReplayRawInputTrackTestAccess::readChunks( kept, file, "broken" ) );
         SW_EXPECT_EQUAL( uint32( 3 ), kept.getFrameCount() );
     };
     refuses( 0, vector<uint8>{ 0, 0 } );                                     // 프레임 시간 중간에서 끝난다
@@ -182,7 +194,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
     {
         ReplayFile file{ 1 };
         file.addChunk( ReplayTrack::RawInput, 0, makeChunk( event ) );
-        SW_EXPECT_FALSE( kept.readChunks( file, "unplayable" ) );
+        SW_EXPECT_FALSE( ReplayRawInputTrackTestAccess::readChunks( kept, file, "unplayable" ) );
         SW_EXPECT_EQUAL( uint32( 3 ), kept.getFrameCount() );
     };
 
@@ -201,7 +213,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, UnplayableEventsAreRefused )
 
     ReplayFile file{ 1 };
     file.addChunk( ReplayTrack::RawInput, 0, makeChunk( RawInputEvent::makeTextInput( "abc" ) ) );
-    SW_REQUIRE_TRUE( kept.readChunks( file, "playable" ) );
+    SW_REQUIRE_TRUE( ReplayRawInputTrackTestAccess::readChunks( kept, file, "playable" ) );
     SW_EXPECT_TRUE( kept.getFrames()[0]._rawEvents[0].getText() == "abc" );
 }
 
@@ -237,9 +249,9 @@ SW_TEST_CASE( ReplayRawInputTrackTest, FileFromOtherBuildPlaysAndBrokenFileIsRef
     const optional<uint64>    thisBuild = ModuleRegistrationHostSubsystem::findThisBuildID();
     SW_REQUIRE_TRUE( thisBuild.has_value() );
     ReplayFile file{ *thisBuild + 1 };
-    source.writeChunks( file );
+    ReplayRawInputTrackTestAccess::writeChunks( source, file );
     vector<uint8> bytes;
-    file.write( bytes );
+    ReplayFileTestAccess::write( file, bytes );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() );
 
     ReplayRawInputTrack loaded;
@@ -267,7 +279,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, WebRefusesToSave )
 SW_TEST_CASE( ReplayRawInputTrackTest, SeekKeepsOtherSource )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     ReplayRawInputTrack track;
     track.startRecording( ReplayRawInputTrack::kMaxFrameCount );
     track.recordFrame( RealSeconds{ 0.016f }, { RawInputEvent::makeKeyDown( Key::A ) } );
@@ -283,7 +295,7 @@ SW_TEST_CASE( ReplayRawInputTrackTest, SeekKeepsOtherSource )
     SW_EXPECT_EQUAL( 1u, input.getVirtualFrameIndex( script ) );
     SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::A ) );
     SW_EXPECT_EQUAL( 2u, track.getStartFrameIndex() );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

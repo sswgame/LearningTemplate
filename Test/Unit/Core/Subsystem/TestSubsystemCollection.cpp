@@ -10,8 +10,10 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
 #include "Unit/Core/Log/ScopedGlobalLogBackend.h"
+#include "Unit/Core/Subsystem/SubsystemCollectionTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSubsystemCollection )
 
@@ -137,7 +139,7 @@ SW_TEST_CASE( SubsystemCollectionTest, DependenciesOrderAndNameBreaksTies )
     SubsystemRecorder   recorder;
     SubsystemCollection collection;
     addRendererShapedGraph( collection, recorder );
-    SW_REQUIRE_TRUE_MSG( collection.sort(), collection.getError() );
+    SW_REQUIRE_TRUE_MSG( SubsystemCollectionTestAccess::sort( collection ), collection.getError() );
     SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
     SW_EXPECT_EQUAL( string( kRendererShapedOrder ), recorder.joinEvents( 'I' ) );
 
@@ -149,7 +151,7 @@ SW_TEST_CASE( SubsystemCollectionTest, DependenciesOrderAndNameBreaksTies )
         {"B",              {}},
         {"A", kADependencies}
     };
-    const expected<SubsystemGraph> result = SubsystemCollection::computeGraph( nodes );
+    const expected<SubsystemGraph> result = SubsystemCollectionTestAccess::computeGraph( nodes );
     SW_REQUIRE_TRUE( result.has_value() );
     const SubsystemGraph& graph = *result;
     string                order;
@@ -176,13 +178,13 @@ SW_TEST_CASE( SubsystemCollectionTest, AddedDependencyOrdersLikeADeclaredOne )
     collection.addDependency( config, tools );
     collection.addDependency( config, tools );
     collection.addDependency( collection.getSubsystem( 1 ), collection.getSubsystem( 2 ) ); // RenderThread 는 Renderer 를 이미 선언했다
-    SW_REQUIRE_TRUE_MSG( collection.sort(), collection.getError() );
+    SW_REQUIRE_TRUE_MSG( SubsystemCollectionTestAccess::sort( collection ), collection.getError() );
     SW_REQUIRE_TRUE( collection.initializeAll( kTestClient ) );
     SW_EXPECT_EQUAL( string( "Tools Config Device Renderer RenderThread Resource Scene SceneDevice" ), recorder.joinEvents( 'I' ) );
     collection.shutdownAll();
 
     collection.addDependency( tools, config );
-    SW_EXPECT_FALSE( collection.sort() );
+    SW_EXPECT_FALSE( SubsystemCollectionTestAccess::sort( collection ) );
 }
 
 /**
@@ -291,7 +293,7 @@ SW_TEST_CASE( SubsystemCollectionTest, DestroyWithoutInitializeOnlyDestroys )
     SubsystemRecorder   recorder;
     SubsystemCollection collection;
     addRendererShapedGraph( collection, recorder );
-    SW_REQUIRE_TRUE( collection.sort() );
+    SW_REQUIRE_TRUE( SubsystemCollectionTestAccess::sort( collection ) );
     collection.destroyAll();
     SW_EXPECT_EQUAL( string( "" ), recorder.joinEvents( 'P' ) );
     SW_EXPECT_EQUAL( string( "" ), recorder.joinEvents( 'S' ) );
@@ -309,7 +311,7 @@ SW_TEST_CASE( SubsystemCollectionTest, DependentsInitializeAfterTheDeclarer )
     SubsystemNode                later{ "Alpha", {} };
     SubsystemNode                declarer{ "Zulu", {} };
     declarer._dependentList               = kDependentArray;
-    const expected<SubsystemGraph> result = SubsystemCollection::computeGraph( { later, declarer } );
+    const expected<SubsystemGraph> result = SubsystemCollectionTestAccess::computeGraph( { later, declarer } );
     SW_REQUIRE_TRUE( result.has_value() );
     const SubsystemGraph& graph = *result;
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), graph._orders.size() );
@@ -330,7 +332,7 @@ SW_TEST_CASE( SubsystemCollectionTest, InvalidGraphIsRejected )
     collection.add( sw::make_unique<RecordingSubsystem>( recorder, "B", vector<const utf8*>{ "A" } ) );
     collection.add( sw::make_unique<RecordingSubsystem>( recorder, "C", vector<const utf8*>{ "B" } ) );
     collection.add( sw::make_unique<RecordingSubsystem>( recorder, "D", vector<const utf8*>{} ) );
-    SW_EXPECT_FALSE( collection.sort() );
+    SW_EXPECT_FALSE( SubsystemCollectionTestAccess::sort( collection ) );
     SW_EXPECT_EQUAL( string( "Subsystems in or behind a dependency cycle: A B C" ), collection.getError() );
     SW_EXPECT_FALSE( collection.initializeAll( kTestClient ) );
     SW_EXPECT_TRUE( recorder._events.empty() );
@@ -338,13 +340,13 @@ SW_TEST_CASE( SubsystemCollectionTest, InvalidGraphIsRejected )
     SW_EXPECT_EQUAL( string( "D C B A" ), recorder.joinEvents( 'D' ) );
 
     static constexpr const utf8*   kMissingArray[] = { "Missing" };
-    const expected<SubsystemGraph> missing       = SubsystemCollection::computeGraph( {
+    const expected<SubsystemGraph> missing         = SubsystemCollectionTestAccess::computeGraph( {
         { "A", kMissingArray }
     } );
     SW_REQUIRE_FALSE( missing.has_value() );
     SW_EXPECT_TRUE( missing.error().type() == ErrorType::NotFound );
     SW_EXPECT_TRUE( missing.error().detail() == "A -> Missing" );
-    const expected<SubsystemGraph> twice = SubsystemCollection::computeGraph( {
+    const expected<SubsystemGraph> twice = SubsystemCollectionTestAccess::computeGraph( {
         {"A", {}},
         {"A", {}}
     } );
@@ -362,7 +364,7 @@ SW_TEST_CASE( SubsystemCollectionTest, TargetMismatchIsRejected )
     SubsystemCollection collection;
     collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Device", vector<const utf8*>{}, kTestClient ) );
     collection.add( sw::make_unique<RecordingSubsystem>( recorder, "Scene", vector<const utf8*>{ "Device" }, SubsystemHostMask::All ) );
-    SW_EXPECT_FALSE( collection.sort() );
+    SW_EXPECT_FALSE( SubsystemCollectionTestAccess::sort( collection ) );
     SW_EXPECT_EQUAL( string( "Subsystem 'Scene' runs on a host where its dependency 'Device' does not" ), collection.getError() );
 }
 
@@ -374,7 +376,7 @@ SW_TEST_CASE( SubsystemCollectionTest, ServerTargetSkipsClientSubsystems )
     SubsystemRecorder   recorder;
     SubsystemCollection collection;
     addRendererShapedGraph( collection, recorder );
-    SW_REQUIRE_TRUE_MSG( collection.sort(), collection.getError() );
+    SW_REQUIRE_TRUE_MSG( SubsystemCollectionTestAccess::sort( collection ), collection.getError() );
     SW_REQUIRE_TRUE( collection.initializeAll( kTestServer ) );
     SW_EXPECT_EQUAL( string( "Config Resource Scene Tools" ), recorder.joinEvents( 'I' ) );
     collection.destroyAll();
@@ -510,7 +512,7 @@ SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsInitTimeAndLogs
     AsyncLogBackend                       logger;
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture* const      pCapture = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
     logger.initialize();
     {
         const test::ScopedGlobalLogBackend globalBackendSwap{ logger };

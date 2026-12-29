@@ -17,6 +17,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
+namespace sw
+{
+    /** @struct ShooterNetPawnComponentTestAccess @brief `ShooterNetPawnComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ShooterNetPawnComponentTestAccess
+    {
+        static bool isActive( const ShooterNetPawnComponent& self ) { return self.isActive(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestShooterNetState )
 
 using namespace sw;
@@ -153,7 +162,7 @@ SW_TEST_CASE( ShooterNetPawnTest, ClosedSessionReturnsTheBodyToLocalMovement )
 
     link.closeSession();
     manager.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_FALSE( pNetPawn->isActive() );
+    SW_EXPECT_FALSE( ShooterNetPawnComponentTestAccess::isActive( *pNetPawn ) );
     SW_EXPECT_FALSE( pMovement->isNetDriven() );
     manager.endPlay();
 }

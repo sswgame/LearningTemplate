@@ -43,7 +43,6 @@ namespace sw
         AssetStreamingQueueSubsystem();
         ~AssetStreamingQueueSubsystem() override;
 
-        void shutdown();
         /** @brief 이 큐가 낸 태스크(태스크 그룹)가 끝나기를 기다립니다(종료 앞 · 결정적 실행의 프레임 경계 — `AssetManager::finishPendingAssetJobs`). @p owner 는 진단 이름입니다. */
         void waitForOwnTasks( string_view owner );
         /** @brief 이 큐가 낸 태스크 중 끝나지 않은 수입니다. */
@@ -82,9 +81,9 @@ namespace sw
          */
         void clearCompletionRecord();
 
-        size_t getPendingCount() const;
-
     private:
+        friend struct AssetStreamingQueueSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 진행 중인 경로에 붙은 요청자 하나입니다. 콜백이 없어도 든다 — 남은 요청자가 있는지가 읽기를 멈출지를 정한다. */
         struct RequestCallback
         {
@@ -135,6 +134,7 @@ namespace sw
         void retainDetachedIOLocked( const AsyncReadHandle& handle ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 경로 하나의 요청을 통째로 거둡니다 — 남은 요청자 모두 실패, 걸린 읽기 멈춤, 세대 올림. 멈출 읽기 핸들을 @p outIOHandle 에 줍니다. */
         void cancelPathLocked( PathState& state, AsyncReadHandle& outIOHandle ) SW_REQUIRES_LOCK( _mutex );
+        void shutdown();
 
     private:
         mutable mutex                             _mutex;

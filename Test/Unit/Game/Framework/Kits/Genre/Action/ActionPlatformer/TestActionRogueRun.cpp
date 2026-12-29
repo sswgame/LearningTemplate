@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Progression/RunBuildTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestActionRogueRun )
 
@@ -82,7 +83,7 @@ SW_TEST_CASE( ActionRogueRunTest, RunGoesThroughRoomsAndTurnsTheCurseIntoABoon )
     SW_EXPECT_EQUAL( 10, run.getGold() );
     SW_EXPECT_TRUE( run.getPhase() == sw::ActionRoguePhase::Boon );
     SW_REQUIRE_TRUE( run.choose( def, upgrades, 0 ) );
-    SW_EXPECT_EQUAL( 1, run.getBuild().getCurseRooms( sw::hashed_string( "glass" ) ) );
+    SW_EXPECT_EQUAL( 1, sw::RunBuildTestAccess::getCurseRooms( run.getBuild(), sw::hashed_string( "glass" ) ) );
     SW_EXPECT_EQUAL( 0, run.getBonus( def, upgrades, sw::hashed_string( "melee" ) ) );
     run.hurt( def, upgrades, 1 ); // 저주: 받는 피해 +1
     SW_EXPECT_EQUAL( 8, run.getHealth() );

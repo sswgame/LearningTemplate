@@ -33,9 +33,6 @@ namespace sw::editor
         /** @brief 머리 float4 수입니다(x = 모디파이어 수, y = 시간, z = UV 표 시작 float4 번호 · 없으면 0, w = UV 표의 정점 수). */
         static constexpr uint32 kHeaderFloat4Count = 1;
 
-        /** @brief 셰이더 종류 번호의 수입니다. 번호는 `MeshModifier::getGPUType`(등록이 정한다)가 0 부터 이어 하나씩 쓴다. */
-        static uint32 getTypeCount();
-
         /**
          * @brief 스택이 GPU 로 옮길 수 있으면 true 입니다(`tryMake` 의 조건 중 상자와 무관한 부분).
          * @param pOutBlockingIndex 막는 첫 모디파이어 번호를 받습니다(선택, 막는 것이 스택 설정이면 -1).
@@ -51,5 +48,11 @@ namespace sw::editor
          */
         [[nodiscard]] static bool tryMake( const MeshModifierStack& stack, const MeshModifierEvaluation& evaluation, const vector<AABB>& inputBoundsList,
                                            const vector<vector<float32>>* pInputWeights, uint32 vertexCount, const vector<float2>* pUVs, vector<float4>& outPrograms );
+
+    private:
+        friend struct MeshModifierGPUProgramTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 셰이더 종류 번호의 수입니다. 번호는 `MeshModifier::getGPUType`(등록이 정한다)가 0 부터 이어 하나씩 쓴다. */
+        static uint32 getTypeCount();
     };
 } // namespace sw::editor

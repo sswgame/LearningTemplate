@@ -21,6 +21,7 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfoTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShaderCookCoverage )
 
@@ -97,7 +98,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             bParticleFromReferrer = bParticleFromReferrer || hasOrigin( request, defaultAssets );
         bTableRequest = bTableRequest || hasOrigin( request, {} );
         // 가중 누적의 무게 값은 패스 XML 에만 있다 - 값 없이 구우면 컴파일이 실패한다.
-        if ( VectorUtil::contains( request._permutations, RenderPassTypeInfo::find( "WeightedTransparent" ).getPassDefine() ) )
+        if ( VectorUtil::contains( request._permutations, RenderPassTypeInfoTestAccess::getPassDefine( RenderPassTypeInfo::find( "WeightedTransparent" ) ) ) )
         {
             ++weightedRequestCount;
             SW_EXPECT_TRUE( ContainerUtil::containsIf( request._permutations, []( const string& define )
@@ -113,8 +114,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     for ( const hashed_string depthType : std::initializer_list<hashed_string>{ "Shadow", "DepthPrepass" } )
     {
         const RenderPassTypeInfo& info = RenderPassTypeInfo::find( depthType );
-        SW_REQUIRE_TRUE( info.getPassDefine().empty() == false );
-        const string& passDefine = info.getPassDefine();
+        SW_REQUIRE_TRUE( RenderPassTypeInfoTestAccess::getPassDefine( info ).empty() == false );
+        const string& passDefine          = RenderPassTypeInfoTestAccess::getPassDefine( info );
         uint32       discardVariantCount = 0;
         for ( const ShaderCookRequest& request : requests )
         {
@@ -145,8 +146,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     vector<string>         passShaders; // 6) 머티리얼 셰이더를 쓰지 않는 메시 패스의 기본 셰이더(shadow_depth · highlight_outline)
     for ( const RenderPassTypeInfo& info : RenderPassTypeTable::getLoaded( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssetsSubsystem>() )._types )
     {
-        if ( info.shouldDrawSceneMeshes() && info.getPassDefine().empty() == false )
-            meshPassDefines.push_back( MeshPassDefine{ &info, info.getPassDefine() } );
+        if ( info.shouldDrawSceneMeshes() && RenderPassTypeInfoTestAccess::getPassDefine( info ).empty() == false )
+            meshPassDefines.push_back( MeshPassDefine{ &info, RenderPassTypeInfoTestAccess::getPassDefine( info ) } );
         const bool bPassShader = info.shouldDrawSceneMeshes() && info.usesMaterialShader() == false && info.hasDefaultShader();
         if ( bPassShader )
             VectorUtil::addUnique( passShaders, PathUtil::normalizeSeparators( info.findDefaultShader( *pAssets )->get() ) );

@@ -47,6 +47,9 @@ namespace sw
         /** @brief 세운 입구를 지웁니다. */
         void onEndPlay() override;
 
+    private:
+        friend struct MinigamePortalSpawnerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 자리 @p slot 의 월드 위치입니다(0 부터). */
         float3 computeSlotPosition( int32 slot ) const;
 

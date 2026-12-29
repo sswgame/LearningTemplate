@@ -61,10 +61,9 @@ namespace sw
         bool            readFile( const DiskPath& path, ByteRange range, vector<uint8>& outBytes ) const override;
         AsyncReadHandle readAsync( AsyncFileIOSubsystem& io, const DiskPath& path, ByteRange range, Priority priority, AsyncReadCompleteDelegate onComplete ) const override;
 
-        /** @brief 이 소스가 받은 구간 수입니다(진단 · 테스트 — 도장이 맞으면 늘지 않는다). */
-        const DevCounter& getReceivedChunkCount() const { return _receivedChunkCount; }
-
     private:
+        friend struct FileServeContentSourceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 서버가 답한 자원의 종류입니다. */
         ENUM()
         enum class RemoteType : uint8

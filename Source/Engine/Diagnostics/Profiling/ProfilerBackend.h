@@ -51,12 +51,6 @@ namespace sw
         static IProfilerBackend* getActiveBackend();
         /** @brief 활성 출력을 잠깐 떼어 두는 범위입니다. 범위가 끝날 때 칸이 비어 있어야 한다. */
         using ActiveBackendSuspension = ObserverSlot<IProfilerBackend>::Suspension;
-        /** @brief 걸린 활성 출력을 범위 동안 떼어 둡니다(테스트가 출력 없는 경로를 볼 때). 연 쪽의 토큰은 그대로 둔다. */
-        [[nodiscard]] static ActiveBackendSuspension suspendActiveBackend();
-#if SW_PROFILER_BACKEND_COMPILED
-        /** @brief 출력을 켤 때(`startBackend`) `TaskProfileHook::bind` 에 꽂는 훅입니다(테스트가 같은 것을 꽂는다). 태스크 · 스테이지 이름이 구간 이름이 됩니다. */
-        static const TaskProfileHook* getTaskProfileHook();
-#endif
 
         /**
          * @brief 계측 지점 하나를 등록하고 프로세스 수명 주소를 돌려줍니다. 같은 (이름 · 파일 · 줄)이면 같은 주소입니다.
@@ -66,5 +60,15 @@ namespace sw
         static const ProfileZoneSite* registerZoneSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line );
         /** @brief 이름을 프로세스 수명 저장소에 복사해 돌려줍니다(그래프 이름 등). 같은 이름이면 같은 주소, 저장소가 차면 nullptr 입니다. */
         static const utf8* internName( const utf8* pName );
+
+    private:
+        friend struct ProfilerBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 걸린 활성 출력을 범위 동안 떼어 둡니다(테스트가 출력 없는 경로를 볼 때). 연 쪽의 토큰은 그대로 둔다. */
+        [[nodiscard]] static ActiveBackendSuspension suspendActiveBackend();
+#if SW_PROFILER_BACKEND_COMPILED
+        /** @brief 출력을 켤 때(`startBackend`) `TaskProfileHook::bind` 에 꽂는 훅입니다(테스트가 같은 것을 꽂는다). 태스크 · 스테이지 이름이 구간 이름이 됩니다. */
+        static const TaskProfileHook* getTaskProfileHook();
+#endif
     };
 } // namespace sw

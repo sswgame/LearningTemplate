@@ -69,11 +69,6 @@ namespace sw
         return static_cast<TerrainHeightLayerStack*>( pOverlay );
     }
 
-    const TerrainHeightLayerStack* TerrainHeightLayerStack::find( const TerrainComponent& terrain )
-    {
-        return findMutable( terrain );
-    }
-
     bool TerrainHeightLayerStack::setLayer( TerrainComponent& terrain, TerrainHeightLayer layer )
     {
         const TerrainHeightfield& heightfield = terrain.getHeightfield();

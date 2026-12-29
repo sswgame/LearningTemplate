@@ -81,10 +81,10 @@ namespace sw::editor
         /** @brief 진행 중인 드래그(또는 잡아 둔 것)가 있으면 놓기 명령을 냅니다. */
         void end( vector<EditorGizmoCommand>& outCommands );
         bool isTracking() const { return _bTracking; }
-        /** @brief 지금 잡은 대상 하나입니다(그룹이거나 없으면 무효). */
-        GameObjectHandle getTrackedObject() const { return _tracked; }
 
     private:
+        friend struct EditorGizmoDragTrackerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void updateDrag( bool bUsing, vector<EditorGizmoTarget>&& movedWorlds, bool bSurfaceSnap, vector<EditorGizmoCommand>& outCommands );
 
     private:

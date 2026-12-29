@@ -333,13 +333,6 @@ namespace sw
             }
         }
 
-        /** @brief 칸 수입니다(만료 칸 포함). 놓인 값은 삭제자가 지우므로 `countLive` 와 같아야 합니다 — 테스트가 봅니다. */
-        size_t countSlots() const
-        {
-            ScopedLock<mutex> lock{ _pState->_mutex };
-            return _pState->_valueMap.size();
-        }
-
         /** @brief 표를 비우고 버킷까지 돌려줍니다(종료 누수 검사에 표의 몫이 남지 않게). 쥔 쪽의 값은 그대로 살고, 다음 요청은 새로 짓습니다. */
         void clear()
         {
@@ -349,6 +342,8 @@ namespace sw
         }
 
     private:
+        friend struct WeakInternTableTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p value 를 감싼 칸 주인을 짓고 판 표에 올린 뒤 나눠 줄 별칭 포인터를 만듭니다. 잠금 안에서 부른다. */
         shared_ptr<ValueType> createLive( const KeyType& key, shared_ptr<ValueType> value ) const SW_REQUIRES_LOCK( _pState->_mutex )
         {
@@ -359,6 +354,13 @@ namespace sw
             pOwner->_pSelf      = live;
             pOwner->_pFollowers = _pFollowers;
             return live;
+        }
+
+        /** @brief 칸 수입니다(만료 칸 포함). 놓인 값은 삭제자가 지우므로 `countLive` 와 같아야 합니다 — 테스트가 봅니다. */
+        size_t countSlots() const
+        {
+            ScopedLock<mutex> lock{ _pState->_mutex };
+            return _pState->_valueMap.size();
         }
 
     private:

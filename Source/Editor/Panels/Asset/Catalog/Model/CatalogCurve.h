@@ -69,10 +69,6 @@ namespace sw::editor
         static void collectGradients( const vector<CatalogCurve>& curves, vector<CatalogGradient>& outGradients );
         /** @brief 읽은 키로 엔진 곡선을 짓습니다. 읽지 못한 키는 건너뜁니다. 정렬과 자동 접선을 마친 곡선입니다. */
         static FloatCurve makeFloatCurve( const CatalogCurve& curve );
-        /** @brief 곡선의 값을 @p sampleCount 개 표본으로 냅니다(시각 0 ~ @p endTime). 키가 없으면 false 입니다. */
-        [[nodiscard]] static bool trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outValues );
-        /** @brief 곡선의 마지막 키 시각입니다(1 보다 작으면 1). 표본 구간을 정한다. */
-        static float32 computeEndTime( const CatalogCurve& curve );
         /**
          * @brief 그래디언트의 색을 @p sampleCount 개 표본으로 냅니다(시각 0 ~ 네 채널의 가장 늦은 키, 각 채널은 0 ~ 1 로 자른다).
          * @return 키가 없는 채널이 있으면 false 입니다(띠 대신 빈 틀을 그린다).
@@ -91,6 +87,14 @@ namespace sw::editor
          * @return 문서가 바뀌었으면 true 입니다. 같은 자리에 놓았으면 false(오류 없음), 실패하면 문서는 그대로이고 `getError` 에 이유가 있습니다.
          */
         [[nodiscard]] static bool applyEditedCurve( CatalogDocument& inoutDocument, int32 curveElementIndex, const FloatCurve& edited );
+
+    private:
+        friend struct CatalogCurveTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 곡선의 값을 @p sampleCount 개 표본으로 냅니다(시각 0 ~ @p endTime). 키가 없으면 false 입니다. */
+        [[nodiscard]] static bool trySample( const CatalogCurve& curve, float32 endTime, uint32 sampleCount, vector<float32>& outValues );
+        /** @brief 곡선의 마지막 키 시각입니다(1 보다 작으면 1). 표본 구간을 정한다. */
+        static float32 computeEndTime( const CatalogCurve& curve );
     };
 
     /** @brief 같은 부모 아래 네 채널이 다 있는 곡선 묶음입니다(`_curves` 의 인덱스). */

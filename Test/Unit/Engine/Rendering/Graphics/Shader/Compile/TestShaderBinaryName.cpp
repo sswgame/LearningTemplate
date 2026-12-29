@@ -11,6 +11,8 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystemTestAccess.h"
+#include "Unit/Engine/Rendering/Graphics/Shader/Compile/ShaderCookerTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestShaderBinaryName )
 
@@ -95,10 +97,10 @@ SW_TEST_CASE( ShaderBinaryNameTest, EmptyDefineValueMatchesCompilerAndKey )
     SW_EXPECT_EQUAL( string( "1" ), define._value );
 
     const vector<string> texts{ "FOO=" };
-    const vector<string> canonicalList = ShaderCooker::makeCanonicalDefines( texts );
+    const vector<string> canonicalList = ShaderCookerTestAccess::makeCanonicalDefines( texts );
     SW_REQUIRE_EQUAL( size_t( 1 ), canonicalList.size() );
     SW_EXPECT_EQUAL( string( "FOO=1" ), canonicalList[0] );
-    SW_EXPECT_TRUE( canonicalList == ShaderCooker::makeCanonicalDefines( ShaderCooker::makeCompileDefines( texts ) ) );
+    SW_EXPECT_TRUE( canonicalList == ShaderCooker::makeCanonicalDefines( ShaderCookerTestAccess::makeCompileDefines( texts ) ) );
     SW_EXPECT_EQUAL( ShaderCooker::computePermutationHash( texts ), ShaderCooker::computePermutationHash( vector<string>{ "FOO" } ) );
 }
 
@@ -109,7 +111,7 @@ SW_TEST_CASE( ShaderBinaryNameTest, EmptyDefineValueMatchesCompilerAndKey )
 SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
 {
     ShaderCacheSubsystem cache;
-    SW_REQUIRE_TRUE( cache.initializeWithProvider( make_unique<CountingProvider>() ) );
+    SW_REQUIRE_TRUE( ShaderCacheSubsystemTestAccess::initializeWithProvider( cache, make_unique<CountingProvider>() ) );
 
     ShaderCompileDesc joined;
     joined._source          = ShaderSourceID{ "engine/shaders/surface/forward_lit.hlsl" };
@@ -123,8 +125,8 @@ SW_TEST_CASE( ShaderBinaryNameTest, CacheKeyKeepsDefineBoundaries )
 
     SW_REQUIRE_TRUE( cache.getOrCompile( joined )->_bSuccess );
     SW_REQUIRE_TRUE( cache.getOrCompile( split )->_bSuccess );
-    SW_EXPECT_EQUAL( uint64( 2 ), cache.getProviderLoadCount().get() );
-    SW_EXPECT_EQUAL( uint64( 0 ), cache.getMemoryHitCount().get() );
+    SW_EXPECT_EQUAL( uint64( 2 ), ShaderCacheSubsystemTestAccess::getProviderLoadCount( cache ).get() );
+    SW_EXPECT_EQUAL( uint64( 0 ), ShaderCacheSubsystemTestAccess::getMemoryHitCount( cache ).get() );
 }
 
 SW_TEST_FILE_END()

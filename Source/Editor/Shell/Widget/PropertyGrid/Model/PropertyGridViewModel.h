@@ -150,20 +150,10 @@ namespace sw::editor
         [[nodiscard]] bool beginTarget( const EditorPropertyGridTarget& target );
         /** @brief 묶은 대상을 풉니다. 행 표도 비웁니다. */
         void endTarget();
-        /** @brief 묶은 대상의 인스턴스 주소입니다. 묶지 않았으면 nullptr 입니다. Model 층(테스트 · 값 모음)만 쓴다 — View 는 행 번호로 명령을 부른다. */
-        void* getInstance() const { return _pInstance; }
         /** @brief 묶은 대상의 타입입니다(리플렉션 메타 — 메서드 · 이벤트 목록을 그릴 때 읽는다). */
         const TypeInfo* getType() const { return _pType; }
-        /** @brief @p pInstance 가 묶은 대상 자신(컴포넌트나 오브젝트)이면 true 입니다. 중첩 구조체 필드는 false 입니다(즐겨찾기 키가 대상 타입이 아니다). */
-        bool isTargetInstance( const void* pInstance ) const;
         /** @brief 다중 선택 대상이면 true 입니다(`_isMixed` 가 걸렸다). */
         bool isMultiEdit() const { return _isMixed.isBound(); }
-        /**
-         * @brief 묶은 대상의 주인 오브젝트가 사는 씬의 오브젝트 관리자입니다. 없으면 nullptr 입니다.
-         * @details 타입 핸들 선택기가 편집 대상의 씬을 얻는 길이다. 전역의 활성 씬에서 찾으면 플레이 세션 · 프리팹 편집처럼 그리드 대상과
-         *          활성 씬이 다를 때 다른 씬의 컴포넌트가 목록에 섞인다.
-         */
-        const GameObjectManager* findEditOwnerManager() const;
 
         // ------------------------------------------------------------------------------
         // 값 행
@@ -334,6 +324,8 @@ namespace sw::editor
         static const TypeRegistry& getTypeRegistry();
 
     private:
+        friend struct PropertyGridViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 행 표의 한 줄입니다 — 값 행이 가리키는 값 자리. 이 표만 인스턴스 주소를 든다. */
         struct RowBinding
         {
@@ -406,6 +398,14 @@ namespace sw::editor
         void submitEdit( uint32 rowID, PropertyEditRequest&& request, string_view undoLabel );
         /** @brief 컨테이너 행 @p rowID 의 편집 하나(종류 @p type, 자리 @p ordinal, 글 @p text)를 냅니다. 컨테이너 행이 아니면 아무것도 하지 않습니다. */
         void submitContainerEdit( uint32 rowID, PropertyEditType type, uint32 ordinal, string_view text, string_view undoLabel );
+        /** @brief @p pInstance 가 묶은 대상 자신(컴포넌트나 오브젝트)이면 true 입니다. 중첩 구조체 필드는 false 입니다(즐겨찾기 키가 대상 타입이 아니다). */
+        bool isTargetInstance( const void* pInstance ) const;
+        /**
+         * @brief 묶은 대상의 주인 오브젝트가 사는 씬의 오브젝트 관리자입니다. 없으면 nullptr 입니다.
+         * @details 타입 핸들 선택기가 편집 대상의 씬을 얻는 길이다. 전역의 활성 씬에서 찾으면 플레이 세션 · 프리팹 편집처럼 그리드 대상과
+         *          활성 씬이 다를 때 다른 씬의 컴포넌트가 목록에 섞인다.
+         */
+        const GameObjectManager* findEditOwnerManager() const;
 
     private:
         Component*                                  _pComponent;         ///< 묶은 컴포넌트 대상(씬 대상만)

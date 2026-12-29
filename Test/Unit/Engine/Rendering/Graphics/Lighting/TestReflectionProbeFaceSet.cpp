@@ -8,6 +8,7 @@
 #include "Engine/Rendering/Graphics/Lighting/ReflectionProbeFaceSet.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Lighting/ReflectionProbeAssetTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestReflectionProbeFaceSet )
 
@@ -86,7 +87,7 @@ SW_TEST_CASE( ReflectionProbeFaceSetTest, FoldedDataReturnsEachFaceColor )
         for ( uint32 faceIndex = 0; faceIndex < ReflectionProbeAsset::kFaceCount; ++faceIndex )
         {
             // 텍셀 가운데가 아닌 축 방향은 이웃 텍셀과 섞이지만 이웃도 같은 면이다. 옥타헤드럴 귀퉁이(-Y)만 자르기로 한 텍셀을 읽는다.
-            const float3 color = data.sampleLevel( 0u, faceSet._faces[faceIndex]._forward );
+            const float3 color = ReflectionProbeAssetTestAccess::sampleLevel( data, 0u, faceSet._faces[faceIndex]._forward );
             SW_EXPECT_NEAR( ( color - makeFaceColor( faceIndex ) ).getLength(), 0.0f, 0.01f );
         }
     }

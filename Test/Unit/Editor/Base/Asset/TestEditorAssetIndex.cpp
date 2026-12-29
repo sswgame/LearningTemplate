@@ -18,6 +18,8 @@
 #include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/PlatformFileUtilTestAccess.h"
+#include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorAssetIndex )
 
@@ -139,7 +141,7 @@ SW_TEST_CASE( EditorAssetIndexTest, AddedFileRefreshesIncrementally )
 
     Internal::write( root, "game/a/later.png", "png" );
     index.applyChanges( root, { "game/a/later.png" } );
-    SW_EXPECT_TRUE( index.containsFile( "game/a/later.png" ) );
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::containsFile( index, "game/a/later.png" ) );
     const vector<string> referrers = Internal::findReferrerIDs( index, "game/a/later.png" );
     SW_REQUIRE_EQUAL( size_t{ 1 }, referrers.size() );
     SW_EXPECT_EQUAL( string( "game/a/scene.scene.xml" ), referrers[0] );
@@ -161,16 +163,16 @@ SW_TEST_CASE( EditorAssetIndexTest, AddedFileRefreshesIncrementally )
 SW_TEST_CASE( EditorAssetIndexTest, DependencyDigestFollowsTheReferenceChain )
 {
     EditorAssetIndex index;
-    index.applyText( "game/a/unit.prefab.xml", "<Prefab>\n  <Mesh _material=\"game/a/skin.material\"/>\n</Prefab>\n", FileStat{ 1, 1 } );
-    index.applyText( "game/a/skin.material", "<MaterialDef _albedo=\"game/a/skin.png\" _owner=\"game/a/unit.prefab.xml\"/>\n", FileStat{ 1, 1 } );
+    EditorAssetIndexTestAccess::applyText( index, "game/a/unit.prefab.xml", "<Prefab>\n  <Mesh _material=\"game/a/skin.material\"/>\n</Prefab>\n", FileStat{ 1, 1 } );
+    EditorAssetIndexTestAccess::applyText( index, "game/a/skin.material", "<MaterialDef _albedo=\"game/a/skin.png\" _owner=\"game/a/unit.prefab.xml\"/>\n", FileStat{ 1, 1 } );
     const uint64 initial = index.computeDependencyDigest( "game/a/unit.prefab.xml" );
 
-    index.applyText( "game/a/other.xml", "<Data/>", FileStat{ 1, 1 } );
+    EditorAssetIndexTestAccess::applyText( index, "game/a/other.xml", "<Data/>", FileStat{ 1, 1 } );
     SW_EXPECT_EQUAL( initial, index.computeDependencyDigest( "game/a/unit.prefab.xml" ) );
-    index.applyText( "game/a/skin.png", {}, FileStat{ 1, 1 } ); // 적어 둔 대상이 생겼다
+    EditorAssetIndexTestAccess::applyText( index, "game/a/skin.png", {}, FileStat{ 1, 1 } ); // 적어 둔 대상이 생겼다
     const uint64 withTexture = index.computeDependencyDigest( "game/a/unit.prefab.xml" );
     SW_EXPECT_NOT_EQUAL( initial, withTexture );
-    index.applyText( "game/a/skin.png", {}, FileStat{ 1, 2 } );
+    EditorAssetIndexTestAccess::applyText( index, "game/a/skin.png", {}, FileStat{ 1, 2 } );
     SW_EXPECT_NOT_EQUAL( withTexture, index.computeDependencyDigest( "game/a/unit.prefab.xml" ) );
 }
 
@@ -188,14 +190,14 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     Internal::write( root, "game/b/two.png", "png" );
     EditorAssetIndex index = Internal::scan( root );
     SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/a/target.png" ) );
-    SW_REQUIRE_TRUE( index.findPath( guid ).has_value() );
+    SW_REQUIRE_TRUE( EditorAssetIndexTestAccess::findPath( index, guid ).has_value() );
 
     Internal::remove( root, "game/a/referrer.prefab.xml" );
     Internal::remove( root, "game/a/referrer.prefab.xml.meta" );
     index.applyChanges( root, { "game/a/referrer.prefab.xml", "game/a/referrer.prefab.xml.meta" } );
-    SW_EXPECT_FALSE( index.containsFile( "game/a/referrer.prefab.xml" ) );
+    SW_EXPECT_FALSE( EditorAssetIndexTestAccess::containsFile( index, "game/a/referrer.prefab.xml" ) );
     SW_EXPECT_EQUAL( 0u, index.countReferrerFiles( "game/a/target.png" ) );
-    SW_EXPECT_FALSE( index.findPath( guid ).has_value() );
+    SW_EXPECT_FALSE( EditorAssetIndexTestAccess::findPath( index, guid ).has_value() );
 
     // 사라진 대상은 참조자가 글에 적어 두어도 묻지 않는다(대상 없음).
     Internal::write( root, "game/a/referrer.prefab.xml", "<Prefab>\n  <Sprite _texture=\"game/a/target.png\"/>\n</Prefab>\n" );
@@ -208,9 +210,9 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
 
     SW_REQUIRE_TRUE( FileUtil::removeFolder( AssetPaths::joinContentPath( root, "game/b" ) ).has_value() );
     index.applyChanges( root, { "game/b" } );
-    SW_EXPECT_FALSE( index.containsFile( "game/b/one.png" ) );
-    SW_EXPECT_FALSE( index.containsFile( "game/b/two.png" ) );
-    SW_EXPECT_TRUE( index.containsFile( "game/a/referrer.prefab.xml" ) );
+    SW_EXPECT_FALSE( EditorAssetIndexTestAccess::containsFile( index, "game/b/one.png" ) );
+    SW_EXPECT_FALSE( EditorAssetIndexTestAccess::containsFile( index, "game/b/two.png" ) );
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::containsFile( index, "game/a/referrer.prefab.xml" ) );
 }
 
 /**
@@ -242,8 +244,8 @@ SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
     // 새 자리가 먼저 와도 옛 자리를 빼는 일이 새 줄을 지우지 않는다.
     index.applyChanges( root, { "game/b/hero.prefab.xml", "game/b/hero.prefab.xml.meta", "game/a/hero.prefab.xml", "game/a/hero.prefab.xml.meta", "game/b/hit.ogg", "game/b/hit.ogg.meta", "game/a/hit.ogg", "game/a/hit.ogg.meta" } );
 
-    SW_EXPECT_EQUAL( string( "game/b/hero.prefab.xml" ), index.findPath( prefabGUID ).value_or( string{} ) );
-    SW_EXPECT_EQUAL( string( "game/b/hit.ogg" ), index.findPath( soundGUID ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "game/b/hero.prefab.xml" ), EditorAssetIndexTestAccess::findPath( index, prefabGUID ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "game/b/hit.ogg" ), EditorAssetIndexTestAccess::findPath( index, soundGUID ).value_or( string{} ) );
     const vector<string> referrers = Internal::findReferrerIDs( index, "game/b/hero.prefab.xml" );
     SW_REQUIRE_EQUAL( size_t{ 1 }, referrers.size() );
     SW_EXPECT_EQUAL( string( "game/a/level.scene.xml" ), referrers[0] );
@@ -333,9 +335,9 @@ SW_TEST_CASE( EditorAssetIndexTest, DisplayPathKeepsDiskSpelling )
     Internal::write( root, "game/a/LaterIcon.png", "png" );
     index.applyChanges( root, { "game/a/LaterIcon.png" } );
 
-    SW_EXPECT_TRUE( index.containsFile( "game/a/heroicon.png" ) );
-    SW_EXPECT_FALSE( index.containsFile( "game/a/heroicon.png.meta" ) );
-    SW_EXPECT_TRUE( index.findGUID( "game/a/HeroIcon.png" ).has_value() );
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::containsFile( index, "game/a/heroicon.png" ) );
+    SW_EXPECT_FALSE( EditorAssetIndexTestAccess::containsFile( index, "game/a/heroicon.png.meta" ) );
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::findGUID( index, "game/a/HeroIcon.png" ).has_value() );
     vector<string> paths;
     index.collectDisplayPaths( paths );
     SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
@@ -360,12 +362,12 @@ SW_TEST_CASE( EditorAssetIndexTest, CopiedIdentityDoesNotLoseTheOriginal )
     // 탐색기에서 복사한 파일은 같은 GUID 를 든다 — 주인은 원본이다.
     Internal::writeAsset( root, "game/a/copy.prefab.xml", "<Prefab/>\n", guid );
     index.applyChanges( root, { "game/a/copy.prefab.xml", "game/a/copy.prefab.xml.meta" } );
-    SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), index.findPath( guid ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), EditorAssetIndexTestAccess::findPath( index, guid ).value_or( string{} ) );
 
     // 복사본이 새 GUID 를 받는다(글이 길어 갱신이 보인다).
     Internal::writeAsset( root, "game/a/copy.prefab.xml", "<Prefab>\n</Prefab>\n", AssetGUID::create() );
     index.applyChanges( root, { "game/a/copy.prefab.xml", "game/a/copy.prefab.xml.meta" } );
-    SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), index.findPath( guid ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), EditorAssetIndexTestAccess::findPath( index, guid ).value_or( string{} ) );
     vector<EditorAssetReference> dependencies;
     index.findDependencies( "game/a/map.scene.xml", dependencies );
     SW_EXPECT_EQUAL( size_t{ 1 }, dependencies.size() );
@@ -410,7 +412,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     write( sceneID, otherText, stable ); // 크기 · 시각이 같다 — 열지 않았으니 앞 참조가 보인다
     const EditorAssetIndex cached = scan();
     SW_EXPECT_EQUAL( size_t{ 1 }, Internal::findReferrerIDs( cached, spriteID ).size() );
-    SW_EXPECT_TRUE( cached.findGUID( spriteID ) == optional<AssetGUID>{ first } );
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::findGUID( cached, spriteID ) == optional<AssetGUID>{ first } );
     vector<EditorAssetReference> cachedList;
     cached.findDependencies( sceneID, cachedList );
     SW_REQUIRE_EQUAL( size_t{ 1 }, cachedList.size() );
@@ -420,7 +422,7 @@ SW_TEST_CASE( EditorAssetIndexTest, ScanCacheReopensOnlyChangedFiles )
     write( AssetMeta::makePath( spriteID ), AssetMeta::makeText( spriteID, second ), stable + FileUtil::kFileTimeTicksPerSecond );
     const EditorAssetIndex changed = scan();
     SW_EXPECT_TRUE( Internal::findReferrerIDs( changed, spriteID ).empty() );
-    SW_EXPECT_TRUE( changed.findGUID( spriteID ) == optional<AssetGUID>{ second } );
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::findGUID( changed, spriteID ) == optional<AssetGUID>{ second } );
 }
 
 /**
@@ -455,7 +457,7 @@ SW_TEST_CASE( EditorAssetIndexTest, FolderMoveByFileEventsMatchesDisk )
     index.applyReadChanges( std::move( changes ) );
 
     SW_EXPECT_TRUE_MSG( matchesFreshScan( index, root ), "after the folder move the index differs from the disk" );
-    SW_EXPECT_FALSE( index.containsFile( "game/before/item0.png" ) );
+    SW_EXPECT_FALSE( EditorAssetIndexTestAccess::containsFile( index, "game/before/item0.png" ) );
     SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/after/item0.png" ) );
 }
 
@@ -493,7 +495,7 @@ SW_TEST_CASE( EditorAssetIndexTest, BatchIsReadOffTheEditorThread )
     vector<EditorAssetIndexChangeRequest> requests;
     vector<EditorAssetIndexChange>        changes;
     {
-        const PlatformFileUtil::ReadObserverSuspension   suspension = PlatformFileUtil::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
+        const PlatformFileUtil::ReadObserverSuspension   suspension = PlatformFileUtilTestAccess::suspendReadObserver(); // 호스트의 관찰자는 이 범위 동안 떼어 둔다
         FileOpenCounter                                  counter;
         const PlatformFileUtil::ReadObserverSubscription subscription = PlatformFileUtil::registerReadObserver( &counter._observer );
         index.makeChangeRequests( changedIDs, requests );

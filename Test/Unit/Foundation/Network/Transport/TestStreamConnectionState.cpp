@@ -1,16 +1,29 @@
 // StreamConnectionState · StreamConnectionTable — IOCP · epoll 이 함께 쓰는 연결 상태 전이(우아한 종료 단계, 닫기 요청 결정, 시한, 세대)와 슬롯 표.
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/vector.h"
 #include "Core/Time/MonotonicClock.h"
+#include "Core/Time/TimePointFwd.h"
 
 #include "Foundation/Network/Transport/StreamConnectionState.h"
 #include "Foundation/Network/Transport/StreamConnectionTable.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/Transport/StreamSendQueueTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct StreamConnectionStateTestAccess @brief `StreamConnectionState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StreamConnectionStateTestAccess
+    {
+        static optional<StreamCloseReason> findExpiredCloseLocked( const StreamConnectionState& self, MonotonicNanoseconds now, Duration idleTimeout ) SW_REQUIRES_LOCK( self._mutex ) { return self.findExpiredCloseLocked( now, idleTimeout ); }
+        static bool                        takeRetireLocked( StreamConnectionState& self, uint32 index, StreamConnectionHandle& outHandle, StreamCloseReason& outReason ) SW_REQUIRES_LOCK( self._mutex ) { return self.takeRetireLocked( index, outHandle, outReason ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestStreamConnectionState )
 
@@ -26,18 +39,6 @@ namespace
         void             open( StreamConnectionPhase phase, const StreamTransportDesc& settings ) SW_REQUIRES_LOCK( _mutex ) { openStateLocked( NetAddress{}, phase, settings ); }
         void             closeSocket( StreamCloseReason reason ) SW_REQUIRES_LOCK( _mutex ) { markClosedLocked( reason ); }
         StreamSendQueue& getSendQueue() { return _sendQueue; }
-    };
-
-    /** @brief 보낼 줄의 개발 구성 칸(`PROPERTY( Transient )`)을 읽는 테스트 창구입니다. */
-    struct StreamSendQueueTestAccess
-    {
-        static constexpr const utf8* kFreeBufferField = "_freeBuffers";
-
-        /** @brief 다시 쓰려고 든 빈 덩이 수입니다. */
-        static int32 getSpareChunkCount( const StreamSendQueue& queue )
-        {
-            return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<SecretBuffer>>( queue, kFreeBufferField ).size() );
-        }
     };
 
     /** @brief 받은 연결 하나를 @p table 에 엽니다. 상한에 걸려 받지 않았으면 nullptr 입니다. */
@@ -93,11 +94,11 @@ SW_TEST_CASE( StreamConnectionStateTest, ConnectingClosesAbortivelyAndExpires )
     SW_EXPECT_TRUE( connection.canQueueSendLocked( handle ) );
     SW_EXPECT_TRUE( connection.requestCloseLocked( handle, StreamCloseMode::Graceful, Duration::zero() ) == StreamConnectionState::CloseRequest::Abort );
 
-    const optional<StreamCloseReason> expired = connection.findExpiredCloseLocked( MonotonicNanoseconds{ std::numeric_limits<int64>::max() }, Duration::zero() );
+    const optional<StreamCloseReason> expired = StreamConnectionStateTestAccess::findExpiredCloseLocked( connection, MonotonicNanoseconds{ std::numeric_limits<int64>::max() }, Duration::zero() );
     SW_REQUIRE_TRUE( expired.has_value() );
     SW_EXPECT_TRUE( *expired == StreamCloseReason::ConnectFailed );
     SW_EXPECT_TRUE( connection.markConnectedLocked() );
-    SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicNanoseconds{ std::numeric_limits<int64>::max() }, Duration::zero() ).has_value() ); // 받기 쉼 시한 0 은 끈다
+    SW_EXPECT_FALSE( StreamConnectionStateTestAccess::findExpiredCloseLocked( connection, MonotonicNanoseconds{ std::numeric_limits<int64>::max() }, Duration::zero() ).has_value() ); // 받기 쉼 시한 0 은 끈다
 }
 
 /** @brief [StreamConnectionStateTest] 닫힘은 한 번만 정리 상태로 가고, 비우면 세대가 올라 옛 핸들이 슬롯을 가리키지 않는다 */
@@ -112,11 +113,11 @@ SW_TEST_CASE( StreamConnectionStateTest, RetireOnceAndFreeAdvancesGeneration )
 
     StreamConnectionHandle retired{};
     StreamCloseReason      reason = StreamCloseReason::None;
-    SW_REQUIRE_TRUE( connection.takeRetireLocked( 3, retired, reason ) );
+    SW_REQUIRE_TRUE( StreamConnectionStateTestAccess::takeRetireLocked( connection, 3, retired, reason ) );
     SW_EXPECT_TRUE( reason == StreamCloseReason::Reset );
     SW_EXPECT_TRUE( retired == handle );
     SW_EXPECT_FALSE( connection.isLiveLocked( handle ) );
-    SW_EXPECT_FALSE( connection.takeRetireLocked( 3, retired, reason ) );
+    SW_EXPECT_FALSE( StreamConnectionStateTestAccess::takeRetireLocked( connection, 3, retired, reason ) );
 
     connection.freeLocked();
     SW_EXPECT_FALSE( connection.isCurrentGenerationLocked( handle ) );
@@ -217,17 +218,17 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallExpiresWhileQueuedBytesMakeNoP
 
     // 빈 줄은 얼마나 오래 조용해도 멈춘 것이 아니다
     queue.restartStallClock( MonotonicClock::now() - kLongAgo );
-    SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() );
+    SW_EXPECT_FALSE( StreamConnectionStateTestAccess::findExpiredCloseLocked( connection, MonotonicClock::now(), Duration::zero() ).has_value() );
 
     SW_REQUIRE_TRUE( queue.append( byteArray, 8 ) == StreamSendResult::Queued );
-    SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() ); // 방금 쌓았다 — 빈 줄에 쌓은 때부터 잰다
+    SW_EXPECT_FALSE( StreamConnectionStateTestAccess::findExpiredCloseLocked( connection, MonotonicClock::now(), Duration::zero() ).has_value() ); // 방금 쌓았다 — 빈 줄에 쌓은 때부터 잰다
     queue.restartStallClock( MonotonicClock::now() - kLongAgo );
-    const optional<StreamCloseReason> stalled = connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() );
+    const optional<StreamCloseReason> stalled = StreamConnectionStateTestAccess::findExpiredCloseLocked( connection, MonotonicClock::now(), Duration::zero() );
     SW_REQUIRE_TRUE( stalled.has_value() );
     SW_EXPECT_TRUE( *stalled == StreamCloseReason::SendStalled );
 
     (void)queue.consume( 1 ); // 한 바이트라도 나갔다 — 느리지만 받는 상대는 끊지 않는다
-    SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() );
+    SW_EXPECT_FALSE( StreamConnectionStateTestAccess::findExpiredCloseLocked( connection, MonotonicClock::now(), Duration::zero() ).has_value() );
 
     // 시한 0 은 끈다 — 같은 멈춘 줄이어도 닫지 않는다
     settings._sendStallTimeout = Duration::zero();
@@ -236,7 +237,7 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallExpiresWhileQueuedBytesMakeNoP
     untimed.open( StreamConnectionPhase::Open, settings );
     SW_REQUIRE_TRUE( untimed.getSendQueue().append( byteArray, 8 ) == StreamSendResult::Queued );
     untimed.getSendQueue().restartStallClock( MonotonicClock::now() - kLongAgo );
-    SW_EXPECT_FALSE( untimed.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() );
+    SW_EXPECT_FALSE( StreamConnectionStateTestAccess::findExpiredCloseLocked( untimed, MonotonicClock::now(), Duration::zero() ).has_value() );
 }
 
 /** @brief [StreamConnectionStateTest] 연결 중에 쌓은 바이트는 열린 때부터 멈춤을 잰다 — 연결이 오래 걸렸어도 열리자마자 끊지 않는다 */
@@ -252,7 +253,7 @@ SW_TEST_CASE( StreamConnectionStateTest, SendStallClockRestartsWhenAConnectingSt
     SW_REQUIRE_TRUE( connection.getSendQueue().append( byteArray, 4 ) == StreamSendResult::Queued );
     connection.getSendQueue().restartStallClock( MonotonicClock::now() - Duration::fromSeconds( 100 ) );
     SW_REQUIRE_TRUE( connection.markConnectedLocked() );
-    SW_EXPECT_FALSE( connection.findExpiredCloseLocked( MonotonicClock::now(), Duration::zero() ).has_value() );
+    SW_EXPECT_FALSE( StreamConnectionStateTestAccess::findExpiredCloseLocked( connection, MonotonicClock::now(), Duration::zero() ).has_value() );
 }
 
 /**

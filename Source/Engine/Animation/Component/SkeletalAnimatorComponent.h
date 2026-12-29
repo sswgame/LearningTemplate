@@ -271,8 +271,6 @@ namespace sw
          *          같은 로드 블록을 그 자리에서 기다린다(동기 API).
          */
         bool isWaitingForAnimationAssets() const { return _bClipsPending == SW_TRUE; }
-        /** @brief 시작 때 요청한 클립을 그 자리에서 기다려(같은 로드 블록, 이 스레드가 돕는다) 마무리합니다. 테스트 · 에디터 미리보기처럼 이번 프레임에 포즈가 필요할 때 부릅니다. */
-        void waitForAnimationAssets();
 
         /** @brief 상태 기계 파라미터입니다. 키는 그래프가 선언하고(시작 때 그래프를 읽으며 정한다) 게임 코드가 틱에서 형식 키로 씁니다. */
         AnimationParameterSet& getParameters() { return _parameters; }
@@ -330,6 +328,8 @@ namespace sw
         const AnimationClip* findClip( const hashed_string& name ) const;
 
     private:
+        friend struct SkeletalAnimatorComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `SkeletalAnimatorClipSource` 가 따로 맡는다.
         AnimationPoseAccess getPoseAccess() const { return AnimationPoseAccess::Writes; }
         void                runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
@@ -613,6 +613,8 @@ namespace sw
          * @details 시간, 상태 기계, 알림, 루트 모션, 커브는 나눠도 이 애니메이터가 계속 처리한다(시간 단계). 나누는 것은 포즈뿐이다.
          */
         bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
+        /** @brief 시작 때 요청한 클립을 그 자리에서 기다려(같은 로드 블록, 이 스레드가 돕는다) 마무리합니다. 테스트 · 에디터 미리보기처럼 이번 프레임에 포즈가 필요할 때 부릅니다. */
+        void waitForAnimationAssets();
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "State machine graph; nodes name clips" )

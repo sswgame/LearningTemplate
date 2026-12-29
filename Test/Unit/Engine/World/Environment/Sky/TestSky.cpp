@@ -2,14 +2,16 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Environment/Sky/SkyComponent.h"
 #include "Engine/World/Environment/Sky/SkyGradient.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/SH9ColorTestAccess.h"
+#include "Unit/Engine/World/Environment/Sky/SkyComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSky )
 
@@ -344,7 +346,7 @@ SW_TEST_CASE( SkyTest, HdriEvaluatesAmbientWithRotation )
     sky._intensity = 2.0f;
 
     // 한 색 하늘 — 어느 방향이든 그 색 × 세기다.
-    sky._hdriAmbient = SH9Color::makeConstant( float3{ 0.25f, 0.5f, 1.0f } );
+    sky._hdriAmbient = SH9ColorTestAccess::makeConstant( float3{ 0.25f, 0.5f, 1.0f } );
     const float3 up  = sky.evaluateRadiance( float3{ 0.0f, 1.0f, 0.0f } );
     SW_EXPECT_NEAR( 0.5f, up._x, 1.0e-4f );
     SW_EXPECT_NEAR( 1.0f, up._y, 1.0e-4f );
@@ -352,7 +354,7 @@ SW_TEST_CASE( SkyTest, HdriEvaluatesAmbientWithRotation )
 
     // +Z 쪽에서 오는 빛 — 돌리지 않으면 +Z 가 -Z 보다 밝다. 하늘을 Y 축으로 반 바퀴 돌리면 뒤바뀐다.
     sky._intensity            = 1.0f;
-    sky._hdriAmbient          = SH9Color::makeDirectional( float3{ 0.0f, 0.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f } );
+    sky._hdriAmbient          = SH9ColorTestAccess::makeDirectional( float3{ 0.0f, 0.0f, 1.0f }, float3{ 1.0f, 1.0f, 1.0f } );
     const float32 frontBefore = sky.evaluateRadiance( float3{ 0.0f, 0.0f, 1.0f } )._x;
     const float32 backBefore  = sky.evaluateRadiance( float3{ 0.0f, 0.0f, -1.0f } )._x;
     SW_EXPECT_TRUE( frontBefore > backBefore );
@@ -372,12 +374,12 @@ SW_TEST_CASE( SkyTest, ComponentPassesHdriOnlyInHdriMode )
     SW_REQUIRE_NOT_NULL( pSky );
     pSky->setHdriTexture( "engine/textures/sky/moonless_golf.dds" );
     pSky->setHdriRadianceMap( "engine/prefabs/sky/moonless_golf.radiancemap" );
-    pSky->setHdriAmbient( SH9Color::makeConstant( float3{ 1.0f, 1.0f, 1.0f } ) );
-    SW_EXPECT_TRUE( pSky->makeGradient()._hdriTexture.empty() );
-    SW_EXPECT_TRUE( pSky->makeGradient()._hdriRadianceMap.empty() );
+    pSky->setHdriAmbient( SH9ColorTestAccess::makeConstant( float3{ 1.0f, 1.0f, 1.0f } ) );
+    SW_EXPECT_TRUE( SkyComponentTestAccess::makeGradient( *pSky )._hdriTexture.empty() );
+    SW_EXPECT_TRUE( SkyComponentTestAccess::makeGradient( *pSky )._hdriRadianceMap.empty() );
 
     pSky->setMode( SkyMode::Hdri );
-    const SkyGradient gradient = pSky->makeGradient();
+    const SkyGradient gradient = SkyComponentTestAccess::makeGradient( *pSky );
     SW_EXPECT_TRUE( gradient._hdriTexture == hashed_string( "engine/textures/sky/moonless_golf.dds" ) );
     SW_EXPECT_TRUE( gradient._hdriRadianceMap == hashed_string( "engine/prefabs/sky/moonless_golf.radiancemap" ) );
     SW_EXPECT_NEAR( 1.0f, gradient.evaluateRadiance( float3{ 0.0f, 1.0f, 0.0f } )._x, 1.0e-4f );

@@ -131,16 +131,12 @@ namespace sw
         int32  getFrame() const { return _frame; }
         /** @brief 모든 플레이어의 입력이 확인된 마지막 프레임입니다. 그 이전 프레임은 다시 바뀌지 않습니다. */
         int32 getConfirmedFrame() const;
-        /**
-         * @brief 확인된 프레임 시작 전의 게임 상태 바이트(`IRollbackGame::saveState`)를 접은 해시를 틱 = 그 프레임 번호로 돌려줍니다(해시 이력의 줄 `rollback`).
-         * @details 예측 중인 현재 상태는 상대 입력이 오면 바뀌므로 남기지 않는다 — 확인된 프레임의 상태는 두 쪽에서 같아야 하고, 두 쪽의 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
-         *          게임이 `StateHashHistorySubsystem::registerChannel( "rollback", &session.getStateHashProvider() )` 로 등록한다. 시작 전이거나 확인된 프레임이 기록 밖이면 false 입니다.
-         */
-        [[nodiscard]] bool trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const;
         /** @brief 해시 이력에 등록할 제공자입니다(`trySampleStateHash` 로 넘긴다). 이 세션과 수명이 같습니다. */
         const IStateHashProvider& getStateHashProvider() const { return _stateHashChannel; }
 
     private:
+        friend struct RollbackSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 세션의 `trySampleStateHash` 를 해시 이력의 제공자로 내보입니다. 세션이 멤버로 들어 수명이 같다. */
         class StateHashChannel final : public IStateHashProvider
         {
@@ -187,6 +183,12 @@ namespace sw
         void applyHostState();
         /** @brief 가장 뒤처진 상대보다 앞선 프레임 수의 추정값입니다. (내 이점 − 상대 이점) / 2 의 최댓값이며, 알림을 받은 상대가 없으면 0입니다. */
         int32 computeFrameLead() const;
+        /**
+         * @brief 확인된 프레임 시작 전의 게임 상태 바이트(`IRollbackGame::saveState`)를 접은 해시를 틱 = 그 프레임 번호로 돌려줍니다(해시 이력의 줄 `rollback`).
+         * @details 예측 중인 현재 상태는 상대 입력이 오면 바뀌므로 남기지 않는다 — 확인된 프레임의 상태는 두 쪽에서 같아야 하고, 두 쪽의 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
+         *          게임이 `StateHashHistorySubsystem::registerChannel( "rollback", &session.getStateHashProvider() )` 로 등록한다. 시작 전이거나 확인된 프레임이 기록 밖이면 false 입니다.
+         */
+        [[nodiscard]] bool trySampleStateHash( uint64 hostTick, StateHashSample& outSample ) const;
 
     private:
         KeyedRingBuffer<FrameRecord>  _records;    ///< 프레임마다 시작 전 상태와 쓴 입력. 최근 `kHistorySize` 프레임만 보관하며 이것이 되감기 한도이다

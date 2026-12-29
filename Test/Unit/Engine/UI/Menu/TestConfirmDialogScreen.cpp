@@ -5,7 +5,23 @@
 #include "Engine/UI/Menu/ConfirmDialogScreen.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/UI/Screen/UIScreenTestAccess.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
+
+namespace sw
+{
+    /** @struct ConfirmDialogScreenTestAccess @brief `ConfirmDialogScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ConfirmDialogScreenTestAccess
+    {
+        static void present( ConfirmDialogScreen& self, const ConfirmDialogDesc& desc, const ConfirmDialogScreen::ResultDelegate& onResult ) { self.present( desc, onResult ); }
+    };
+
+    /** @struct ModalDialogScreenTestAccess @brief `ModalDialogScreen` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModalDialogScreenTestAccess
+    {
+        static bool hasFinished( const ModalDialogScreen& self ) { return self.hasFinished(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestConfirmDialogScreen )
 
@@ -41,11 +57,11 @@ namespace
             desc._message    = "Message";
             desc._acceptText = "Yes";
             desc._cancelText = "No";
-            _screen.present( desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pTestState, pScreen]( ConfirmDialogResult result )
+            ConfirmDialogScreenTestAccess::present( _screen, desc, SW_DELEGATE_LAMBDA( ConfirmDialogScreen::ResultDelegate, [pTestState, pScreen]( ConfirmDialogResult result )
             {
                 ++pTestState->_count;
                 pTestState->_last    = result;
-                pTestState->_pSource = pScreen->getCommandSource();
+                pTestState->_pSource = UIScreenTestAccess::getCommandSource( *pScreen );
             } ) );
         }
     };
@@ -59,10 +75,10 @@ SW_TEST_CASE( ConfirmDialogTest, ButtonsAnswerAndClose )
     SW_EXPECT_EQUAL( 1, accept._testState._count );
     SW_EXPECT_TRUE( accept._testState._last == ConfirmDialogResult::Accepted );
     SW_EXPECT_TRUE( accept._screen.isClosing() );
-    SW_EXPECT_TRUE( accept._screen.hasFinished() );
+    SW_EXPECT_TRUE( ModalDialogScreenTestAccess::hasFinished( accept._screen ) );
     // 명령 함수(`accept`)가 도는 동안만 누른 단추가 보인다.
     SW_EXPECT_TRUE( accept._testState._pSource == accept._pButton );
-    SW_EXPECT_NULL( accept._screen.getCommandSource() );
+    SW_EXPECT_NULL( UIScreenTestAccess::getCommandSource( accept._screen ) );
     SW_EXPECT_FALSE( accept._screen.onCommand( hashed_string( "NoSuchCommand" ), *accept._pButton ) );
 
     ConfirmDialogFixture cancel;

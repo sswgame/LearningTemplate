@@ -177,8 +177,6 @@ namespace sw
 
         /** @brief 씬의 켜진 식생을 모두 벱니다(`cut`). @return 새로 벤 인스턴스 수입니다. */
         static uint32 cutAll( GameObjectManager& manager, const float3& center, float32 radius );
-        /** @brief 뿌리 @p root · 키 @p height 인 식물이 구 @p center · @p radius 에 닿는지입니다 — 수평 거리와 키 구간으로 본다. */
-        [[nodiscard]] static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius );
         /**
          * @brief 벤 자리들(이 컴포넌트 기준 자리 · 반지름 · 남은 시간)을 씁니다 · 읽습니다(`TerrainComponent` 의 편집과 같은 자리 — 등록은 GameFramework 의 `StatefulComponentAutoRegister`).
          * @details 컴포넌트 기준이라 월드 원점 옮기기 · 다른 판 번호의 배치에서도 맞는다. 배치는 규칙에서 다시 계산하므로 싣지 않는다.
@@ -229,6 +227,7 @@ namespace sw
         void onOwnerActiveInHierarchyChanged() override;
 
     private:
+        friend struct FoliageComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class FoliageTerrainFollowerSubsystem;
 
         /**
@@ -333,6 +332,8 @@ namespace sw
          * @return 이번에 새로 벤 인스턴스 수입니다.
          */
         uint32 cut( const float3& center, float32 radius );
+        /** @brief 뿌리 @p root · 키 @p height 인 식물이 구 @p center · @p radius 에 닿는지입니다 — 수평 거리와 키 구간으로 본다. */
+        [[nodiscard]] static bool isTouchedByCut( const float3& root, float32 height, const float3& center, float32 radius );
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )

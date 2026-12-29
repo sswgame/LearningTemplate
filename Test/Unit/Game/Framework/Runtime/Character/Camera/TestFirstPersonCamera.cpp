@@ -2,14 +2,25 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct FirstPersonCameraComponentTestAccess @brief `FirstPersonCameraComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FirstPersonCameraComponentTestAccess
+    {
+        static float3  computeViewModelLocalPosition( const float3& offset, float32 reach, const float3& kickOffset, float32 kick ) { return FirstPersonCameraComponent::computeViewModelLocalPosition( offset, reach, kickOffset, kick ); }
+        static Radians computeMagnifiedFieldOfView( Radians fieldOfView, float32 magnification ) { return FirstPersonCameraComponent::computeMagnifiedFieldOfView( fieldOfView, magnification ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFirstPersonCamera )
 
@@ -41,9 +52,9 @@ SW_TEST_CASE( FirstPersonCameraTest, TruncatedStateLeavesEyeUntouched )
 SW_TEST_CASE( FirstPersonCameraTest, MagnificationNarrowsTheFieldOfView )
 {
     const Radians fieldOfView = Radians::fromDegrees( 80.0f );
-    const Radians magnified   = FirstPersonCameraComponent::computeMagnifiedFieldOfView( fieldOfView, 4.0f );
+    const Radians magnified   = FirstPersonCameraComponentTestAccess::computeMagnifiedFieldOfView( fieldOfView, 4.0f );
     SW_EXPECT_NEAR( MathUtil::tan( fieldOfView.radians() * 0.5f ) / 4.0f, MathUtil::tan( magnified.radians() * 0.5f ), 1.0e-5f );
-    SW_EXPECT_NEAR( fieldOfView.radians(), FirstPersonCameraComponent::computeMagnifiedFieldOfView( fieldOfView, 0.5f ).radians(), 1.0e-5f );
+    SW_EXPECT_NEAR( fieldOfView.radians(), FirstPersonCameraComponentTestAccess::computeMagnifiedFieldOfView( fieldOfView, 0.5f ).radians(), 1.0e-5f );
 }
 
 namespace
@@ -68,7 +79,7 @@ namespace
         /** @brief 팔 길이 비 @p armRatio 인 몸이 비 @p reach 로 둔 시점 총을 잡을 때, 두 손 가운데 더 못 미치는 거리입니다(닿으면 0 — 리그 `reach_error`). */
         [[nodiscard]] float32 computeReachError( float32 armRatio, float32 reach ) const
         {
-            const float3  gun   = FirstPersonCameraComponent::computeViewModelLocalPosition( _offset, reach, float3{}, 0.0f );
+            const float3  gun   = FirstPersonCameraComponentTestAccess::computeViewModelLocalPosition( _offset, reach, float3{}, 0.0f );
             const float32 left  = ( gun + _supportOnGun - _leftShoulder ).getLength() - kArmLength * armRatio;
             const float32 right = ( gun + _gripOnGun - _rightShoulder ).getLength() - kArmLength * armRatio;
             return MathUtil::max( 0.0f, MathUtil::max( left, right ) );
@@ -81,17 +92,17 @@ SW_TEST_CASE( FirstPersonCameraTest, ReachPullsTheViewModelAlongTheEyeLine )
 {
     const float3 offset{ 0.16f, -0.15f, 0.42f };
     const float3 kickOffset{ 0.0f, 0.005f, -0.05f };
-    const float3 rest = FirstPersonCameraComponent::computeViewModelLocalPosition( offset, 1.0f, kickOffset, 0.0f );
+    const float3 rest = FirstPersonCameraComponentTestAccess::computeViewModelLocalPosition( offset, 1.0f, kickOffset, 0.0f );
     SW_EXPECT_EQUAL( offset._x, rest._x ); // 기본 팔 · 반동 없음은 오프셋 그대로다(골든이 바뀌지 않는다)
     SW_EXPECT_EQUAL( offset._y, rest._y );
     SW_EXPECT_EQUAL( offset._z, rest._z );
 
-    const float3 closer = FirstPersonCameraComponent::computeViewModelLocalPosition( offset, 0.9f, kickOffset, 0.0f );
+    const float3 closer = FirstPersonCameraComponentTestAccess::computeViewModelLocalPosition( offset, 0.9f, kickOffset, 0.0f );
     SW_EXPECT_NEAR( closer.getLength(), offset.getLength() * 0.9f, 1.0e-6f );
     SW_EXPECT_NEAR( closer._x / closer._z, offset._x / offset._z, 1.0e-6f ); // 투영한 자리가 같다
     SW_EXPECT_NEAR( closer._y / closer._z, offset._y / offset._z, 1.0e-6f );
 
-    const float3 kicked = FirstPersonCameraComponent::computeViewModelLocalPosition( offset, 0.9f, kickOffset, 0.5f );
+    const float3 kicked = FirstPersonCameraComponentTestAccess::computeViewModelLocalPosition( offset, 0.9f, kickOffset, 0.5f );
     SW_EXPECT_NEAR( ( kicked - closer - kickOffset * 0.5f ).getLength(), 0.0f, 1.0e-6f );
 }
 

@@ -19,6 +19,19 @@
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
+namespace sw::editor
+{
+    /** @struct InspectorMixedScanTestAccess @brief `InspectorMixedScan` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct InspectorMixedScanTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) step( Object& self, Args&&... args )
+        {
+            return self.step( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestInspectorMultiSelection )
 
 // InspectorMultiSelectionTest — 여러 오브젝트를 고른 인스펙터의 활성 칸 · 공통 아닌 컴포넌트 수 · 혼합 판정. 씬 밖의 지역 매니저로 본다.
@@ -226,22 +239,22 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRo
     { return values[index] != values[0]; };
 
     sw::editor::InspectorMixedScan scan;
-    SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
+    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent ) );
 
     values[kCount - 1] = 1;
     bool bMixed{ false };
     for ( uint32 stepIndex = 0; stepIndex < 4 && bMixed == false; ++stepIndex )
     {
-        bMixed = scan.step( kCount, kStep, isDifferent );
+        bMixed = sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent );
     }
     SW_EXPECT_TRUE( bMixed );
 
     // 달랐던 값이 같아져도 다른 값이 남아 있으면 혼합이다
     values[1]          = 1;
     values[kCount - 1] = 0;
-    SW_EXPECT_TRUE( scan.step( kCount, kStep, isDifferent ) );
+    SW_EXPECT_TRUE( sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent ) );
     values[1] = 0;
-    SW_EXPECT_FALSE( scan.step( kCount, kStep, isDifferent ) );
+    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, kCount, kStep, isDifferent ) );
 }
 
 /**
@@ -262,10 +275,10 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanSharesTheFrameBudgetInDeterm
     { return values[index] != values[0]; };
 
     Scan scan;
-    SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 처음은 전부 본다
+    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, count, valuesPerStep, isDifferent ) ); // 처음은 전부 본다
     values[count - 1] = 1;
-    SW_EXPECT_FALSE( scan.step( count, valuesPerStep, isDifferent ) ); // 첫 조각에는 없다
-    SW_EXPECT_TRUE( scan.step( count, valuesPerStep, isDifferent ) );
+    SW_EXPECT_FALSE( sw::editor::InspectorMixedScanTestAccess::step( scan, count, valuesPerStep, isDifferent ) ); // 첫 조각에는 없다
+    SW_EXPECT_TRUE( sw::editor::InspectorMixedScanTestAccess::step( scan, count, valuesPerStep, isDifferent ) );
 }
 
 SW_TEST_FILE_END()

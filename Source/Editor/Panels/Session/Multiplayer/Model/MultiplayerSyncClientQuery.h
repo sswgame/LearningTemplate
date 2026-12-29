@@ -33,8 +33,6 @@ namespace sw::editor
          * @details 두 칸의 답이 모이면 틱 머리 검증을 거치는 `EditorStateHashComparer::compareObjects` 하나로 견준다(서버 칸과 같은 규칙).
          */
         void startObjectCompare( IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout );
-        /** @brief 오브젝트 해시 답을 기다리는 중이면 true 입니다. */
-        bool isWaitingForObjects() const { return _bObjectRequest != SW_FALSE; }
         /** @brief 온 답을 칸에 담고, 오브젝트 답이 모였으면 견주고, @p timeout 을 넘긴 질의는 오류로 끝냅니다. 프레임마다 부릅니다. */
         void poll( IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout );
 
@@ -44,6 +42,8 @@ namespace sw::editor
         void          clearError() { _errorText.clear(); }
 
     private:
+        friend struct MultiplayerSyncClientQueryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void pollHistory( const IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout );
         void pollObjects( const IEditorNetPlayProcesses& processes, EditorStateHashComparer& compare, Duration timeout );
 

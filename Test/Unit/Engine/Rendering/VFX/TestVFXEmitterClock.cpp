@@ -10,6 +10,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
 
+namespace sw
+{
+    /** @struct VFXEmitterClockTestAccess @brief `VFXEmitterClock` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXEmitterClockTestAccess
+    {
+        static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds ) { return VFXEmitterClock::getLifetimeWindowSteps( def, stepSeconds ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestVFXEmitterClock )
 
 using namespace sw;
@@ -44,7 +53,7 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsScheduleWithinLifetimeWi
 {
     const float32                         step   = constant::time::kDefaultFixedStepSeconds;
     const shared_ptr<const VFXEmitterDef> pDef   = VFXEmitterClockTestUtil::makeLoopingDef();
-    const uint64                          window = VFXEmitterClock::getLifetimeWindowSteps( *pDef, step );
+    const uint64                          window = VFXEmitterClockTestAccess::getLifetimeWindowSteps( *pDef, step );
     constexpr uint64                      kTarget{ 3600 };
     SW_REQUIRE_TRUE( window < kTarget );
 
@@ -106,7 +115,7 @@ SW_TEST_CASE( VFXEmitterClockTest, SkipExpiredStepsKeepsStepsInsideWindow )
 {
     const float32                         step   = constant::time::kDefaultFixedStepSeconds;
     const shared_ptr<const VFXEmitterDef> pDef   = VFXEmitterClockTestUtil::makeLoopingDef();
-    const uint64                          window = VFXEmitterClock::getLifetimeWindowSteps( *pDef, step );
+    const uint64                          window = VFXEmitterClockTestAccess::getLifetimeWindowSteps( *pDef, step );
     VFXEmitterClock                       clock{ pDef, 1.0f };
     SW_EXPECT_EQUAL( clock.skipExpiredSteps( 0u, window, step ), 0u );
     SW_EXPECT_EQUAL( clock.skipExpiredSteps( 100u, 100u + window, step ), 0u );

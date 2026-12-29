@@ -85,11 +85,6 @@ namespace sw
      */
     struct SW_DEV_TOOLS_API ShaderBatchCooker
     {
-        /**
-         * @brief 요청을 순서대로 보며 @p axes 의 어느 축에서든 아직 덮지 않은 값을 가진 요청만 고릅니다(퍼뮤테이션이 없는 요청은 빈 define 하나로 센다). 결정적이다 — 같은 요청 목록이면 같은 표본이다.
-         * @details 표본은 모든 소스 · 진입점 · 스테이지 · define 을 한 번씩 컴파일 · 리플렉션 · 계약 검사에 지나게 한다. 전체 굽기는 배포 쿠킹(CookAssets — shipping-check)이 본다.
-         */
-        [[nodiscard]] static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& requests, const vector<ShaderCookSampleAxis>& axes );
 
         /**
          * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(*.defaultassets.xml)를 바탕으로
@@ -143,6 +138,15 @@ namespace sw
          *          표가 바뀔 때 둘이 갈린다(엔진 텍스처 칸 · 정책 define 을 손으로 맞춘 임시 스크립트가 그랬다). 언리얼 `ShaderCompileWorker` 의 작업 파일과 같은 자리다.
          */
         [[nodiscard]] static bool writeCompilePlan( const AbsolutePath& planFile );
+
+    private:
+        friend struct ShaderBatchCookerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 요청을 순서대로 보며 @p axes 의 어느 축에서든 아직 덮지 않은 값을 가진 요청만 고릅니다(퍼뮤테이션이 없는 요청은 빈 define 하나로 센다). 결정적이다 — 같은 요청 목록이면 같은 표본이다.
+         * @details 표본은 모든 소스 · 진입점 · 스테이지 · define 을 한 번씩 컴파일 · 리플렉션 · 계약 검사에 지나게 한다. 전체 굽기는 배포 쿠킹(CookAssets — shipping-check)이 본다.
+         */
+        [[nodiscard]] static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& requests, const vector<ShaderCookSampleAxis>& axes );
 
         /**
          * @brief 요청 목록을 모두 쿠킹하고, 리플렉션 매니페스트를 쓰고, 매니페스트에 없는 옛 바이너리를 지웁니다(`cookAllShaders` 의 본체).

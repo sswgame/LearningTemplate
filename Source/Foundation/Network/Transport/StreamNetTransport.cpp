@@ -108,11 +108,6 @@ namespace sw
         _inboxCountByAddress.clear();
     }
 
-    int32 StreamNetTransport::pollIO( int32 timeoutMilli )
-    {
-        return _pStream != nullptr ? _pStream->pollIO( timeoutMilli ) : 0;
-    }
-
     bool StreamNetTransport::send( const NetAddress& to, const uint8* pData, int32 size )
     {
         const bool bCannotSendPacket = size <= 0 || size > kNetMaxPacketSize || pData == nullptr;

@@ -142,24 +142,6 @@ namespace sw
          * @details 종류를 받지 않고 패스를 받는다 — 여러 번 둘 수 있는 종류는 `findUniquePass` 가 오류를 남기고 거절한다.
          */
         bool isPassEnabledInView( const RenderGraphPassDesc* pPass ) const;
-        /**
-         * @brief 패스의 강조 방식 비트(@p passHighlightStyles, `RenderPassTypeInfo::getHighlightStyleMask`)가 이 배치를 그리게 하면 true 입니다. 0 이면 강조 패스가 아니라 늘 그린다.
-         * @details 그 방식의 인스턴스가 없는 배치는 간접 인자를 내지 않는다(`GPUMeshBatch::_highlightStyleMask`). GPU 컬링 길과 CPU 개수 길이 같은 드로우 루프라 둘 다 이 판정으로 거른다.
-         */
-        static bool shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch );
-        /**
-         * @brief 뷰의 머티리얼 텍스처 밉 바이어스 log2( @p renderHeight / @p outputHeight ) 입니다 — 같으면 0(골든 그대로), 줄여 그리면 음수다. 어느 쪽이 0 이면 0 입니다(테스트가 불러 공개).
-         * @details 렌더 해상도를 줄여 키우는(업스케일) 뷰가 텍스처를 출력 해상도만큼 선명하게 읽게 한다(감사 R-15). 언리얼 `r.ViewTextureMipBias.Min` · `MaterialTextureMipBias`
-         *          (TSR · DLSS 가 log2(렌더 / 출력) 를 더한다), AMD FSR 1 의 권장(음수 밉 바이어스 log2(렌더 / 출력))과 같은 식이다. 셰이더는 픽셀 단계 머티리얼 샘플에만 더한다
-         *          (`MaterialTexture::sampleIndexTexture`, PassCB `g_TextureMipBias.x`).
-         */
-        [[nodiscard]] static float32 computeTextureMipBias( uint32 renderHeight, uint32 outputHeight );
-        /**
-         * @brief 역할 칸 @p role 에 @p width × @p height 첨부를 걸 때 따라 채우는 텍셀 값(1/w, 1/h, w, h)입니다. PassCB 칸(`g_SourceTexel`)은 원본 역할에만 있다(테스트가 불러 공개).
-         * @details 값은 첨부 이름이 아니라 걸린 역할을 따른다. 그래서 `_inputRoles` 로 원본에 건 입력(블룸 둘째 다운 단계의 BloomBright)도 칸을 더하지 않고 받는다.
-         *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
-         */
-        [[nodiscard]] static optional<float4> computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height );
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 엔진 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
@@ -220,6 +202,7 @@ namespace sw
         uint32 getMeshletShadowDrawCount() const { return _meshletShadowDrawCount.load( std::memory_order_relaxed ); }
 
     private:
+        friend struct FrameRecorderTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class ExtensionPassContext;
         /// @brief 실행 원형의 몸통(`<원형>PassExecutor.cpp` 의 특수화 — PassExecutorRegistration.h)만 아래 기록 면을 쓴다. 원형을 더해도 이 헤더는 고치지 않는다.
         template <typename TPass>
@@ -356,6 +339,24 @@ namespace sw
          *          실행 계획(`selectGraphPlan`)이 이 판정으로 패스를 뺀다.
          */
         bool isPassDisabledInView( uint32 passIndex ) const;
+        /**
+         * @brief 패스의 강조 방식 비트(@p passHighlightStyles, `RenderPassTypeInfo::getHighlightStyleMask`)가 이 배치를 그리게 하면 true 입니다. 0 이면 강조 패스가 아니라 늘 그린다.
+         * @details 그 방식의 인스턴스가 없는 배치는 간접 인자를 내지 않는다(`GPUMeshBatch::_highlightStyleMask`). GPU 컬링 길과 CPU 개수 길이 같은 드로우 루프라 둘 다 이 판정으로 거른다.
+         */
+        static bool shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch );
+        /**
+         * @brief 뷰의 머티리얼 텍스처 밉 바이어스 log2( @p renderHeight / @p outputHeight ) 입니다 — 같으면 0(골든 그대로), 줄여 그리면 음수다. 어느 쪽이 0 이면 0 입니다(테스트가 불러 공개).
+         * @details 렌더 해상도를 줄여 키우는(업스케일) 뷰가 텍스처를 출력 해상도만큼 선명하게 읽게 한다(감사 R-15). 언리얼 `r.ViewTextureMipBias.Min` · `MaterialTextureMipBias`
+         *          (TSR · DLSS 가 log2(렌더 / 출력) 를 더한다), AMD FSR 1 의 권장(음수 밉 바이어스 log2(렌더 / 출력))과 같은 식이다. 셰이더는 픽셀 단계 머티리얼 샘플에만 더한다
+         *          (`MaterialTexture::sampleIndexTexture`, PassCB `g_TextureMipBias.x`).
+         */
+        [[nodiscard]] static float32 computeTextureMipBias( uint32 renderHeight, uint32 outputHeight );
+        /**
+         * @brief 역할 칸 @p role 에 @p width × @p height 첨부를 걸 때 따라 채우는 텍셀 값(1/w, 1/h, w, h)입니다. PassCB 칸(`g_SourceTexel`)은 원본 역할에만 있다(테스트가 불러 공개).
+         * @details 값은 첨부 이름이 아니라 걸린 역할을 따른다. 그래서 `_inputRoles` 로 원본에 건 입력(블룸 둘째 다운 단계의 BloomBright)도 칸을 더하지 않고 받는다.
+         *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
+         */
+        [[nodiscard]] static optional<float4> computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height );
 
     public:
         /** @brief 실행 원형의 기록 함수입니다(`ViewPassExecutorRegistration::Function` 과 같은 형식). 형식 이름만 공개다 — 테스트가 개발 메서드(`findPassExecutor`)의 반환 형식으로 쓴다. */

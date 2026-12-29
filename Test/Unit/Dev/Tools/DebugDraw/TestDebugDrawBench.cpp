@@ -15,6 +15,8 @@
 #include "Engine/Base/WorldOrigin.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/DebugDraw/DebugDrawQueueSubsystemTestAccess.h"
+#include "Unit/Dev/Tools/DebugDraw/VisualLoggerSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDebugDrawBench )
 
@@ -37,7 +39,7 @@ namespace
             {
                 const float3 position{ static_cast<float32>( index ), 0.0f, 0.0f };
                 if ( index % 3 == 0 )
-                    queue.drawLine( position, float3{ position._x, 1.0f, 0.0f }, color, Duration::zero(), category );
+                    DebugDrawQueueSubsystemTestAccess::drawLine( queue, position, float3{ position._x, 1.0f, 0.0f }, color, Duration::zero(), category );
                 else if ( index % 3 == 1 )
                     queue.drawSphere( position, 0.5f, color, Duration::zero(), category );
                 else
@@ -45,11 +47,11 @@ namespace
             }
             const int64     drawMicros = drawWatch.getElapsed().toMicroseconds();
             const Stopwatch commitWatch;
-            queue.endFrame( frameTime );
+            DebugDrawQueueSubsystemTestAccess::endFrame( queue, frameTime );
             const int64     commitMicros = commitWatch.getElapsed().toMicroseconds();
             const size_t    visibleCount = countVisible( queue );
             const Stopwatch expireWatch;
-            queue.endFrame( frameTime );
+            DebugDrawQueueSubsystemTestAccess::endFrame( queue, frameTime );
             SW_LOG_INFO_ID( "DebugDrawBenchTest.OneFrameShapeCost", "%# shapes: draw %# us / commit %# us / expire %# us", shapeCount, drawMicros, commitMicros,
                             expireWatch.getElapsed().toMicroseconds() );
             return visibleCount == shapeCount && countVisible( queue ) == 0;
@@ -57,7 +59,7 @@ namespace
 
         static size_t countVisible( const DebugDrawQueueSubsystem& queue )
         {
-            return queue.getVisibleLines().size() + queue.getVisibleSpheres().size() + queue.getVisibleTexts().size();
+            return DebugDrawQueueSubsystemTestAccess::getVisibleLines( queue ).size() + DebugDrawQueueSubsystemTestAccess::getVisibleSpheres( queue ).size() + queue.getVisibleTexts().size();
         }
 
         /** @brief 프레임 @p frameCount 개에 프레임마다 @p entryCount 개를 적는 시간과 한 프레임을 되묻는 시간을 로그로 남깁니다. 용량 안에서 남은 기록 수가 맞으면 true 입니다. */
@@ -73,12 +75,12 @@ namespace
             {
                 for ( uint32 index = 0; index < entryCount; ++index )
                 {
-                    logger.logSphere( index + 1, category, AbsolutePosition{
-                                                               float3{ static_cast<float32>( index ), 0.0f, 0.0f }
+                    VisualLoggerSubsystemTestAccess::logSphere( logger, index + 1, category, AbsolutePosition{
+                                                                                                 float3{ static_cast<float32>( index ), 0.0f, 0.0f }
                     },
-                                      1.0f, color, "bench note" );
+                                                                1.0f, color, "bench note" );
                 }
-                logger.endFrame();
+                VisualLoggerSubsystemTestAccess::endFrame( logger );
             }
             const int64 recordMicros = recordWatch.getElapsed().toMicroseconds();
             logger.setEnabled( bWasEnabled );
@@ -86,7 +88,7 @@ namespace
             vector<VisualLogEntry> entries;
             const uint64           lastFrame = logger.getFrame() - 1;
             const Stopwatch        collectWatch;
-            logger.collect( lastFrame, lastFrame, 0, {}, entries );
+            VisualLoggerSubsystemTestAccess::collect( logger, lastFrame, lastFrame, 0, {}, entries );
             SW_LOG_INFO_ID( "DebugDrawBenchTest.VisualLogCost", "%# frames x %# entries: record %# us / collect the last frame %# us (%# kept)", frameCount, entryCount, recordMicros,
                             collectWatch.getElapsed().toMicroseconds(), logger.getEntryCount() );
             const size_t recordedCount = static_cast<size_t>( frameCount ) * entryCount;

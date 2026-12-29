@@ -42,12 +42,7 @@ namespace sw
         /** @brief 결과 정보를 받지 않는 커밋입니다. 가상 함수에 기본 인자를 두면 부르는 형식의 값이 쓰여 오버로드로 둔다. 결과 정보가 필요하면 `ServiceCommitRunner::commitOnce` 를 쓴다. */
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction ) { return commit( transaction, nullptr ); }
 
-        /** @brief 해당 종류의 호출을 @p skipCount 번 흘려보낸 뒤 한 번 @p fault 를 일으킵니다(테스트). None 이면 설정해 둔 것을 해제합니다. */
-        void   armFault( ServiceStoreFault fault, int32 skipCount = 0 );
-        uint64 getCommitCount() const;
-        int32  countRecords( const hashed_string& table ) const;
-        /** @brief 모든 테이블, 키, 바이트를 정해진 순서로 해시합니다(버전은 뺀다). 실패 주입 전후 "아무것도 바뀌지 않았다" 를 확인합니다. */
-        uint64 computeContentHash() const;
+        int32 countRecords( const hashed_string& table ) const;
 
     protected:
         // 기반(`IServiceStoreConnection`)이 보호로 둔 쓰기 · 목록 경로라 접근을 맞춘다 — 밖에서는 `ServiceCommitRunner` · `ServiceRecordReader`(기반 참조)로만 부른다
@@ -55,7 +50,8 @@ namespace sw
         [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
 
     private:
-        friend class MemoryServiceSnapshot; // 한 잠금 구간에서 표를 복사한다
+        friend struct MemoryServiceDatabaseTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class MemoryServiceSnapshot;            // 한 잠금 구간에서 표를 복사한다
 
         struct Entry
         {

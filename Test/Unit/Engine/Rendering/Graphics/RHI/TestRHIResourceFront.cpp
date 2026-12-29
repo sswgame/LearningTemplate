@@ -14,6 +14,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRHIResourceFront )
 
@@ -184,7 +185,7 @@ SW_TEST_CASE( RHIResourceFrontTest, UnregistrableTextureIsRejectedTheSameWay )
     factory._textureInfo._dimension = RHITextureDimension::TextureCube;
     SW_EXPECT_TRUE( factory.registerBindlessTexture( kTexture ) == kInvalidDescriptorIndex );
     SW_EXPECT_FALSE( factory.rebindBindlessTexture( RHITextureSRVIndex{ 1 }, kTexture ) );
-    SW_EXPECT_FALSE( factory.activateReservedBindlessTexture( RHITextureSRVIndex{ 1 }, kTexture ) );
+    SW_EXPECT_FALSE( IRHIDeviceTestAccess::activateReservedBindlessTexture( factory, RHITextureSRVIndex{ 1 }, kTexture ) );
     factory._textureInfo._dimension = RHITextureDimension::Texture2D;
 
     factory._textureInfo._bShaderResource = SW_FALSE;

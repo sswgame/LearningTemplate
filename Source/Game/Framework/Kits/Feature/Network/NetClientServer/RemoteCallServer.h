@@ -205,6 +205,10 @@ namespace sw
         static uint32 getFunctionID( const FunctionInfo& function );
         /** @brief @p type 의 계층에서 와이어 번호가 @p functionID 인 함수를 찾습니다(파생이 이긴다). 없으면 빈 값입니다. 값으로 받아 함수 몸이 대상을 더 등록해도 그대로다. */
         RemoteFunction findFunctionByID( const TypeInfo& type, uint32 functionID ) const;
+
+    private:
+        friend struct RemoteCallTargetsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p type 의 지금 세대 색인입니다. 없거나 낡았으면 짓습니다. */
         FunctionTable& getOrCreateFunctionTable( const TypeInfo& type ) const;
     };
@@ -265,9 +269,9 @@ namespace sw
         /** @brief 그 연결이 주인인 대상과 그 연결의 세션을 지웁니다(같은 연결 ID 를 다음 연결이 다시 쓴다). */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
 
-        bool hasSessionTarget( int32 connectionID ) const { return ContainerUtil::contains( _sessionMap, connectionID ); }
-
     private:
+        friend struct RemoteCallServerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 호출이 가리키는 대상입니다. id 0 은 그 연결의 세션입니다. */
         const RemoteCallTargets::Target* findCallTarget( uint32 targetID, int32 connectionID ) const;
         /** @brief `Client` 함수 호출 하나를 @p target 의 주인에게 보냅니다. */
@@ -285,6 +289,7 @@ namespace sw
         void releaseTarget( uint64 registrationID );
         /** @brief 세션 대상의 구독이 풀렸습니다(번호는 연결 + 1). */
         void releaseSessionTarget( uint64 registrationID );
+        bool hasSessionTarget( int32 connectionID ) const { return ContainerUtil::contains( _sessionMap, connectionID ); }
 
     private:
         PROPERTY( Transient )

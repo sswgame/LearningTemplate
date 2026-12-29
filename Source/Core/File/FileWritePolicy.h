@@ -66,8 +66,6 @@ namespace sw
          * @details 규칙 밖의 읽기 전용(복사로 속성이 따라온 사본 · git 개체 · 작업 폴더)은 정리가 지워야 하는 파일이라, 지우기를 모든 읽기 전용에서 막지 않고 규칙 안에서만 막는다.
          */
         [[nodiscard]] static CheckoutRuleSubscription registerCheckoutRule( CheckoutRuleSignature* pRule );
-        /** @brief 걸린 체크아웃 규칙을 범위 동안 떼어 둡니다. 범위가 끝날 때 칸이 비어 있어야 한다(그사이 건 토큰을 먼저 푼다). */
-        [[nodiscard]] static CheckoutRuleSuspension suspendCheckoutRule();
 
         /**
          * @brief 게이트가 @p target 을 바꾸는 것을 허락하는지, 체크아웃하지 않은 파일이 아닌지(폴더면 그 아래), 새 자리면 이름 규칙에 맞는지 봅니다.
@@ -85,5 +83,11 @@ namespace sw
          *          유니티 `AssetDatabase.IsOpenForEdit` 의 반대 질의이고, 언리얼 `IFileManager::Delete` 가 `EvenReadOnly` 없이 읽기 전용을 지우지 않는 자리다.
          */
         [[nodiscard]] static optional<AbsolutePath> findNotOpenForEdit( const AbsolutePath& path );
+
+    private:
+        friend struct FileWritePolicyTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 걸린 체크아웃 규칙을 범위 동안 떼어 둡니다. 범위가 끝날 때 칸이 비어 있어야 한다(그사이 건 토큰을 먼저 푼다). */
+        [[nodiscard]] static CheckoutRuleSuspension suspendCheckoutRule();
     };
 } // namespace sw

@@ -13,6 +13,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
+namespace sw
+{
+    /** @struct MetroidvaniaMapStateTestAccess @brief `MetroidvaniaMapState` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MetroidvaniaMapStateTestAccess
+    {
+        static bool isSiteActive( const MetroidvaniaMapState& self, const hashed_string& siteID ) { return self.isSiteActive( siteID ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMetroidvaniaMapState )
 
 // MetroidvaniaMapStateTest — 지도: 지도 사기와 통화, 쉴 때만 적히는 지도, 지도 없으면 안 그려짐, 아이템 표시 세 조건, 줍기, 지점 열기와 빠른 이동, 탐색 · 수집 · 완료율, 세이브 순서와 왕복.
@@ -189,7 +198,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, SitesAndFastTravel )
     SW_REQUIRE_TRUE( fixture._map.enterArea( kHallArea ) );
     SW_EXPECT_TRUE( fixture._map.activateSite( kBenchSite ) );
     SW_EXPECT_FALSE( fixture._map.activateSite( kBenchSite ) );
-    SW_EXPECT_TRUE( fixture._map.isSiteActive( kBenchSite ) );
+    SW_EXPECT_TRUE( sw::MetroidvaniaMapStateTestAccess::isSiteActive( fixture._map, kBenchSite ) );
     SW_EXPECT_FALSE( fixture._map.canFastTravel( kBenchSite, kStagSite ) ); // 정거장 하나는 닫혔다
 
     SW_REQUIRE_TRUE( fixture._map.enterArea( kCaveArea ) );
@@ -282,7 +291,7 @@ SW_TEST_CASE( MetroidvaniaMapStateTest, StateRoundTripAndRejection )
     SW_REQUIRE_TRUE( restored._map.readState( reading ) );
     SW_EXPECT_TRUE( restored._map.hasRegionMap( kDeep ) );
     SW_EXPECT_TRUE( restored._graph.isDiscovered( kPitArea ) );
-    SW_EXPECT_TRUE( restored._map.isSiteActive( kBenchSite ) );
+    SW_EXPECT_TRUE( sw::MetroidvaniaMapStateTestAccess::isSiteActive( restored._map, kBenchSite ) );
     SW_EXPECT_TRUE( restored._map.isCollected( kMask ) );
     SW_EXPECT_FALSE( restored._map.isCollected( kVessel ) );
 }

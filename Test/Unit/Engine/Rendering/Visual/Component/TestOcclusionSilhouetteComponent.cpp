@@ -15,6 +15,15 @@
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
+namespace sw
+{
+    /** @struct OcclusionSilhouetteComponentTestAccess @brief `OcclusionSilhouetteComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct OcclusionSilhouetteComponentTestAccess
+    {
+        static void applyToMeshes( OcclusionSilhouetteComponent& self ) { self.applyToMeshes(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestOcclusionSilhouetteComponent )
 
 using namespace sw;
@@ -46,7 +55,7 @@ SW_TEST_CASE( OcclusionSilhouetteComponentTest, AppliesTheWrittenModeAndColorToE
     SW_REQUIRE_NOT_NULL( pSilhouette );
     SW_EXPECT_TRUE( pSilhouette->getMode() == OcclusionSilhouetteMode::Outline );
 
-    pSilhouette->applyToMeshes();
+    OcclusionSilhouetteComponentTestAccess::applyToMeshes( *pSilhouette );
     uint32 meshCount = 0;
     pBody->forEachComponentOfType<MeshComponent>( [&meshCount]( MeshComponent* pMesh )
     {

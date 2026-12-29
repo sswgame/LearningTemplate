@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetPreviewViewModel.h"
@@ -7,6 +8,21 @@
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileInspection.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw::editor
+{
+    /** @struct RetargetProfileEditModelTestAccess @brief `RetargetProfileEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RetargetProfileEditModelTestAccess
+    {
+        static bool canAddChain( const vector<RetargetChain>& chains, const hashed_string& name ) { return RetargetProfileEditModel::canAddChain( chains, name ); }
+    };
+
+    /** @struct RetargetPreviewViewModelTestAccess @brief `RetargetPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RetargetPreviewViewModelTestAccess
+    {
+        static void applySkeletons( RetargetPreviewViewModel& self, const RetargetProfile& profile, const Skeleton* pSource, const Skeleton* pTarget ) { self.applySkeletons( profile, pSource, pTarget ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestRetargetProfileEdit )
 
@@ -70,12 +86,12 @@ SW_TEST_CASE( RetargetProfileEditTest, NamesRoundTripThroughText )
 SW_TEST_CASE( RetargetProfileEditTest, ChainNamesMustBeNewAndNotEmpty )
 {
     vector<RetargetChain> chains;
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( chains, hashed_string{} ) );
-    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddChain( chains, hashed_string( "Arm" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModelTestAccess::canAddChain( chains, hashed_string{} ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModelTestAccess::canAddChain( chains, hashed_string( "Arm" ) ) );
     RetargetChain chain{};
     chain._name = hashed_string( "Arm" );
     chains.push_back( chain );
-    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( chains, hashed_string( "Arm" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModelTestAccess::canAddChain( chains, hashed_string( "Arm" ) ) );
 }
 
 SW_TEST_CASE( RetargetProfileEditTest, APoseBoneIsListedOnce )
@@ -234,7 +250,7 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, OnlyASkeletonPathChangeIsStaleAndFra
     float32 radius = 0.0f;
     SW_EXPECT_FALSE( preview.tryGetFrameSphere( center, radius ) );
 
-    preview.applySkeletons( profile, &skeleton, &skeleton );
+    RetargetPreviewViewModelTestAccess::applySkeletons( preview, profile, &skeleton, &skeleton );
     SW_EXPECT_FALSE( preview.isStale( profile ) );
     SW_EXPECT_TRUE( preview.consumeFramePending() );
     SW_EXPECT_FALSE( preview.consumeFramePending() );
@@ -257,7 +273,7 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, RetargetPoseMovesOnlyThePosedTarget 
         RetargetPoseBone{ hashed_string( "root" ), EulerAngles::fromDegrees( float3{ 90.0f, 0.0f, 0.0f } ) }
     } );
     RetargetPreviewViewModel preview;
-    preview.applySkeletons( profile, &skeleton, &skeleton );
+    RetargetPreviewViewModelTestAccess::applySkeletons( preview, profile, &skeleton, &skeleton );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( preview.getTargetPosePositions().size() ) );
     const float3 end       = preview.getTargetPosePositions().back();
     const float3 reference = preview.getTargetReferencePositions().back();
@@ -282,7 +298,7 @@ SW_TEST_CASE( RetargetPreviewViewModelTest, FrameSphereHoldsEveryBoneAndAMissing
 {
     const Skeleton           skeleton = Util::makeSkeleton();
     RetargetPreviewViewModel preview;
-    preview.applySkeletons( Util::makeProfile(), nullptr, &skeleton );
+    RetargetPreviewViewModelTestAccess::applySkeletons( preview, Util::makeProfile(), nullptr, &skeleton );
     SW_EXPECT_FALSE( preview.isSourceReady() );
     SW_EXPECT_TRUE( preview.isTargetReady() );
     SW_EXPECT_TRUE( preview.getSourcePositions().empty() );

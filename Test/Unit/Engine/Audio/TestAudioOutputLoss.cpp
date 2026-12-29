@@ -16,6 +16,8 @@
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Diagnostics/CacheStatsHandleTestAccess.h"
+#include "Unit/Engine/Audio/AudioSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestAudioOutputLoss )
@@ -82,7 +84,7 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
 {
     FakeOutputDevice::reset();
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
-    SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
+    SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
     SW_REQUIRE_TRUE( service.isOutputOpen() );
     SW_EXPECT_TRUE( service.getMixerPath() == sw::engine::EngineScopeUtil::getSubsystem<sw::EngineDefaultAssets>()._audioMixer.get() ); // 믹서 경로는 표의 칸에서만 온다
 
@@ -92,12 +94,12 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     const uint64 framesBeforeLoss    = service.getEngine().getStats()._renderedFrameCount;
     SW_EXPECT_LOG( "AudioSubsystem.OutputLost" );
     service.notifyOutputLost(); // 장치 스레드가 알린다
-    service.update( 0.1f );     // 닫고 오프라인으로
+    sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 닫고 오프라인으로
     SW_EXPECT_FALSE( service.isOutputOpen() );
     int32 offlineTickCount = 1;
     for ( int32 tick = 0; tick < 12 && FakeOutputDevice::s_openCount == openCountBeforeLoss; ++tick, ++offlineTickCount )
     {
-        service.update( 0.1f ); // 첫 다시 열기는 [0, 첫 지연(1 초)] 안에 해 본다(지터 — 장치가 아직 없다)
+        sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 첫 다시 열기는 [0, 첫 지연(1 초)] 안에 해 본다(지터 — 장치가 아직 없다)
     }
     SW_EXPECT_TRUE( FakeOutputDevice::s_openCount > openCountBeforeLoss );
     SW_EXPECT_FALSE( service.isOutputOpen() );
@@ -111,7 +113,7 @@ SW_TEST_CASE( AudioSubsystemTest, OutputLossFallsBackToOfflineRender )
     FakeOutputDevice::s_bDeviceAvailable = true; // 헤드폰을 다시 꽂았다
     for ( int32 tick = 0; tick < 40 && service.isOutputOpen() == false; ++tick )
     {
-        service.update( 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
+        sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
     }
     SW_EXPECT_TRUE( service.isOutputOpen() );
 }
@@ -125,7 +127,7 @@ SW_TEST_CASE( AudioSubsystemTest, ReopenFollowsTheNewDeviceLayout )
     FakeOutputDevice::reset();
     FakeOutputDevice::s_deviceLayout = sw::AudioChannelLayout::Surround51;
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
-    SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
+    SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
     SW_REQUIRE_TRUE( service.getEngine().getChannelLayout() == sw::AudioChannelLayout::Surround51 );
 
     FakeOutputDevice::s_deviceLayout = sw::AudioChannelLayout::Stereo;
@@ -133,7 +135,7 @@ SW_TEST_CASE( AudioSubsystemTest, ReopenFollowsTheNewDeviceLayout )
     service.notifyOutputLost();
     for ( int32 tick = 0; tick < 40 && ( tick == 0 || service.isOutputOpen() == false ); ++tick )
     {
-        service.update( 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
+        sw::AudioSubsystemTestAccess::update( service, 0.1f ); // 백오프(1 · 2 초 …) 안에 다시 연다
     }
     SW_EXPECT_TRUE( service.isOutputOpen() );
     SW_EXPECT_TRUE( service.getEngine().getChannelLayout() == sw::AudioChannelLayout::Stereo );
@@ -147,7 +149,7 @@ SW_TEST_CASE( AudioSubsystemTest, InvalidReopenDelayFailsInitialize )
     sw::AudioSettings  config = makeOutputConfig();
     config._reopenMaxDelay    = config._reopenFirstDelay - sw::Duration::fromMilliseconds( 1 );
     SW_EXPECT_LOG( "AudioSubsystem.InvalidReopenDelay" );
-    SW_EXPECT_FALSE( service.initialize( config ) );
+    SW_EXPECT_FALSE( sw::AudioSubsystemTestAccess::initialize( service, config ) );
     SW_EXPECT_EQUAL( 0, FakeOutputDevice::s_openCount );
 }
 
@@ -159,7 +161,7 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
 {
     FakeOutputDevice::reset();
     sw::AudioSubsystem service{ &FakeOutputDevice::create };
-    SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
+    SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
     SW_REQUIRE_TRUE( service.isOutputOpen() );
 
     service.suspendOutput();
@@ -169,14 +171,14 @@ SW_TEST_CASE( AudioSubsystemTest, SuspendClosesOutputUntilResume )
     const uint64 frames    = service.getEngine().getStats()._renderedFrameCount;
     for ( int32 tick = 0; tick < 30; ++tick )
     {
-        service.update( 0.1f );
+        sw::AudioSubsystemTestAccess::update( service, 0.1f );
     }
     SW_EXPECT_EQUAL( openCount, FakeOutputDevice::s_openCount );
     SW_EXPECT_EQUAL( frames, service.getEngine().getStats()._renderedFrameCount );
 
     service.resumeOutput();
     SW_EXPECT_FALSE( service.isOutputSuspended() );
-    service.update( 0.0f ); // 백오프를 기다리지 않는다
+    sw::AudioSubsystemTestAccess::update( service, 0.0f ); // 백오프를 기다리지 않는다
     SW_EXPECT_TRUE( service.isOutputOpen() );
 }
 
@@ -199,7 +201,7 @@ SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefini
                          .has_value() );
 
     sw::AudioSubsystem service{ nullptr }; // 장치 없이 선다
-    SW_REQUIRE_TRUE( service.initialize( makeOutputConfig() ) );
+    SW_REQUIRE_TRUE( sw::AudioSubsystemTestAccess::initialize( service, makeOutputConfig() ) );
     // 이벤트의 클립은 올릴 때 디코드를 청한다 — 같은 열쇠의 가짜 클립을 미리 넣어 워커 디코드가 돌지 않게 한다(경로는 있는 파일이라 참조 검사에 걸리지 않는다).
     sw::shared_ptr<sw::AudioClipData> pClip = sw::make_shared<sw::AudioClipData>();
     pClip->_samples.assign( sw::AudioBlockView::kSampleRate, 0.25f );
@@ -209,7 +211,7 @@ SW_TEST_CASE( AudioSubsystemTest, UnchangedEventLibraryIsLoadedFromTheKeptDefini
     service.getEngine().getClipStore().addClip( sw::hashed_string( "dev/engine/voice/test_line.wav" ), std::move( pClip ) );
 
     sw::AudioSoundPlayer&               player = service.getSoundPlayer();
-    const sw::CacheStatsCounters* const pStats = sw::CacheStats::getOrCreate( sw::AudioSoundPlayer::kEventLibraryCacheName ).getCounters();
+    const sw::CacheStatsCounters* const pStats = sw::CacheStatsHandleTestAccess::getCounters( sw::CacheStats::getOrCreate( sw::AudioSoundPlayer::kEventLibraryCacheName ) );
     SW_REQUIRE_TRUE( pStats != nullptr );
     const uint64 hitCount  = pStats->getHitCount();
     const uint64 missCount = pStats->getMissCount();

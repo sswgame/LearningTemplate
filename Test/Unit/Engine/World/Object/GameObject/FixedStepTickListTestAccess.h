@@ -4,6 +4,7 @@
  * @details 운영 코드는 구성원 수를 묻지 않아 공개 API 에 없다(`FixedStepTickList.h`).
  */
 #pragma once
+#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/Tick/FixedStepTickList.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -23,6 +24,11 @@ namespace sw
         static uint32 getMemberCount( const FixedStepTickList& list )
         {
             return static_cast<uint32>( test::ReflectedFieldRead::readReference<unordered_map<const Component*, FixedStepTickList::Location>>( list, kLocationMapField ).size() );
+        }
+        static bool isRegistered( const FixedStepTickList& self, const Component& component, FixedStepGroup group )
+        {
+            const auto found = self._locationMap.find( &component );
+            return found != self._locationMap.end() && self._memberLists[found->second._bucket][found->second._index]._functions[group] != nullptr;
         }
     };
 } // namespace sw

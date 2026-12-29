@@ -10,6 +10,7 @@
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestVisualizerLabels )
 
@@ -29,8 +30,8 @@ SW_TEST_CASE( VisualizerLabelTest, EveryRegisteredLabelResolvesAfterModuleProjec
     for ( uint32_t index = 0; index < count; ++index )
     {
         const sw::editor::EditorVisualizerRegistration& visualizer = sw::editor::EditorViewportVisualizer::getAt( index );
-        SW_EXPECT_NOT_NULL( loc.findString( sw::hashed_string( visualizer._pToggleLabel ) ) );
-        SW_EXPECT_NOT_NULL( loc.findString( sw::hashed_string( visualizer._pTooltip ) ) );
+        SW_EXPECT_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( visualizer._pToggleLabel ) ) );
+        SW_EXPECT_NOT_NULL( sw::LocalizationSubsystemTestAccess::findString( loc, sw::hashed_string( visualizer._pTooltip ) ) );
     }
 }
 

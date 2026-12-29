@@ -145,12 +145,6 @@ namespace sw
         return GlyphLookup{ &inserted.first->second, GlyphLookupStatus::Ready };
     }
 
-    void GlyphCache::removeFace( FontFaceID face )
-    {
-        ContainerUtil::removeIf( _glyphMap, [face]( const auto& entry )
-        { return FontFaceID{ entry.first >> 32 } == face; } );
-    }
-
     bool GlyphCache::allocateOrEvictStalePage( uint32 width, uint32 height, uint64 frameIndex, GlyphAtlasRect& outRect )
     {
         if ( _atlas.allocate( width, height, outRect ) )

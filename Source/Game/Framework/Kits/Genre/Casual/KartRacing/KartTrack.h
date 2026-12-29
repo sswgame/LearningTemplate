@@ -252,16 +252,10 @@ namespace sw
         KartTrackProjection project( const float3& position, float32 hintDistance, float32 searchRange ) const;
         /** @brief 거리 @p distance 의 좌표계를 반환합니다(감긴 거리도 허용합니다). */
         KartTrackFrame sample( float32 distance ) const;
-        /** @brief 거리를 [0, 길이) 로 감습니다. */
-        float32 wrapDistance( float32 distance ) const;
-        /** @brief @p fromDistance 에서 @p toDistance 로 앞으로 간 거리를 (-길이/2, 길이/2] 범위로 반환합니다. */
-        float32 computeSignedGap( float32 fromDistance, float32 toDistance ) const;
         /** @brief @p distance 에서 @p ahead(m) 앞까지 진행 방향이 도는 각(라디안, 오른쪽이 +)을 반환합니다. AI 가 곡선을 읽을 때 씁니다. */
         float32 computeHeadingChange( float32 distance, float32 ahead ) const;
         /** @brief 이동 @p from 에서 @p to 가 문 @p gateIndex 를 지났으면 방향(1 은 앞, -1 은 뒤)을 반환하고, 아니면 0 을 반환합니다. 수평으로만 봅니다. */
         int32 computeGateCrossing( int32 gateIndex, const float3& from, const float3& to ) const;
-        /** @brief 그 위치의 부스트 패드 번호를 반환합니다. 없으면 비어 있습니다. */
-        optional<int32> findBoostPadAt( const float3& position ) const;
         /**
          * @brief 부스트 패드 규칙입니다. 땅에 붙은 차가 패드에 새로 올라서면 부스트를 겁니다(같은 패드 위에 있는 동안은 한 번만 겁니다).
          * @details 경기와 고스트 재생이 이 함수를 같은 순서(차 걸음 다음)로 호출하므로 경로가 같아진다. 부스트를 걸었으면 true 를 반환한다.
@@ -296,12 +290,20 @@ namespace sw
         const IdentityToken& getRevision() const { return _revision; }
 
     private:
+        friend struct KartTrackTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `_spline` 을 세운 뒤의 공통 처리(길이 검사, 문, 아이템 상자, 부스트 패드)입니다. */
         [[nodiscard]] bool rebuildFromSpline();
         KartTrackGate      makeGate( float32 distance ) const;
         /** @brief @p distance 가 [@p fromDistance, @p toDistance] 안에 있는지 반환합니다(감김을 허용합니다). */
         bool isWithinSpan( float32 distance, float32 fromDistance, float32 toDistance ) const;
         bool isInZone( const KartSurfaceZoneDef& zone, const KartTrackProjection& projection ) const;
+        /** @brief 거리를 [0, 길이) 로 감습니다. */
+        float32 wrapDistance( float32 distance ) const;
+        /** @brief @p fromDistance 에서 @p toDistance 로 앞으로 간 거리를 (-길이/2, 길이/2] 범위로 반환합니다. */
+        float32 computeSignedGap( float32 fromDistance, float32 toDistance ) const;
+        /** @brief 그 위치의 부스트 패드 번호를 반환합니다. 없으면 비어 있습니다. */
+        optional<int32> findBoostPadAt( const float3& position ) const;
 
     private:
         KartTrackDef          _def;

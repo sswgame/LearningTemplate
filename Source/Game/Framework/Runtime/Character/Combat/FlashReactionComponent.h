@@ -48,8 +48,6 @@ namespace sw
 
         /** @brief 섬광 하나를 받습니다(게임 스레드, 틱 밖). 지금보다 약한 섬광은 남은 것을 줄이지 않습니다. */
         void applyFlash( float32 screenIntensity, float32 deafness );
-        /** @brief 한 스텝(60 Hz)만큼 풉니다. */
-        void stepOnce();
 
         FUNCTION( Watch = "Flash.Blindness", Tooltip = "Flash blindness of the target object (0..1)" )
         float32 getBlindness() const { return _blindness; }
@@ -67,9 +65,13 @@ namespace sw
         static void applyTo( AIPerception& perception, const GameObject& object );
 
     private:
+        friend struct FlashReactionComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void refreshValues();
         void present( GameObjectManager& manager );
         bool isDeafened() const { return _deafness >= kSenseBlockThreshold; }
+        /** @brief 한 스텝(60 Hz)만큼 풉니다. */
+        void stepOnce();
 
     private:
         PROPERTY( Category = "Flash", DisplayName = "Eye Height", Min = 0.0, Units = m )

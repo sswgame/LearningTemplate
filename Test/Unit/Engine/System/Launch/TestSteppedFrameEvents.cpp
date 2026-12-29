@@ -4,6 +4,8 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Time/FrameClock.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -16,6 +18,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Engine/Data/Asset/AssetStreamingQueueSubsystemTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestSteppedFrameEvents )
@@ -29,7 +33,7 @@ using namespace sw;
 SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     KeyboardDevice* pKeyboard = input.getKeyboard();
     SW_REQUIRE_TRUE( pKeyboard != nullptr );
     InputMap&           map = input.getInputMap();
@@ -55,7 +59,7 @@ SW_TEST_CASE( SteppedFrameEventsTest, EdgesAndElapsedTimeAreConsumedOncePerFrame
     events.restore( &input, timeScale, RealSeconds{ 0.016f } ); // 걸음이 없던 프레임 — 되돌릴 것이 없다
 
     input.endFrame();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -77,7 +81,7 @@ SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
         SW_EXPECT_TRUE( request.isValid() );
         // 읽기가 끝나 완료가 줄에 선 뒤에 닫는다 — 아직 읽는 중이면 아래 0 이 아무것도 재지 않는다
         SW_EXPECT_TRUE( sw::test::waitUntil( [&queue]()
-        { return queue.getPendingCount() == 0; } ) );
+        { return AssetStreamingQueueSubsystemTestAccess::getPendingCount( queue ) == 0; } ) );
         return GameStepFlow::EndFrame;
     } ) );
 

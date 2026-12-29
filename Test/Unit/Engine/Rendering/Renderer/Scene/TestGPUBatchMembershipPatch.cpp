@@ -7,6 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/ContentRecordingRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 
 SW_TEST_FILE_BEGIN( TestGPUBatchMembershipPatch )

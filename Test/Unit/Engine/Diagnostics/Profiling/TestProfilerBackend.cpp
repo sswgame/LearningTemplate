@@ -8,6 +8,28 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ProfileNameArenaTestAccess @brief `ProfileNameArena` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProfileNameArenaTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) getUsedBytes( Object& self, Args&&... args )
+        {
+            return self.getUsedBytes( std::forward<Args>( args )... );
+        }
+    };
+
+    /** @struct ProfilerBackendTestAccess @brief `ProfilerBackend` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ProfilerBackendTestAccess
+    {
+        static ProfilerBackend::ActiveBackendSuspension suspendActiveBackend() { return ProfilerBackend::suspendActiveBackend(); }
+#if SW_PROFILER_BACKEND_COMPILED
+        static const TaskProfileHook* getTaskProfileHook() { return ProfilerBackend::getTaskProfileHook(); }
+#endif
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestProfilerBackend )
 
 using namespace sw;
@@ -24,12 +46,12 @@ SW_TEST_CASE( ProfilerBackendTest, NameArenaInternsAllOrNothing )
     SW_REQUIRE_TRUE( arena.internAll( fits, outArray ) );
     SW_EXPECT_TRUE( outArray[0] != nullptr && outArray[1] != nullptr && outArray[2] != nullptr );
     SW_EXPECT_TRUE_MSG( outArray[2] != nullptr && outArray[2][0] == '\0', "nullptr text is stored as an empty string" );
-    const uint32 usedBytes = arena.getUsedBytes();
+    const uint32 usedBytes = ProfileNameArenaTestAccess::getUsedBytes( arena );
 
     const utf8* const tooLongArray[] = { "Zone", "NewFunction", "File.cpp" };
     const utf8*       rejectedArray[3]{};
     SW_EXPECT_FALSE( arena.internAll( tooLongArray, rejectedArray ) );
-    SW_EXPECT_EQUAL( usedBytes, arena.getUsedBytes() );
+    SW_EXPECT_EQUAL( usedBytes, ProfileNameArenaTestAccess::getUsedBytes( arena ) );
     SW_EXPECT_TRUE( arena.intern( "Fn" ) == outArray[1] );
 }
 
@@ -40,13 +62,13 @@ SW_TEST_CASE( ProfilerBackendTest, NameArenaInternsAllOrNothing )
  */
 SW_TEST_CASE( ProfilerBackendTest, TaskHookOpensNoZoneWithoutAnActiveBackend )
 {
-    const TaskProfileHook* pHook = ProfilerBackend::getTaskProfileHook();
+    const TaskProfileHook* pHook = ProfilerBackendTestAccess::getTaskProfileHook();
     SW_REQUIRE_NOT_NULL( pHook );
     SW_REQUIRE_TRUE( pHook->_pBeginZone != nullptr && pHook->_pEndZone != nullptr );
 
     TaskProfileZone zone{};
     {
-        const ProfilerBackend::ActiveBackendSuspension suspension = ProfilerBackend::suspendActiveBackend();
+        const ProfilerBackend::ActiveBackendSuspension suspension = ProfilerBackendTestAccess::suspendActiveBackend();
         SW_EXPECT_NULL( ProfilerBackend::getActiveBackend() );
         zone = pHook->_pBeginZone( "ProfilerBackendTest.Task", TaskProfileZoneType::Execute );
     }

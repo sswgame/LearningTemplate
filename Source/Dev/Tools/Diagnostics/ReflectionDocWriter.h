@@ -25,6 +25,10 @@ namespace sw
          * @return 쓴 파일 수. 한 파일이라도 쓰지 못했으면 0 이다(목록이 없는 쪽을 가리킨다)
          */
         static uint32 writeMarkdown( const TypeRegistry& registry, const AbsolutePath& outputDir );
+
+    private:
+        friend struct ReflectionDocWriterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 모듈 이름을 파일 이름으로 씁니다(`Engine` → `Engine.md`, 이름이 없으면 `Unknown.md`). */
         static string makeModuleFileName( const hashed_string& moduleName );
     };

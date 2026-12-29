@@ -2,6 +2,10 @@
 // 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 
@@ -19,7 +23,24 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/LiveOps/Server/PushNotificationDispatcherTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+namespace sw
+{
+    /** @struct FakePushProviderTestAccess @brief `FakePushProvider` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FakePushProviderTestAccess
+    {
+        static void scriptResult( FakePushProvider& self, string_view deviceToken, PushDeliveryStatus status, int32 count = 1, Duration retryAfter = Duration::zero() )
+        {
+            FakePushProvider::Script& script = self._tokenToScript[string( deviceToken )];
+            script._status                   = status;
+            script._remainingCount           = count;
+            script._retryAfter               = retryAfter;
+        }
+        static const vector<FakePushProvider::SentRecord>& getSent( const FakePushProvider& self ) { return self._sentList; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPushNotificationDispatcher )
 
@@ -120,7 +141,7 @@ SW_TEST_CASE( PushDispatcherTest, DeliversToEveryDevice )
     fixture.addDevice( "c", kNow, kAccount, "other" );
     fixture.addDevice( "d", kNow, kAccount + 1 );
     fixture.notify();
-    SW_REQUIRE_EQUAL( size_t( 2 ), fixture._provider.getSent().size() );
+    SW_REQUIRE_EQUAL( size_t( 2 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._deliveredCount );
     SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( fixture._dispatcher ) );
 }
@@ -131,14 +152,14 @@ SW_TEST_CASE( PushDispatcherTest, InvalidTokenRemovesTheDevice )
     DispatcherFixture fixture;
     fixture.addDevice( "dead" );
     fixture.addDevice( "alive" );
-    fixture._provider.scriptResult( "dead", PushDeliveryStatus::InvalidToken );
+    FakePushProviderTestAccess::scriptResult( fixture._provider, "dead", PushDeliveryStatus::InvalidToken );
     fixture.notify();
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._invalidTokenCount );
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
 
     fixture.notify();
-    SW_REQUIRE_EQUAL( size_t( 3 ), fixture._provider.getSent().size() );
-    SW_EXPECT_EQUAL( string( "alive" ), fixture._provider.getSent()[2]._deviceToken );
+    SW_REQUIRE_EQUAL( size_t( 3 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
+    SW_EXPECT_EQUAL( string( "alive" ), FakePushProviderTestAccess::getSent( fixture._provider )[2]._deviceToken );
 }
 
 /** @brief [PushDispatcherTest] 일시 실패는 지터를 섞어 두 배씩 느는 백오프로 다시 보내고 다섯 번 지면 버린다. 기기는 지우지 않는다 */
@@ -146,9 +167,9 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
 {
     DispatcherFixture fixture;
     fixture.addDevice( "a" );
-    fixture._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) ); // 1 ms 는 첫 지터가 0 이어도 같은 시각에 다시 보내지 않게 한다
+    FakePushProviderTestAccess::scriptResult( fixture._provider, "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) ); // 1 ms 는 첫 지터가 0 이어도 같은 시각에 다시 보내지 않게 한다
     fixture.notify();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
 
     const Duration firstBackoff = makePushSettings()._pushFirstBackoff;
     const Duration kOneTick     = Duration::fromMilliseconds( 1 );
@@ -160,7 +181,7 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
         {
             fixture._now += minimum - kOneTick;
             fixture.poll();
-            SW_EXPECT_EQUAL( expectedSent, fixture._provider.getSent().size() ); // 백오프 전이다
+            SW_EXPECT_EQUAL( expectedSent, FakePushProviderTestAccess::getSent( fixture._provider ).size() ); // 백오프 전이다
             fixture._now += maximum - ( minimum - kOneTick );
         }
         else
@@ -169,16 +190,16 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
         }
         fixture.poll();
         ++expectedSent;
-        SW_EXPECT_EQUAL( expectedSent, fixture._provider.getSent().size() );
+        SW_EXPECT_EQUAL( expectedSent, FakePushProviderTestAccess::getSent( fixture._provider ).size() );
         minimum = expectedSent == 2 ? firstBackoff / 2 : minimum * 2;
     }
     fixture.poll();
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._droppedCount );
     SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( fixture._dispatcher ) );
 
-    fixture._provider.scriptResult( "a", PushDeliveryStatus::Delivered, 0 );
+    FakePushProviderTestAccess::scriptResult( fixture._provider, "a", PushDeliveryStatus::Delivered, 0 );
     fixture.notify();
-    SW_EXPECT_EQUAL( expectedSent + 1, fixture._provider.getSent().size() ); // 기기는 남아 있다
+    SW_EXPECT_EQUAL( expectedSent + 1, FakePushProviderTestAccess::getSent( fixture._provider ).size() ); // 기기는 남아 있다
 }
 
 /** @brief [PushDispatcherTest] 제공자가 늦추라고 한 시간이 백오프보다 길면 그 시간을 따르고, 그 뒤 성공하면 끝난다 */
@@ -186,14 +207,14 @@ SW_TEST_CASE( PushDispatcherTest, RateLimitedHonorsTheProviderDelay )
 {
     DispatcherFixture fixture;
     fixture.addDevice( "a" );
-    fixture._provider.scriptResult( "a", PushDeliveryStatus::RateLimited, 1, sw::Duration::fromSeconds( 60 ) );
+    FakePushProviderTestAccess::scriptResult( fixture._provider, "a", PushDeliveryStatus::RateLimited, 1, sw::Duration::fromSeconds( 60 ) );
     fixture.notify();
     fixture._now += Duration::fromMilliseconds( 59999 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     fixture._now += Duration::fromMilliseconds( 1 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._deliveredCount );
     SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( fixture._dispatcher ) );
 }
@@ -204,14 +225,14 @@ SW_TEST_CASE( PushDispatcherTest, RejectedIsDroppedOnce )
     SW_EXPECT_LOG( "PushNotificationDispatcher.PushDispatcherProviderRejectedNotification" );
     DispatcherFixture fixture;
     fixture.addDevice( "a" );
-    fixture._provider.scriptResult( "a", PushDeliveryStatus::Rejected );
+    FakePushProviderTestAccess::scriptResult( fixture._provider, "a", PushDeliveryStatus::Rejected );
     fixture.notify();
     fixture._now += Duration::fromMilliseconds( 100000 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._droppedCount );
     fixture.notify();
-    SW_EXPECT_EQUAL( size_t( 2 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 2 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
 }
 
 /** @brief [PushDispatcherTest] 계정마다 서버 전체 창 하나에 보낼 수 있는 상한이 있고 넘으면 보내지 않고 센다 */
@@ -229,7 +250,7 @@ SW_TEST_CASE( PushDispatcherTest, AccountBurstIsLimited )
     fixture._dispatcher.notifyAccount( kAccount + 1, message, UnixMilliseconds{ fixture._now } ); // 다른 계정은 따로 센다
     fixture.poll();
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._rateLimitedCount );
-    SW_EXPECT_EQUAL( size_t( 3 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
 }
 
 /** @brief [PushDispatcherTest] 캐시가 알림을 세지 못하거나 캐시를 붙이지 않았으면 보내지 않는다(fail-closed) */
@@ -239,12 +260,12 @@ SW_TEST_CASE( PushDispatcherTest, AccountLimitRefusesWhenTheCacheCannotCount )
     fixture.addDevice( "a" );
     fixture._cache._store.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
     fixture.notify();
-    SW_EXPECT_TRUE( fixture._provider.getSent().empty() );
+    SW_EXPECT_TRUE( FakePushProviderTestAccess::getSent( fixture._provider ).empty() );
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._rateLimitedCount );
 
     fixture._dispatcher.detachCache();
     fixture.notify();
-    SW_EXPECT_TRUE( fixture._provider.getSent().empty() );
+    SW_EXPECT_TRUE( FakePushProviderTestAccess::getSent( fixture._provider ).empty() );
     SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._rateLimitedCount );
 }
 
@@ -261,7 +282,7 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitEvictsTheOldest )
     fixture.addDevice( "t5", kNow + Duration::fromMilliseconds( 5 ) ); // 덮어쓰기 — 밀어내지 않는다
     fixture.addDevice( "new", kNow + Duration::fromMilliseconds( 100 ) );
     fixture.notify();
-    const vector<FakePushProvider::SentRecord>& sentList = fixture._provider.getSent();
+    const vector<FakePushProvider::SentRecord>& sentList = FakePushProviderTestAccess::getSent( fixture._provider );
     SW_EXPECT_EQUAL( static_cast<size_t>( kMaxDevicePerAccount ), sentList.size() );
     for ( const FakePushProvider::SentRecord& sent : sentList )
     {
@@ -299,7 +320,7 @@ SW_TEST_CASE( PushDispatcherTest, RegistrationCompletions )
     SW_EXPECT_TRUE( fixture.takeCompletion() == LiveOpsResult::Ok );
 
     fixture.notify();
-    SW_EXPECT_TRUE( fixture._provider.getSent().empty() );
+    SW_EXPECT_TRUE( FakePushProviderTestAccess::getSent( fixture._provider ).empty() );
 }
 
 /** @brief [PushDispatcherTest] 저장소가 없으면 등록 · 해지 모두 Unavailable 이다 — 맞는 요청을 잘못된 요청으로 답하지 않는다 */
@@ -323,12 +344,12 @@ SW_TEST_CASE( PushDispatcherTest, StoreFailureDropsTheNotification )
 {
     DispatcherFixture fixture;
     fixture.addDevice( "a" );
-    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectRead );
     fixture.notify();
-    SW_EXPECT_TRUE( fixture._provider.getSent().empty() );
+    SW_EXPECT_TRUE( FakePushProviderTestAccess::getSent( fixture._provider ).empty() );
     SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getPendingJobCount( fixture._dispatcher ) );
     fixture.notify();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
 }
 
 /** @brief [PushDispatcherTest] 토픽: 같은 표로는 한 번만 보내고, 잘못된 표 키는 보내지 않고 센다. 토픽의 일시 실패도 다시 보내며 기기를 건드리지 않는다 */
@@ -341,17 +362,17 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
     fixture._dispatcher.notifyTopicOnce( claimKey, "news", message, UnixMilliseconds{ fixture._now } );
     fixture._dispatcher.notifyTopicOnce( PushTopicClaimKey{ string_view( "BAD KEY" ), kNow, uint64( 7 ) }, "news", message, UnixMilliseconds{ fixture._now } );
     fixture.poll();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
-    SW_EXPECT_EQUAL( string( "news" ), fixture._provider.getSent()[0]._topic );
+    SW_REQUIRE_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
+    SW_EXPECT_EQUAL( string( "news" ), FakePushProviderTestAccess::getSent( fixture._provider )[0]._topic );
     SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._topicClaimedCount );
     SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( fixture._dispatcher )._topicSkippedCount );
 
-    fixture._provider.scriptResult( "again", PushDeliveryStatus::Transient );
-    SW_EXPECT_EQUAL( 1, fixture._dispatcher.notifyTopic( "again", message, UnixMilliseconds{ fixture._now } ) );
+    FakePushProviderTestAccess::scriptResult( fixture._provider, "again", PushDeliveryStatus::Transient );
+    SW_EXPECT_EQUAL( 1, PushNotificationDispatcherTestAccess::notifyTopic( fixture._dispatcher, "again", message, UnixMilliseconds{ fixture._now } ) );
     fixture.poll();
     fixture._now += Duration::fromMilliseconds( 1000 );
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 3 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 3 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( fixture._dispatcher ) );
 }
 
@@ -386,7 +407,7 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionErasesDevices )
     fixture.addDevice( "token-a", kNow, 7 );
     fixture.addDevice( "token-b", kNow, 7 );
     fixture.addDevice( "token-c", kNow, 8 );
-    SW_REQUIRE_TRUE( PushNotificationDispatcher::deleteAccount( fixture._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( PushNotificationDispatcherTestAccess::deleteAccount( fixture._database, 7, UnixMilliseconds{ 0 } ) == ServiceStoreResult::Ok );
     vector<ServiceRecord> records;
     SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( 7 ), "", 10 }, records ) == ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( records.empty() );
@@ -402,15 +423,15 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionDropsPendingRetries
 {
     DispatcherFixture fixture;
     fixture.addDevice( "a" );
-    fixture._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) );
+    FakePushProviderTestAccess::scriptResult( fixture._provider, "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) );
     fixture.notify();
-    SW_REQUIRE_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_REQUIRE_EQUAL( 1, PushNotificationDispatcherTestAccess::getInFlightCount( fixture._dispatcher ) ); // 재시도를 기다린다
 
     SW_REQUIRE_TRUE( fixture._dispatcher.deleteAccountWithDeliveries( fixture._database, kAccount, fixture._now ) == ServiceStoreResult::Ok );
     fixture._now += makePushSettings()._pushFirstBackoff * 2;
     fixture.poll();
-    SW_EXPECT_EQUAL( size_t( 1 ), fixture._provider.getSent().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), FakePushProviderTestAccess::getSent( fixture._provider ).size() );
     SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( fixture._dispatcher ) );
 }
 
@@ -421,7 +442,7 @@ SW_TEST_CASE( PushDispatcherTest, SameTokenMovesToTheNewAccount )
     fixture.addDevice( "shared" );
     fixture.addDevice( "shared", kNow, kAccount + 1 );
     fixture.notify(); // kAccount 앞 알림
-    SW_EXPECT_TRUE( fixture._provider.getSent().empty() );
+    SW_EXPECT_TRUE( FakePushProviderTestAccess::getSent( fixture._provider ).empty() );
     vector<ServiceRecord> records;
     SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( fixture._database, PushNotificationDispatcher::getDeviceTable(), { PushNotificationDispatcher::makeAccountPrefix( kAccount + 1 ), "", 10 }, records ) ==
                      ServiceStoreResult::Ok );
@@ -461,7 +482,7 @@ SW_TEST_CASE( PushDispatcherTest, DeviceLimitComesFromSettings )
     fixture.addDevice( "second", kNow + Duration::fromMilliseconds( 1 ) );
     fixture.addDevice( "third", kNow + Duration::fromMilliseconds( 2 ) );
     fixture.notify();
-    const vector<FakePushProvider::SentRecord>& sentList = fixture._provider.getSent();
+    const vector<FakePushProvider::SentRecord>& sentList = FakePushProviderTestAccess::getSent( fixture._provider );
     SW_EXPECT_EQUAL( size_t( 2 ), sentList.size() );
     for ( const FakePushProvider::SentRecord& sent : sentList )
     {

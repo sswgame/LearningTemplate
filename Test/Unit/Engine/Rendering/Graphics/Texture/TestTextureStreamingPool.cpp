@@ -6,6 +6,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct TextureStreamingReservationSlotTestAccess @brief `TextureStreamingReservationSlot` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TextureStreamingReservationSlotTestAccess
+    {
+        static uint64 getBytes( const TextureStreamingReservationSlot& self ) { return self._current.getBytes(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTextureStreamingPool )
 
 // 텍스처 밉 스트리밍의 풀 예산(R-6) — 예산을 넘는 승급은 예약을 받지 못하고, 예약은 쥔 쪽(텍스처 항목)이 사라질 때 풀에 돌아간다.
@@ -65,12 +74,12 @@ SW_TEST_CASE( TextureStreamingPoolTest, FailedChangeKeepsActualBytes )
     slot.beginChange( std::move( pool.tryReserve( 20, UINT64_MAX ).value() ) );
     SW_EXPECT_EQUAL( uint64( 100 ), pool.getUsedBytes() );
     slot.abandonChange(); // 실패 — 텍스처는 80 바이트 그대로다
-    SW_EXPECT_EQUAL( uint64( 80 ), slot.getBytes() );
+    SW_EXPECT_EQUAL( uint64( 80 ), TextureStreamingReservationSlotTestAccess::getBytes( slot ) );
     SW_EXPECT_EQUAL( uint64( 80 ), pool.getUsedBytes() );
 
     slot.beginChange( std::move( pool.tryReserve( 20, UINT64_MAX ).value() ) );
     slot.commitChange(); // 성공 — 20 바이트가 80 바이트를 대신한다
-    SW_EXPECT_EQUAL( uint64( 20 ), slot.getBytes() );
+    SW_EXPECT_EQUAL( uint64( 20 ), TextureStreamingReservationSlotTestAccess::getBytes( slot ) );
     SW_EXPECT_EQUAL( uint64( 20 ), pool.getUsedBytes() );
 }
 

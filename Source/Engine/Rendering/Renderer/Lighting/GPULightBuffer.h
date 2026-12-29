@@ -111,8 +111,6 @@ namespace sw
          * @details 모먼트 묶음은 프로브 단위 번호가 어긋나지 않게 `kLightProbeFloat4Count` 의 배수로 올린다(`computeRealtimeElementCount`).
          */
         [[nodiscard]] RealtimeProbeSlot appendRealtimeVolume( uint32 probeCount );
-        /** @brief 실시간 볼륨 하나가 프로브 버퍼에서 차지하는 원소 수(float4)입니다 — SH9 원소와 모먼트 묶음(`kLightProbeFloat4Count` 의 배수로 올림)의 합. */
-        [[nodiscard]] static uint32 computeRealtimeElementCount( uint32 probeCount );
         /** @brief 반사 프로브 하나의 텍셀 자리를 잡고 첫 텍셀 번호(float4 단위)를 돌려줍니다. */
         [[nodiscard]] uint32 appendReflectionProbe( uint64 componentID, uint32 revision, const ReflectionProbeAsset& data );
         /**
@@ -145,6 +143,8 @@ namespace sw
         vector<const void*>& getMutableChangedOwnerScratch() { return _changedOwnerScratchList; }
 
     private:
+        friend struct LightProbeElementBuilderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 펼칠 원본 하나입니다 — 여섯 중 하나만 쓴다. 원본은 수집(게임 스레드) 안에서만 산다. */
         struct Source
         {
@@ -176,6 +176,8 @@ namespace sw
         void appendSource( uint64 keyA, uint64 keyB, const Source& source, uint32 elementCount );
         /** @brief 원본 목록을 펼쳐 새 묶음을 만듭니다. */
         void rebuildElements();
+        /** @brief 실시간 볼륨 하나가 프로브 버퍼에서 차지하는 원소 수(float4)입니다 — SH9 원소와 모먼트 묶음(`kLightProbeFloat4Count` 의 배수로 올림)의 합. */
+        [[nodiscard]] static uint32 computeRealtimeElementCount( uint32 probeCount );
 
     private:
         vector<uint64>                   _keyScratchList;                                          ///< 이번 수집의 열쇠(원본마다 두 단어)
@@ -230,18 +232,6 @@ namespace sw
             vector<uint32>    _orders;
             vector<uint8>     _keptList;
         };
-
-        /**
-         * @brief 원소가 @p limit 를 넘으면 뷰 절두체 밖의 빛을 빼고 중요도 순서로 골라 @p inoutLights 를 그 자리에서 줄입니다(감사 RN-3). 넘지 않으면 그대로입니다.
-         * @details 자르는 단위는 "원소 + 뒤에 붙은 꼬리 원소"(자유 모양 2D 빛의 변)라 꼬리가 중간에서 잘리지 않는다. 남은 원소는 원래 순서를 지킨다.
-         *          방향광 · 전역 2D 빛은 늘 남는다. 경계 구를 가진 원소(점광 · 스폿 · 2D 빛 · 프로브)는 어느 뷰(@p viewProjs)의 절두체에도 닿지 않으면 빠지고,
-         *          남은 것은 세기(색의 최댓값 × 세기, 프로브는 1) × 반경 / 카메라 깊이가 큰 쪽이 먼저다. 2D 가림막은 화면 밖에서도 화면 안으로 그림자를 드리우므로
-         *          빼지 않고 빛 다음 차례다. 뷰가 없으면 절두체 판정 없이 세기 × 반경이다. 언리얼 · 유니티 HDRP 의 광원 컬링(가시성 → 중요도 예산) 자리다.
-         * @param outSourceToKept 원래 번호마다 남은 번호(빠졌으면 `constant::invalid_index::kUint32`). 넘지 않았으면 비운다.
-         * @param inoutScratch 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다)
-         * @return 남은 원소 수
-         */
-        static uint32 cullLightsToLimit( vector<GPULight>& inoutLights, uint32 limit, const vector<float4x4>& viewProjs, vector<uint32>& outSourceToKept, LightCullScratch& inoutScratch );
 
         /**
          * @brief 이번 프레임의 라이트와 그림자 타일 원소를 업로드 목록에 담습니다. 업로드는 뷰가 정해진 뒤 `update` 가 합니다.
@@ -337,6 +327,8 @@ namespace sw
                                         vector<RealtimeProbeRequest>* pOutRealtimeProbes = nullptr, const SkyLightData* pSkyLight = nullptr );
 
     private:
+        friend struct GPULightBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 그리드 생산자 하나가 하는 일입니다. 생산자를 더하면 `getProducerInfo` 의 표 한 줄입니다. */
         struct ProducerInfo
         {
@@ -361,6 +353,17 @@ namespace sw
         void updateCPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& gridViewProjs );
         /** @brief GPU 생산자 — 뷰마다 뷰 정보를 올리고 그리드 버퍼를 잡습니다. */
         void updateGPUGrid( const RHIUploadPhase& phase, const vector<float4x4>& gridViewProjs );
+        /**
+         * @brief 원소가 @p limit 를 넘으면 뷰 절두체 밖의 빛을 빼고 중요도 순서로 골라 @p inoutLights 를 그 자리에서 줄입니다(감사 RN-3). 넘지 않으면 그대로입니다.
+         * @details 자르는 단위는 "원소 + 뒤에 붙은 꼬리 원소"(자유 모양 2D 빛의 변)라 꼬리가 중간에서 잘리지 않는다. 남은 원소는 원래 순서를 지킨다.
+         *          방향광 · 전역 2D 빛은 늘 남는다. 경계 구를 가진 원소(점광 · 스폿 · 2D 빛 · 프로브)는 어느 뷰(@p viewProjs)의 절두체에도 닿지 않으면 빠지고,
+         *          남은 것은 세기(색의 최댓값 × 세기, 프로브는 1) × 반경 / 카메라 깊이가 큰 쪽이 먼저다. 2D 가림막은 화면 밖에서도 화면 안으로 그림자를 드리우므로
+         *          빼지 않고 빛 다음 차례다. 뷰가 없으면 절두체 판정 없이 세기 × 반경이다. 언리얼 · 유니티 HDRP 의 광원 컬링(가시성 → 중요도 예산) 자리다.
+         * @param outSourceToKept 원래 번호마다 남은 번호(빠졌으면 `constant::invalid_index::kUint32`). 넘지 않았으면 비운다.
+         * @param inoutScratch 임시 목록(호출 사이에 쥐어 용량을 다시 쓴다)
+         * @return 남은 원소 수
+         */
+        static uint32 cullLightsToLimit( vector<GPULight>& inoutLights, uint32 limit, const vector<float4x4>& viewProjs, vector<uint32>& outSourceToKept, LightCullScratch& inoutScratch );
 
     private:
         RHIStructuredBuffer              _buffer;

@@ -66,15 +66,6 @@ namespace sw
         /** @brief 한 줄이 쓰일 때 호출할 리스너를 붙이고 그 구독을 돌려줍니다. 어느 스레드에서나 부를 수 있습니다(`LockedMulticastDelegate`). */
         Subscription registerLogWrittenListener( const LogWrittenDelegate& listener ) override;
 
-        /**
-         * @brief 출력 장치를 하나 더 답니다. 이미 초기화된 뒤라면 바로 `open` 합니다.
-         * @param output 소유권을 가져갑니다. nullptr 이면 무시합니다.
-         * @return 실제로 달았으면 true. 상한(`kMaxOutput`)을 넘으면 false 이고, 그때 `output` 은 그대로 파괴됩니다.
-         * @warning 상한을 넘기면 받아서 `open` 해 놓고 디스패치에서 말없이 빠뜨리는 대신, 거절하고 거절했다고 알립니다.
-         *          조용히 무시하든 조용히 파괴하든 호출하는 쪽에게는 똑같이 보이지 않는 실패이기 때문입니다.
-         */
-        bool addOutput( unique_ptr<ILogOutput> output );
-
         /** @brief 로그 파일이 있는 폴더의 경로입니다. 파일 출력 장치에 물어 답합니다. */
         string_view getLogFolderPath() const override;
         string      getLogFilePath() const override;
@@ -88,6 +79,18 @@ namespace sw
         bool enableJSONLinesOutput();
         /** @brief 이 백엔드가 든 "한 번만" 알림 상태입니다. */
         LogOnceClaims* findOnceClaims() override { return &_onceClaims; }
+
+    private:
+        friend struct AsyncLogBackendTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 출력 장치를 하나 더 답니다. 이미 초기화된 뒤라면 바로 `open` 합니다.
+         * @param output 소유권을 가져갑니다. nullptr 이면 무시합니다.
+         * @return 실제로 달았으면 true. 상한(`kMaxOutput`)을 넘으면 false 이고, 그때 `output` 은 그대로 파괴됩니다.
+         * @warning 상한을 넘기면 받아서 `open` 해 놓고 디스패치에서 말없이 빠뜨리는 대신, 거절하고 거절했다고 알립니다.
+         *          조용히 무시하든 조용히 파괴하든 호출하는 쪽에게는 똑같이 보이지 않는 실패이기 때문입니다.
+         */
+        bool addOutput( unique_ptr<ILogOutput> output );
 
     private:
         /**

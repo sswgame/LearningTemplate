@@ -12,8 +12,9 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRespawnRemoteCall )
@@ -123,8 +124,8 @@ namespace
         void pollUntilDelivered()
         {
             _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType channel )
-            { (void)_server.handleMessage( connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
-            { (void)_client.handleMessage( 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
+            { (void)INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, [this]( const SecretBuffer& buffer, NetChannelType channel )
+            { (void)INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer.data(), static_cast<int32>( buffer.size() ), channel ); }, 8 );
         }
 
         uint32 requestRespawn( RespawnPolicyType type, uint32 pointHash )
@@ -191,7 +192,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     call._integers = vector<int64>{ 99, 0 }; // 99 는 등록되지 않은 `RespawnPolicyType`
     SW_REQUIRE_TRUE( ( messageWriter.writeMessage<NetRemoteCallMessage::Table, NetRemoteCallInvokeMessage>( call, NetChannelType::ReliableOrdered ) ) );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
-    (void)fixture._server.handleMessage( fixture._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered );
+    (void)INetMessageHandlerTestAccess::handleMessage( fixture._server, fixture._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelType::ReliableOrdered );
     SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( fixture._server )._invokedCount );
     SW_EXPECT_EQUAL( 0, fixture._serverTarget._resultCount );
     SW_EXPECT_TRUE( fixture._flow.getPhase() == RespawnPhase::Selection );

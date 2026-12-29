@@ -48,7 +48,6 @@ namespace sw
         MonsterHuntSlotResult equipMutagen( int32 group, const hashed_string& mutagenID );
         void                  clearSlot( int32 group, int32 slot );
 
-        bool          isGroupOpen( int32 group ) const;
         int32         getGroupCount() const { return static_cast<int32>( _groups.size() ); }
         hashed_string getSkill( int32 group, int32 slot ) const;
         hashed_string getMutagen( int32 group ) const;
@@ -77,7 +76,10 @@ namespace sw
         };
 
     private:
+        friend struct MonsterHuntMutagensTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool isValidSlot( int32 group, int32 slot ) const;
+        bool isGroupOpen( int32 group ) const;
 
     private:
         PROPERTY( RuntimeState )

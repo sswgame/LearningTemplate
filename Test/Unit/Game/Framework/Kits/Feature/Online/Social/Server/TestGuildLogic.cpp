@@ -22,11 +22,22 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotencyTestAccess.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Social/Server/SocialTestPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
+
+namespace sw
+{
+    /** @struct GuildLogicTestAccess @brief `GuildLogic` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GuildLogicTestAccess
+    {
+        static int32 computeLevel( const GuildLogic& self, int64 experience ) { return self.computeLevel( experience ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGuildLogic )
 
@@ -954,9 +965,9 @@ SW_TEST_CASE( GuildLogicTest, ExperienceDrivesLevels )
     SW_EXPECT_FALSE( fixture._service.setLevelTable( vector<int64>{ 0 } ) );
     SW_EXPECT_FALSE( fixture._service.setLevelTable( vector<int64>( static_cast<size_t>( GuildLimit::kMaxLevelCount ) + 1, 1 ) ) );
     SW_REQUIRE_TRUE( fixture._service.setLevelTable( vector<int64>{ 10, 30 } ) );
-    SW_EXPECT_EQUAL( 1, fixture._service.computeLevel( 9 ) );
-    SW_EXPECT_EQUAL( 2, fixture._service.computeLevel( 10 ) );
-    SW_EXPECT_EQUAL( 3, fixture._service.computeLevel( 1000 ) );
+    SW_EXPECT_EQUAL( 1, GuildLogicTestAccess::computeLevel( fixture._service, 9 ) );
+    SW_EXPECT_EQUAL( 2, GuildLogicTestAccess::computeLevel( fixture._service, 10 ) );
+    SW_EXPECT_EQUAL( 3, GuildLogicTestAccess::computeLevel( fixture._service, 1000 ) );
 
     fixture.clearSignals();
     fixture._service.addExperience( guildID, 15, kNow );
@@ -1009,17 +1020,17 @@ SW_TEST_CASE( GuildLogicTest, StoreFailuresChangeNothing )
 {
     GuildFixture fixture;
     (void)fixture.makeGuild();
-    const uint64 hashBefore = fixture._database.computeContentHash();
+    const uint64 hashBefore = MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database );
 
-    fixture._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectCommit );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Leave, kMember )._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( hashBefore, fixture._database.computeContentHash() );
+    SW_EXPECT_EQUAL( hashBefore, MemoryServiceDatabaseTestAccess::computeContentHash( fixture._database ) );
     SW_EXPECT_TRUE( fixture._sink._events.empty() );
     vector<SocialNotification> notifications;
     fixture._service.pollNotifications( notifications );
     SW_EXPECT_TRUE( notifications.empty() );
 
-    fixture._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._database, ServiceStoreFault::RejectRead );
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Get, kMember )._result.hasError( OnlineError::kUnavailable ) );
 
     SW_EXPECT_TRUE( fixture.run( GuildOperation::Leave, kMember )._result == SocialResult::Ok );
@@ -1212,11 +1223,11 @@ SW_TEST_CASE( GuildLogicTest, AccountDeletionErasesGrantIdempotencyWithoutGuild 
     (void)fixture.makeGuild();
     SW_REQUIRE_TRUE( fixture.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 5, 1 ) == SocialResult::Ok );
     SW_REQUIRE_TRUE( fixture.runKeyed( GuildOperation::Leave, kMember, kInvalidAccountID, "test/leave.1" ) == SocialResult::Ok );
-    SW_REQUIRE_EQUAL( 1, fixture._database.countRecords( ServiceIdempotency::getTable().getName() ) );
+    SW_REQUIRE_EQUAL( 1, fixture._database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
 
     SW_REQUIRE_TRUE( GuildLogic::deleteAccount( fixture._database, kMember, kNow ) == ServiceStoreResult::Ok );
-    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotency::getTable().getName() ) );
-    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotency::getExpiryTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotencyTestAccess::getTable().getName() ) );
+    SW_EXPECT_EQUAL( 0, fixture._database.countRecords( ServiceIdempotencyTestAccess::getExpiryTable().getName() ) );
 }
 
 /**

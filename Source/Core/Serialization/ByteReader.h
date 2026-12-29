@@ -47,11 +47,6 @@ namespace sw
 
         void writeUint8( uint8 value ) { _bytes.push_back( value ); }
         template <ByteOrder kOrder = ByteOrder::Little>
-        void writeUint16( uint16 value )
-        {
-            ByteOrderCodec::appendUint16<kOrder>( _bytes, value );
-        }
-        template <ByteOrder kOrder = ByteOrder::Little>
         void writeUint32( uint32 value )
         {
             ByteOrderCodec::appendUint32<kOrder>( _bytes, value );
@@ -82,8 +77,6 @@ namespace sw
             }
             _bytes.insert( _bytes.end(), pData, pData + byteCount );
         }
-        void writeVarUint( uint64 value ) { VarIntUtil::encodeVarUint64( value, _bytes ); }
-        void writeVarInt( int64 value ) { VarIntUtil::encodeVarInt64( value, _bytes ); }
         // 부호가 다른 형식은 받지 않는다(`BitWriter::writeVarUint` 와 같은 규칙).
         template <typename T, std::enable_if_t<std::is_signed_v<T> || std::is_same_v<T, bool>, int> = 0>
         void writeVarUint( T value ) = delete;
@@ -137,6 +130,8 @@ namespace sw
         bool hasFailed() const { return _bFailed != SW_FALSE; }
 
     private:
+        friend struct ByteWriterTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void writeLengthPrefixed( const uint8* pData, size_t byteCount )
         {
             const optional<uint32> length = WriteLimits::narrowLength<uint32>( byteCount );

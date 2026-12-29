@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Graphics/Texture/Texture2DTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTexture2DMipDrop )
 
@@ -14,11 +15,11 @@ SW_TEST_FILE_BEGIN( TestTexture2DMipDrop )
  */
 SW_TEST_CASE( Texture2DMipDropTest, DropsRequestedTopMips )
 {
-    const sw::Texture2DMipDrop drop = sw::Texture2D::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 1024, 1024, 11, 2 );
+    const sw::Texture2DMipDrop drop = sw::Texture2DTestAccess::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 1024, 1024, 11, 2 );
     SW_EXPECT_EQUAL( uint32( 2 ), drop._mipCount );
     SW_EXPECT_EQUAL( uint64( 1024 * 1024 * 4 + 512 * 512 * 4 ), drop._skippedBytes );
 
-    const sw::Texture2DMipDrop none = sw::Texture2D::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 1024, 1024, 11, 0 );
+    const sw::Texture2DMipDrop none = sw::Texture2DTestAccess::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 1024, 1024, 11, 0 );
     SW_EXPECT_EQUAL( uint32( 0 ), none._mipCount );
     SW_EXPECT_EQUAL( uint64( 0 ), none._skippedBytes );
 }
@@ -29,9 +30,9 @@ SW_TEST_CASE( Texture2DMipDropTest, DropsRequestedTopMips )
  */
 SW_TEST_CASE( Texture2DMipDropTest, KeepsSmallSingleMipAndUnalignedTextures )
 {
-    SW_EXPECT_EQUAL( uint32( 0 ), sw::Texture2D::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 1024, 1024, 1, 2 )._mipCount );
-    SW_EXPECT_EQUAL( uint32( 1 ), sw::Texture2D::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 128, 128, 8, 2 )._mipCount );
-    SW_EXPECT_EQUAL( uint32( 1 ), sw::Texture2D::computeMipDrop( sw::RHIFormat::BC1_UNORM, 296, 296, 9, 3 )._mipCount );
+    SW_EXPECT_EQUAL( uint32( 0 ), sw::Texture2DTestAccess::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 1024, 1024, 1, 2 )._mipCount );
+    SW_EXPECT_EQUAL( uint32( 1 ), sw::Texture2DTestAccess::computeMipDrop( sw::RHIFormat::R8G8B8A8_UNORM, 128, 128, 8, 2 )._mipCount );
+    SW_EXPECT_EQUAL( uint32( 1 ), sw::Texture2DTestAccess::computeMipDrop( sw::RHIFormat::BC1_UNORM, 296, 296, 9, 3 )._mipCount );
 }
 
 SW_TEST_FILE_END()

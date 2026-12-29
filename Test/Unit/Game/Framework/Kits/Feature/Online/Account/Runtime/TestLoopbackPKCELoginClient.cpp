@@ -7,16 +7,26 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Network/HTTP/HTTPClient.h"
 #include "Engine/Network/HTTP/HTTPServer.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Runtime/LoopbackPKCELoginClient.h"
-#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/HTTP/HTTPServerRequestTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw
+{
+    /** @struct LoopbackPKCELoginClientTestAccess @brief `LoopbackPKCELoginClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoopbackPKCELoginClientTestAccess
+    {
+        static void shutdown( LoopbackPKCELoginClient& self ) { self.shutdown(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestLoopbackPKCELoginClient )
 
@@ -186,7 +196,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, OpensTheAuthorizationURL )
     SW_EXPECT_TRUE( fixture.takeResults().empty() );
 
     SW_EXPECT_LOG( "LoopbackPKCELoginClient.ExternalSignDidNot" );
-    fixture._login.shutdown(); // 기다리던 로그인은 취소로 끝난다
+    LoopbackPKCELoginClientTestAccess::shutdown( fixture._login ); // 기다리던 로그인은 취소로 끝난다
     const vector<PlatformLoginClientResult> results = fixture.takeResults();
     SW_REQUIRE_EQUAL( size_t( 1 ), results.size() );
     SW_EXPECT_TRUE( results[0]._bCancelled == SW_TRUE );
@@ -213,7 +223,7 @@ SW_TEST_CASE( LoopbackPKCELoginClientTest, ExchangesTheCodeWithTheVerifier )
     SW_REQUIRE_TRUE( pContentType != nullptr );
     SW_EXPECT_EQUAL( string( "application/x-www-form-urlencoded" ), pContentType->_value );
     vector<HTTPHeader> forms;
-    SW_REQUIRE_TRUE( HTTPHeader::decodeForm( token.getBodyText(), forms ) );
+    SW_REQUIRE_TRUE( HTTPHeader::decodeForm( HTTPServerRequestTestAccess::getBodyText( token ), forms ) );
     SW_EXPECT_EQUAL( string( "authorization_code" ), PKCETestUtil::find( forms, "grant_type" ) );
     SW_EXPECT_EQUAL( string( "AUTH-CODE" ), PKCETestUtil::find( forms, "code" ) );
     SW_EXPECT_EQUAL( PKCETestUtil::find( queries, "redirect_uri" ), PKCETestUtil::find( forms, "redirect_uri" ) );

@@ -10,6 +10,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
+namespace sw::editor
+{
+    /** @struct ContentBrowserCollectionStoreTestAccess @brief `ContentBrowserCollectionStore` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ContentBrowserCollectionStoreTestAccess
+    {
+        static bool   removeSearch( ContentBrowserCollectionStore& self, string_view name, bool bShared ) { return self.removeSearch( name, bShared ); }
+        static string toText( const ContentBrowserCollectionStore& self, bool bShared ) { return self.toText( bShared ); }
+        static bool   fromText( ContentBrowserCollectionStore& self, string_view text, bool bShared ) { return self.fromText( text, bShared ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestContentBrowserCollectionStore )
 
 using namespace sw;
@@ -30,8 +41,8 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RoundTripKeepsScopes )
     SW_EXPECT_FALSE( source.createCollection( "Empty Shared", true ) ); // 같은 범위 · 같은 이름
 
     ContentBrowserCollectionStore loaded;
-    SW_EXPECT_TRUE( loaded.fromText( source.toText( false ), false ) );
-    SW_EXPECT_TRUE( loaded.fromText( source.toText( true ), true ) );
+    SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::fromText( loaded, ContentBrowserCollectionStoreTestAccess::toText( source, false ), false ) );
+    SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::fromText( loaded, ContentBrowserCollectionStoreTestAccess::toText( source, true ), true ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), loaded.getSavedSearches().size() );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), loaded.getCollections().size() );
     const ContentBrowserCollection* pKit = loaded.findCollection( "Level Kit", false );
@@ -44,7 +55,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, RoundTripKeepsScopes )
     SW_EXPECT_TRUE( loaded.findCollection( "Empty Shared", false ) == nullptr );
 
     // 한 범위를 다시 읽으면 그 범위만 바뀐다
-    SW_EXPECT_TRUE( loaded.fromText( "", true ) );
+    SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::fromText( loaded, "", true ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), loaded.getSavedSearches().size() );
     SW_EXPECT_TRUE( loaded.findCollection( "Level Kit", false ) != nullptr );
 }
@@ -61,12 +72,12 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OverwriteRemoveAndSanitize )
     SW_EXPECT_EQUAL( string( "Mesh" ), collections.getSavedSearches()[0]._typeFilterLabel );
 
     ContentBrowserCollectionStore loaded;
-    SW_EXPECT_TRUE( loaded.fromText( collections.toText( false ), false ) );
+    SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::fromText( loaded, ContentBrowserCollectionStoreTestAccess::toText( collections, false ), false ) );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), loaded.getSavedSearches().size() );
     SW_EXPECT_EQUAL( string( "rock big" ), loaded.getSavedSearches()[0]._searchText );
 
-    SW_EXPECT_TRUE( collections.removeSearch( "Rocks", false ) );
-    SW_EXPECT_FALSE( collections.removeSearch( "Rocks", false ) );
+    SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::removeSearch( collections, "Rocks", false ) );
+    SW_EXPECT_FALSE( ContentBrowserCollectionStoreTestAccess::removeSearch( collections, "Rocks", false ) );
     SW_EXPECT_FALSE( collections.saveSearch( ContentBrowserSavedSearch{ "", "", "x", false } ) );
 
     // 이름의 탭도 같은 규칙으로 다듬어, 만든 이름 그대로 다시 부른다
@@ -82,7 +93,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, OverwriteRemoveAndSanitize )
 SW_TEST_CASE( ContentBrowserCollectionStoreTest, RemovedAssetCanBeAddedAgain )
 {
     ContentBrowserCollectionStore collections;
-    SW_EXPECT_TRUE( collections.fromText( "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tKit\tb.mesh\ncollection\tKit\ta.mesh\n", false ) );
+    SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::fromText( collections, "collection\tKit\t\ncollection\tKit\ta.mesh\ncollection\tKit\tb.mesh\ncollection\tKit\ta.mesh\n", false ) );
     const ContentBrowserCollection* pKit = collections.findCollection( "Kit", false );
     SW_REQUIRE_NOT_NULL( pKit );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 2 ), pKit->getAssetCount() );
@@ -111,10 +122,10 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
     const string lostReference  = AssetIndex::makeReferenceText( AssetGUID::create() ); // 색인에 없다(지운 에셋)
 
     ContentBrowserCollectionStore collections;
-    SW_EXPECT_TRUE( collections.fromText( "collection\tKit\tgame/kit/crate.mesh\n", false ) ); // 옛 판의 경로 줄
+    SW_EXPECT_TRUE( ContentBrowserCollectionStoreTestAccess::fromText( collections, "collection\tKit\tgame/kit/crate.mesh\n", false ) ); // 옛 판의 경로 줄
     SW_EXPECT_FALSE( collections.addToCollection( "Kit", false, crateReference ) );            // 같은 에셋이다
     SW_EXPECT_TRUE( collections.addToCollection( "Kit", false, lostReference ) );
-    const string text = collections.toText( false );
+    const string text = ContentBrowserCollectionStoreTestAccess::toText( collections, false );
     SW_EXPECT_TRUE( text.find( crateReference ) != string::npos );
     SW_EXPECT_TRUE( text.find( "game/kit/crate.mesh" ) == string::npos );
     SW_EXPECT_TRUE( text.find( lostReference ) != string::npos );

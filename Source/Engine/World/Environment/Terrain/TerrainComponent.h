@@ -135,13 +135,6 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
 
         /**
-         * @brief 높이장과 스플랫을 다시 읽고 청크를 다시 만듭니다. 등록 전이면 데이터만 읽습니다.
-         * @details 디스크 값으로 돌아간다 — 저장하지 않은 높이 · 스플랫 편집은 버린다. 트랜스폼 · 프로퍼티가 바뀌어 다시 읽을 때는 편집을 넘기는
-         *          `reloadTerrainKeepingEdits` 를 쓴다.
-         * @return 높이장과(정했으면) 레이어 가중치를 읽었으면 true 를 반환합니다(경로가 비었거나 읽지 못하면 false 이며, 그리지 않습니다).
-         */
-        [[nodiscard]] bool reloadTerrain();
-        /**
          * @brief 카메라 위치 @p viewPosition 으로 청크 LOD 를 고르고, 바뀐 청크의 메시를 바꿉니다. 틱이 부르고 테스트가 직접 부릅니다.
          * @details 청크마다 최근 메시 몇 벌(`kChunkMeshCacheCount`)을 (LOD, 유효 이웃 LOD) 열쇠로 들고 있어, 돌아온 LOD 는 CPU 로 다시 만들지 않고 꺼내 쓴다(감사 RN-7 —
          *          고리 근처 왕복 · 카메라 컷 되돌림이 공짜다). 높이 · 구멍을 쓴 청크는 들고 있던 메시를 버린다.
@@ -149,8 +142,6 @@ namespace sw
          * @return 메시를 바꾼 청크 수입니다(들고 있던 메시를 꺼낸 것 포함). 새로 만든 수는 `_chunkMeshBuildCount` 가 센다.
          */
         uint32 updateLODs( const float3& viewPosition, bool bKeepHysteresis = true );
-        /** @brief 높이를 썼지만 메시를 아직 다시 만들지 않은 청크 수입니다. */
-        uint32 getStaleChunkCount() const { return static_cast<uint32>( _staleChunks.size() ); }
 
         /** @brief 월드 (x, z) 의 지형 높이를 구합니다. 지형 밖이거나 구멍이면 false 를 반환합니다. */
         [[nodiscard]] bool tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const { return _heightfield.tryGetHeightAt( worldX, worldZ, outHeight ); }
@@ -248,8 +239,6 @@ namespace sw
 
         /** @brief 청크 배치입니다. */
         const TerrainChunkLayout& getChunkLayout() const { return _layout; }
-        /** @brief 청크 (x, z) 의 지금 LOD 입니다. 범위 밖이면 0 입니다. */
-        uint32 getChunkLOD( uint32 chunkX, uint32 chunkZ ) const;
 
         /**
          * @brief @p manager 의 지형 가운데 월드 (x, z) 를 덮는 첫 지형입니다. 없으면 nullptr 입니다.
@@ -306,6 +295,8 @@ namespace sw
         };
 
     private:
+        friend struct TerrainComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 청크 배치 모두를 더티로 표시합니다. 활성 상태가 바뀌었을 때 호출합니다. */
         void markChunksDirty();
         /** @brief 청크 배치를 레지스트리에서 빼고 놓습니다. */
@@ -367,6 +358,15 @@ namespace sw
         uint32 rebuildStaleChunkMeshes( uint32 maxCount );
         /** @brief 낡은 청크 메시를 엔진 설정(`EngineConfig::_terrain`)의 프레임 한도만큼 다시 만듭니다. 설정 없는 씬이면 오류를 남기고 그대로 둡니다. */
         void rebuildStaleChunkMeshes();
+        /** @brief 청크 (x, z) 의 지금 LOD 입니다. 범위 밖이면 0 입니다. */
+        uint32 getChunkLOD( uint32 chunkX, uint32 chunkZ ) const;
+        /**
+         * @brief 높이장과 스플랫을 다시 읽고 청크를 다시 만듭니다. 등록 전이면 데이터만 읽습니다.
+         * @details 디스크 값으로 돌아간다 — 저장하지 않은 높이 · 스플랫 편집은 버린다. 트랜스폼 · 프로퍼티가 바뀌어 다시 읽을 때는 편집을 넘기는
+         *          `reloadTerrainKeepingEdits` 를 쓴다.
+         * @return 높이장과(정했으면) 레이어 가중치를 읽었으면 true 를 반환합니다(경로가 비었거나 읽지 못하면 false 이며, 그리지 않습니다).
+         */
+        [[nodiscard]] bool reloadTerrain();
 
     private:
         PROPERTY( Category = "Terrain", DisplayName = "Heightfield", Tooltip = "Imported .heightfield asset" )

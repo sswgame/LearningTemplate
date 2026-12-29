@@ -9,6 +9,16 @@
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
+
+namespace sw
+{
+    /** @struct NetEmulationPresetTableTestAccess @brief `NetEmulationPresetTable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetEmulationPresetTableTestAccess
+    {
+        static const NetEmulationPresetDef* findPreset( const NetEmulationPresetTable& self, string_view name ) { return self.findPreset( name ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNetEmulationPresetTable )
 
@@ -24,7 +34,7 @@ SW_TEST_CASE( NetEmulationPresetTableTest, ShippedTableMakesConditionsByName )
     SW_REQUIRE_TRUE( table.loadFromAsset( AssetID{ engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._netEmulationPresets.get() } ) );
     SW_REQUIRE_TRUE( table._presets.empty() == false );
 
-    const NetEmulationPresetDef* pLTE = table.findPreset( "LTE" );
+    const NetEmulationPresetDef* pLTE = NetEmulationPresetTableTestAccess::findPreset( table, "LTE" );
     SW_REQUIRE_NOT_NULL( pLTE );
     NetEmulationConditions conditions;
     SW_REQUIRE_TRUE( table.tryGetConditions( "lte", conditions ) );
@@ -79,7 +89,7 @@ SW_TEST_CASE_EACH( NetEmulationPresetTableTest, BrokenTableIsRejectedAtLoad, kBr
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     NetEmulationPresetTable table;
-    SW_EXPECT_FALSE_MSG( table.loadFromFile( path ), param._pXML );
+    SW_EXPECT_FALSE_MSG( ReflectedXMLAssetTestAccess::loadFromFile( table, path ), param._pXML );
     SW_EXPECT_TRUE( table._presets.empty() );
 }
 

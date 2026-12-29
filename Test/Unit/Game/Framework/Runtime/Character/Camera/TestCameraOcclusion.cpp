@@ -5,11 +5,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
@@ -20,6 +20,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Game/Framework/Runtime/Character/Camera/CameraDirectorComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Character/Camera/CameraManagerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCameraOcclusion )
 
@@ -221,12 +223,12 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     CameraManagerComponent* pCameraManager = pScreen->addComponent<CameraManagerComponent>();
     SW_REQUIRE_NOT_NULL( pScreenCamera );
     SW_REQUIRE_NOT_NULL( pCameraManager );
-    pCameraManager->setViewTarget( pRig->getHandle() );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, pRig->getHandle() );
     manager.beginPlay();
 
     probe._objectID = pWall->getObjectID();
-    pDirector->updateCamera( 0.25f );
-    pCameraManager->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.25f );
+    CameraManagerComponentTestAccess::updateCamera( *pCameraManager, 0.0f );
     SW_EXPECT_NEAR( 0.5f, pWallMesh->getCameraFade()._opacity, 1.0e-4f );
     SW_EXPECT_TRUE( pWallMesh->getCameraFade()._mode == CameraOcclusionMode::Hole );
     SW_EXPECT_TRUE( pTrimMesh->getCameraFade() == pWallMesh->getCameraFade() ); // 자식 계층도 같은 값이다
@@ -234,15 +236,15 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorFadesOccludingMeshesAndSetsTheHole )
     SW_EXPECT_TRUE( pCamera->getOcclusionHole()._x > 0.0f && pCamera->getOcclusionHole()._x < 1.0f ); // 대상은 화면 안이다
     SW_EXPECT_NEAR( 0.2f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );                            // 그리는 카메라에도 같은 원이 간다
     SW_EXPECT_NEAR( pCamera->getOcclusionHole()._x, pScreenCamera->getOcclusionHole()._x, 1.0e-6f );
-    pDirector->updateCamera( 0.5f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.5f );
     SW_EXPECT_NEAR( 0.0f, pDirector->getOcclusionFader().findOpacity( pWall->getObjectID() ), 1.0e-4f );
 
     probe._objectID = 0;
-    pDirector->updateCamera( 0.5f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.5f );
     SW_EXPECT_FALSE( pWallMesh->getCameraFade().isActive() );
     SW_EXPECT_FALSE( pTrimMesh->getCameraFade().isActive() );
-    pDirector->updateCamera( 0.0f );
-    pCameraManager->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
+    CameraManagerComponentTestAccess::updateCamera( *pCameraManager, 0.0f );
     SW_EXPECT_TRUE( pDirector->getOcclusionFader().getOccluders().empty() );
     SW_EXPECT_NEAR( 0.0f, pCamera->getOcclusionHole()._z, 1.0e-6f ); // 흐린 물체가 없으면 원을 뗀다
     SW_EXPECT_NEAR( 0.0f, pScreenCamera->getOcclusionHole()._z, 1.0e-6f );
@@ -283,7 +285,7 @@ SW_TEST_CASE( CameraOcclusionTest, DirectorDithersTheTargetWhenTheCameraIsNear )
     pDirector->setInputEnabled( false );
     manager.beginPlay();
 
-    pDirector->updateCamera( 0.1f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.1f );
     SW_EXPECT_NEAR( 0.0f, pHeroMesh->getCameraFade()._opacity, 1.0e-4f );
     SW_EXPECT_TRUE( pPartMesh->getCameraFade() == pHeroMesh->getCameraFade() );
     manager.endPlay();
@@ -328,17 +330,17 @@ SW_TEST_CASE( CameraHeadHiddenTest, DirectorTellsItsTargetAndRevertsIt )
     SW_EXPECT_FALSE( pHeroMesh->isFirstPersonView() );
 
     SW_REQUIRE_TRUE( pDirector->activatePreset( hashed_string( "eye" ) ) );
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_TRUE( pHeroMesh->isFirstPersonView() );
     pDirector->setTarget( pOther->getHandle() );
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_FALSE( pHeroMesh->isFirstPersonView() );
     SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
     SW_REQUIRE_TRUE( pDirector->activatePreset( hashed_string( "shoulder" ) ) );
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
     SW_REQUIRE_TRUE( pDirector->activatePreset( hashed_string( "face" ) ) );
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
 
     // 다른 카메라가 화면이면(CCTV 처럼) 대상의 머리는 남는다.
@@ -348,7 +350,7 @@ SW_TEST_CASE( CameraHeadHiddenTest, DirectorTellsItsTargetAndRevertsIt )
     SW_REQUIRE_NOT_NULL( pScreenCamera );
     manager.mergePendingAdds();
     manager.collectFrameViews( pScreenCamera );
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
     // 매니저가 이 카메라를 따라가도 화면이 다른 카메라(시퀀서 컷)면 남는다. 그 매니저의 카메라가 화면이면 감춘다.
     GameObject* pPlayerScreen = manager.createGameObject( hashed_string( "PlayerScreen" ) );
@@ -358,14 +360,14 @@ SW_TEST_CASE( CameraHeadHiddenTest, DirectorTellsItsTargetAndRevertsIt )
     SW_REQUIRE_NOT_NULL( pPlayerCamera );
     SW_REQUIRE_NOT_NULL( pCameraManager );
     manager.mergePendingAdds();
-    pCameraManager->setViewTarget( pRig->getHandle() );
-    pDirector->updateCamera( 0.0f );
+    CameraManagerComponentTestAccess::setViewTarget( *pCameraManager, pRig->getHandle() );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );
     manager.collectFrameViews( pPlayerCamera );
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
     manager.collectFrameViews( pDirector->getOwner().getComponent<CameraComponent>() );
-    pDirector->updateCamera( 0.0f );
+    CameraDirectorComponentTestAccess::updateCamera( *pDirector, 0.0f );
     SW_EXPECT_TRUE( pOtherMesh->isFirstPersonView() );
     manager.endPlay();
     SW_EXPECT_FALSE( pOtherMesh->isFirstPersonView() );

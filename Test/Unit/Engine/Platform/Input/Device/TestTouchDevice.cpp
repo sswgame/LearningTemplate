@@ -5,6 +5,7 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTouchDevice )
@@ -39,12 +40,12 @@ SW_TEST_CASE( TouchDeviceTest, TracksEachPointerSeparately )
 SW_TEST_CASE( TouchDeviceTest, ReinitializeCachesTheNewTouchDevice )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
-    input.shutdown();
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
+    InputSubsystemTestAccess::shutdown( input );
     SW_EXPECT_NULL( input.getTouch() );
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_EXPECT_TRUE( input.getTouch() != nullptr && input.getTouch() == input.getDevice( InputDeviceType::Touch, 0 ) );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [TouchDeviceTest] 입력 맵 슬롯은 `Touch.<손가락>` 글로 왕복합니다. */
@@ -62,7 +63,7 @@ SW_TEST_CASE( TouchDeviceTest, SlotTextRoundTrips )
 SW_TEST_CASE( TouchDeviceTest, RawEventsReachTheDevice )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     SW_REQUIRE_TRUE( input.getTouch() != nullptr );
 
     input.postRawEvent( RawInputEvent::makeTouch( RawInputEventType::TouchDown, 0, 100, 200 ) );
@@ -78,7 +79,7 @@ SW_TEST_CASE( TouchDeviceTest, RawEventsReachTheDevice )
     SW_EXPECT_EQUAL( 110, input.getTouch()->getPointerPosition( 0 )._x );
     input.endFrame();
 
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

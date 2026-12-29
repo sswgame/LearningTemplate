@@ -10,6 +10,7 @@
 #include "Engine/Platform/Input/Virtual/VirtualInputScript.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestInputFrameQueue )
@@ -25,7 +26,7 @@ static_assert( std::is_invocable_v<decltype( &DebugKeyActionsSubsystem::update )
 SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::B ) ) );
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeMouseMove( 10, 20 ) ) );
@@ -38,29 +39,29 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEventsInPostOrder )
     SW_EXPECT_TRUE( events[1]._type == RawInputEventType::MouseMove );
     SW_EXPECT_TRUE( events[2]._type == RawInputEventType::KeyDown && events[2]._payload._keyData._key == Key::A );
     input.endFrame();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [InputFrameQueueTest] 뒤 입력 프레임 번호로 넣은 이벤트는 그 프레임에 적용되고, 지난 번호는 다음 프레임에 적용됩니다(한 프레임 지연 계약의 바탕). */
 SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     KeyboardDevice* pKeyboard = input.getKeyboard();
     SW_REQUIRE_TRUE( pKeyboard != nullptr );
 
-    const uint32 firstFrame = input.getCollectingInputFrame();
-    SW_EXPECT_TRUE( input.postRawEventAt( RawInputEvent::makeKeyDown( Key::A ), firstFrame + 1 ) ); // 다음 프레임 몫
+    const uint32 firstFrame = InputSubsystemTestAccess::getCollectingInputFrame( input );
+    SW_EXPECT_TRUE( InputSubsystemTestAccess::postRawEventAt( input, RawInputEvent::makeKeyDown( Key::A ), firstFrame + 1 ) ); // 다음 프레임 몫
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::B ) ) );                   // 이번 프레임 몫
 
     input.beginFrame( RealSeconds{ 0.016f } );
-    SW_EXPECT_EQUAL( firstFrame + 1, input.getCollectingInputFrame() );
+    SW_EXPECT_EQUAL( firstFrame + 1, InputSubsystemTestAccess::getCollectingInputFrame( input ) );
     SW_EXPECT_TRUE( pKeyboard->isKeyDown( Key::B ) );
     SW_EXPECT_FALSE( pKeyboard->isKeyDown( Key::A ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, input.getLastFrameEvents().size() );
     input.endFrame();
 
-    SW_EXPECT_TRUE( input.postRawEventAt( RawInputEvent::makeKeyDown( Key::C ), firstFrame ) ); // 이미 지난 번호 — 다음 프레임에 적용
+    SW_EXPECT_TRUE( InputSubsystemTestAccess::postRawEventAt( input, RawInputEvent::makeKeyDown( Key::C ), firstFrame ) ); // 이미 지난 번호 — 다음 프레임에 적용
     input.beginFrame( RealSeconds{ 0.016f } );
     SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::A ) );
     SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::C ) );
@@ -69,7 +70,7 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
     SW_EXPECT_TRUE( events[0]._payload._keyData._key == Key::A ); // 남겨 둔 칸이 그 뒤에 넣은 칸보다 앞이다
     SW_EXPECT_TRUE( events[1]._payload._keyData._key == Key::C );
     input.endFrame();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /**
@@ -78,7 +79,7 @@ SW_TEST_CASE( InputFrameQueueTest, AppliesEachEventAtItsInputFrame )
 SW_TEST_CASE( InputFrameQueueTest, HiddenFrameEdgesFireOnlyOnce )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     KeyboardDevice* pKeyboard = input.getKeyboard();
     SW_REQUIRE_TRUE( pKeyboard != nullptr );
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
@@ -95,20 +96,20 @@ SW_TEST_CASE( InputFrameQueueTest, HiddenFrameEdgesFireOnlyOnce )
     SW_EXPECT_TRUE( pKeyboard->wasKeyPressed( Key::A ) );
 
     input.endFrame();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [InputFrameQueueTest] 가상 입력(시나리오 · 리플레이)은 실제 입력과 같은 적용 길을 지나 같은 장치 상태와 같은 프레임 이벤트를 남깁니다(가상 표시만 다르다). */
 SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
 {
     InputSubsystem realInput;
-    SW_REQUIRE_TRUE( realInput.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( realInput, sw::test::InputTestUtil::makeSettings() ) );
     SW_EXPECT_TRUE( realInput.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     realInput.beginFrame( RealSeconds{ 0.016f } );
 
     InputSubsystem     virtualInput;
     VirtualInputScript script;
-    SW_REQUIRE_TRUE( virtualInput.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( virtualInput, sw::test::InputTestUtil::makeSettings() ) );
     script.addEvent( 0, RawInputEvent::makeKeyDown( Key::A ) );
     Subscription attachment = virtualInput.attachVirtualInput( script, VirtualInputMode::Exclusive );
     virtualInput.beginFrame( RealSeconds{ 0.016f } );
@@ -126,8 +127,8 @@ SW_TEST_CASE( InputFrameQueueTest, VirtualInputTakesTheSamePathAsRealInput )
     realInput.endFrame();
     virtualInput.endFrame();
     attachment.reset();
-    virtualInput.shutdown();
-    realInput.shutdown();
+    InputSubsystemTestAccess::shutdown( virtualInput );
+    InputSubsystemTestAccess::shutdown( realInput );
 }
 
 /** @brief [InputFrameQueueTest] 배타 가상 입력은 OS 이벤트를 버리지만 에디터 UI 가 `postEditorRawEvent` 로 넘긴 이벤트는 남깁니다. */
@@ -135,7 +136,7 @@ SW_TEST_CASE( InputFrameQueueTest, ExclusiveVirtualInputKeepsEditorPostedEvents 
 {
     InputSubsystem     input;
     VirtualInputScript script;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     Subscription attachment = input.attachVirtualInput( script, VirtualInputMode::Exclusive );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );       // OS 이벤트 — 버린다
@@ -146,14 +147,14 @@ SW_TEST_CASE( InputFrameQueueTest, ExclusiveVirtualInputKeepsEditorPostedEvents 
     SW_EXPECT_TRUE( input.getKeyboard()->isKeyDown( Key::B ) );
     input.endFrame();
     attachment.reset();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [InputKeyboardFocusTest] 쥔 주인들 가운데 우선순위가 가장 높은 쪽이 받고, 덮은 동안 아래 주인이 놓아도 없는 주인에게 돌아가지 않습니다(놓는 순서와 무관). */
 SW_TEST_CASE( InputKeyboardFocusTest, HighestClaimReceives )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     Subscription textField = input.claimKeyboardFocus( InputKeyboardFocus::UI );
     Subscription console   = input.claimKeyboardFocus( InputKeyboardFocus::DevConsole );
     SW_EXPECT_TRUE( input.getKeyboardFocus() == InputKeyboardFocus::DevConsole );
@@ -165,14 +166,14 @@ SW_TEST_CASE( InputKeyboardFocusTest, HighestClaimReceives )
     SW_EXPECT_TRUE( input.getKeyboardFocus() == InputKeyboardFocus::UI );
     textField.reset();
     SW_EXPECT_TRUE( input.getKeyboardFocus() == InputKeyboardFocus::Game );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 /** @brief [InputMouseLockTest] 새 조종자가 쥔 뒤 떠나는 조종자가 놓아도 잠금이 풀리지 않고, 마지막 쥔 것이 풀리면 커서가 돌아옵니다. */
 SW_TEST_CASE( InputMouseLockTest, LeavingOwnerKeepsTheNewLock )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     Subscription leaving = input.claimMouseLock( MouseLockMode::LockedInCenter );
     Subscription entered = input.claimMouseLock( MouseLockMode::LockedInCenter );
     leaving.reset(); // 이전 씬의 조종자가 새 조종자의 빙의 뒤에 사라진다
@@ -181,7 +182,7 @@ SW_TEST_CASE( InputMouseLockTest, LeavingOwnerKeepsTheNewLock )
     entered.reset();
     SW_EXPECT_TRUE( input.getMouse()->getLockMode() == MouseLockMode::None );
     SW_EXPECT_TRUE( input.getMouse()->isCursorVisible() );
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

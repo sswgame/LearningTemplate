@@ -44,7 +44,6 @@ namespace sw
         [[nodiscard]] bool initialize( const vector<NetEndpoint*>& shards, int32 connectionStride );
         void               shutdown();
 
-        int32 getShardCount() const { return static_cast<int32>( _shards.size() ); }
         /** @brief 샤드 번호와 샤드 안의 연결 ID 를 묶음의 연결 ID 로 접습니다. */
         int32 makeConnectionID( int32 shardIndex, int32 localConnectionID ) const { return shardIndex * _connectionStride + localConnectionID; }
         /** @brief 묶음의 연결 ID 가 든 샤드 번호입니다. 범위 밖이면 비었습니다. */
@@ -70,11 +69,15 @@ namespace sw
         int32 sendTo( NetSendTarget target, NetChannelType channel, const uint8* pData, int32 size, NetSendMode mode ) override;
 
     private:
+        friend struct ShardedNetPeersTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 묶음의 연결 ID 를 샤드와 샤드 안의 ID 로 풉니다. 범위 밖이면 nullptr 입니다. */
         NetEndpoint* findShard( int32 connectionID, int32& outLocalConnectionID ) const;
         /** @brief @p connectionID 의 샤드에서 @p pMethod 를 샤드 안의 ID 와 @p args 로 부릅니다. 범위 밖이면 @p fallback 입니다. */
         template <typename TResult, typename TMethod, typename... TArgs>
         TResult callShard( int32 connectionID, TResult fallback, TMethod pMethod, TArgs&&... args ) const;
+
+        int32 getShardCount() const { return static_cast<int32>( _shards.size() ); }
 
     private:
         vector<NetEndpoint*> _shards;

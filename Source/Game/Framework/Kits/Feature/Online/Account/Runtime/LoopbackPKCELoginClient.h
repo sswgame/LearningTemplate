@@ -62,13 +62,14 @@ namespace sw
         [[nodiscard]] bool initialize( unique_ptr<IStreamTransport> serverTransport, unique_ptr<IStreamTransport> clientTransport,
                                        const StreamTransportDesc& transportSettings, INetSecurityProvider* pProvider, IExternalBrowser* pBrowser,
                                        const vector<PKCELoginProviderDesc>& providerSettingsList, Duration redirectRequestTimeout );
-        void               shutdown();
 
         uint64 beginLogin( string_view provider, const LoginNonce& serverNonce, MonotonicMilliseconds now ) override;
         void   update( MonotonicMilliseconds now ) override;
         int32  pollResults( vector<PlatformLoginClientResult>& outResults ) override;
 
     private:
+        friend struct LoopbackPKCELoginClientTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 브라우저의 되돌아옴을 기다리는 로그인입니다. 비밀 칸은 사본이 사라질 때 지운다(벡터에서 지우거나 완료 람다가 잡은 사본도). */
         struct PendingLogin
         {
@@ -88,6 +89,7 @@ namespace sw
         string makeRedirectURI() const;
         // 요청 처리 함수(`HTTPRequestFunction`)이며 `update` 를 부르는 스레드에서 실행한다
         void onHTTPRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse );
+        void shutdown();
 
     private:
         PROPERTY( Transient )

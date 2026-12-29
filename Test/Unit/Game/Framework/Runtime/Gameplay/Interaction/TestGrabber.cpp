@@ -21,6 +21,17 @@
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct GrabberComponentTestAccess @brief `GrabberComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GrabberComponentTestAccess
+    {
+        static bool                    toggleGrab( GrabberComponent& self ) { return self.toggleGrab(); }
+        static GameObject*             findNearestGrabbable( GrabberComponent& self ) { return self.findNearestGrabbable(); }
+        static const GrabberComponent* findHolderOf( const GameObject& object ) { return GrabberComponent::findHolderOf( object ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGrabber )
 
 using namespace sw;
@@ -143,7 +154,7 @@ SW_TEST_CASE( GrabberTest, HeldObjectHasOneHolderAndOutlivesIt )
     manager.beginPlay();
     manager.update( GameSeconds{ Util::kFrame } );
     SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
-    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findHolderOf( *pCrate ) == pGrabber );
     SW_EXPECT_FALSE( pSecond->grab( *pCrate ) );
     SW_EXPECT_FALSE( pSecond->isHolding() );
 
@@ -169,23 +180,23 @@ SW_TEST_CASE( GrabberTest, HoldIndexFollowsGrabDropAndTheHolderLeaving )
     GameObject*       pCrate   = Util::spawnAt( manager, "Crate", float3{ 0.5f, 0.0f, 0.0f } );
     const GameObjectHandle crate = pCrate->getHandle();
     SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
-    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == nullptr );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findHolderOf( *pCrate ) == nullptr );
 
     SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
-    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findHolderOf( *pCrate ) == pGrabber );
 
     SW_REQUIRE_TRUE( pGrabber->dropHeld() );
     SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
     SW_REQUIRE_TRUE( pSecond->grab( *pCrate ) ); // 놓은 것은 다른 손이 바로 쥔다
     SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
-    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pSecond );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findHolderOf( *pCrate ) == pSecond );
 
     manager.destroyGameObject( &pSecond->getOwner() );
     manager.update( GameSeconds{ Util::kFrame } );
     manager.update( GameSeconds{ Util::kFrame } );
     SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
-    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == nullptr );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findHolderOf( *pCrate ) == nullptr );
 }
 
 /** @brief [GrabberTest] 시작 전에 저장된 쥔 칸은 onBeginPlay 가 색인에 심는다 — 집기 호출 없이 쥔 것 찾기가 된다 */
@@ -198,7 +209,7 @@ SW_TEST_CASE( GrabberTest, HoldIndexIsSeededFromTheSavedHeldSlotOnBeginPlay )
     test::ReflectedFieldRead::write( *pGrabber, Util::kHeldField, crate ); // 저장 데이터에서 읽힌 값
     manager.beginPlay();
     SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
-    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findHolderOf( *pCrate ) == pGrabber );
 }
 
 /** @brief [GrabberTest] 쥔 것이 지워지면 집는 쪽의 틱이 칸과 색인 항목을 비운다(놓기를 기다리지 않는다) */
@@ -315,19 +326,19 @@ SW_TEST_CASE( GrabberTest, ToggleTakesTheNearestTaggedObjectInReach )
     (void)Util::spawnAt( manager, "Untagged", float3{ 0.2f, 0.0f, 0.0f } );
     GameObject* pFar = Util::spawnAt( manager, "Far", float3{ 5.0f, 0.0f, 0.0f } );
     pFar->addTag( grabbable );
-    SW_EXPECT_FALSE( pGrabber->toggleGrab() ); // 닿는 것이 없다
+    SW_EXPECT_FALSE( GrabberComponentTestAccess::toggleGrab( *pGrabber ) ); // 닿는 것이 없다
 
     GameObject* pNear = Util::spawnAt( manager, "Near", float3{ 1.0f, 0.0f, 0.0f } );
     pNear->addTag( grabbable );
     GameObject* pNearest = Util::spawnAt( manager, "Nearest", float3{ 0.5f, 0.0f, 0.0f } );
     pNearest->addTag( grabbable );
-    SW_EXPECT_TRUE( pGrabber->findNearestGrabbable() == pNearest );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findNearestGrabbable( *pGrabber ) == pNearest );
     pNearest->setActive( false );
-    SW_EXPECT_TRUE( pGrabber->findNearestGrabbable() == pNear );
+    SW_EXPECT_TRUE( GrabberComponentTestAccess::findNearestGrabbable( *pGrabber ) == pNear );
 
-    SW_REQUIRE_TRUE( pGrabber->toggleGrab() );
+    SW_REQUIRE_TRUE( GrabberComponentTestAccess::toggleGrab( *pGrabber ) );
     SW_EXPECT_TRUE( backend._pAttached == pNear );
-    SW_REQUIRE_TRUE( pGrabber->toggleGrab() );
+    SW_REQUIRE_TRUE( GrabberComponentTestAccess::toggleGrab( *pGrabber ) );
     SW_EXPECT_FALSE( pGrabber->isHolding() );
     SW_EXPECT_NEAR( 4.0f, backend._lastVelocity._z, 1.0e-3f );
     SW_EXPECT_NEAR( 0.0f, backend._lastVelocity._x, 1.0e-3f );

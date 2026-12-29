@@ -83,11 +83,6 @@ namespace sw
         }
     }
 
-    const string* FunctionInfo::findCustomMeta( const hashed_string& key ) const noexcept
-    {
-        return _metadata->getEditor().findCustomMeta( key );
-    }
-
     FunctionParameterInfo::FunctionParameterInfo() noexcept
         : _name{}
         , _typeName{}

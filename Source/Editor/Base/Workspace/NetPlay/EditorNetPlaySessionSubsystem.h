@@ -241,6 +241,9 @@ namespace sw::editor
         /** @brief Sync 탭 · `netplay.sync` 가 같이 쓰는 상태 해시 비교입니다. 창을 닫았다 열어도 남습니다. */
         EditorStateHashComparer& getStateHashCompare() const { return *_pStateHashCompare; }
 
+    private:
+        friend struct EditorNetPlaySessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 전용 서버의 명령줄 인자입니다(듣는 포트 · 디버그 채널 포트 · 상태 해시 이력, 재생이면 멈춘 채 시작, 첫 씬). 디버그 채널 토큰은 받지 않는다.
          * @details 명령줄은 같은 기계의 다른 사용자도 읽는다(Linux `/proc/<pid>/cmdline`, 프로세스 목록) — 토큰은 띄운 뒤 표준 입력으로 넘긴다(`makeDebugChannelTokenCommand`).

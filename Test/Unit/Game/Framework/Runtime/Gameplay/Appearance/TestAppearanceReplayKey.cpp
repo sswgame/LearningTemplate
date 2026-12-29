@@ -11,9 +11,9 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/World/Character/Socket/SocketAttachmentComponent.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
-#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/SpawnedChildKey.h"
 #include "Engine/World/Physics/Component/RigidBodyComponent.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
@@ -25,8 +25,8 @@
 #include "Game/Framework/Runtime/Character/Control/Controller/ControlSceneRewindTarget.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
@@ -38,6 +38,9 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAppearanceReplayKey )
 
@@ -90,7 +93,7 @@ namespace
             </CharacterAppearanceCatalog>)",
                                     pPresetChildren );
             SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( presetXML.view(), "test" ) );
-            SW_REQUIRE_TRUE( database.finishLoad( catalog ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( database, catalog ) );
         }
     };
 
@@ -162,7 +165,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, ArmedCharacterKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -269,7 +272,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, FallenPartKeyReplaysExactly )
 
     MemoryLocalStoreBackend store;
     AppearanceKeyTestGame   instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );
@@ -508,7 +511,7 @@ SW_TEST_CASE( AppearanceReplayKeyTest, PickUpCommandRefusesItemsOutOfReach )
     InventorySlot potion;
     potion._itemID = hashed_string( "potion" );
     potion._count  = 2;
-    pItem->setItem( potion );
+    PickupComponentTestAccess::setItem( *pItem, potion );
     pSpot->setWorldPosition( float3{ 3.5f, 0.0f, 0.0f } );
     if ( manager.hasBegunPlay() == false )
         manager.beginPlay();

@@ -2,8 +2,8 @@
 // 셀 경계(설계 "스트리밍 셀 경계 정합 · 저장"): 걸어 나간 오브젝트 · 런타임 스폰은 자리의 셀을 따르고, 세이브 몫은 비운 매니저 위에서 셀 상태를 되살린다.
 #include "pch.h"
 
-#include "Core/Concurrency/Futex.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/Futex.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -16,8 +16,8 @@
 #include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 #include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Scene/Streaming/SceneStreamingSubsystem.h"
 
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/AsyncFile/IContentFileSource.h"
@@ -29,6 +29,7 @@
 #include "Unit/Engine/World/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/World/Object/GameObject/GameObjectTestCount.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Engine/World/Scene/SceneDocumentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
@@ -343,7 +344,7 @@ SW_TEST_CASE( SceneStreamingTest, CookedReadRejectsBadBoundsAndFileIDs )
     SW_EXPECT_TRUE( saveAndLoad( Util::makeDocument( Util::kWholeBudgetMicroseconds ), "valid.scene.bin" ) ); // 손대지 않은 쿠킹본은 읽힌다
 
     vector<uint8> cellBytes;
-    SW_REQUIRE_TRUE( SceneDocument::writeStreamingCellContent( vector<SceneDocument::GameObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeStreamingCellContent( vector<SceneDocument::GameObjectNode>{ test::SceneTestNode::make( 0, "NoID", "0,0,0" ) }, cellBytes ) );
     vector<SceneDocument::GameObjectNode> cellNodes;
     SW_EXPECT_FALSE( SceneDocument::readStreamingCellContent( cellBytes.data(), cellBytes.size(), cellNodes, "test" ) );
 

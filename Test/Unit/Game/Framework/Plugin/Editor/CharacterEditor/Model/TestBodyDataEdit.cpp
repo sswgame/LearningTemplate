@@ -7,20 +7,40 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
+#include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 #include "Editor/Base/Workspace/Undo/EditInteraction.h"
 
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+#include "Engine/World/Character/Fit/BodySurfacePick.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyCustomizationViewModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"
-#include "Engine/World/Character/Fit/BodySurfacePick.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/CharacterEditorViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Editor/Base/Asset/AssetWriter.h"
+#include "Unit/Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModelTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct BodyDataEditModelTestAccess @brief `BodyDataEditModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodyDataEditModelTestAccess
+    {
+        static bool          openText( BodyDataEditModel& self, string_view text, const DiskPath& diskPath ) { return self.openText( text, diskPath ); }
+        static const string& syncText( BodyDataEditModel& self ) { return self.syncText(); }
+    };
+} // namespace sw::editor
+
+namespace sw
+{
+    /** @struct BodySurfaceHitTestAccess @brief `BodySurfaceHit` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct BodySurfaceHitTestAccess
+    {
+        static optional<uint32> findSection( vector_reference<const MeshSection> sections, uint32 triangle ) { return BodySurfaceHit::findSection( sections, triangle ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestBodyDataEdit )
 
@@ -56,8 +76,8 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     EditInteraction   interaction{ EditInteraction::Continuous }; // 창의 읽기 함수 자리 — 슬라이더를 끄는 중이다
     BodyDataEditModel profiles{ profilesStack, SW_DELEGATE_LAMBDA( BodyDataEditModel::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
-    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
-    const string opened = profiles.syncText();
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, kProfilesText, {} ) );
+    const string opened = BodyDataEditModelTestAccess::syncText( profiles );
     SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_EXPECT_TRUE( opened.find( "설명 주석" ) != string::npos ); // 주석을 남긴 채 읽는다
 
@@ -74,7 +94,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( heroes, "stiffness" ) ), 1e-5f );
     SW_EXPECT_EQUAL( string( "0.35" ), profiles.readAttribute( bases, "stiffness" ) ); // 부모는 그대로다
     SW_EXPECT_TRUE( profiles.isUnsaved() );
-    SW_EXPECT_TRUE( profiles.syncText().find( "설명 주석" ) != string::npos );
+    SW_EXPECT_TRUE( BodyDataEditModelTestAccess::syncText( profiles ).find( "설명 주석" ) != string::npos );
     // 같은 값은 기록하지 않는다.
     SW_EXPECT_FALSE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.6f ) );
 
@@ -84,7 +104,7 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_EQUAL( size_t{ 1 }, profilesStack.getCommandCount() );
     SW_REQUIRE_TRUE( profilesStack.undo() ); // 끈 두 값이 한 단계다
     SW_EXPECT_FALSE( profiles.hasElement( heroes ) );
-    SW_EXPECT_EQUAL( opened, profiles.syncText() );
+    SW_EXPECT_EQUAL( opened, BodyDataEditModelTestAccess::syncText( profiles ) );
     SW_EXPECT_FALSE( profiles.isUnsaved() );
     SW_REQUIRE_TRUE( profilesStack.redo() );
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( heroes, "stiffness" ) ), 1e-5f );
@@ -95,14 +115,14 @@ SW_TEST_CASE( BodyDataEditTest, RevertToSavedDiscardsEdits )
 {
     CommandStack      profilesStack{ kTestLimit };
     BodyDataEditModel profiles{ profilesStack };
-    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
-    const string opened = profiles.syncText();
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, kProfilesText, {} ) );
+    const string opened = BodyDataEditModelTestAccess::syncText( profiles );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
     SW_REQUIRE_TRUE( profiles.isUnsaved() );
 
     SW_REQUIRE_TRUE( profiles.revertToSaved() );
     SW_EXPECT_FALSE( profiles.isUnsaved() );
-    SW_EXPECT_EQUAL( opened, profiles.syncText() );
+    SW_EXPECT_EQUAL( opened, BodyDataEditModelTestAccess::syncText( profiles ) );
 }
 
 /**
@@ -115,23 +135,23 @@ SW_TEST_CASE( BodyDataEditTest, HeldEditsWithoutTextReadUndoAndRedo )
     EditInteraction   interaction{ EditInteraction::Continuous };
     BodyDataEditModel profiles{ profilesStack, SW_DELEGATE_LAMBDA( BodyDataEditModel::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
-    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
-    const string opened = profiles.syncText();
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, kProfilesText, {} ) );
+    const string opened = BodyDataEditModelTestAccess::syncText( profiles );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.75f ) );
     interaction = EditInteraction::Commit;
     profiles.flushEdit();
     SW_REQUIRE_TRUE( profilesStack.undo() );
-    SW_EXPECT_EQUAL( opened, profiles.syncText() );
+    SW_EXPECT_EQUAL( opened, BodyDataEditModelTestAccess::syncText( profiles ) );
     SW_REQUIRE_TRUE( profilesStack.redo() );
-    SW_EXPECT_TRUE( profiles.syncText().find( "0.75" ) != string::npos );
-    SW_EXPECT_TRUE( profiles.syncText().find( "설명 주석" ) != string::npos );
+    SW_EXPECT_TRUE( BodyDataEditModelTestAccess::syncText( profiles ).find( "0.75" ) != string::npos );
+    SW_EXPECT_TRUE( BodyDataEditModelTestAccess::syncText( profiles ).find( "설명 주석" ) != string::npos );
 
     // 끌기 없는 편집 하나 뒤에 되돌리면 그 편집 전 글(위의 다시 하기 결과)이다.
-    const string afterRedo = profiles.syncText();
+    const string afterRedo = BodyDataEditModelTestAccess::syncText( profiles );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.25f ) );
     SW_REQUIRE_TRUE( profilesStack.undo() );
-    SW_EXPECT_EQUAL( afterRedo, profiles.syncText() );
+    SW_EXPECT_EQUAL( afterRedo, BodyDataEditModelTestAccess::syncText( profiles ) );
 }
 
 /**
@@ -155,7 +175,7 @@ SW_TEST_CASE( BodyDataEditBench, HeldDragCost, ._pTags = "bench", ._pDisabledRea
     EditInteraction   interaction{ EditInteraction::Continuous };
     BodyDataEditModel profiles{ profilesStack, SW_DELEGATE_LAMBDA( BodyDataEditModel::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
-    SW_REQUIRE_TRUE( profiles.openText( text, {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, text, {} ) );
     const Stopwatch watch;
     for ( uint32 frame = 0; frame < kFrameCount; ++frame )
     {
@@ -165,7 +185,7 @@ SW_TEST_CASE( BodyDataEditBench, HeldDragCost, ._pTags = "bench", ._pDisabledRea
     profiles.flushEdit();
     SW_REQUIRE_TRUE( profilesStack.undo() );
     SW_LOG_INFO_ID( "BodyDataEditBench.HeldDragCost", "%# profiles, %# held edits + flush + undo: %# us (last serialize %# us, text %# bytes)", kProfileCount, kFrameCount,
-                    watch.getElapsed().toMicroseconds(), profiles.getLastSerializeMicros(), profiles.syncText().size() );
+                    watch.getElapsed().toMicroseconds(), profiles.getLastSerializeMicros(), BodyDataEditModelTestAccess::syncText( profiles ).size() );
 }
 
 /**
@@ -175,7 +195,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
 {
     CommandStack      profilesStack{ kTestLimit };
     BodyDataEditModel profiles{ profilesStack };
-    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, kProfilesText, {} ) );
     const float2 points[] = {
         float2{0.25f,  0.5f},
         float2{ 0.5f, 0.75f},
@@ -194,7 +214,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
 
     CommandStack      shapesStack{ kTestLimit };
     BodyDataEditModel shapes{ shapesStack };
-    SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( shapes, R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
     const BodyDataElementKey axes[] = {
         BodyDataElementKey{ "Axis", "name", "Bust.Lift" }
@@ -208,7 +228,7 @@ SW_TEST_CASE( BodyDataEditTest, FluidPathAxisAndAliasEdits )
 
     CommandStack      visualsStack{ kTestLimit };
     BodyDataEditModel visuals{ visualsStack };
-    SW_REQUIRE_TRUE( visuals.openText( R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body" type="Skinned" mesh="suit.mesh"><Section name="mi_cloth" material="cloth.material"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( visuals, R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body" type="Skinned" mesh="suit.mesh"><Section name="mi_cloth" material="cloth.material"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
     BodyCustomizationViewState::SectionRow row;
     row._visual  = hashed_string( "suit" );
     row._part    = hashed_string( "Body" );
@@ -233,7 +253,7 @@ SW_TEST_CASE( BodyDataEditTest, WrinkleEditsUseTheFileAttributeNames )
 {
     CommandStack      profilesStack{ kTestLimit };
     BodyDataEditModel profiles{ profilesStack };
-    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, kProfilesText, {} ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleIntensity( profiles, hashed_string( "Base" ), 0.5f ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleMask( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), 3 ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setWrinkleWeight( profiles, hashed_string( "Base" ), hashed_string( "Brow" ), hashed_string( "Smile" ), 0.25f ) );
@@ -291,7 +311,7 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFindsNearestSectionAndUV )
     SW_EXPECT_NEAR( 0.25f, hit._uv._x, 1e-4f );
     SW_EXPECT_NEAR( 0.75f, hit._uv._y, 1e-4f );
     SW_EXPECT_FALSE( BodySurfaceHit::pick( surfaces, float3{ 3.0f, 3.0f, 5.0f }, float3{ 0.0f, 0.0f, -1.0f }, hit ) );
-    SW_EXPECT_TRUE( BodySurfaceHit::findSection( sectionList, 9 ).has_value() == false );
+    SW_EXPECT_TRUE( BodySurfaceHitTestAccess::findSection( sectionList, 9 ).has_value() == false );
 }
 
 /**
@@ -432,7 +452,7 @@ SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )
     EditInteraction     interaction{ EditInteraction::Commit }; // 창의 읽기 함수 자리 — 몸 표면 층 끌기
     AppearanceEditModel model{ modelStack, SW_DELEGATE_LAMBDA( AppearanceEditModel::InteractionDelegate, [&interaction]()
     { return interaction; } ) };
-    model.setSelection( AppearanceSelection{} );
+    AppearanceEditModelTestAccess::setSelection( model, AppearanceSelection{} );
     SW_REQUIRE_TRUE( model.addSkinLayer( hashed_string( "rose" ), SRGBColor{}, 1.0f ) );
     interaction = EditInteraction::Continuous; // 눌렀다
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::placeSkinLayer( model, 0, float2{ 0.3f, 0.4f } ) );
@@ -455,7 +475,7 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
     CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
     SW_EXPECT_FALSE( model.isUnsaved() );
     BodyDataEditModel& shapes = model.getBodyShapesModel();
-    SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( shapes, R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
     SW_EXPECT_FALSE( model.isUnsaved() );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
     SW_EXPECT_TRUE( model.isUnsaved() );
@@ -472,12 +492,12 @@ SW_TEST_CASE( CharacterEditorViewModelTest, RevertDiscardsBodyDataEdits )
     BodyDataEditModel&       shapes   = model.getBodyShapesModel();
     BodyDataEditModel&       profiles = model.getBodyProfilesModel();
     BodyDataEditModel&       visuals  = model.getVisualsModel();
-    SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
-    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
-    SW_REQUIRE_TRUE( visuals.openText( R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body"><Section name="mi_cloth"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
-    const string openedShapes   = shapes.syncText();
-    const string openedProfiles = profiles.syncText();
-    const string openedVisuals  = visuals.syncText();
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( shapes, R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( profiles, kProfilesText, {} ) );
+    SW_REQUIRE_TRUE( BodyDataEditModelTestAccess::openText( visuals, R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body"><Section name="mi_cloth"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
+    const string openedShapes   = BodyDataEditModelTestAccess::syncText( shapes );
+    const string openedProfiles = BodyDataEditModelTestAccess::syncText( profiles );
+    const string openedVisuals  = BodyDataEditModelTestAccess::syncText( visuals );
 
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
     SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
@@ -490,9 +510,9 @@ SW_TEST_CASE( CharacterEditorViewModelTest, RevertDiscardsBodyDataEdits )
 
     model.revert();
     SW_EXPECT_FALSE( model.isUnsaved() );
-    SW_EXPECT_EQUAL( openedShapes, shapes.syncText() );
-    SW_EXPECT_EQUAL( openedProfiles, profiles.syncText() );
-    SW_EXPECT_EQUAL( openedVisuals, visuals.syncText() );
+    SW_EXPECT_EQUAL( openedShapes, BodyDataEditModelTestAccess::syncText( shapes ) );
+    SW_EXPECT_EQUAL( openedProfiles, BodyDataEditModelTestAccess::syncText( profiles ) );
+    SW_EXPECT_EQUAL( openedVisuals, BodyDataEditModelTestAccess::syncText( visuals ) );
 }
 
 SW_TEST_FILE_END()

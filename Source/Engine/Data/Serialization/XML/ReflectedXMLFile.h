@@ -265,8 +265,6 @@ namespace sw
     public:
         /** @brief 에셋 id 로 읽습니다. 실패하면 오류를 남기고 에셋은 부르기 전 값 그대로입니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID ) { return ReflectedXMLFile::loadAsset( assetID, static_cast<TAsset&>( *this ) ); }
-        /** @brief 디스크 파일에서 읽습니다(쿠커 · 도구 · 테스트 — `ReflectedXMLFile::loadDescFromDiskFile` 과 같은 자리). */
-        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath ) { return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, static_cast<TAsset&>( *this ) ); }
         /** @brief XML 글에서 읽습니다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = "<text>" )
         {
@@ -277,5 +275,11 @@ namespace sw
         {
             return ReflectedXMLFile::restoreAssetFromSnapshotText( xmlText, sourceName, static_cast<TAsset&>( *this ) );
         }
+
+    private:
+        friend struct ReflectedXMLAssetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 디스크 파일에서 읽습니다(쿠커 · 도구 · 테스트 — `ReflectedXMLFile::loadDescFromDiskFile` 과 같은 자리). */
+        [[nodiscard]] bool loadFromFile( const DiskPath& diskPath ) { return ReflectedXMLFile::loadAssetFromDiskFile( diskPath, static_cast<TAsset&>( *this ) ); }
     };
 } // namespace sw

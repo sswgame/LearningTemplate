@@ -5,6 +5,7 @@
  */
 #pragma once
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
+#include "Unit/Foundation/Compression/CompressionCodecRegistrySubsystemTestAccess.h"
 
 namespace sw::test
 {
@@ -14,8 +15,8 @@ namespace sw::test
         CompressionCodecRegistrySubsystem::ActiveSubscription _subscription; ///< 떼어 둔 동안 건 케이스의 레지스트리(먼저 풀린다)
 
         explicit ScopedActiveCodecRegistry( CompressionCodecRegistrySubsystem* pRegistry )
-            : _suspension{ CompressionCodecRegistrySubsystem::suspendActive() }
-            , _subscription{ CompressionCodecRegistrySubsystem::bindActive( pRegistry ) }
+            : _suspension{ sw::CompressionCodecRegistrySubsystemTestAccess::suspendActive() }
+            , _subscription{ sw::CompressionCodecRegistrySubsystemTestAccess::bindActive( pRegistry ) }
         {
         }
 

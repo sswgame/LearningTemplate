@@ -4,11 +4,22 @@
  */
 #include "pch.h"
 
+#include "Core/Time/TimePointFwd.h"
+
 #include "Editor/Base/Workspace/NetPlay/EditorNetProfilerHistory.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
-
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw::editor
+{
+    /** @struct EditorNetProfilerHistoryTestAccess @brief `EditorNetProfilerHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorNetProfilerHistoryTestAccess
+    {
+        static void followSession( EditorNetProfilerHistory& self, uint32 sessionSerial ) { self.followSession( sessionSerial ); }
+        static void ingest( EditorNetProfilerHistory& self, int32 processIndex, const NetStatsReport& report, MonotonicNanoseconds time ) { self.ingest( processIndex, report, time ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorNetProfilerHistory )
 
@@ -22,12 +33,12 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorNetProfilerHistoryTest, NewSessionClearsTheTracks )
 {
     EditorNetProfilerHistory history;
-    history.followSession( 1 );
-    history.ingest( 0, NetStatsReport{}, MonotonicNanoseconds{} );
+    EditorNetProfilerHistoryTestAccess::followSession( history, 1 );
+    EditorNetProfilerHistoryTestAccess::ingest( history, 0, NetStatsReport{}, MonotonicNanoseconds{} );
     SW_EXPECT_EQUAL( 1, history.getTrackCount() );
-    history.followSession( 1 );
+    EditorNetProfilerHistoryTestAccess::followSession( history, 1 );
     SW_EXPECT_EQUAL( 1, history.getTrackCount() );
-    history.followSession( 2 );
+    EditorNetProfilerHistoryTestAccess::followSession( history, 2 );
     SW_EXPECT_EQUAL( 0, history.getTrackCount() );
 }
 

@@ -71,13 +71,6 @@ namespace sw
         bool isDisplayOutputFallenBackToSDR() const { return _displayRequest._colorSpace != RHIColorSpace::SRGBNonLinear && _appliedDisplayOutput._colorSpace == RHIColorSpace::SRGBNonLinear; }
 
         /**
-         * @brief 장치 분실에 대한 답입니다. 잃지 않았으면 비고, 잃었으면 지금 할 일(`Quit` 또는 `Recreate`)입니다(`submitFrame` 이 프레임마다 묻는다).
-         * @details 브레드크럼 보고는 손실을 처음 본 백엔드가 이미 했다(`GPUBreadcrumbs::reportDeviceLost`) — 여기서는 끝낼지 다시 만들지만 정한다.
-         *          `Recreate` 정책도 다시 만들 수 없는 @p backend(`RHI::canRecreateAfterDeviceLost`)면 `Quit` 다. 다시 만드는 길은 개발 · 배포 공통이다(`GameHostLoop::applyPendingDeviceChange`).
-         */
-        [[nodiscard]] static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy );
-
-        /**
          * @brief 게임 인스턴스가 끝나면(`Ended`) 렌더러 쪽 프로세스 수명 상태 가운데 앞 인스턴스의 것을 비웁니다(게임 인스턴스 수명의 짝 서브시스템이 넘긴다 — 언리얼 PIE 종료의 월드 정리 자리).
          * @details 감시 값이 읽는 누적 카운터(장치 다시 만들기 · 백엔드 교체 실패 · 렌더러의 누적 수)를 0 으로 돌린다. 새 인스턴스가 개발 지연 장치(`RenderDiagnosticsPolicy::_psoVariantDelayFrames`)를 켰으면
          *          머티리얼 변형 PSO 도 놓는다. 장치는 변형이 아직 없는 첫 실행을 흉내 내는데, 앞 인스턴스가 만든 변형이 남으면 대신 그리기가 일어나지 않는다.
@@ -88,6 +81,8 @@ namespace sw
         [[nodiscard]] const utf8* findGameInstanceStateName() const;
 
     private:
+        friend struct EngineRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 디바이스 재생성 뒤 내렸던 단계(렌더러 · 렌더 스레드 · 라이브 셰이더 · 씬의 디바이스)를 다시 세웁니다. 모두 섰으면 true 입니다.
          * @param pOutTiming 주면 자원 다시 올리기 · 단계 다시 세우기에 든 시간을 한 줄로 받습니다(교체 로그).
@@ -112,6 +107,12 @@ namespace sw
          *          개발 강제 HDR 출력(`RenderDiagnosticsPolicy::_bForcedHDROutput`, 배포는 늘 거짓)이 바뀌면 요청이 그대로여도 다시 맞춘다(스왑체인이 같은 정책 값을 직접 읽는다).
          */
         DisplayOutputDesc applyDisplayOutput( const DisplayOutputDesc& gameRequest );
+        /**
+         * @brief 장치 분실에 대한 답입니다. 잃지 않았으면 비고, 잃었으면 지금 할 일(`Quit` 또는 `Recreate`)입니다(`submitFrame` 이 프레임마다 묻는다).
+         * @details 브레드크럼 보고는 손실을 처음 본 백엔드가 이미 했다(`GPUBreadcrumbs::reportDeviceLost`) — 여기서는 끝낼지 다시 만들지만 정한다.
+         *          `Recreate` 정책도 다시 만들 수 없는 @p backend(`RHI::canRecreateAfterDeviceLost`)면 `Quit` 다. 다시 만드는 길은 개발 · 배포 공통이다(`GameHostLoop::applyPendingDeviceChange`).
+         */
+        [[nodiscard]] static optional<RHIDeviceLostPolicy> decideDeviceLostResponse( const IRHIDevice& device, RHIBackend backend, RHIDeviceLostPolicy policy );
 
     private:
         SubsystemCollection&    _startupScope;

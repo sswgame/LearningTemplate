@@ -136,6 +136,28 @@ namespace sw
         static constexpr uint32 kEngineDXGIEACRG11       = 1003;
         static constexpr uint32 kEngineDXGIETC2RGBA8SRGB = 1004; ///< Vulkan `VK_FORMAT_ETC2_R8G8B8A8_SRGB_BLOCK` · GL `GL_COMPRESSED_SRGB8_ALPHA8_ETC2_EAC` 자리
 
+        /** @brief @p dxgiFormat 의 값입니다. 표에 없으면 nullptr 입니다(로더가 거절하고 텍스처는 Unknown 이다). */
+        [[nodiscard]] static const DDSFormatRow* findRow( uint32 dxgiFormat )
+        {
+            const map<uint32, DDSFormatRow>& table = getFormatTable();
+            const auto                       iter  = table.find( dxgiFormat );
+            return iter != table.end() ? &iter->second : nullptr;
+        }
+
+        /** @brief @p format 을 DDS 머리에 적을 번호입니다(그 형식의 가장 작은 번호). sRGB 형식은 그 _SRGB 번호다. 표에 없으면 nullopt 입니다. */
+        [[nodiscard]] static optional<uint32> findDXGIFormatOf( RHIFormat format )
+        {
+            for ( const auto& row : getFormatTable() )
+            {
+                if ( format != RHIFormat::Unknown && row.second._format == format )
+                    return row.first;
+            }
+            return nullopt;
+        }
+
+    private:
+        friend struct DDSFormatTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 읽고 쓰는 DXGI 번호를 번호 오름차순으로 적은 표입니다. 로더의 블록 크기 · 텍스처의 RHIFormat · 쿠킹 변형의 머리 번호가 모두 이 표를 읽는다.
          * @details 번호가 드문 정수라 열거 색인 표 대신 정렬 맵을 이진 탐색한다(같은 번호 두 줄은 첫 호출에 맵 초기화 리스트의 겹침 검사가 단언한다). 형식 번호 · 이름의 정본은 이 표다(임포터 표는 번호만 들고
@@ -181,25 +203,6 @@ namespace sw
                 {    kEngineDXGIETC2RGBA8SRGB, { 4, 4, 16, RHIFormat::ETC2_RGBA8_UNORM_SRGB, "ENGINE_ETC2_RGBA8_SRGB" }},
             };
             return s_formatRowMap;
-        }
-
-        /** @brief @p dxgiFormat 의 값입니다. 표에 없으면 nullptr 입니다(로더가 거절하고 텍스처는 Unknown 이다). */
-        [[nodiscard]] static const DDSFormatRow* findRow( uint32 dxgiFormat )
-        {
-            const map<uint32, DDSFormatRow>& table = getFormatTable();
-            const auto                       iter  = table.find( dxgiFormat );
-            return iter != table.end() ? &iter->second : nullptr;
-        }
-
-        /** @brief @p format 을 DDS 머리에 적을 번호입니다(그 형식의 가장 작은 번호). sRGB 형식은 그 _SRGB 번호다. 표에 없으면 nullopt 입니다. */
-        [[nodiscard]] static optional<uint32> findDXGIFormatOf( RHIFormat format )
-        {
-            for ( const auto& row : getFormatTable() )
-            {
-                if ( format != RHIFormat::Unknown && row.second._format == format )
-                    return row.first;
-            }
-            return nullopt;
         }
     };
 

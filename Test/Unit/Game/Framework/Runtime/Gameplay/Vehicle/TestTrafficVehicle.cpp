@@ -18,6 +18,15 @@
 
 using namespace sw;
 
+namespace sw
+{
+    /** @struct TrafficVehicleComponentTestAccess @brief `TrafficVehicleComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TrafficVehicleComponentTestAccess
+    {
+        static bool isTaken( const TrafficVehicleComponent& self ) { return self.isTaken(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestTrafficVehicle )
 
 struct TrafficVehicleTestUtil
@@ -144,12 +153,12 @@ SW_TEST_CASE( TrafficVehicleTest, CarWithADriverLeavesTheLane )
     pSeat->setDriverSeat( true );
     manager.beginPlay();
     manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
-    SW_REQUIRE_FALSE( pTaken->isTaken() ); // 빈 운전석은 통행을 막지 않는다
+    SW_REQUIRE_FALSE( TrafficVehicleComponentTestAccess::isTaken( *pTaken ) ); // 빈 운전석은 통행을 막지 않는다
 
     test::ReflectedFieldRead::write( *pSeat, "_occupant", pThief->getHandle() );
     manager.update( GameSeconds{ TrafficVehicleTestUtil::kFrameSeconds } );
     const float32 takenX = pTaken->getOwner().getPrimarySceneComponent()->getWorldPosition()._x;
-    SW_EXPECT_TRUE( pTaken->isTaken() );
+    SW_EXPECT_TRUE( TrafficVehicleComponentTestAccess::isTaken( *pTaken ) );
     SW_EXPECT_FALSE( TrafficVehicleTestUtil::readLane( *pTaken ).isValid() );
 
     test::ReflectedFieldRead::write( *pSeat, "_occupant", GameObjectHandle{} );
@@ -161,7 +170,7 @@ SW_TEST_CASE( TrafficVehicleTest, CarWithADriverLeavesTheLane )
     SW_EXPECT_TRUE( TrafficVehicleTestUtil::readDistance( *pNext ) > 60.0f ); // 떠난 차의 옛 거리에 막히지 않는다
 
     SW_REQUIRE_TRUE( pTaken->placeOnLane( TrafficLaneSpot{ pRoad->getHandle(), 100.0f, float3{} }, 1 ) );
-    SW_EXPECT_FALSE( pTaken->isTaken() );
+    SW_EXPECT_FALSE( TrafficVehicleComponentTestAccess::isTaken( *pTaken ) );
 }
 
 /** @brief [TrafficVehicleTest] 차를 올릴 자리는 가까운 차로에서만 고르고, 앞 자리는 다음 차로로 이어지며, 차가 선 자리는 비지 않았다 */

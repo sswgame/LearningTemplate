@@ -10,6 +10,8 @@
 #include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Panels/Config/InputMap/Model/InputMapViewModelTestAccess.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapDeviceState )
@@ -23,14 +25,14 @@ using namespace sw::editor;
 SW_TEST_CASE( InputMapDeviceStateTest, GathersHeldKeysAndMouse )
 {
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyDown( Key::A ) ) );
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeMouseMove( 10, 20 ) ) );
     input.beginFrame( RealSeconds{ 0.016f } );
 
     InputMapDeviceState state;
-    InputMapViewModel::gatherDeviceState( input, state );
+    InputMapViewModelTestAccess::gatherDeviceState( input, state );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._heldKeys.size() );
     SW_EXPECT_TRUE( state._heldKeys[0] == Key::A );
     SW_EXPECT_EQUAL( 10, state._mousePosition._x );
@@ -41,10 +43,10 @@ SW_TEST_CASE( InputMapDeviceStateTest, GathersHeldKeysAndMouse )
 
     SW_EXPECT_TRUE( input.postRawEvent( RawInputEvent::makeKeyUp( Key::A ) ) );
     input.beginFrame( RealSeconds{ 0.016f } );
-    InputMapViewModel::gatherDeviceState( input, state );
+    InputMapViewModelTestAccess::gatherDeviceState( input, state );
     SW_EXPECT_TRUE( state._heldKeys.empty() ); // 재사용 버퍼 — 앞 프레임의 키가 남지 않는다
     input.endFrame();
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 }
 
 SW_TEST_FILE_END()

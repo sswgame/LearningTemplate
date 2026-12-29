@@ -30,11 +30,6 @@ namespace sw
         return MathUtil::roundToInt<uint32>( unit * static_cast<float32>( kUnorm16Max ) );
     }
 
-    float32 TextureLayerBakeConstants::decodeUnorm16( uint32 step, float32 minValue, float32 maxValue )
-    {
-        return minValue + static_cast<float32>( step & kUnorm16Max ) / static_cast<float32>( kUnorm16Max ) * ( maxValue - minValue );
-    }
-
     void TextureLayerBakeConstants::packLayer( const TextureLayerBakeLayer& layer )
     {
         at( RootDword::Color )  = PackUtil::packUnorm8x4( layer._color );

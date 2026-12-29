@@ -113,9 +113,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 수명 주기와 프레임 제어
         // ------------------------------------------------------------------------------
-        /** @brief 장치를 등록하고 통합 맵을 만듭니다. 판정 문턱은 엔진 설정 `_input` 에서만 받는다(기본값으로 대신하지 않는다). */
-        [[nodiscard]] bool initialize( const InputSettings& settings );
-        void               shutdown();
         /** @brief 이 서비스에 붙은 맵이 모두 쓰는 판정 문턱 · 규칙입니다(`initialize` 뒤에만 부른다). */
         const InputTriggerEvaluator& getTriggerRules() const;
 
@@ -123,11 +120,9 @@ namespace sw
         SW_SUBSYSTEM_NAME( "Input", MemoryTag::EngineMisc );
         /** @brief 초기화하고 엔진 설정의 정책(`EngineConfig::_bBackgroundGamepadInput`)을 겁니다. 서버는 이벤트가 오지 않는 장치 목록이다. */
         SubsystemInitResult initializeSubsystem() override;
-        /** @brief 패드를 이번 프레임에 폴링할지입니다 — 창이 포커스를 가졌거나 정책이 배경 입력을 허락하면 true 다. */
-        [[nodiscard]] static bool canPollGamepad( bool bWindowFocused, bool bBackgroundAllowed ) { return bWindowFocused || bBackgroundAllowed; }
-        void                      shutdownSubsystem() override { shutdown(); }
-        void                      resetGameInstanceState( GameInstanceBoundary boundary ) override;
-        const utf8*               findGameInstanceStateName() const override;
+        void                shutdownSubsystem() override { shutdown(); }
+        void                resetGameInstanceState( GameInstanceBoundary boundary ) override;
+        const utf8*         findGameInstanceStateName() const override;
 
         /**
          * @brief 프레임을 시작합니다. 장치를 폴링하고, 락프리 큐를 비워 이벤트를 들어온 순서대로 적용하고, 프레임 엣지를 맞춥니다.
@@ -162,18 +157,10 @@ namespace sw
         /** @brief OS 창 스레드나 백그라운드 폴러에서 잠금 없이 원시 이벤트를 넣습니다. 넣는 순간의 시각을 이벤트에 적습니다. 지금 모으는 입력 프레임(`getCollectingInputFrame`)에 적용됩니다. */
         bool postRawEvent( const RawInputEvent& rawEvent );
         /**
-         * @brief 원시 이벤트를 입력 프레임 @p inputFrame 에 적용하도록 넣습니다. 그 번호의 `beginFrame`(이미 지났으면 다음 `beginFrame`)이 넣은 순서대로 적용합니다.
-         * @details 에디터 UI 스레드 분리의 경계다 — 창 · ImGui 를 가진 스레드가 게임 뷰 입력을 다음 게임 프레임 번호로 넣으면
-         *          스레드가 언제 돌든 같은 입력이 같은 게임 프레임에 닿는다(한 프레임 지연이 계약). 언리얼 `FDeferredWindowsMessage` 가 받은 스레드에서 수정 키 상태까지 값으로 떠 두고 나중에 처리하는 것과 같은 자리다.
-         */
-        bool postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame );
-        /**
          * @brief 에디터 UI(ImGui)가 받은 키를 엔진 입력 맵에 넘깁니다(`EditorInputActionSubsystem`). 지금 모으는 입력 프레임에 적용됩니다.
          * @details 배타 가상 입력(시나리오)이 OS 이벤트를 버려도 이 이벤트는 남는다 — 시나리오가 ImGui 에 넣은 키가 같은 길로 닿는다. 출처는 큐 칸이 들고 `RawInputEvent` 에는 싣지 않는다.
          */
-        bool postEditorRawEvent( const RawInputEvent& rawEvent );
-        /** @brief 지금 이벤트를 모으는 입력 프레임 번호입니다(1 부터). 다음 `beginFrame` 이 이 번호까지를 적용하고 하나 올린다. */
-        uint32 getCollectingInputFrame() const { return _collectingInputFrame.load( std::memory_order_acquire ); }
+        bool   postEditorRawEvent( const RawInputEvent& rawEvent );
         uint32 getPendingRawEventCount() const { return _queueRawEvent.size(); }
 
         /**
@@ -187,8 +174,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 다형 장치 레지스트리(Device Registry)
         // ------------------------------------------------------------------------------
-        void            registerDevice( unique_ptr<IInputDevice> pDevice );
-        void            unregisterDevice( IInputDevice* pDevice );
         IInputDevice*   getDevice( InputDeviceType type, uint32 deviceIndex = 0 ) const;
         KeyboardDevice* getKeyboard() const { return _pKeyboard; }
         MouseDevice*    getMouse() const { return _pMouse; }
@@ -276,11 +261,6 @@ namespace sw
          * @details 글 이벤트의 칸보다 긴 확정 글은 글자 경계에서 나눠 넣는다(입력기는 문장을 한 번에 확정할 수 있다 - 자르면 글을 잃는다). 조합 글은 `postTextComposition` 이다.
          */
         void postWindowTextInput( const WindowTextInputEvent& event );
-        /**
-         * @brief 조합 글을 큐에 넣습니다. 칸보다 길면 글자 경계에서 나누고 앞 조각에 이어짐(`_bTextContinued`)을 켠다 — 큐를 비울 때 이어 붙여 콜백은 온전한 글을 한 번 받는다.
-         * @details 조합은 지금 상태 전체를 매번 다시 알린다 - 자르면 일본어 긴 변환이 위젯에서 끝이 잘려 보였다.
-         */
-        void postTextComposition( string_view text );
         /** @brief 글 커서의 자리를 주 창의 입력기에 알립니다(창 픽셀). 창이 없으면 아무것도 하지 않습니다. 런타임 UI 글자 입력이 부른다. */
         void setTextInputArea( const WindowTextInputArea& area );
 
@@ -400,6 +380,8 @@ namespace sw
         void restoreWindowsAccessibilityShortcuts();
 
     private:
+        friend struct InputSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 원시 이벤트를 낸 쪽입니다. 배타 가상 입력은 `Platform`(OS · 창)의 것만 버린다. */
         ENUM()
         enum class RawEventOrigin : uint8
@@ -608,6 +590,26 @@ namespace sw
         /** @brief 등록된 모든 장치의 입력 상태(키, 버튼, 축)를 초기화합니다(리플레이 재동기화 등에 씁니다). */
         void resetAllDeviceState();
         void clearMouseClipSubRect();
+        void unregisterDevice( IInputDevice* pDevice );
+        /** @brief 장치를 등록하고 통합 맵을 만듭니다. 판정 문턱은 엔진 설정 `_input` 에서만 받는다(기본값으로 대신하지 않는다). */
+        [[nodiscard]] bool initialize( const InputSettings& settings );
+        void               shutdown();
+        /** @brief 패드를 이번 프레임에 폴링할지입니다 — 창이 포커스를 가졌거나 정책이 배경 입력을 허락하면 true 다. */
+        [[nodiscard]] static bool canPollGamepad( bool bWindowFocused, bool bBackgroundAllowed ) { return bWindowFocused || bBackgroundAllowed; }
+        /**
+         * @brief 원시 이벤트를 입력 프레임 @p inputFrame 에 적용하도록 넣습니다. 그 번호의 `beginFrame`(이미 지났으면 다음 `beginFrame`)이 넣은 순서대로 적용합니다.
+         * @details 에디터 UI 스레드 분리의 경계다 — 창 · ImGui 를 가진 스레드가 게임 뷰 입력을 다음 게임 프레임 번호로 넣으면
+         *          스레드가 언제 돌든 같은 입력이 같은 게임 프레임에 닿는다(한 프레임 지연이 계약). 언리얼 `FDeferredWindowsMessage` 가 받은 스레드에서 수정 키 상태까지 값으로 떠 두고 나중에 처리하는 것과 같은 자리다.
+         */
+        bool postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame );
+        /** @brief 지금 이벤트를 모으는 입력 프레임 번호입니다(1 부터). 다음 `beginFrame` 이 이 번호까지를 적용하고 하나 올린다. */
+        uint32 getCollectingInputFrame() const { return _collectingInputFrame.load( std::memory_order_acquire ); }
+        void   registerDevice( unique_ptr<IInputDevice> pDevice );
+        /**
+         * @brief 조합 글을 큐에 넣습니다. 칸보다 길면 글자 경계에서 나누고 앞 조각에 이어짐(`_bTextContinued`)을 켠다 — 큐를 비울 때 이어 붙여 콜백은 온전한 글을 한 번 받는다.
+         * @details 조합은 지금 상태 전체를 매번 다시 알린다 - 자르면 일본어 긴 변환이 위젯에서 끝이 잘려 보였다.
+         */
+        void postTextComposition( string_view text );
 
     private:
         static constexpr size_t kKeyboardFocusCount = kEnumCount<InputKeyboardFocus>;

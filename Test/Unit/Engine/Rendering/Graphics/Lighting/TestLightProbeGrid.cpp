@@ -8,6 +8,22 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct LightProbeGridTestAccess @brief `LightProbeGrid` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightProbeGridTestAccess
+    {
+        static void           makeBytes( const LightProbeGrid& self, vector<uint8>& outBytes ) { self.makeBytes( outBytes ); }
+        static expected<void> readFromBytes( LightProbeGrid& self, const uint8* pData, size_t size ) { return self.readFromBytes( pData, size ); }
+    };
+
+    /** @struct LightProbeGridLayoutTestAccess @brief `LightProbeGridLayout` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LightProbeGridLayoutTestAccess
+    {
+        static uint32 computeProbeIndex( const LightProbeGridLayout& self, uint32 cellX, uint32 cellY, uint32 cellZ ) { return ( cellZ * self._countY + cellY ) * self._countX + cellX; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestLightProbeGrid )
 using namespace sw;
 
@@ -42,10 +58,10 @@ SW_TEST_CASE( LightProbeGridTest, BytesRoundTrip )
     const sw::LightProbeGrid source = makeLightProbeGridForTest();
     SW_REQUIRE_TRUE( sw::ValidationContext::validateToExpected( source, {} ).has_value() );
     sw::vector<uint8> bytes;
-    source.makeBytes( bytes );
+    LightProbeGridTestAccess::makeBytes( source, bytes );
 
     sw::LightProbeGrid loaded{};
-    SW_REQUIRE_TRUE( loaded.readFromBytes( bytes.data(), bytes.size() ) );
+    SW_REQUIRE_TRUE( LightProbeGridTestAccess::readFromBytes( loaded, bytes.data(), bytes.size() ) );
     SW_EXPECT_TRUE( loaded._layout.matches( source._layout, 0.0f ) );
     SW_REQUIRE_EQUAL( loaded._probes.size(), source._probes.size() );
     for ( size_t probeIndex = 0; probeIndex < source._probes.size(); ++probeIndex )
@@ -64,19 +80,19 @@ SW_TEST_CASE( LightProbeGridTest, RejectsBrokenFiles )
 {
     const sw::LightProbeGrid source = makeLightProbeGridForTest();
     sw::vector<uint8>        bytes;
-    source.makeBytes( bytes );
+    LightProbeGridTestAccess::makeBytes( source, bytes );
 
     sw::LightProbeGrid loaded{};
-    SW_EXPECT_FALSE( loaded.readFromBytes( bytes.data(), bytes.size() - 4 ) );
+    SW_EXPECT_FALSE( LightProbeGridTestAccess::readFromBytes( loaded, bytes.data(), bytes.size() - 4 ) );
     SW_EXPECT_TRUE( loaded._probes.empty() );
 
     sw::vector<uint8> wrongMagic = bytes;
     wrongMagic[0]                = 'X';
-    SW_EXPECT_FALSE( loaded.readFromBytes( wrongMagic.data(), wrongMagic.size() ) );
+    SW_EXPECT_FALSE( LightProbeGridTestAccess::readFromBytes( loaded, wrongMagic.data(), wrongMagic.size() ) );
 
     sw::vector<uint8> wrongVersion = bytes;
     wrongVersion[4]                = uint8{ 0xFF };
-    SW_EXPECT_FALSE( loaded.readFromBytes( wrongVersion.data(), wrongVersion.size() ) );
+    SW_EXPECT_FALSE( LightProbeGridTestAccess::readFromBytes( loaded, wrongVersion.data(), wrongVersion.size() ) );
 }
 
 /**
@@ -86,12 +102,12 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
 {
     const sw::LightProbeGrid source = makeLightProbeGridForTest();
     sw::vector<uint8>        bytes;
-    source.makeBytes( bytes );
+    LightProbeGridTestAccess::makeBytes( source, bytes );
 
     for ( size_t length = 0; length < bytes.size(); ++length )
     {
         sw::LightProbeGrid loaded{};
-        SW_EXPECT_FALSE( loaded.readFromBytes( bytes.data(), length ) );
+        SW_EXPECT_FALSE( LightProbeGridTestAccess::readFromBytes( loaded, bytes.data(), length ) );
         SW_EXPECT_TRUE( loaded._probes.empty() );
     }
 
@@ -99,7 +115,7 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
     const auto refused = []( sw::vector<uint8> crafted )
     {
         sw::LightProbeGrid loaded{};
-        SW_EXPECT_FALSE( loaded.readFromBytes( crafted.data(), crafted.size() ) );
+        SW_EXPECT_FALSE( LightProbeGridTestAccess::readFromBytes( loaded, crafted.data(), crafted.size() ) );
         SW_EXPECT_TRUE( loaded._probes.empty() );
     };
     const auto patched = [&]( size_t offset, uint32 value )
@@ -129,7 +145,7 @@ SW_TEST_CASE( LightProbeGridTest, TruncationCraftedCountsAndNonFiniteAreRefused 
 SW_TEST_CASE( LightProbeGridTest, ProbeIndexAndPositionAgree )
 {
     const sw::LightProbeGrid grid  = makeLightProbeGridForTest();
-    const uint32             index = grid._layout.computeProbeIndex( 1, 2, 1 );
+    const uint32             index = LightProbeGridLayoutTestAccess::computeProbeIndex( grid._layout, 1, 2, 1 );
     SW_EXPECT_EQUAL( index, 11u );
     const sw::float3 position = grid._layout.computeProbePosition( index );
     SW_EXPECT_NEAR( 0.0f, position._x, 1e-5f );

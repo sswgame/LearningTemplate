@@ -105,11 +105,9 @@ namespace sw
         bool isInDarkness() const;
         FUNCTION( Watch = "SurvivalHorror.Dark", Tooltip = "1 while the player is in a dark room" )
         optional<bool> findInDarkness() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::isInDarkness ); }
-        float32        getHealth() const { return requireSession().getHealth(); }
         FUNCTION( Watch = "SurvivalHorror.Health", Tooltip = "Health of the player" )
         optional<float32> findHealth() const { return _session.transform( &SurvivalHorrorSession::getHealth ); }
         float32           getHealthRatio() const;
-        float32           getSanity() const { return requireSession().getSanity(); }
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
         optional<float32> findSanity() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getSanity ); }
         float32           getSanityRatio() const { return requireSession().getSanityRatio(); }
@@ -149,7 +147,11 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct SurvivalHorrorGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         float32 getBattery() const { return requireSession().getBattery().getValue(); }
+        float32 getHealth() const { return requireSession().getHealth(); }
+        float32 getSanity() const { return requireSession().getSanity(); }
 
     private:
         /** @brief 깃발 · 가방 · 상자 · 방 그래프를 비우고 세션을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 세션이 거절하면 이유를 남기고 false 입니다. */

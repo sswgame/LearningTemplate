@@ -80,11 +80,6 @@ namespace sw
         /** @brief 트랙 @p track 의 덩이를 더합니다. @p track 은 `Count` 보다 작아야 합니다. */
         void addChunk( ReplayTrack track, uint32 tick, vector<uint8> bytes );
         /**
-         * @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀).
-         * @details 디스크에 두는 일은 이 형식이 하지 않는다(언리얼 `INetworkReplayStreamer` 가 그릇을 고르는 자리). 시나리오 단계 `ReplayStopRecording` · 명령줄 `-replayRecord` 는 경로 파일로, 플레이어 리플레이는 `ILocalStore` 슬롯으로 둔다.
-         */
-        void write( vector<uint8>& outBytes ) const;
-        /**
          * @brief @p pData 의 @p byteCount 바이트를 읽어 이 파일을 바꿉니다. @p expectedBuildID 가 있으면 빌드 id 가 그 값과 같아야 받습니다. 기록한 빌드 id 는 `getBuildID` 가 답합니다.
          * @details 빌드 id 를 대조하지 않는 쪽(`nullopt`)은 원시 입력(QA 선택 트랙)과 의도 트랙만 다른 폰에 틀어 주는 쪽(기록 조종자 에셋 · `intent.play`)이다. 둘 다 시뮬레이션 코드가
          *          바뀐 빌드에서도 뜻이 같은 입력이고 궤적을 검증하지 않는다. 같은 궤적을 검증하는 재생(상태 해시 · 키 스냅샷)은 배포에서 빌드 id 를 넘기고,
@@ -102,6 +97,15 @@ namespace sw
 
         uint64                     getBuildID() const { return _buildID; }
         const vector<ReplayChunk>& getChunks() const { return _chunks; }
+
+    private:
+        friend struct ReplayFileTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 머리 · 덩이 · 끝 표시를 @p outBytes 에 씁니다(덮어씀).
+         * @details 디스크에 두는 일은 이 형식이 하지 않는다(언리얼 `INetworkReplayStreamer` 가 그릇을 고르는 자리). 시나리오 단계 `ReplayStopRecording` · 명령줄 `-replayRecord` 는 경로 파일로, 플레이어 리플레이는 `ILocalStore` 슬롯으로 둔다.
+         */
+        void write( vector<uint8>& outBytes ) const;
 
     private:
         vector<ReplayChunk> _chunks;

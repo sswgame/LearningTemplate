@@ -3,13 +3,13 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Data/Asset/PrefabAssetType.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
@@ -26,6 +26,29 @@
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistryTestAccess.h"
+
+namespace sw
+{
+    /** @struct GimmickTestAccess @brief `Gimmick` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickTestAccess
+    {
+        static float32 getFloatState( const Gimmick& self, int32 node, int32 slot ) { return self.getFloatState( node, slot ); }
+    };
+
+    /** @struct GimmickNodeContextTestAccess @brief `GimmickNodeContext` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickNodeContextTestAccess
+    {
+        static bool wasInput( const GimmickNodeContext& self, uint32 port ) { return self.wasInput( port ); }
+    };
+
+    /** @struct GimmickNodeDefTestAccess @brief `GimmickNodeDef` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickNodeDefTestAccess
+    {
+        static void setParam( GimmickNodeDef& self, const hashed_string& name, string_view text ) { self.setParam( name, text ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGimmick )
 
@@ -52,7 +75,7 @@ namespace
             context._pFloatState[0] = static_cast<float32>( context._pIntState[0] );
         }
         // Delay: 지난 스텝의 입력을 낸다. 고리를 끊는다.
-        static void stepDelay( GimmickNodeContext& context ) { context.setOutput( 0, context.wasInput( 0 ) ); }
+        static void stepDelay( GimmickNodeContext& context ) { context.setOutput( 0, GimmickNodeContextTestAccess::wasInput( context, 0 ) ); }
         static void commitDelay( GimmickNodeContext& context ) { (void)context; }
         // Ranged: 매개변수가 범위 밖이면 초기화에서 거절한다.
         static bool initRanged( GimmickNodeContext& context )
@@ -76,14 +99,14 @@ namespace
             trigger._params       = { threshold };
             trigger._floatStateCount = 1;
             trigger._pStep           = &stepTrigger;
-            SW_REQUIRE_TRUE( registry.registerType( trigger ) );
+            SW_REQUIRE_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, trigger ) );
 
             GimmickNodeType gate;
             gate._name       = hashed_string( "And" );
             gate._inputs  = { hashed_string( "A" ), hashed_string( "B" ) };
             gate._outputs = { hashed_string( "Out" ) };
             gate._pStep      = &stepAnd;
-            SW_REQUIRE_TRUE( registry.registerType( gate ) );
+            SW_REQUIRE_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, gate ) );
 
             GimmickNodeType count;
             count._name            = hashed_string( "Count" );
@@ -92,7 +115,7 @@ namespace
             count._floatStateCount = 1;
             count._intStateCount   = 1;
             count._pStep           = &stepCount;
-            SW_REQUIRE_TRUE( registry.registerType( count ) );
+            SW_REQUIRE_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, count ) );
 
             GimmickNodeType delay;
             delay._name       = hashed_string( "Delay" );
@@ -100,7 +123,7 @@ namespace
             delay._outputs = { hashed_string( "Out" ) };
             delay._pStep      = &stepDelay;
             delay._pCommit    = &commitDelay;
-            SW_REQUIRE_TRUE( registry.registerType( delay ) );
+            SW_REQUIRE_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, delay ) );
 
             GimmickNodeType ranged;
             ranged._name = hashed_string( "Ranged" );
@@ -118,7 +141,7 @@ namespace
             ranged._params   = { amount, move, label };
             ranged._pInitialize = &initRanged;
             ranged._pStep       = &stepNothing;
-            SW_REQUIRE_TRUE( registry.registerType( ranged ) );
+            SW_REQUIRE_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, ranged ) );
         }
     };
 
@@ -215,7 +238,7 @@ namespace
             _pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
             _pGimmick->addNode( hashed_string( "count" ), hashed_string( "Counter" ), "target=9" );
             _pGimmick->addWire( "signal.Active", "count.Count" );
-            SW_REQUIRE_TRUE( _pGimmick->rebuild() );
+            SW_REQUIRE_TRUE( GimmickComponentTestAccess::rebuild( *_pGimmick ) );
             _manager.beginPlay();
         }
 
@@ -360,10 +383,10 @@ SW_TEST_CASE( GimmickTest, NodeTypeNamesSharingAHashAreRefused )
     GimmickNodeType     type;
     type._name  = hashed_string( "ui.key1022789" );
     type._pStep = &GimmickTestTypes::stepNothing;
-    SW_REQUIRE_TRUE( registry.registerType( type ) );
+    SW_REQUIRE_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, type ) );
     type._name = hashed_string( "ui.key1239192" );
     SW_EXPECT_LOG( "Gimmick.NodeTypeHashClash" );
-    SW_EXPECT_FALSE( registry.registerType( type ) );
+    SW_EXPECT_FALSE( GimmickNodeRegistryTestAccess::registerType( registry, type ) );
     SW_EXPECT_NULL( registry.findType( hashed_string( "ui.key1239192" ) ) );
 }
 
@@ -413,19 +436,19 @@ SW_TEST_CASE( GimmickTest, ParametersAreCheckedAgainstTheType )
     {
         GimmickFixture  fixture;
         GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
-        node.setParam( hashed_string( "Nope" ), "1" );
+        GimmickNodeDefTestAccess::setParam( node, hashed_string( "Nope" ), "1" );
         fixture.expectRefused( "unknown parameter" );
     }
     {
         GimmickFixture  fixture;
         GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
-        node.setParam( hashed_string( "Amount" ), "oops" );
+        GimmickNodeDefTestAccess::setParam( node, hashed_string( "Amount" ), "oops" );
         fixture.expectRefused( "is not a number" );
     }
     {
         GimmickFixture  fixture;
         GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
-        node.setParam( hashed_string( "Amount" ), "-1" );
+        GimmickNodeDefTestAccess::setParam( node, hashed_string( "Amount" ), "-1" );
         fixture.expectRefused( "amount must not be negative" ); // 초기화의 이유가 그대로 나온다
     }
 }
@@ -434,7 +457,7 @@ SW_TEST_CASE( GimmickTest, ParameterValuesAreRead )
 {
     GimmickFixture  fixture;
     GimmickNodeDef& node = fixture._def.addNode( hashed_string( "r" ), hashed_string( "Ranged" ) );
-    node.setParam( hashed_string( "Amount" ), "2.5" );
+    GimmickNodeDefTestAccess::setParam( node, hashed_string( "Amount" ), "2.5" );
     fixture.populate();
     const int32                              ranged = fixture._circuit.findNode( hashed_string( "r" ) ).value();
     const sw::optional<sw::GimmickParamSlot> amount = fixture._circuit.resolveParam( ranged, hashed_string( "Amount" ) );
@@ -461,7 +484,7 @@ SW_TEST_CASE( GimmickTest, AssetParameterResolvesTheReferenceAndItsType )
     const auto readAsset = [&registry]( const utf8* pType, const utf8* pParam, const utf8* pText ) -> sw::optional<string>
     {
         GimmickDef def;
-        def.addNode( hashed_string( "n" ), hashed_string( pType ) ).setParam( hashed_string( pParam ), pText );
+        GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "n" ), hashed_string( pType ) ), hashed_string( pParam ), pText );
         Gimmick           circuit;
         ValidationContext issues;
         if ( circuit.populate( def, registry, issues ) == false )
@@ -493,16 +516,16 @@ SW_TEST_CASE( GimmickTest, AssetParameterWithoutATypeIsNotRegistered )
     paramInfo._name = hashed_string( "model" );
     paramInfo._type = GimmickParamType::Asset;
     type._params = { paramInfo };
-    SW_EXPECT_FALSE( registry.registerType( type ) );
+    SW_EXPECT_FALSE( GimmickNodeRegistryTestAccess::registerType( registry, type ) );
 
     paramInfo._type       = GimmickParamType::Text;
     paramInfo._pAssetType = &PrefabAssetType::kAssetType;
     type._params       = { paramInfo };
-    SW_EXPECT_FALSE( registry.registerType( type ) );
+    SW_EXPECT_FALSE( GimmickNodeRegistryTestAccess::registerType( registry, type ) );
 
     paramInfo._type = GimmickParamType::Asset; // 짝이 맞으면 등록된다 — 위 둘을 막은 것은 이 조건이다
     type._params = { paramInfo };
-    SW_EXPECT_TRUE( registry.registerType( type ) );
+    SW_EXPECT_TRUE( GimmickNodeRegistryTestAccess::registerType( registry, type ) );
 }
 
 // 종류가 선언하지 않은 이름은 칸이 되지 않는다. 읽는 쪽이 기본값을 대신 쓸 길이 없다.
@@ -560,10 +583,10 @@ SW_TEST_CASE( GimmickTest, ImpulsesLastOneStep )
     fixture._circuit.addTriggerImpulse( fixture._trigger, 2.0f );
     fixture._circuit.addTriggerImpulse( fixture._trigger, 3.0f );
     fixture._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getFloatState( fixture._trigger, 0 ), 1e-5f );
+    SW_EXPECT_NEAR( 5.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 0 ), 1e-5f );
     fixture._circuit.step();
-    SW_EXPECT_NEAR( 5.0f, fixture._circuit.getFloatState( fixture._trigger, 0 ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, fixture._circuit.getFloatState( fixture._trigger, 9 ), 1e-5f ); // 없는 칸
+    SW_EXPECT_NEAR( 5.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 0 ), 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, GimmickTestAccess::getFloatState( fixture._circuit, fixture._trigger, 9 ), 1e-5f ); // 없는 칸
     SW_EXPECT_EQUAL( 0, fixture._circuit.getIntState( fixture._trigger, 0 ) );
 }
 
@@ -653,13 +676,13 @@ SW_TEST_CASE( GimmickTest, SpawnerNeedsABoundedMaxCount )
     for ( const utf8* pMaxCount : { "0", "257" } )
     {
         GimmickDef def;
-        def.addNode( hashed_string( "s" ), hashed_string( "Spawner" ) ).setParam( hashed_string( "maxCount" ), pMaxCount );
+        GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "s" ), hashed_string( "Spawner" ) ), hashed_string( "maxCount" ), pMaxCount );
         Gimmick           circuit;
         ValidationContext issues;
         SW_EXPECT_FALSE( circuit.populate( def, registry, issues ) );
     }
     GimmickDef def;
-    def.addNode( hashed_string( "s" ), hashed_string( "Spawner" ) ).setParam( hashed_string( "maxCount" ), "3" );
+    GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "s" ), hashed_string( "Spawner" ) ), hashed_string( "maxCount" ), "3" );
     Gimmick           circuit;
     ValidationContext issues;
     SW_EXPECT_TRUE( circuit.populate( def, registry, issues ) );
@@ -671,9 +694,9 @@ SW_TEST_CASE( GimmickTest, StateBytesContinueWaitingNodes )
     GimmickNodeRegistry registry;
     GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickDef def;
-    def.addNode( hashed_string( "t" ), hashed_string( "Timer" ) ).setParam( hashed_string( "interval" ), "0.1" );
-    def.addNode( hashed_string( "p" ), hashed_string( "Pulse" ) ).setParam( hashed_string( "seconds" ), "0.2" );
-    def.addNode( hashed_string( "d" ), hashed_string( "Delay" ) ).setParam( hashed_string( "seconds" ), "0.05" );
+    GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "t" ), hashed_string( "Timer" ) ), hashed_string( "interval" ), "0.1" );
+    GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "p" ), hashed_string( "Pulse" ) ), hashed_string( "seconds" ), "0.2" );
+    GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "d" ), hashed_string( "Delay" ) ), hashed_string( "seconds" ), "0.05" );
     SW_REQUIRE_TRUE( def.addWire( "t.OnTick", "p.In" ) );
     SW_REQUIRE_TRUE( def.addWire( "t.OnTick", "d.In" ) );
     Gimmick           source;
@@ -794,8 +817,8 @@ SW_TEST_CASE( GimmickDefTest, WiresAreNodeDotPort )
 SW_TEST_CASE( GimmickDefTest, SetParamReplacesAndFindReads )
 {
     GimmickNodeDef node;
-    node.setParam( hashed_string( "A" ), "1" );
-    node.setParam( hashed_string( "A" ), "2" );
+    GimmickNodeDefTestAccess::setParam( node, hashed_string( "A" ), "1" );
+    GimmickNodeDefTestAccess::setParam( node, hashed_string( "A" ), "2" );
     SW_EXPECT_EQUAL( size_t{ 1 }, node._params.size() );
     SW_EXPECT_TRUE( *node.findParam( hashed_string( "A" ) ) == "2" );
     SW_EXPECT_TRUE( node.findParam( hashed_string( "B" ) ) == nullptr );
@@ -809,13 +832,13 @@ SW_TEST_CASE( GimmickTest, BuiltinMoverModeReadsEnumeratorNames )
     for ( const utf8* pMode : { "Once", "Loop", "PingPong" } )
     {
         GimmickDef def;
-        def.addNode( hashed_string( "m" ), hashed_string( "Mover" ) ).setParam( hashed_string( "mode" ), pMode );
+        GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "m" ), hashed_string( "Mover" ) ), hashed_string( "mode" ), pMode );
         Gimmick           circuit;
         ValidationContext issues;
         SW_EXPECT_TRUE_MSG( circuit.populate( def, registry, issues ), pMode );
     }
     GimmickDef def;
-    def.addNode( hashed_string( "m" ), hashed_string( "Mover" ) ).setParam( hashed_string( "mode" ), "pingpong" );
+    GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "m" ), hashed_string( "Mover" ) ), hashed_string( "mode" ), "pingpong" );
     Gimmick           circuit;
     ValidationContext issues;
     SW_EXPECT_FALSE( circuit.populate( def, registry, issues ) );
@@ -916,7 +939,7 @@ SW_TEST_CASE( GimmickTest, FlagNodeNeedsDeclaredFlagWhenRead )
     GimmickNodeRegistry registry;
     GimmickNodeRegistry::registerBuiltinTypes( registry );
     GimmickDef def;
-    def.addNode( hashed_string( "done" ), hashed_string( "Flag" ) ).setParam( hashed_string( "flag" ), "gimmickTest.undeclaredOpened" );
+    GimmickNodeDefTestAccess::setParam( def.addNode( hashed_string( "done" ), hashed_string( "Flag" ) ), hashed_string( "flag" ), "gimmickTest.undeclaredOpened" );
     ValidationContext issues;
     SW_EXPECT_FALSE( Gimmick::validate( def, registry, issues ) );
     SW_REQUIRE_FALSE( issues.getIssues().empty() );
@@ -1028,11 +1051,11 @@ SW_TEST_CASE( GimmickTest, ActuatorOutputPortRelinksAfterRebuild )
     pSensor->setTrigger( true );
     GimmickComponent* pGimmick = pOwner->addComponent<GimmickComponent>();
     pGimmick->addNode( hashed_string( "hazard" ), hashed_string( "Hazard" ), "" );
-    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+    SW_REQUIRE_TRUE( GimmickComponentTestAccess::rebuild( *pGimmick ) );
 
     pGimmick->clearCircuit();
     pGimmick->addNode( hashed_string( "enable" ), hashed_string( "Enable" ), "startEnabled=1", pDoor->getHandle() );
-    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+    SW_REQUIRE_TRUE( GimmickComponentTestAccess::rebuild( *pGimmick ) );
     manager.beginPlay(); // 시작이 작동기를 한 번 적용한다
     SW_EXPECT_TRUE( pDoor->isActiveSelf() );
 }
@@ -1167,9 +1190,9 @@ SW_TEST_CASE( GimmickTest, SpawnerCountsLiveSpawnsByTheirMark )
     pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
     pGimmick->addNode( hashed_string( "spawn" ), hashed_string( "Spawner" ), "maxCount=9; maxAlive=1" );
     pGimmick->addWire( "signal.Active", "spawn.Spawn" );
-    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+    SW_REQUIRE_TRUE( GimmickComponentTestAccess::rebuild( *pGimmick ) );
     manager.beginPlay();
-    const int32 spawner = pGimmick->findNode( hashed_string( "spawn" ) ).value();
+    const int32 spawner = GimmickComponentTestAccess::findNode( *pGimmick, hashed_string( "spawn" ) ).value();
     // 신호를 켰다 끄고, 켠 스텝에 Spawner 가 냈는지를 돌려준다.
     const auto press = [pGimmick, pTrigger, spawner]()
     {

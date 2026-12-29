@@ -94,12 +94,6 @@ namespace sw
         { return device.submitTextureUpload( texture, desc ); } );
     }
 
-    bool RHITransferUtil::uploadTexture2DRegionAndWait( IRHIDevice& device, RHITextureHandle texture, const RHITextureRegionUploadDesc& desc )
-    {
-        return submitUploadAndWait( device, [&]
-        { return device.submitTextureRegionUpload( texture, desc ); } );
-    }
-
     bool RHITransferUtil::readbackTexture2DAndWait( IRHIDevice& device, RHITextureHandle texture, uint32 mip, uint32 arraySlice, vector<uint8>& outBytes,
                                                     RHITextureMipSpan& outLayout )
     {

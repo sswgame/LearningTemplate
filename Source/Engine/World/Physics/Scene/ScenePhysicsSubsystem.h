@@ -135,10 +135,8 @@ namespace sw
         ScopedPhysicsRead& operator=( const ScopedPhysicsRead& ) = delete;
         ~ScopedPhysicsRead();
 
-        /** @brief 3D 질의 창입니다(3D 씬이 없으면 nullptr). 워커가 함께 불러도 된다. */
-        const IPhysicsScene3D* findQuery3D() const { return _pQuery3D; }
-
     private:
+        friend struct ScopedPhysicsReadTestAccess; ///< 테스트만 비공개 멤버를 본다
         friend class ScenePhysicsSubsystem;
         ScopedPhysicsRead( ScenePhysicsSubsystem& owner, const IPhysicsScene3D* pQuery3D, const IPhysicsScene2D* pQuery2D );
 
@@ -266,13 +264,6 @@ namespace sw
          *          바이트가 잘렸으면 오류를 남기고 false 이며 아무것도 바꾸지 않습니다. 바디 사용자 값은 오브젝트 id 라 문맥의 id 표로 옮긴다.
          */
         [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const SubsystemSimulationRestoreContext& context );
-        /**
-         * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`ScopedPhysicsRead`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
-         * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.
-         */
-        [[nodiscard]] ScopedPhysicsRead openReadScope();
-        /** @brief (게임 스레드) 워커를 기다린 뒤 구간을 닫고 "읽는 워커 없음" 증표를 돌려줍니다 — 씬을 고치는 길이 이 증표를 받는다. */
-        [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead scope );
         /** @brief 마지막 프레임이 낸 3D 접촉 이벤트입니다(스텝 순서). 다음 `step` 까지 그대로입니다. */
         const vector<PhysicsContactEvent3D>& getFrameEvents3D() const { return _frameEvent3Ds; }
         /** @brief 마지막 프레임이 낸 2D 접촉 이벤트입니다. */
@@ -298,8 +289,6 @@ namespace sw
         void registerComponent( PhysicsComponent* pComponent );
         /** @brief 물리 컴포넌트를 뺍니다. */
         void unregisterComponent( PhysicsComponent* pComponent );
-        /** @brief 지금까지 바닥을 물은 수입니다(움직인 것만 묻는지 보는 테스트 · 진단). */
-        const DevCounter& getFloorCheckCount() const;
         /** @brief 등록된 물리 컴포넌트 수입니다(진단 · 테스트). */
         uint32 getComponentCount() const;
         /** @brief 단계 @p phase 에 등록된 물리 컴포넌트 목록입니다(순서 없음, 편집 중에도 있다). 에디터 시각화가 씬 전체를 훑지 않고 이것을 봅니다. */
@@ -342,7 +331,8 @@ namespace sw
         DebrisBudget& getDebrisBudget() { return _debrisBudget; }
 
     private:
-        friend class PhysicsComponent; ///< 첫 바디를 알린다(`markObjectSpawned`) — 나타남 표시는 바디를 만드는 쪽만 적는다
+        friend struct ScenePhysicsSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+        friend class PhysicsComponent;                 ///< 첫 바디를 알린다(`markObjectSpawned`) — 나타남 표시는 바디를 만드는 쪽만 적는다
 
         /** @brief 첫 바디가 생긴 오브젝트 하나입니다(`markObjectSpawned`). */
         struct SpawnedObject
@@ -492,6 +482,15 @@ namespace sw
          * @details 미리보기 씬 정책(`ScenePreviewPolicy::_fixedStepOverride`)이 부른다. 서브스텝 수 · 프레임당 상한은 그대로 설정 표의 것이다. 음수는 거절하고 오류를 알린다.
          */
         void setFixedStepOverride( Duration step );
+        /**
+         * @brief (게임 스레드, 스텝 밖) 워커가 함께 읽는 구간을 엽니다(`ScopedPhysicsRead`). 열린 동안 스텝은 돌지 않는다(검사 구성 단언).
+         * @details 씬을 만들지 않는다 — 아직 없는 차원은 질의 창이 nullptr 이다.
+         */
+        [[nodiscard]] ScopedPhysicsRead openReadScope();
+        /** @brief (게임 스레드) 워커를 기다린 뒤 구간을 닫고 "읽는 워커 없음" 증표를 돌려줍니다 — 씬을 고치는 길이 이 증표를 받는다. */
+        [[nodiscard]] WorkerIdleKey<ScenePhysicsSubsystem> closeReadScope( ScopedPhysicsRead scope );
+        /** @brief 지금까지 바닥을 물은 수입니다(움직인 것만 묻는지 보는 테스트 · 진단). */
+        const DevCounter& getFloorCheckCount() const;
 
     private:
         GameObjectManager&                 _manager;          ///< 이 서비스를 가진 매니저(이벤트의 오브젝트 id 를 푼다)

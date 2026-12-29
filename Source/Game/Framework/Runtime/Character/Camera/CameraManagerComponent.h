@@ -67,9 +67,7 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
 
         /** @brief 뷰 타깃을 @p blend 로 바꿉니다. 같은 타깃이면 아무것도 하지 않습니다. */
-        void setViewTarget( const GameObjectHandle& target, const BlendCurveDef& blend );
-        /** @brief 뷰 타깃을 기본 블렌드로 바꿉니다. */
-        void                    setViewTarget( const GameObjectHandle& target ) { setViewTarget( target, _defaultBlend ); }
+        void                    setViewTarget( const GameObjectHandle& target, const BlendCurveDef& blend );
         const GameObjectHandle& getViewTarget() const { return _viewTarget; }
         /** @brief 충격을 더합니다(원점과 형태). 충격을 받는 위치는 이 카메라입니다. */
         void addImpulse( const CameraImpulseDef& def, const float3& origin ) { _impulseListener.addImpulse( def, origin ); }
@@ -78,7 +76,6 @@ namespace sw
 
         /** @brief 곧 볼 시점(대기 뷰)을 적습니다. 앞 대기 뷰를 갈음하고, 돌려준 구독이 풀리면(예고한 쪽이 사라지거나 컷이 왔다) 지웁니다 — 이미 다른 쪽이 갈음했으면 아무것도 하지 않습니다. */
         [[nodiscard]] Subscription setPendingView( const CameraPendingView& view );
-        bool                       hasPendingView() const { return _pendingView._camera.isValid(); }
         const CameraPendingView&   getPendingView() const { return _pendingView; }
         /** @brief 대기 뷰 카메라 오브젝트의 이름입니다. 대기 뷰가 없거나 그 오브젝트가 사라졌으면 `none` 입니다. */
         FUNCTION( Watch = "CameraManager.PendingCamera", Tooltip = "Name of the object the target's camera manager is about to look through; none without a pending view" )
@@ -94,8 +91,6 @@ namespace sw
         /** @brief 어느 플레이어의 매니저든 @p object 를 뷰 타깃으로 보고 있으면 true 입니다. 화면 시점을 모는 디렉터가 Custom 카메라에 있을 때(뷰 타깃) 그것을 찾는 쪽(사진 모드)이 씁니다. */
         static bool isViewTarget( const GameObjectManager& manager, const GameObjectHandle& object );
 
-        /** @brief 시간을 흘려 이번 포즈를 쓰도록 합니다(틱 안이면 카메라 시스템이 늦은 틱 뒤에 쓰고, 틱 밖이면 바로 쓴다). */
-        void updateCamera( float32 deltaTime );
         /** @brief 틱 안에서 미룬 블렌드 · 쓰기가 있으면 합니다(`CameraSystem` 이 디렉터 다음에 부른다, 테스트도 부른다). */
         void resolvePendingCamera();
 
@@ -106,6 +101,8 @@ namespace sw
         void onUnregister( GameObjectManager& manager ) override;
 
     private:
+        friend struct CameraManagerComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 블렌드 · 쓰기입니다(게임 스레드, 틱 밖). */
         void resolveCamera();
         /** @brief 대기 뷰의 카메라를 애니메이션 LOD · 메시 LOD 의 대기 뷰로 넣거나(있을 때) 지웁니다(틱 뒤 게임 스레드, `resolveCamera` 끝). */
@@ -121,6 +118,11 @@ namespace sw
         /** @brief 역할이 @p role 인 켜진 카메라 중 지금 타깃 다음 것(등록 순서, 자기 카메라 제외)으로 바꿉니다. 바꾼 타깃을 돌려줍니다. */
         GameObjectHandle cycleViewTarget( CameraRole role );
         uint32           getLocalPlayerIndex() const { return _localPlayerIndex; }
+        /** @brief 뷰 타깃을 기본 블렌드로 바꿉니다. */
+        void setViewTarget( const GameObjectHandle& target ) { setViewTarget( target, _defaultBlend ); }
+        bool hasPendingView() const { return _pendingView._camera.isValid(); }
+        /** @brief 시간을 흘려 이번 포즈를 쓰도록 합니다(틱 안이면 카메라 시스템이 늦은 틱 뒤에 쓰고, 틱 밖이면 바로 쓴다). */
+        void updateCamera( float32 deltaTime );
 
     private:
         PROPERTY( Category = "Camera", DisplayName = "View Target", Tooltip = "Object whose camera this player looks through" )

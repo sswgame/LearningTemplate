@@ -23,6 +23,16 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct MonsterCollectorGameModeComponentTestAccess @brief `MonsterCollectorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MonsterCollectorGameModeComponentTestAccess
+    {
+        static int32 getPartySize( const MonsterCollectorGameModeComponent& self ) { return self.getPartySize(); }
+        static int32 getLeaderXP( const MonsterCollectorGameModeComponent& self ) { return self.getLeaderXP(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestMonsterCollectorGameMode )
 
 using namespace sw;
@@ -160,7 +170,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, WinsAndCapturesLeadToVictory )
     game::ScopedGameScope scopedScope( fixture._scope );
     fixture.beginPlay();
     SW_REQUIRE_TRUE( fixture._pGameMode->isStarted() );
-    SW_EXPECT_EQUAL( 1000, fixture._pGameMode->getLeaderXP() ); // 레벨 10 의 총 경험치(보통 10³)
+    SW_EXPECT_EQUAL( 1000, MonsterCollectorGameModeComponentTestAccess::getLeaderXP( *fixture._pGameMode ) ); // 레벨 10 의 총 경험치(보통 10³)
     SW_EXPECT_FALSE( fixture._pGameMode->submitBall() );        // 걷는 동안은 전투 명령이 없다
 
     fixture.walkToEncounter();
@@ -169,13 +179,13 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, WinsAndCapturesLeadToVictory )
     SW_EXPECT_FALSE( fixture._pGameMode->submitAttack( 1 ) ); // 빈 슬롯
     SW_REQUIRE_TRUE( fixture._pGameMode->submitAttack( 0 ) );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 1024, fixture._pGameMode->getLeaderXP() ); // 56 × 3 / 7 = 24
+    SW_EXPECT_EQUAL( 1024, MonsterCollectorGameModeComponentTestAccess::getLeaderXP( *fixture._pGameMode ) ); // 56 × 3 / 7 = 24
 
     fixture.walkToEncounter();
     SW_REQUIRE_TRUE( fixture._pGameMode->submitBall() );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getCaptureCount() );
-    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getPartySize() );
+    SW_EXPECT_EQUAL( 2, MonsterCollectorGameModeComponentTestAccess::getPartySize( *fixture._pGameMode ) );
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getRemainingBallCount() );
 
     fixture.walkToEncounter();
@@ -268,7 +278,7 @@ SW_TEST_CASE( MonsterCollectorGameModeTest, ThrowFromBehindCatchesTheVisibleWild
     SW_REQUIRE_TRUE( fixture._pGameMode->submitThrowBall() );
     SW_EXPECT_EQUAL( MonsterCollectorPhase::Explore, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getCaptureCount() );
-    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getPartySize() );
+    SW_EXPECT_EQUAL( 2, MonsterCollectorGameModeComponentTestAccess::getPartySize( *fixture._pGameMode ) );
     SW_EXPECT_EQUAL( 2, fixture._pGameMode->getRemainingBallCount() );
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getFieldMonsterCount() );
     SW_EXPECT_FALSE( fixture._pGameMode->submitThrowBall() ); // 더 던질 상대가 없다

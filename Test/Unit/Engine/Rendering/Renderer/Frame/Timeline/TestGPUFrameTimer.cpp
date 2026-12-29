@@ -9,6 +9,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/IRHIDeviceTestAccess.h"
+
+namespace sw
+{
+    /** @struct GPUFrameTimerTestAccess @brief `GPUFrameTimer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUFrameTimerTestAccess
+    {
+        static bool publishFrame( GPUFrameTimer& self, const RHITimestampFrame& frame ) { return self.publishFrame( frame ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestGPUFrameTimer )
 
@@ -35,7 +45,7 @@ SW_TEST_CASE( GPUFrameClockTest, SampleIsEndMinusBegin )
 {
     GPUFrameTimer clock;
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 0u );
-    SW_EXPECT_TRUE( clock.publishFrame( makeFrame( 100.0f, 4100.0f ) ) );
+    SW_EXPECT_TRUE( GPUFrameTimerTestAccess::publishFrame( clock, makeFrame( 100.0f, 4100.0f ) ) );
     const GPUFrameSample sample = clock.getLatest();
     SW_EXPECT_EQUAL( sample._serial, 1u );
     SW_EXPECT_NEAR( 4.0f, sample._gpuMs, kTolerance );
@@ -46,12 +56,12 @@ SW_TEST_CASE( GPUFrameClockTest, SampleIsEndMinusBegin )
 SW_TEST_CASE( GPUFrameClockTest, UnrecordedSlotGivesNoSample )
 {
     GPUFrameTimer clock;
-    SW_EXPECT_FALSE( clock.publishFrame( makeFrame( 100.0f, -1.0f ) ) );
-    SW_EXPECT_FALSE( clock.publishFrame( makeFrame( -1.0f, 500.0f ) ) );
-    SW_EXPECT_FALSE( clock.publishFrame( makeFrame( 500.0f, 100.0f ) ) ); // 거꾸로
+    SW_EXPECT_FALSE( GPUFrameTimerTestAccess::publishFrame( clock, makeFrame( 100.0f, -1.0f ) ) );
+    SW_EXPECT_FALSE( GPUFrameTimerTestAccess::publishFrame( clock, makeFrame( -1.0f, 500.0f ) ) );
+    SW_EXPECT_FALSE( GPUFrameTimerTestAccess::publishFrame( clock, makeFrame( 500.0f, 100.0f ) ) ); // 거꾸로
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 0u );
-    SW_EXPECT_TRUE( clock.publishFrame( makeFrame( 0.0f, 1000.0f ) ) );
-    SW_EXPECT_FALSE( clock.publishFrame( RHITimestampFrame{} ) ); // 빈 프레임
+    SW_EXPECT_TRUE( GPUFrameTimerTestAccess::publishFrame( clock, makeFrame( 0.0f, 1000.0f ) ) );
+    SW_EXPECT_FALSE( GPUFrameTimerTestAccess::publishFrame( clock, RHITimestampFrame{} ) ); // 빈 프레임
     SW_EXPECT_EQUAL( clock.getLatest()._serial, 1u );
 }
 
@@ -69,7 +79,7 @@ SW_TEST_CASE( GPUFrameClockTest, DeviceWithoutTimestampsIsUnsupported )
     test::FakeRHIDevice provider; // 슬롯 수 0 — 드라이버가 쿼리를 주지 않는다
     closedClock.setWanted( true );
     SW_EXPECT_TRUE( closedClock.readBack( &provider, false ) == nullptr );
-    SW_EXPECT_TRUE( provider.isTimestampEnabled() );
+    SW_EXPECT_TRUE( IRHIDeviceTestAccess::isTimestampEnabled( provider ) );
     SW_EXPECT_TRUE( closedClock.getState()== GPUFrameTimerState::WarmingUp );
     for ( uint32 frameIndex = 0; frameIndex < GPUFrameTimer::kSlotOpenWaitFrames; ++frameIndex )
     {
@@ -102,9 +112,9 @@ SW_TEST_CASE( GPUFrameClockTest, SerialAdvancesOncePerReadBack )
     clock.setWanted( false );
     provider._timestampFrame = makeFrame( 0.0f, 2000.0f );
     SW_EXPECT_TRUE( clock.readBack( &provider, true ) != nullptr );
-    SW_EXPECT_TRUE( provider.isTimestampEnabled() );
+    SW_EXPECT_TRUE( IRHIDeviceTestAccess::isTimestampEnabled( provider ) );
     SW_EXPECT_TRUE( clock.readBack( &provider, false ) == nullptr );
-    SW_EXPECT_FALSE( provider.isTimestampEnabled() );
+    SW_EXPECT_FALSE( IRHIDeviceTestAccess::isTimestampEnabled( provider ) );
     SW_EXPECT_TRUE( clock.getState() == GPUFrameTimerState::Off );
     SW_EXPECT_FALSE( clock.isWritingFrame() );
 }

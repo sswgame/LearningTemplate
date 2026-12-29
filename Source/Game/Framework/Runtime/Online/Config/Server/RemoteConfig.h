@@ -109,18 +109,15 @@ namespace sw
         /** @brief 클라이언트에 보이는 키(`_bClientVisible`)의 키 · 값 해시입니다. 숨은 키가 바뀌어도 그대로다. */
         uint64 getSnapshotHash() const { return _snapshotHash; }
 
-        ServiceStoreResult getLastReloadResult() const { return _lastReloadResult; }
-        ServiceStoreResult getLastSetResult() const { return _lastSetResult; }
-        int32              getValueCount() const { return static_cast<int32>( _entryMap.size() ); }
-
         static const ServiceRecordTable<RemoteConfigValue>& getTable(); ///< "remote_config"
-        static bool                                         isValidKey( string_view key );
         /** @brief 실험 값 `이름:비중;이름:비중` 을 읽습니다. 이름 규칙, 비중(1 이상), 합 10000, 같은 이름 두 번이 틀리면 false 입니다. */
         [[nodiscard]] static bool parseVariants( string_view text, vector<RemoteConfigVariant>& outVariants );
         /** @brief 계정의 출시 버킷(0..9999)입니다. `isFeatureEnabled` 가 비율과 비교합니다. */
         static int32 computeRolloutBucket( string_view flag, uint64 accountID );
 
     private:
+        friend struct RemoteConfigTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         struct Entry
         {
             RemoteConfigValue _value{};
@@ -136,6 +133,8 @@ namespace sw
         /** @brief 값 하나를 버전 조건 + 감사 줄로 씁니다(저장소 스레드). 값은 커밋 버전이다. */
         static ServiceStoreRead<uint64> writeValue( IServiceStoreConnection& connection, const string& key, const RemoteConfigValue& value, const ServiceAuditEntry& audit,
                                                     uint64 expectedVersion );
+
+        static bool isValidKey( string_view key );
 
     private:
         map<string, Entry> _entryMap;

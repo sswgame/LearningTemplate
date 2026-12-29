@@ -187,8 +187,6 @@ namespace sw
          * @return 이미 놓인 셀 하나라도 남의 땅이면 false 이며 땅을 묶지 않는다.
          */
         [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
-        /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
-        bool setObject( int32 x, int32 y, const hashed_string& object );
         /**
          * @brief 칸 여럿에 오브젝트를 놓고 서식지는 끝에 한 번만 맞춥니다(칸마다 맞추면 중간 모양이 서식지 생김 · 사라짐 알림과 번호를 쓴다).
          * @param outRefusedList 놓지 못한 칸의 @p cells 안 번호입니다(앞 내용은 비운다). `setObject` 와 같은 까닭으로 거절한다.
@@ -226,7 +224,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         const hashed_string*         findObject( int32 x, int32 y ) const;
-        const TownCreature*          findCreature( const hashed_string& speciesID ) const;
         const HabitatInstance*       findHabitat( uint32 habitatInstanceID ) const;
         const vector<TownCreature>&  getCreatures() const { return _creatures; }
         const vector<CreatureHouse>& getHouses() const { return _houses; }
@@ -242,6 +239,8 @@ namespace sw
         int32 getHeight() const { return _topology._height; }
 
     private:
+        friend struct CreatureTownTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
 
         ENUM()
@@ -282,6 +281,9 @@ namespace sw
         hashed_string getAppealTierName() const;
         /** @brief 빌린 시계의 날을 반환합니다. */
         int32 getDay() const;
+        /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
+        bool                setObject( int32 x, int32 y, const hashed_string& object );
+        const TownCreature* findCreature( const hashed_string& speciesID ) const;
 
     private:
         PROPERTY( CustomState )

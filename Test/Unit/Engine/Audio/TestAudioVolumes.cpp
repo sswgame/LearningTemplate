@@ -1,15 +1,17 @@
 #include "pch.h"
 
-#include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Component/AudioAmbientEmitterComponent.h"
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
+#include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"
+#include "Unit/Engine/Audio/Scene/SceneAudioSubsystemTestAccess.h"
+#include "Unit/Engine/World/Object/Component/BlendVolumeComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAudioVolumes )
 
@@ -55,10 +57,10 @@ SW_TEST_CASE( AudioVolumesTest, ReverbZoneWeightFallsOffOutsideItsBoundary )
     pZone->setSnapshot( hashed_string( "Cave" ) );
     pZone->setVolume( VolumeShape::makeBox( float3{ 5.0f, 5.0f, 5.0f } ), 2.0f, 1.0f, 0.0f );
 
-    SW_EXPECT_NEAR( 1.0f, pZone->computeWeight( float3{ 0.0f, 0.0f, 0.0f } ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, pZone->computeWeight( float3{ 5.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 면 위
-    SW_EXPECT_NEAR( 0.5f, pZone->computeWeight( float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 면에서 1 m 밖
-    SW_EXPECT_NEAR( 0.0f, pZone->computeWeight( float3{ 7.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 반경 끝
+    SW_EXPECT_NEAR( 1.0f, BlendVolumeComponentTestAccess::computeWeight( *pZone, float3{ 0.0f, 0.0f, 0.0f } ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, BlendVolumeComponentTestAccess::computeWeight( *pZone, float3{ 5.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 면 위
+    SW_EXPECT_NEAR( 0.5f, BlendVolumeComponentTestAccess::computeWeight( *pZone, float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 면에서 1 m 밖
+    SW_EXPECT_NEAR( 0.0f, BlendVolumeComponentTestAccess::computeWeight( *pZone, float3{ 7.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 반경 끝
     SW_EXPECT_NEAR( 0.0f, manager.getSubsystem<SceneAudioSubsystem>().getZoneIntensity( hashed_string( "Cave" ) ), 0.0f );
 }
 
@@ -80,7 +82,7 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
 
     GameObjectManager    manager;
     SceneAudioSubsystem& sceneAudio = manager.getSubsystem<SceneAudioSubsystem>();
-    sceneAudio.setAudioEngine( &offline.getEngine() );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, &offline.getEngine() );
     GameObject* const pListener = manager.createGameObject( hashed_string( "Listener" ) );
     SW_REQUIRE_NOT_NULL( pListener );
     SW_REQUIRE_NOT_NULL( pListener->addComponent<AudioListenerComponent>() );
@@ -108,18 +110,18 @@ SW_TEST_CASE( AudioVolumesTest, OverlappingReverbZonesBlendByPriority )
     manager.flushSceneTransforms(); // `update` 를 직접 부르면 프레임의 펼치기가 없다
 
     // 홀 1 → 동굴 반 무게(홀 0.5 · 동굴 0.5) → 굴 반 무게(홀 0.25 · 동굴 0.25 · 굴 0.5).
-    sceneAudio.update( 0.016f, nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
     SW_EXPECT_NEAR( 0.25f, sceneAudio.getZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.25f, sceneAudio.getZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, sceneAudio.getZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
 
     // 굴을 가장 낮게 — 굴 0.5 를 홀(무게 1)이 다 덮고 동굴이 반을 가져간다.
     pTunnel->setVolume( VolumeShape::makeSphere( 1.0f ), 0.0f, 0.5f, -1.0f );
-    sceneAudio.update( 0.016f, nullptr, nullptr );
+    SceneAudioSubsystemTestAccess::update( sceneAudio, 0.016f, nullptr, nullptr );
     SW_EXPECT_NEAR( 0.5f,sceneAudio.getZoneIntensity( hashed_string( "Hall" ) ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.5f, sceneAudio.getZoneIntensity( hashed_string( "Cave" ) ), 1.0e-5f );
     SW_EXPECT_NEAR( 0.0f, sceneAudio.getZoneIntensity( hashed_string( "Tunnel" ) ), 1.0e-5f );
-    sceneAudio.setAudioEngine( nullptr );
+    SceneAudioSubsystemTestAccess::setAudioEngine( sceneAudio, nullptr );
 }
 
 SW_TEST_FILE_END()

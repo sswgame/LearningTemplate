@@ -15,24 +15,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
+#include "Unit/Engine/Rendering/Graphics/Texture/TextureCacheTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+namespace sw::editor
+{
+    /** @struct EditorRenderViewSubsystemTestAccess @brief `EditorRenderViewSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorRenderViewSubsystemTestAccess
+    {
+        static const EditorPreviewViewTarget* findPreviewTarget( const EditorRenderViewSubsystem& self, uint32 id ) { return self.findPreviewTarget( id ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorUIFrameOutput )
 
 using namespace sw;
 using namespace sw::editor;
-
-/** @brief 텍스처 캐시 안을 보는 테스트 창구입니다(`PROPERTY( Transient )` 칸을 읽는다). */
-struct TextureCacheTestAccess
-{
-    static constexpr const utf8* kRenderTargetDeclarationField = "_renderTargetDeclarationMap";
-
-    /** @brief 남은 렌더 타깃 선언 수입니다. 이 테스트 스레드만 선언을 고쳐 잠금 없이 읽는다(로드 스레드는 읽기만 한다). */
-    static size_t getRenderTargetDeclarationCount( const TextureCache& cache )
-    {
-        return test::ReflectedFieldRead::readReference<unordered_map<string, TextureCache::RenderTargetDeclaration>>( cache, kRenderTargetDeclarationField ).size();
-    }
-};
 
 /**
  * @brief [EditorUIFrameOutputTest] UI 프레임이 쓴 그린 뷰 · 자리 · 초점 · 다시 그릴 까닭은 넘긴 뒤에만 게임 쪽에 보이고, 다음 UI 프레임의 쓰기는 다음 넘김까지 숨는다
@@ -136,7 +134,7 @@ SW_TEST_CASE( EditorUIFrameOutputTest, TargetStatesReachUIAtFrameStart )
 
     // 게임 틱 — FitPreviewTarget 의 적용이 슬롯을 만든다(디바이스가 없어 렌더 타깃은 요청하지 않는다). 넘기기 전에는 UI 에 없다.
     views.ensurePreviewTargetSize( targetID, 64, 32 );
-    SW_EXPECT_TRUE( views.findPreviewTarget( targetID ) != nullptr );
+    SW_EXPECT_TRUE( EditorRenderViewSubsystemTestAccess::findPreviewTarget( views, targetID ) != nullptr );
     views.clearViewDrawnMarks();
     SW_EXPECT_TRUE( views.findUIPreviewTargetState( targetID ) == nullptr );
 
@@ -188,7 +186,7 @@ SW_TEST_CASE( EditorRenderViewTargetTest, ResizeAndFreeLeaveNoDeclaration )
 {
     test::FakeBindlessFactory device;
     TextureCache&             textures       = editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>();
-    IRHIDevice* const         pPreviousDevice = textures.getBoundDevice();
+    IRHIDevice* const         pPreviousDevice = TextureCacheTestAccess::getBoundDevice( textures );
     textures.linkDevice( &device );
     const size_t declaredBefore =TextureCacheTestAccess::getRenderTargetDeclarationCount( textures );
     {

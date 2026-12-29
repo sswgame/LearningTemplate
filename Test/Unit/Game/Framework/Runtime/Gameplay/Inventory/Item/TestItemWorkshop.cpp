@@ -20,6 +20,21 @@
 #include "Framework/TestTags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
+namespace sw
+{
+    /** @struct ItemWorkshopTestAccess @brief `ItemWorkshop` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ItemWorkshopTestAccess
+    {
+        static InventoryCommandResult evaluateEvolve( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, const hashed_string& targetID ) { return ItemWorkshop::evaluateEvolve( bag, equipment, equipSlot, bagSlot, targetID ); }
+    };
+
+    /** @struct EquipmentTestAccess @brief `Equipment` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EquipmentTestAccess
+    {
+        static EquipResult unequip( Equipment& self, const hashed_string& slot, vector<InventorySlot>& outRemovedList ) { return self.unequip( slot, outRemovedList ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestItemWorkshop )
 
 using namespace sw;
@@ -406,7 +421,7 @@ SW_TEST_CASE( ItemWorkshopTest, TagTierEffectsFollowTheWornTagCount )
     SW_REQUIRE_EQUAL( size_t( 2 ), effects.size() ); // 채운 단계가 모두 걸린다
     SW_EXPECT_TRUE( effects[1]._effectID == hashed_string( "GE_Blaze" ) );
 
-    SW_REQUIRE_TRUE( equipment.unequip( hashed_string( "Head" ), removedList ) == EquipResult::Ok );
+    SW_REQUIRE_TRUE( EquipmentTestAccess::unequip( equipment, hashed_string( "Head" ), removedList ) == EquipResult::Ok );
     equipment.collectWornEffects( effects );
     SW_REQUIRE_EQUAL( size_t( 1 ), effects.size() );
     SW_EXPECT_TRUE( effects[0]._effectID == hashed_string( "GE_Spark" ) );
@@ -468,7 +483,7 @@ SW_TEST_CASE( ItemWorkshopTest, EvolutionSwapsTheItemAndRevertsIt )
     ItemWorkshop::collectEvolveTargets( bag, equipment, none, slot, targets );
     SW_EXPECT_TRUE( targets.empty() ); // 강화 전이고, hood 는 끼운 보석을 받을 칸이 없다
     SW_EXPECT_TRUE( ItemWorkshop::evolve( bag, equipment, none, slot, elite ) == InventoryCommandResult::NotUsable );
-    SW_EXPECT_TRUE( ItemWorkshop::evaluateEvolve( bag, equipment, none, slot, hashed_string( "hood" ) ) == InventoryCommandResult::Refused );
+    SW_EXPECT_TRUE( ItemWorkshopTestAccess::evaluateEvolve( bag, equipment, none, slot, hashed_string( "hood" ) ) == InventoryCommandResult::Refused );
 
     DeterministicRandom32 random{ 1u };
     EnhanceResult         result = EnhanceResult::None;

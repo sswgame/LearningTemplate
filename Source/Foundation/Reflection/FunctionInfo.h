@@ -69,9 +69,6 @@ namespace sw
 
         /** @brief 인자 개수입니다. */
         uint32 getParameterCount() const noexcept { return static_cast<uint32>( _parameters.size() ); }
-
-        /** @brief 커스텀 메타데이터 태그를 조회합니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
     };
 
     /**

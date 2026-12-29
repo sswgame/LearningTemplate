@@ -13,6 +13,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ArenaGameModeComponentTestAccess @brief `ArenaGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ArenaGameModeComponentTestAccess
+    {
+        static bool giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster ) { return ArenaGameModeComponent::giveEnemySet( abilities, setID, pMonsters, monster ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestArenaEnemyStats )
 
 using namespace sw;
@@ -59,7 +68,7 @@ SW_TEST_CASE( ArenaEnemyStatsTest, RowAndSetFillTheCombatSet )
 {
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
-    SW_REQUIRE_TRUE( ArenaGameModeComponent::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), &fixture._monsters, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
+    SW_REQUIRE_TRUE( ArenaGameModeComponentTestAccess::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), &fixture._monsters, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
     SW_EXPECT_EQUAL( 40.0f, fixture.read( CombatAttributes::health() ) );
     SW_EXPECT_EQUAL( 40.0f, fixture.read( CombatAttributes::maxHealth() ) );
     SW_EXPECT_EQUAL( 4.0f, fixture.read( CombatAttributes::attackPower() ) );
@@ -75,8 +84,8 @@ SW_TEST_CASE( ArenaEnemyStatsTest, MissingTableOrRowGivesNothing )
     SW_EXPECT_LOG( "ArenaGameMode.EnemyRowMissing" );
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture._bReady == SW_TRUE );
-    SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), nullptr, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
-    SW_EXPECT_FALSE( ArenaGameModeComponent::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), &fixture._monsters, CatalogKey<MonsterDef>{ hashed_string( "ghost" ) } ) );
+    SW_EXPECT_FALSE( ArenaGameModeComponentTestAccess::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), nullptr, CatalogKey<MonsterDef>{ hashed_string( "arena_grunt" ) } ) );
+    SW_EXPECT_FALSE( ArenaGameModeComponentTestAccess::giveEnemySet( *fixture._pUnit, hashed_string( "ArenaGrunt" ), &fixture._monsters, CatalogKey<MonsterDef>{ hashed_string( "ghost" ) } ) );
     SW_EXPECT_FALSE( fixture._pUnit->hasAttribute( CombatAttributes::health() ) );
 }
 

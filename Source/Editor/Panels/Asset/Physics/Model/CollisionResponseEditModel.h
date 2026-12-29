@@ -49,7 +49,6 @@ namespace sw::editor
         [[nodiscard]] bool applyText( string_view text );
 
         const PhysicsSettings& getPhysicsSettings() const { return _physicsSettings; }
-        const string&          getText() const { return _text; }
         /** @brief 프로필 쌍의 응답 표입니다. 문서를 읽을 때 한 번 만들어 프레임마다 다시 만들지 않는다. */
         const CollisionLayers& getCollisionLayers() const { return _layers; }
 
@@ -71,6 +70,8 @@ namespace sw::editor
         [[nodiscard]] static const string& getProjectDocumentPath();
 
     private:
+        friend struct CollisionResponseEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ToolAssetLoadResult readDocument( string_view path, CollisionResponseDocument& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, CollisionResponseDocument&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 원문 @p text 를 물리 설정으로 읽습니다. 읽지 못하면 까닭(상태 줄 글)이 오류입니다. */

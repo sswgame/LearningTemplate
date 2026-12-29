@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Gameplay/Progression/StoryRoster.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Character/Combat/Damage/ElementChartTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRPGProgressionRules )
 
@@ -173,7 +174,7 @@ SW_TEST_CASE( SquadBurstTest, ChainsInOrderAndSyncsLevels )
 SW_TEST_CASE( ElementReactionTest, ConsumesAuraOnReaction )
 {
     sw::ElementChart chart;
-    chart.addReaction( sw::ElementReactionParams{ "Water", "Fire", "Vaporize", "", 1.5f } );
+    sw::ElementChartTestAccess::addReaction( chart, sw::ElementReactionParams{ "Water", "Fire", "Vaporize", "", 1.5f } );
     sw::hashed_string aura;
     SW_EXPECT_TRUE( chart.applyElement( aura, "Water" )._reaction.empty() );
     SW_EXPECT_TRUE( chart.applyElement( aura, "Fire" )._reaction == sw::hashed_string( "Vaporize" ) );

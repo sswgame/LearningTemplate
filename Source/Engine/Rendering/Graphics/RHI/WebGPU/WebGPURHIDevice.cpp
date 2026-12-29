@@ -1137,18 +1137,6 @@ namespace sw
         openFrameEncoder();
     }
 
-    void WebGPURHIDevice::executeCommandListImmediateInternal( IRHICommandList* pCmdList )
-    {
-        WebGPURHICommandContext* const pList = static_cast<WebGPURHICommandContext*>( pCmdList );
-        if ( pList == nullptr )
-            return;
-        WebGPUOwned<WGPUCommandBuffer> commands = pList->takeFinishedCommandBuffer();
-        if ( commands == nullptr )
-            return;
-        _pendingCommandBuffers.push_back( std::move( commands ) );
-        submitPending();
-    }
-
     void WebGPURHIDevice::allocateConstantSlice( const void* pData, uint32 size, uint64 bindBytes, WGPUBuffer& outBuffer, uint64& outOffset )
     {
         // 리스트 컨텍스트도 이 링을 잠금 없이 고친다. 병렬 기록이 없는 계약(위 static_assert)을 Debug 에서 스레드로 확인한다.

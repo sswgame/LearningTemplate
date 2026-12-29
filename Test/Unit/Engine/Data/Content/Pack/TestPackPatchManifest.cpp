@@ -3,6 +3,7 @@
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PlatformFileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
@@ -14,10 +15,30 @@
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/Pack/PackManagerTestAccess.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
+#include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 
 #include <type_traits>
+
+namespace sw
+{
+    /** @struct PackPatchManifestTestAccess @brief `PackPatchManifest` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackPatchManifestTestAccess
+    {
+        static bool validateSignatureText( const PackPatchManifest& self, string_view sourceName ) { return self.validateSignatureText( sourceName ); }
+    };
+
+    /** @struct AtomicFileWriterTestAccess @brief `AtomicFileWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AtomicFileWriterTestAccess
+    {
+        static bool markSparse( AtomicFileWriter& self )
+        {
+            return self._pFile != nullptr && PlatformFileUtil::markSparse( self._pFile );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPackPatchManifest )
 
@@ -184,7 +205,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
         SW_EXPECT_LOG( "PackManager.ChunkManifestUnsigned" );
         SW_EXPECT_FALSE( packs.mountPackFolder( scan ).has_value() );
-        SW_EXPECT_EQUAL( size_t{ 0 }, packs.getMountedPackCount() );
+        SW_EXPECT_EQUAL( size_t{ 0 }, PackManagerTestAccess::getMountedPackCount( packs ) );
     }
     // 가짜 제공자는 목록 서명을 확인하지 못한다. 목록은 신뢰를 걸기 전에 읽고 청크 마운트만 서명 채널로 본다(목록 서명은 `PackPatchCommandLineTest.CheckPatch` 가 실제 키로 본다).
     {
@@ -268,7 +289,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     desc._threadPoolThreadCount = 1;
     desc._maxInFlightCount      = 1;
     AsyncFileIOSubsystem io;
-    SW_REQUIRE_TRUE( io.initialize( desc ) );
+    SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, desc ) );
 
     mutex             latch;
     UniqueLock<mutex> latchLock{ latch };
@@ -291,7 +312,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     second.wait();
     SW_EXPECT_TRUE( bFirstSucceeded );
     SW_EXPECT_FALSE( bSecondSucceeded );
-    io.shutdown();
+    AsyncFileIOSubsystemTestAccess::shutdown( io );
     reader.close();
     blocker.close();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
@@ -393,7 +414,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
 
     AtomicFileWriter file;
     SW_REQUIRE_TRUE( file.open( packPath ).has_value() );
-    if ( file.markSparse() == false )
+    if ( AtomicFileWriterTestAccess::markSparse( file ) == false )
         SW_TEST_SKIP( "the scratch volume cannot hold sparse files - a 2.5 GiB pack would be written for real" ); // 소멸하는 쓰기가 임시 파일을 지운다
     SW_REQUIRE_TRUE( file.appendZeros( payloadOffset ).has_value() );                                             // 성긴 파일의 구멍 — 디스크를 쓰지 않는다
     SW_REQUIRE_TRUE( file.append( pPayload, payloadSize ).has_value() );
@@ -437,7 +458,7 @@ SW_TEST_CASE( PackPatchTest, FailedSignLeavesManifestUnchanged )
     digest._byteArray[0] = 1;
     SW_EXPECT_FALSE( PackPatchManifest::sign( provider, "not a key", digest, manifest ) );
     SW_EXPECT_TRUE( manifest._indexSHA256Hex.empty() && manifest._signatureHex.empty() );
-    SW_EXPECT_TRUE( manifest.validateSignatureText( "test" ) );
+    SW_EXPECT_TRUE( PackPatchManifestTestAccess::validateSignatureText( manifest, "test" ) );
 }
 
 SW_TEST_FILE_END()

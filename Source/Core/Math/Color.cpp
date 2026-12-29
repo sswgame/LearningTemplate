@@ -21,10 +21,6 @@ namespace sw
             static constexpr float32 kSRGBGamma        = 2.4f;
             static constexpr float32 kSRGBEncodeCutoff = 0.0031308f;
 
-            /** @brief 초록 · 파랑이 가장 큰 채널일 때 색상이 시작하는 구간입니다. */
-            static constexpr float32 kGreenSector = 2.0f;
-            static constexpr float32 kBlueSector  = 4.0f;
-
             /** @brief 0~1 로 자르고 가장 가까운 바이트로 바꿉니다. NaN 은 0 입니다 — `clamp` 는 NaN 을 그대로 넘겨 정수 변환이 정의되지 않았다. */
             static uint32 toByte( const float32 channel ) noexcept
             {
@@ -70,21 +66,6 @@ namespace sw
                 rgbs[row._spanChannel]          = span;
                 rgbs[row._secondChannel]        = second;
                 return Color{ rgbs[0] + minimum, rgbs[1] + minimum, rgbs[2] + minimum, alpha };
-            }
-
-            /** @brief RGB 의 색상(0~1)입니다. @p maximum · @p span 는 세 채널의 최댓값과 (최댓값 − 최솟값)이고, 폭이 0 이면 0 입니다. */
-            static float32 computeHue( const Color& color, const float32 maximum, const float32 span ) noexcept
-            {
-                if ( span <= 0.0f )
-                    return 0.0f;
-                float32 sector = 0.0f;
-                if ( maximum == color._r )
-                    sector = ( color._g - color._b ) / span;
-                else if ( maximum == color._g )
-                    sector = ( color._b - color._r ) / span + kGreenSector;
-                else
-                    sector = ( color._r - color._g ) / span + kBlueSector;
-                return MathUtil::repeat( sector / kHueSectorCount, 1.0f );
             }
 
             /// @brief 색온도 범위(K)입니다. 언리얼 `MakeFromColorTemperature` 와 같다.
@@ -171,11 +152,6 @@ namespace sw
         return BitUtil::packBytes( ColorInternal::toByte( _r ), ColorInternal::toByte( _g ), ColorInternal::toByte( _b ), ColorInternal::toByte( _a ) );
     }
 
-    uint32 Color::toArgb() const noexcept
-    {
-        return BitUtil::packBytes( ColorInternal::toByte( _a ), ColorInternal::toByte( _r ), ColorInternal::toByte( _g ), ColorInternal::toByte( _b ) );
-    }
-
     uint32 Color::toAbgr() const noexcept
     {
         return BitUtil::packBytes( ColorInternal::toByte( _a ), ColorInternal::toByte( _b ), ColorInternal::toByte( _g ), ColorInternal::toByte( _r ) );
@@ -187,24 +163,10 @@ namespace sw
         return ColorInternal::makeFromHueSpan( hue, span, value - span, alpha );
     }
 
-    float3 Color::toHueSaturationValue() const noexcept
-    {
-        const float32 maximum = MathUtil::max( _r, MathUtil::max( _g, _b ) );
-        const float32 span    = maximum - MathUtil::min( _r, MathUtil::min( _g, _b ) );
-        return float3{ ColorInternal::computeHue( *this, maximum, span ), maximum > 0.0f ? span / maximum : 0.0f, maximum };
-    }
-
     bool Color::isNearlyEqual( const Color& other, const float32 tolerance ) const noexcept
     {
         return MathUtil::isNearlyEqual( _r, other._r, tolerance ) && MathUtil::isNearlyEqual( _g, other._g, tolerance ) && MathUtil::isNearlyEqual( _b, other._b, tolerance ) &&
                MathUtil::isNearlyEqual( _a, other._a, tolerance );
-    }
-
-    void Color::toHex( utf8 ( &outText )[kHexTextSize] ) const noexcept
-    {
-        outText[0] = '#';
-        CharUtil::writeHexDigits( outText + 1, toRGBA(), 8, HexCase::Upper );
-        outText[9] = '\0';
     }
 
     Color Color::saturate() const noexcept

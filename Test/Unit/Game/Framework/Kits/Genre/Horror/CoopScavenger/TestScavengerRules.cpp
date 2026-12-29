@@ -7,27 +7,52 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerInventory.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerExpedition.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
+#include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerInventory.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerThreat.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Shop/ShopCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 #include "Game/Framework/Runtime/World/Environment/WorldClock.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
+
+namespace sw
+{
+    /** @struct ScavengerExpeditionTestAccess @brief `ScavengerExpedition` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScavengerExpeditionTestAccess
+    {
+        static ScavengerActionResult dropItem( ScavengerExpedition& self, int32 player, uint32 uid ) { return self.dropItem( player, uid ); }
+        static int32                 computeSellValue( const ScavengerExpedition& self ) { return self.computeSellValue(); }
+    };
+
+    /** @struct ScavengerQuotaTestAccess @brief `ScavengerQuota` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScavengerQuotaTestAccess
+    {
+        static int32 computeIncrease( const ScavengerQuota& self, int32 cycleIndex, float32 randomValue ) { return self.computeIncrease( cycleIndex, randomValue ); }
+        static bool  isMet( const ScavengerQuota& self ) { return self.isMet(); }
+    };
+
+    /** @struct ScavengerInventoryTestAccess @brief `ScavengerInventory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScavengerInventoryTestAccess
+    {
+        static float32 computeWeight( const ScavengerInventory& self ) { return self.computeWeight(); }
+        static bool    isHoldingTwoHanded( const ScavengerInventory& self ) { return self.isHoldingTwoHanded(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestScavengerRules )
 
@@ -249,7 +274,7 @@ namespace
             written << static_cast<uint8>( SW_FALSE );                              // 해 질 녘 알림
             sw::StateBytesTestUtil::appendBody( written, _expedition->getQuota() ); // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
             sw::StateBytesTestUtil::appendBody( written, _expedition->getFacility() );
-            sw::StateIO::writeRandom( written, random );
+            sw::StateIOTestAccess::writeRandom( written, random );
             shop.writeState( written ); // 가게는 반사 칸의 끝이고 값 코덱이라 제 바이트 그대로 놓인다
             written << static_cast<uint32>( 2 );
             for ( int32 player = 0; player < 2; ++player )
@@ -262,7 +287,7 @@ namespace
                 written << _expedition->findCrewMember( player )->_facing._x;
                 written << _expedition->findCrewMember( player )->_facing._y;
                 sw::StateIO::writeName( written, sw::hashed_string{} ); // 경고 받은 곳
-                sw::StateIO::writeCountdown( written, _expedition->findCrewMember( player )->_warnRemaining );
+                sw::StateIOTestAccess::writeCountdown( written, _expedition->findCrewMember( player )->_warnRemaining );
             }
             sw::StateIO::writeName( written, "rust" );
             director.writeState( written );
@@ -328,14 +353,14 @@ SW_TEST_CASE( ScavengerQuotaTest, IncreaseFollowsCycleAndNoise )
     sw::ScavengerQuota    quota;
     sw::ScavengerQuotaDef settings = ScavengerTestUtil::makeQuota( 100, 3, 5.0f );
     quota.initialize( settings );
-    SW_EXPECT_EQUAL( 106, quota.computeIncrease( 0, 0.5f ) ); // 100 × (1 + 1/16)
-    SW_EXPECT_EQUAL( 133, quota.computeIncrease( 0, 1.0f ) ); // × 1.25
-    SW_EXPECT_EQUAL( 80, quota.computeIncrease( 0, 0.0f ) );  // × 0.75
-    SW_EXPECT_EQUAL( 200, quota.computeIncrease( 3, 0.5f ) ); // 100 × (1 + 16/16)
+    SW_EXPECT_EQUAL( 106, sw::ScavengerQuotaTestAccess::computeIncrease( quota, 0, 0.5f ) ); // 100 × (1 + 1/16)
+    SW_EXPECT_EQUAL( 133, sw::ScavengerQuotaTestAccess::computeIncrease( quota, 0, 1.0f ) ); // × 1.25
+    SW_EXPECT_EQUAL( 80, sw::ScavengerQuotaTestAccess::computeIncrease( quota, 0, 0.0f ) );  // × 0.75
+    SW_EXPECT_EQUAL( 200, sw::ScavengerQuotaTestAccess::computeIncrease( quota, 3, 0.5f ) ); // 100 × (1 + 16/16)
 
     settings._randomness = 2.0f;
     quota.initialize( settings );
-    SW_EXPECT_EQUAL( 0, quota.computeIncrease( 0, 0.0f ) ); // 1 + 2 × (−0.5) = 0
+    SW_EXPECT_EQUAL( 0, sw::ScavengerQuotaTestAccess::computeIncrease( quota, 0, 0.0f ) ); // 1 + 2 × (−0.5) = 0
 }
 
 /**
@@ -353,7 +378,7 @@ SW_TEST_CASE( ScavengerQuotaTest, DeadlineCycle )
     quota.addFulfilled( 0 );
     quota.addFulfilled( -50 );
     SW_EXPECT_EQUAL( 100, quota.getFulfilled() );
-    SW_EXPECT_TRUE( quota.isMet() );
+    SW_EXPECT_TRUE( sw::ScavengerQuotaTestAccess::isMet( quota ) );
 
     SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::NotDue, quota.finishDay( random, bonus ) );
     SW_EXPECT_EQUAL( 0, quota.getDaysLeft() );
@@ -451,7 +476,7 @@ SW_TEST_CASE( ScavengerCarryTest, SlotsAndTwoHanded )
     SW_EXPECT_EQUAL( 20, taken._value );
 
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::Ok, carry.add( ScavengerTestUtil::makeScrap( 4, 40, 20.0f, true ) ) );
-    SW_EXPECT_TRUE( carry.isHoldingTwoHanded() );
+    SW_EXPECT_TRUE( sw::ScavengerInventoryTestAccess::isHoldingTwoHanded( carry ) );
     SW_REQUIRE_TRUE( carry.tryRemove( 1, taken ) );
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::HandsFull, carry.add( ScavengerTestUtil::makeScrap( 5, 50, 5.0f, false ) ) ); // 슬롯이 비어도
 
@@ -459,7 +484,7 @@ SW_TEST_CASE( ScavengerCarryTest, SlotsAndTwoHanded )
     carry.takeAll( allList );
     SW_EXPECT_EQUAL( size_t( 2 ), allList.size() ); // 뒤에 붙인다
     SW_EXPECT_EQUAL( 0, carry.getCount() );
-    SW_EXPECT_FALSE( carry.isHoldingTwoHanded() );
+    SW_EXPECT_FALSE( sw::ScavengerInventoryTestAccess::isHoldingTwoHanded( carry ) );
 }
 
 /**
@@ -486,7 +511,7 @@ SW_TEST_CASE( ScavengerCarryTest, SpeedAndState )
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 2, restored.getCount() );
-    SW_EXPECT_NEAR( 1025.0f, restored.computeWeight(), kScavengerTolerance );
+    SW_EXPECT_NEAR( 1025.0f, sw::ScavengerInventoryTestAccess::computeWeight( restored ), kScavengerTolerance );
 
     const auto readFixture = [&restored]( const sw::vector<sw::ScavengerScrap>& scraps )
     {
@@ -831,7 +856,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ActionsCheckPhaseAndTargets )
 {
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition->movePlayer( 0, "outside" ) );
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::Unavailable, _expedition->pickUp( 0, 1 ) );
-    SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, _expedition->dropItem( 0, 1 ) );
+    SW_EXPECT_EQUAL( sw::ScavengerActionResult::WrongPhase, sw::ScavengerExpeditionTestAccess::dropItem( *_expedition, 0, 1 ) );
     SW_EXPECT_NEAR( 0.0f, _expedition->applyDamage( 0, 10.0f ), kScavengerTolerance );
     _expedition->killPlayer( 0 );
     SW_EXPECT_EQUAL( 2, _expedition->countAlive() );
@@ -921,7 +946,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, BodyRecoveryLowersFine )
 
     SW_REQUIRE_TRUE( walk( *_expedition, 1, scrap._areaID ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition->pickUp( 1, bodyUid ) );
-    SW_EXPECT_TRUE( _expedition->findCrewMember( 1 )->_carry.isHoldingTwoHanded() );
+    SW_EXPECT_TRUE( sw::ScavengerInventoryTestAccess::isHoldingTwoHanded( _expedition->findCrewMember( 1 )->_carry ) );
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::HandsFull, _expedition->pickUp( 1, scrap._uid ) );
     SW_REQUIRE_TRUE( walk( *_expedition, 1, "ship" ) );
     SW_EXPECT_EQUAL( 1, _expedition->depositToShip( 1 ) );
@@ -1019,7 +1044,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, SellingFulfilsQuota )
     SW_EXPECT_EQUAL( 0, _expedition->sellAllShipScrap( result ) );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::NotCompany, result );
     SW_EXPECT_EQUAL( 30, _expedition->computeShipValue() );
-    SW_EXPECT_EQUAL( 22, _expedition->computeSellValue() ); // 남은 1 일 — 매입률 0.75, 22.5 를 버린다
+    SW_EXPECT_EQUAL( 22, sw::ScavengerExpeditionTestAccess::computeSellValue( *_expedition ) ); // 남은 1 일 — 매입률 0.75, 22.5 를 버린다
 
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->takeOff() );
     SW_EXPECT_EQUAL( 0, _expedition->getQuota().getDaysLeft() );

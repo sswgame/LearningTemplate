@@ -90,11 +90,6 @@ namespace sw
         /** @brief 문자열 내용을 반환합니다. 문자열이 아니면 스칼라를 dump 한 값(따옴표 없음)을 반환합니다. */
         string asString() const;
         /**
-         * @brief 멤버 @p key 의 글을 중간 사본 없이 @p outSecret 에 옮깁니다. 비어 있지 않은 글이면 true 입니다.
-         * @details 비밀(서비스 계정 키)을 `asString` 으로 꺼내면 지우지 않는 `string` 사본이 남는다. 문서 쪽 원본은 `JSONDocument::secureZero` 로 지운다.
-         */
-        [[nodiscard]] bool readSecret( string_view key, SecretText& outSecret ) const;
-        /**
          * @brief 칸 형식 @p fieldTypeName 이 `SecretText` 면 이 값을 칸 @p pField 에 `readSecret` 규칙으로 옮기고 그 결과를 돌려줍니다. 비밀 글 칸이 아니면 빈 값입니다.
          * @details 리플렉션 칸을 읽는 길(`JSONFields` · `JSONSerializer`)이 비밀 글 칸을 가르는 곳은 여기 하나다. 글 처리기는 가린 글만 알아 늘 실패하고, `asString` 은 지우지 않는 사본을 남긴다.
          */
@@ -163,11 +158,6 @@ namespace sw
             }
             return read != ReadResult::Invalid;
         }
-        /**
-         * @brief 객체 멤버 @p key 를 한 단위가 @p unitNanoseconds 나노초인 수로 읽어 길이로 넣습니다. 없을 때 규칙은 위 판과 같다.
-         * @details 단위는 부르는 쪽이 적는다(키 이름에서 짐작하지 않는다). 수가 int64 나노초를 넘으면 `JSON.DurationOutOfRange` 오류와 false 이고 @p inoutValue 는 그대로입니다.
-         */
-        [[nodiscard]] bool readMember( string_view key, Requirement requirement, int64 unitNanoseconds, Duration& inoutValue ) const;
 
         /**
          * @brief 이 서브트리를 JSON 문자열로 직렬화합니다. indent 가 음수이면 한 줄로 만듭니다.

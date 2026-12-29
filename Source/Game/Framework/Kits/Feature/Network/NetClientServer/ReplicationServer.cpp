@@ -507,10 +507,4 @@ namespace sw
                 _allIndices.push_back( static_cast<uint32>( worldIndex ) );
         }
     }
-
-    uint32 ReplicationServer::getAckedTick( int32 connectionID ) const
-    {
-        const ClientState* const pClient = _clientTable.find( connectionID );
-        return pClient != nullptr ? pClient->_ackedTick : 0;
-    }
 } // namespace sw

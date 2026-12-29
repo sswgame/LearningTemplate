@@ -148,8 +148,6 @@ namespace sw
         void detachRHIKeepingSRV( IRHIDevice* pDevice, RHIBindlessTexture& outRetired );
         /** @brief 품질 설정이 남긴 밉 사슬이 모두 GPU 에 있으면 true 입니다(스트리밍이 아직 위쪽 밉을 올리지 않았으면 false). */
         bool isFullyResident() const { return _streamedMipCount == 0; }
-        /** @brief 아직 GPU 에 없는 위쪽 밉 수입니다(품질 설정이 버린 밉은 세지 않는다). */
-        uint32 getPendingMipCount() const { return _streamedMipCount; }
         /** @brief GPU 에 있는 밉 수입니다(가장 큰 밉부터 끝 밉까지). 파일의 밉 수에서 빼면 지금 가장 큰 밉의 번호다(`TextureCache` 의 올리기 · 내리기). */
         uint32 getMipCount() const { return _mipCount; }
         /** @brief 지금 GPU 에 있는 가장 큰 밉의 번호입니다(파일의 밉 수 - `getMipCount`). 올라간 밉 수가 @p layout 의 밉 수 이하일 때만 부른다. */
@@ -171,8 +169,6 @@ namespace sw
          * @details 원본은 이 객체가 보관해 디바이스가 바뀌어도 칠한 내용이 남습니다. 공개 전(게임 스레드, `TextureCache::createCPUTexture`)에만 부릅니다.
          */
         void setCPUBytes( string_view name, uint32 width, uint32 height, vector<uint8> rgbaBytes );
-        /** @brief CPU 픽셀 원본을 GPU 에 업로드합니다(렌더 스레드). 이미 업로드되어 있으면 true 입니다. */
-        [[nodiscard]] bool loadFromCPUBytes( IRHIDevice* pDevice );
         /** @brief CPU 픽셀 원본 업로드의 1단계입니다(`beginUploadFromImage` 와 같은 규칙). 호출 전에 `isRHIValid` 로 이미 올라간 텍스처를 거릅니다. 원본이 없으면 `Failed` 입니다. */
         [[nodiscard]] Texture2DUploadStep beginUploadFromCPUBytes( IRHIDevice* pDevice, AsyncWait asyncWait );
         /**
@@ -267,24 +263,13 @@ namespace sw
 
         /** @brief DDS 가 알려 주는 DXGI 포맷 번호를 RHIFormat 으로 바꿉니다. 대응이 없으면 Unknown 입니다. */
         static RHIFormat toRHIFormatFromDXGI( uint32 dxgiFormat );
-        /**
-         * @brief 세 채널 실수(`R32G32B32_FLOAT`) 이미지를 네 채널(`R32G32B32A32_FLOAT`, 알파 1)로 폅니다. 밉 · 층의 바이트가 이어져 있어 텍셀마다 한 번이면 된다.
-         * @details 세 채널 실수 텍스처는 D3D · 데스크톱 Vulkan 에만 있고 모바일 Vulkan 은 대개, WebGPU 는 늘 없다 — 그런 장치에 올릴 때 쓴다(`docs/agents/Platform.md`).
-         *          언리얼도 `PF_R32G32B32F` 를 플랫폼이 못 쓰면 `PF_A32B32G32R32F` 로 올린다(기억).
-         * @return 원본이 세 채널 실수가 아니거나 바이트가 텍셀 크기의 배수가 아니면 false 이고 @p outImage 는 건드리지 않습니다.
-         */
-        [[nodiscard]] static bool expandToFourChannels( const DDSImageData& image, DDSImageData& outImage );
-        /**
-         * @brief 텍스처 품질(`-gv_textureMipDrop`)로 버릴 위쪽 밉을 고릅니다. 밉 사슬이 있는 텍스처만 줄이고, 남은 밉 0 은 `kMinMipDropExtent` 이상이고
-         *        블록 크기의 배수여야 합니다(BC 는 4 의 배수 — 아니면 백엔드가 만들지 못한다). 마지막 밉 하나는 늘 남깁니다.
-         * @details 밉이 하나뿐인 텍스처(UI 아이콘 · 글꼴 아틀라스 · 룩업 표)는 줄이지 않는다. 화면에 1:1 로 그리는 것이라 밉을 만들지 않기 때문이다.
-         */
-        static Texture2DMipDrop computeMipDrop( RHIFormat format, uint32 width, uint32 height, uint32 mipCount, int32 requestedDrop );
 
         /** @brief 밉을 버린 뒤 밉 0 의 짧은 변이 이보다 작아지지 않습니다(작은 텍스처는 버려도 얻는 메모리가 없다). */
         static constexpr uint32 kMinMipDropExtent = 64;
 
     private:
+        friend struct Texture2DTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 만든 텍스처 @p handle 에 @p upload 를 제출합니다. `Accepted` 면 @p outTicket 에 티켓을 담습니다. `Busy`(비차단일 때) · 거절 · 시간 초과면 텍스처를 지우고 그 결과를 돌려줍니다.
          * @details 첫 업로드 두 갈래(밉 사슬 · CPU 원본)가 같은 정리를 쓴다 — 따로 쓰면 한쪽만 지우기를 빠뜨린다.
@@ -322,6 +307,21 @@ namespace sw
         [[nodiscard]] bool clearForNewUpload( IRHIDevice* pDevice );
         /** @brief `releaseRHI` 와 같지만 지키던 번호는 남깁니다(올리다 실패 — 부르는 쪽이 그 번호를 누락 체커로 다시 묶는다). 산 번호는 놓는다. */
         void releaseRHIKeepingSRV( IRHIDevice* pDevice );
+        /** @brief CPU 픽셀 원본을 GPU 에 업로드합니다(렌더 스레드). 이미 업로드되어 있으면 true 입니다. */
+        [[nodiscard]] bool loadFromCPUBytes( IRHIDevice* pDevice );
+        /**
+         * @brief 세 채널 실수(`R32G32B32_FLOAT`) 이미지를 네 채널(`R32G32B32A32_FLOAT`, 알파 1)로 폅니다. 밉 · 층의 바이트가 이어져 있어 텍셀마다 한 번이면 된다.
+         * @details 세 채널 실수 텍스처는 D3D · 데스크톱 Vulkan 에만 있고 모바일 Vulkan 은 대개, WebGPU 는 늘 없다 — 그런 장치에 올릴 때 쓴다(`docs/agents/Platform.md`).
+         *          언리얼도 `PF_R32G32B32F` 를 플랫폼이 못 쓰면 `PF_A32B32G32R32F` 로 올린다(기억).
+         * @return 원본이 세 채널 실수가 아니거나 바이트가 텍셀 크기의 배수가 아니면 false 이고 @p outImage 는 건드리지 않습니다.
+         */
+        [[nodiscard]] static bool expandToFourChannels( const DDSImageData& image, DDSImageData& outImage );
+        /**
+         * @brief 텍스처 품질(`-gv_textureMipDrop`)로 버릴 위쪽 밉을 고릅니다. 밉 사슬이 있는 텍스처만 줄이고, 남은 밉 0 은 `kMinMipDropExtent` 이상이고
+         *        블록 크기의 배수여야 합니다(BC 는 4 의 배수 — 아니면 백엔드가 만들지 못한다). 마지막 밉 하나는 늘 남깁니다.
+         * @details 밉이 하나뿐인 텍스처(UI 아이콘 · 글꼴 아틀라스 · 룩업 표)는 줄이지 않는다. 화면에 1:1 로 그리는 것이라 밉을 만들지 않기 때문이다.
+         */
+        static Texture2DMipDrop computeMipDrop( RHIFormat format, uint32 width, uint32 height, uint32 mipCount, int32 requestedDrop );
 
         /** @brief 제출했고 끝나지 않은 위쪽 밉 업로드입니다(`beginUploadMips`). 새 텍스처는 `finishStreamIn` 가 등록해 바꿔 끼운다. */
         struct PendingStreamIn

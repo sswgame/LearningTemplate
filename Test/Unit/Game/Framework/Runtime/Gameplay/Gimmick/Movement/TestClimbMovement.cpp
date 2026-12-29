@@ -23,6 +23,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
+namespace sw
+{
+    /** @struct GimmickTriggerComponentTestAccess @brief `GimmickTriggerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GimmickTriggerComponentTestAccess
+    {
+        static void addOccupant( GimmickTriggerComponent& self, const GameObject& object ) { self.addOccupant( object ); }
+        static void removeOccupant( GimmickTriggerComponent& self, GameObjectHandle handle ) { self.removeOccupant( handle ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestClimbMovement )
 
 using namespace sw;
@@ -251,11 +261,11 @@ SW_TEST_CASE( ClimbMovementTest, FindClimbZoneFollowsOccupantListFromBeginPlay )
     GimmickTriggerComponent* pTrigger = pLadder->addComponent<GimmickTriggerComponent>();
     ClimbZoneComponent*      pZone    = pLadder->addComponent<ClimbZoneComponent>();
     GameObject*              pOccupant = manager.createGameObject( hashed_string( "OccupantIndexTest" ) );
-    pTrigger->addOccupant( *pOccupant );
+    GimmickTriggerComponentTestAccess::addOccupant( *pTrigger, *pOccupant );
     manager.beginPlay();
     SW_EXPECT_TRUE( ClimbZoneComponent::findClimbZone( manager, pOccupant->getHandle() ) == pZone );
 
-    pTrigger->removeOccupant( pOccupant->getHandle() );
+    GimmickTriggerComponentTestAccess::removeOccupant( *pTrigger, pOccupant->getHandle() );
     SW_EXPECT_TRUE( ClimbZoneComponent::findClimbZone( manager, pOccupant->getHandle() ) == nullptr );
 }
 

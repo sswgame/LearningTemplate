@@ -193,7 +193,6 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        bool   isActive() const { return _session.getRole() != NetSessionRole::None; }
         bool   isServer() const { return _session.isServer(); }
         bool   isClient() const { return _session.isClient(); }
         uint32 getCorrectionCount() const { return _predictedPawn.getCorrectionCount(); }
@@ -288,6 +287,11 @@ namespace sw
 
         /** @brief 두 상태가 같다고 볼 만큼 가까운가입니다(재조정 판정 — 자리 `HubPawnNetSettings::_reconcileTolerance` 안, 땅 여부가 같음). */
         bool isClose( const ShooterMoveState& left, const ShooterMoveState& right ) const;
+
+    private:
+        friend struct ShooterNetPawnComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool isActive() const { return _session.getRole() != NetSessionRole::None; }
 
     private:
         /** @brief 한 자리가 확인을 기다리는 맞음 주장의 상한입니다. 넘는 주장은 거절한다(보내는 쪽이 줄을 늘릴 수 없다). */

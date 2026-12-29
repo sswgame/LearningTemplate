@@ -6,6 +6,15 @@
 
 #include <type_traits>
 
+namespace sw
+{
+    /** @struct HTTPClientResponseTestAccess @brief `HTTPClientResponse` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HTTPClientResponseTestAccess
+    {
+        static optional<int64> parseDate( string_view text ) { return HTTPClientResponse::parseDate( text ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHTTPMessageParser )
 
 // HTTPMessageParserTest — 신뢰 경계: 받은 바이트를 요청 · 응답으로 읽는 증분 파서. 쪼개 넣기, chunked, 상한, 길이 머리의 모순을 본다(nogpu).
@@ -52,10 +61,13 @@ SW_TEST_CASE( HTTPMessageParserTest, ReadsARequestFedByteByByte )
     sw::HTTPMessageParser parser;
     parser.reset( sw::HTTPMessageType::Request, 1024 );
     SW_REQUIRE_TRUE( feedByteByByte( parser, "POST /token?x=1 HTTP/1.1\r\nHost: a.test\r\nContent-Length: 5\r\n\r\nhello" ) == sw::StreamParseResult::Complete );
-    SW_EXPECT_TRUE( parser.getMethod() == sw::HTTPMethod::Post );
-    SW_EXPECT_EQUAL( sw::string( "/token?x=1" ), parser.getTarget() );
     SW_REQUIRE_TRUE( sw::HTTPHeader::find( parser.getHeaders(), "host" ) != nullptr );
     SW_EXPECT_EQUAL( sw::string( "hello" ), bodyText( parser ) );
+    sw::HTTPServerRequest request;
+    SW_REQUIRE_TRUE( parser.takeRequest( request ) );
+    SW_EXPECT_TRUE( request._method == sw::HTTPMethod::Post );
+    SW_EXPECT_EQUAL( sw::string( "/token" ), request._path );
+    SW_EXPECT_EQUAL( size_t( 1 ), request._queries.size() );
 }
 
 /**
@@ -376,12 +388,12 @@ SW_TEST_CASE( HTTPClientResponseTest, RetryAfterReadsSecondsAndDate )
     SW_EXPECT_EQUAL( sw::HTTPConstant::kMaxRetryAfterSeconds * 1000, read( "Sun, 06 Nov 1994 08:49:37 GMT", 0 ) );
     SW_EXPECT_TRUE( sw::HTTPClientResponse{}.getRetryAfter( sw::UnixMilliseconds{ 0 } ) == sw::Duration::zero() );
 
-    const sw::optional<int64> date = sw::HTTPClientResponse::parseDate( "Sun, 06 Nov 1994 08:49:37 GMT" );
+    const sw::optional<int64> date = sw::HTTPClientResponseTestAccess::parseDate( "Sun, 06 Nov 1994 08:49:37 GMT" );
     SW_REQUIRE_TRUE( date.has_value() );
     SW_EXPECT_EQUAL( kDateMs, *date );
     for ( const utf8* pText : { "", "Sun, 06 Xxx 1994 08:49:37 GMT", "Sun, 06 anF 1994 08:49:37 GMT", "Sun, 31 Feb 1994 08:49:37 GMT", "Sun, 06 Nov 1994 24:00:00 GMT", "Sun, 06 Nov 1994 08:49:37 KST", "Sunday, 06-Nov-94 08:49:37 GMT" } )
     {
-        SW_EXPECT_FALSE( sw::HTTPClientResponse::parseDate( pText ).has_value() );
+        SW_EXPECT_FALSE( sw::HTTPClientResponseTestAccess::parseDate( pText ).has_value() );
     }
 }
 

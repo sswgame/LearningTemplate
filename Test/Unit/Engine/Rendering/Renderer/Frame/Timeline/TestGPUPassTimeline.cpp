@@ -12,6 +12,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct GPUPassTimelineTestAccess @brief `GPUPassTimeline` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUPassTimelineTestAccess
+    {
+        static void reportFrame( GPUPassTimeline& self, const RHITimestampFrame& frame, const vector<RenderGraphPassDesc>& passes, const vector<RenderGraphPassDesc>& framePasses ) { self.reportFrame( frame, passes, framePasses ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGPUPassTimeline )
 
 using namespace sw;
@@ -71,7 +80,7 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsFramePassSpans )
     const uint32 cullSlot          = GPUTimestampSlotLayout::findFramePassSlot( 0 );
     frame._micros[cullSlot]     = 10.0f; // Cull 10 ~ 60 us
     frame._micros[cullSlot + 1] = 60.0f;
-    timeline.reportFrame( frame, passes, framePasses );
+    GPUPassTimelineTestAccess::reportFrame( timeline, frame, passes, framePasses );
     pProfiler->endFrame();
 
     float64 milliseconds = 0;
@@ -113,7 +122,7 @@ SW_TEST_CASE( GPUPassTimelineTest, ReportsAsyncPassGraphicsOverlap )
     frame._micros[gridSlot + 1] = 500.0f;
     frame._computeQueueMask.set( gridSlot );
     frame._computeQueueMask.set( gridSlot + 1u );
-    timeline.reportFrame( frame, passes, framePasses );
+    GPUPassTimelineTestAccess::reportFrame( timeline, frame, passes, framePasses );
     pProfiler->endFrame();
 
     float64 milliseconds = 0;

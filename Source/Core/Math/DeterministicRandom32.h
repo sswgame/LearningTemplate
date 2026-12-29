@@ -173,29 +173,6 @@ namespace sw
         }
 
         /**
-         * @brief 누적 가중치 구간이 @p roll 을 담는 원소를 찾습니다. 음수 · 0 가중치는 구간이 없습니다.
-         * @details @p roll 이 [0, 합) 이면 그 원소이고, 합 이상이면 비어 있다. 난수 대신 값을 받는 쪽(실험 버킷 해시)이 부른다.
-         */
-        template <typename TList, typename TGetWeight>
-        [[nodiscard]] static optional<int32> findWeightedIndex( const TList& list, TGetWeight&& getWeight, WeightOf<TList, TGetWeight> roll )
-        {
-            using TWeight = WeightOf<TList, TGetWeight>;
-            int32 index   = 0;
-            for ( const auto& element : list )
-            {
-                const TWeight weight = static_cast<TWeight>( getWeight( element ) );
-                if ( weight > 0 )
-                {
-                    if ( roll < weight )
-                        return index;
-                    roll -= weight;
-                }
-                ++index;
-            }
-            return nullopt;
-        }
-
-        /**
          * @brief 가중치로 하나를 고릅니다. 굴린 값은 @p makeRoll( 합 ) 이 [0, 합) 에서 냅니다. 음수는 0 으로 칩니다. 고를 원소의 합이 0 이하이면 비어 있고 @p makeRoll 을 부르지 않습니다.
          * @details 실수 합의 끝자락(반올림으로 굴린 값이 원소 합에 닿음)에서는 "없음" 몫이 없으면 마지막 양수 원소를 고른다.
          *          난수 대신 해시 값으로 굴리는 쪽(배치 흩기)이 부르고, 수열로 굴리는 쪽은 `pickWeightedIndex` 를 쓴다.
@@ -271,6 +248,8 @@ namespace sw
         }
 
     private:
+        friend struct DeterministicRandom32TestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 음수가 아닌 가중치 둘의 합입니다. 정수 합이 int32 를 넘으면 단언하고 최댓값에서 멈춥니다.
          * @details 그대로 더하면 부호 있는 넘침(정의되지 않은 동작)이고, 감긴 음수 합은 "고를 것이 없음" 으로 읽힌다.
@@ -288,6 +267,29 @@ namespace sw
             {
                 return total + weight;
             }
+        }
+
+        /**
+         * @brief 누적 가중치 구간이 @p roll 을 담는 원소를 찾습니다. 음수 · 0 가중치는 구간이 없습니다.
+         * @details @p roll 이 [0, 합) 이면 그 원소이고, 합 이상이면 비어 있다. 난수 대신 값을 받는 쪽(실험 버킷 해시)이 부른다.
+         */
+        template <typename TList, typename TGetWeight>
+        [[nodiscard]] static optional<int32> findWeightedIndex( const TList& list, TGetWeight&& getWeight, WeightOf<TList, TGetWeight> roll )
+        {
+            using TWeight = WeightOf<TList, TGetWeight>;
+            int32 index   = 0;
+            for ( const auto& element : list )
+            {
+                const TWeight weight = static_cast<TWeight>( getWeight( element ) );
+                if ( weight > 0 )
+                {
+                    if ( roll < weight )
+                        return index;
+                    roll -= weight;
+                }
+                ++index;
+            }
+            return nullopt;
         }
 
     private:

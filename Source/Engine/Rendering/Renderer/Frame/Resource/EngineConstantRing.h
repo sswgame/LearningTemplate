@@ -190,17 +190,10 @@ namespace sw
         void reserveForRecording() { ensureCapacity( _pDevice, _highWater.load( std::memory_order_relaxed ) * 2u ); }
         /** @brief 앞 프레임이 슬롯 수를 쟀는지입니다. 재기 전의 프레임은 병렬로 기록하지 않는다(예약할 바닥값이 없다 — 직렬 기록이 늘리며 잰다). */
         bool hasMeasuredFrame() const { return _bMeasuredFrame != 0; }
-        /**
-         * @brief 슬롯 수를 `needed` 이상으로 늘립니다(덩어리 단위). 기록 시작 전에만 부릅니다.
-         * @details 버퍼 생성과 bindless 등록은 레지스트리를 바꾸므로 병렬 기록 중에는 할 수 없습니다
-         *          (IRHIDevice::setParallelRecording). 묶음이 여럿이면 모두 같은 수로 키운다.
-         */
-        void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
-
-        /** @brief 지금 묶음에 만들어 둔 슬롯 수입니다. */
-        uint32 getSlotCount() const { return static_cast<uint32>( _frameSlots[_currentFrameSlots]._slots.size() ); }
 
     private:
+        friend struct EngineConstantRingTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 한 프레임이 쓰는 덩어리 묶음입니다. 덩어리 버퍼와, 그것을 자른 슬롯(구간 · 디스크립터)이다. */
         struct FrameSlots
         {
@@ -214,6 +207,12 @@ namespace sw
         void growForTicket( uint32 ticket );
         /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
         void clear();
+        /**
+         * @brief 슬롯 수를 `needed` 이상으로 늘립니다(덩어리 단위). 기록 시작 전에만 부릅니다.
+         * @details 버퍼 생성과 bindless 등록은 레지스트리를 바꾸므로 병렬 기록 중에는 할 수 없습니다
+         *          (IRHIDevice::setParallelRecording). 묶음이 여럿이면 모두 같은 수로 키운다.
+         */
+        void ensureCapacity( IRHIDevice* pDevice, uint32 needed );
 
     private:
         FrameSlots     _frameSlots[constant::render::kMaxFrameCountInFlight];

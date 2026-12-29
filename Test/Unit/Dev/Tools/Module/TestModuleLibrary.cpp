@@ -7,6 +7,15 @@
 
 #include <type_traits>
 
+namespace sw
+{
+    /** @struct ModuleLibraryTestAccess @brief `ModuleLibrary` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModuleLibraryTestAccess
+    {
+        static bool isEveryTypeRegistered( const ModuleLibrary& self ) { return self._bTypesRegistered == SW_TRUE; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestModuleLibrary )
 
 using namespace sw;
@@ -19,7 +28,7 @@ SW_TEST_CASE( ModuleLibraryTest, MissingModuleLoadsNothing )
 {
     ModuleLibrary module = ModuleLibrary::load( "sw_no_such_module_for_test" );
     SW_EXPECT_FALSE( module.isValid() );
-    SW_EXPECT_FALSE( module.isEveryTypeRegistered() );
+    SW_EXPECT_FALSE( ModuleLibraryTestAccess::isEveryTypeRegistered( module ) );
     SW_EXPECT_FALSE( ModuleLibrary::open( "sw_no_such_module_for_test", AbsolutePath{} ).isValid() );
 }
 
@@ -28,7 +37,7 @@ SW_TEST_CASE( ModuleLibraryTest, EmptyValueDoesNothing )
 {
     ModuleLibrary module;
     SW_EXPECT_FALSE( module.registerTypes() );
-    SW_EXPECT_FALSE( module.isEveryTypeRegistered() );
+    SW_EXPECT_FALSE( ModuleLibraryTestAccess::isEveryTypeRegistered( module ) );
     module.unregisterTypes();
     module.unload();
     SW_EXPECT_FALSE( module.releaseLibrary().isValid() );

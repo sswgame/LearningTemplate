@@ -5,6 +5,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct StandardInputCommandsTestAccess @brief `StandardInputCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StandardInputCommandsTestAccess
+    {
+        static bool dispatchLines( vector<string>& inoutLines, const StandardInputCommandDelegate& onCommand ) { return StandardInputCommands::dispatchLines( inoutLines, onCommand ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestStandardInputCommands )
 
 using namespace sw;
@@ -19,10 +28,10 @@ SW_TEST_CASE( StandardInputCommandsTest, DispatchRunsAtMostOneBatchPerCall )
     size_t         runCount  = 0;
     const StandardInputCommandDelegate onCommand = SW_DELEGATE_LAMBDA( StandardInputCommandDelegate, [&runCount]( string_view ) { ++runCount; } );
 
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( lines, onCommand ) );
+    SW_EXPECT_FALSE( StandardInputCommandsTestAccess::dispatchLines( lines, onCommand ) );
     SW_EXPECT_EQUAL( StandardInputCommands::kMaxLinesPerPoll, runCount );
     SW_EXPECT_EQUAL( size_t( 3 ), lines.size() );
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( lines, onCommand ) );
+    SW_EXPECT_FALSE( StandardInputCommandsTestAccess::dispatchLines( lines, onCommand ) );
     SW_EXPECT_EQUAL( StandardInputCommands::kMaxLinesPerPoll + 3, runCount );
     SW_EXPECT_TRUE( lines.empty() );
 }
@@ -38,20 +47,20 @@ SW_TEST_CASE( StandardInputCommandsTest, OversizedAndTrailingLinesAreReported )
 
     vector<string> longList{ string( StandardInputCommands::kMaxLineBytes + 1, 'x' ) };
     SW_EXPECT_LOG( "StandardInput.LineTooLong" );
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( longList, onCommand ) );
+    SW_EXPECT_FALSE( StandardInputCommandsTestAccess::dispatchLines( longList, onCommand ) );
     SW_EXPECT_EQUAL( size_t( 0 ), runCount );
     SW_EXPECT_TRUE( longList.empty() );
 
     vector<string> floods( StandardInputCommands::kMaxPendingLines + 5, string( "status" ) );
     SW_EXPECT_LOG( "StandardInput.LinesDropped" );
-    SW_EXPECT_FALSE( StandardInputCommands::dispatchLines( floods, onCommand ) );
+    SW_EXPECT_FALSE( StandardInputCommandsTestAccess::dispatchLines( floods, onCommand ) );
     SW_EXPECT_EQUAL( StandardInputCommands::kMaxPendingLines - StandardInputCommands::kMaxLinesPerPoll, floods.size() );
 
     runCount                 = 0;
     vector<string> quits = { string( "status" ), string( " quit " ), string( "status" ), string( "status" ) };
     SW_EXPECT_LOG( "App.QuitRequested" );
     SW_EXPECT_LOG( "StandardInput.LinesAfterQuit" );
-    SW_EXPECT_TRUE( StandardInputCommands::dispatchLines( quits, onCommand ) );
+    SW_EXPECT_TRUE( StandardInputCommandsTestAccess::dispatchLines( quits, onCommand ) );
     SW_EXPECT_EQUAL( size_t( 1 ), runCount );
     SW_EXPECT_TRUE( quits.empty() );
 }
@@ -71,7 +80,7 @@ SW_TEST_CASE( StandardInputCommandsTest, QuitBeyondPendingLimitIsKept )
     bool bQuit = false;
     while ( lines.empty() == false && bQuit == false )
     {
-        bQuit = StandardInputCommands::dispatchLines( lines, onCommand );
+        bQuit = StandardInputCommandsTestAccess::dispatchLines( lines, onCommand );
     }
     SW_EXPECT_TRUE( bQuit );
     SW_EXPECT_TRUE( lines.empty() );

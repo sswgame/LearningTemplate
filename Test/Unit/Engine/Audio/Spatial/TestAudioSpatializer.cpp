@@ -1,11 +1,24 @@
 // AudioSpatialTest — 공간화 계산(믹서 없이): 거리 감쇠 곡선 · 리스너 축 팬 · 도플러 · 2D 화면 팬 · 여러 리스너 합치기.
 #include "pch.h"
 
+#include "Core/Math/VectorMath.h"
+
 #include "Engine/Audio/AudioMath.h"
 #include "Engine/Audio/Spatial/AudioPanDirection.h"
 #include "Engine/Audio/Spatial/AudioSpatializer.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct AudioSpatializerTestAccess @brief `AudioSpatializer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioSpatializerTestAccess
+    {
+        static AudioPanDirection computeDirection( const AudioListenerState& listener, const float3& emitterPosition, float32 centerRadius ) { return AudioSpatializer::computeDirection( listener, emitterPosition, centerRadius ); }
+        static float32           computeDopplerRatio( const AudioListenerState& listener, const AudioEmitterState& emitter, float32 factor ) { return AudioSpatializer::computeDopplerRatio( listener, emitter, factor ); }
+        static float32           computeDistance( const AudioListenerState& listener, const float3& emitterPosition ) { return AudioSpatializer::computeDistance( listener, emitterPosition ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAudioSpatializer )
 
@@ -75,16 +88,16 @@ SW_TEST_CASE( AudioSpatialTest, AttenuationCurvesAtDistances )
 SW_TEST_CASE( AudioSpatialTest, PanFollowsListenerAxes )
 {
     sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
-    SW_EXPECT_NEAR( 1.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
-    SW_EXPECT_NEAR( -1.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( -10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 0.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
-    SW_EXPECT_NEAR( 0.70710678f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 10.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( -1.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( -10.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 0.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( 0.70710678f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 10.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
     // 고도는 팬에 쓰지 않는다 — 머리 위는 가운데.
-    SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 0.0f, 10.0f, 0.0f ), 0.5f )._right, 1e-5f );
-    SW_EXPECT_NEAR( 1.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 10.0f, 10.0f, 0.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 0.0f, 10.0f, 0.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( 1.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 10.0f, 10.0f, 0.0f ), 0.5f )._right, 1e-5f );
     // 리스너가 오른쪽(+X)을 보면 +Z 의 소리는 왼쪽이다.
     listener._forward = sw::float3( 1.0f, 0.0f, 0.0f );
-    SW_EXPECT_NEAR( -1.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 0.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( -1.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 0.0f, 0.0f, 10.0f ), 0.5f )._right, 1e-5f );
 }
 
 /**
@@ -96,16 +109,16 @@ SW_TEST_CASE( AudioSpatialTest, DopplerRatio )
     sw::AudioEmitterState        emitter;
     emitter._position = sw::float3( 0.0f, 0.0f, 50.0f );
     emitter._velocity = sw::float3( 0.0f, 0.0f, -34.3f ); // 리스너 쪽으로 34.3 m/s
-    SW_EXPECT_NEAR( 343.0f / ( 343.0f - 34.3f ), sw::AudioSpatializer::computeDopplerRatio( listener, emitter, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 343.0f / ( 343.0f - 34.3f ), sw::AudioSpatializerTestAccess::computeDopplerRatio( listener, emitter, 1.0f ), 1e-4f );
     emitter._velocity = sw::float3( 0.0f, 0.0f, 34.3f );
-    SW_EXPECT_NEAR( 343.0f / ( 343.0f + 34.3f ), sw::AudioSpatializer::computeDopplerRatio( listener, emitter, 1.0f ), 1e-4f );
-    SW_EXPECT_NEAR( 1.0f, sw::AudioSpatializer::computeDopplerRatio( listener, emitter, 0.0f ), 1e-6f );
+    SW_EXPECT_NEAR( 343.0f / ( 343.0f + 34.3f ), sw::AudioSpatializerTestAccess::computeDopplerRatio( listener, emitter, 1.0f ), 1e-4f );
+    SW_EXPECT_NEAR( 1.0f, sw::AudioSpatializerTestAccess::computeDopplerRatio( listener, emitter, 0.0f ), 1e-6f );
     // 세기 0.5 는 차이의 절반.
-    const float32 halfRatio = sw::AudioSpatializer::computeDopplerRatio( listener, emitter, 0.5f );
+    const float32 halfRatio = sw::AudioSpatializerTestAccess::computeDopplerRatio( listener, emitter, 0.5f );
     SW_EXPECT_NEAR( 1.0f + ( 343.0f / ( 343.0f + 34.3f ) - 1.0f ) * 0.5f, halfRatio, 1e-4f );
     // 소리보다 빨라도 2 배를 넘지 않는다.
     emitter._velocity = sw::float3( 0.0f, 0.0f, -2000.0f );
-    SW_EXPECT_TRUE( sw::AudioSpatializer::computeDopplerRatio( listener, emitter, 4.0f ) <= sw::AudioSpatializer::kMaxDopplerRatio );
+    SW_EXPECT_TRUE( sw::AudioSpatializerTestAccess::computeDopplerRatio( listener, emitter, 4.0f ) <= sw::AudioSpatializer::kMaxDopplerRatio );
 }
 
 /**
@@ -116,18 +129,18 @@ SW_TEST_CASE( AudioSpatialTest, Screen2DPansOnTheScreenPlane )
     sw::AudioListenerState listener = AudioSpatializerTestInternal::makeListener();
     listener._mode                  = sw::AudioSpatialMode::Screen2D;
     listener._screenHalfWidth       = 10.0f;
-    SW_EXPECT_NEAR( 0.5f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 5.0f, 7.0f, 0.0f ), 0.5f )._right, 1e-6f );
-    SW_EXPECT_NEAR( 0.5f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 5.0f, -3.0f, 0.0f ), 0.5f )._right, 1e-6f );
-    SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 0.0f, 8.0f, 0.0f ), 0.5f )._right, 1e-6f );
-    SW_EXPECT_NEAR( -1.0f, sw::AudioSpatializer::computeDirection( listener, sw::float3( -25.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 5.0f, 7.0f, 0.0f ), 0.5f )._right, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 5.0f, -3.0f, 0.0f ), 0.5f )._right, 1e-6f );
+    SW_EXPECT_NEAR( 0.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 0.0f, 8.0f, 0.0f ), 0.5f )._right, 1e-6f );
+    SW_EXPECT_NEAR( -1.0f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( -25.0f, 0.0f, 0.0f ), 0.5f )._right, 1e-6f );
     // Z(깊이 · 레이어)는 거리에 들지 않는다.
-    SW_EXPECT_NEAR( 5.0f, sw::AudioSpatializer::computeDistance( listener, sw::float3( 3.0f, 4.0f, 100.0f ) ), 1e-5f );
+    SW_EXPECT_NEAR( 5.0f, sw::AudioSpatializerTestAccess::computeDistance( listener, sw::float3( 3.0f, 4.0f, 100.0f ) ), 1e-5f );
 
     // 위에서 내려다보는 직교 카메라(XZ 세계 — RTS · 경영): 화면 가로는 +X, 시선(높이)은 거리에서 빠진다.
     listener._forward = sw::float3( 0.0f, -1.0f, 0.0f );
     listener._up      = sw::float3( 0.0f, 0.0f, 1.0f );
-    SW_EXPECT_NEAR( 0.5f, sw::AudioSpatializer::computeDirection( listener, sw::float3( 5.0f, -20.0f, 7.0f ), 0.5f )._right, 1e-5f );
-    SW_EXPECT_NEAR( 5.0f, sw::AudioSpatializer::computeDistance( listener, sw::float3( 3.0f, -30.0f, 4.0f ) ), 1e-5f );
+    SW_EXPECT_NEAR( 0.5f, sw::AudioSpatializerTestAccess::computeDirection( listener, sw::float3( 5.0f, -20.0f, 7.0f ), 0.5f )._right, 1e-5f );
+    SW_EXPECT_NEAR( 5.0f, sw::AudioSpatializerTestAccess::computeDistance( listener, sw::float3( 3.0f, -30.0f, 4.0f ) ), 1e-5f );
 }
 
 /**

@@ -14,6 +14,15 @@
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
 #include "Engine/Rendering/Graphics/Material/MaterialGlobals.h"
 
+namespace sw
+{
+    /** @struct MaterialGlobalsTestAccess @brief `MaterialGlobals` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct MaterialGlobalsTestAccess
+    {
+        static const float4& getFoliageInfluencer( const MaterialGlobals& self, uint32 slot ) { return self._values[MaterialGlobals::getFoliageInfluencerKey( slot )]; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSceneEnvironmentSubsystem )
 
 using namespace sw;
@@ -119,8 +128,8 @@ SW_TEST_CASE( SceneEnvironmentTest, MaterialGlobalsCarryTheNearestFoliageInfluen
     const MaterialGlobals globals = environment.collectMaterialGlobals();
     for ( uint32 slot = 0; slot < MaterialGlobals::kFoliageInfluencerCount; ++slot )
     {
-        SW_EXPECT_NEAR( static_cast<float32>( slot + 1u ), globals.getFoliageInfluencer( slot )._x, 1.0e-5f );
-        SW_EXPECT_NEAR( 0.5f, globals.getFoliageInfluencer( slot )._w, 1.0e-6f );
+        SW_EXPECT_NEAR( static_cast<float32>( slot + 1u ), MaterialGlobalsTestAccess::getFoliageInfluencer( globals, slot )._x, 1.0e-5f );
+        SW_EXPECT_NEAR( 0.5f, MaterialGlobalsTestAccess::getFoliageInfluencer( globals, slot )._w, 1.0e-6f );
     }
 }
 

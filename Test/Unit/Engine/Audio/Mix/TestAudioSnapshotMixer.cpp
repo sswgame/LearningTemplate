@@ -2,12 +2,22 @@
 
 #include "Engine/Audio/AudioBlockBuffer.h"
 #include "Engine/Audio/AudioMath.h"
+#include "Engine/Audio/DSP/AudioEffect.h"
 #include "Engine/Audio/Mix/AudioMixer.h"
 #include "Engine/Audio/Mix/AudioMixerDef.h"
 #include "Engine/Audio/Mix/AudioSnapshotMixer.h"
-#include "Engine/Audio/DSP/AudioEffect.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Audio/Mix/AudioSnapshotMixerTestAccess.h"
+
+namespace sw
+{
+    /** @struct AudioEffectTestAccess @brief `AudioEffect` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AudioEffectTestAccess
+    {
+        static float32 getParameter( const AudioEffect& self, uint32 parameterIndex ) { return self._parameters[parameterIndex]; }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAudioSnapshotMixer )
 
@@ -64,21 +74,21 @@ SW_TEST_CASE( AudioSnapshotMixerTest, FadesInAndOut )
     const hashed_string duck( "Duck" );
 
     snapshots.startSnapshot( mixer, duck );
-    SW_EXPECT_NEAR( 0.0f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( 0.5f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 0.5f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
     SW_EXPECT_NEAR( -6.0f, Util::getMusicOffsetDb( mixer ), 0.001f );
     snapshots.update( mixer );
     snapshots.update( mixer ); // 목표에서 멈춘다
-    SW_EXPECT_NEAR( 1.0f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
     SW_EXPECT_NEAR( -12.0f, Util::getMusicOffsetDb( mixer ), 0.001f );
 
     snapshots.stopSnapshot( duck );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( 0.5f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 0.5f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
     snapshots.update( mixer );
     SW_EXPECT_NEAR( 0.0f, Util::getMusicOffsetDb( mixer ), 0.001f );
-    SW_EXPECT_NEAR( 0.0f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
 }
 
 /** @brief [AudioSnapshotMixerTest] 페이드 시간이 0 이면 바로 닿는다 — 0 으로 나누지 않는다 */
@@ -91,7 +101,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, ZeroFadeIsInstant )
     AudioSnapshotMixer snapshots;
     snapshots.startSnapshot( mixer, hashed_string( "Duck" ) );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( 1.0f, snapshots.getSnapshotIntensity( hashed_string( "Duck" ) ), 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, hashed_string( "Duck" ) ), 0.0001f );
 }
 
 /** @brief [AudioSnapshotMixerTest] 켠 스냅샷들의 버스 오프셋은 더해진다 */
@@ -115,25 +125,25 @@ SW_TEST_CASE( AudioSnapshotMixerTest, DrivenIntensityIsClampedAndStays )
     const hashed_string duck( "Duck" );
 
     snapshots.setSnapshotIntensity( mixer, duck, 3.0f );
-    SW_EXPECT_NEAR( 1.0f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
     snapshots.update( mixer );
     SW_EXPECT_NEAR( -12.0f, Util::getMusicOffsetDb( mixer ), 0.001f );
 
     snapshots.setSnapshotIntensity( mixer, duck, -1.0f );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( 0.0f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
 
     // 0 에서 다시 끌어도 페이드 없이 바로 그 값이다
     snapshots.update( mixer );
     snapshots.setSnapshotIntensity( mixer, duck, 0.25f );
-    SW_EXPECT_NEAR( 0.25f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 0.25f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
     snapshots.update( mixer );
     SW_EXPECT_NEAR( -3.0f, Util::getMusicOffsetDb( mixer ), 0.001f );
 
     // 끄면 지금 세기에서 페이드로 내려간다
     snapshots.stopSnapshot( duck );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( 0.0f, snapshots.getSnapshotIntensity( duck ), 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, duck ), 0.0001f );
 }
 
 /** @brief [AudioSnapshotMixerTest] 없는 스냅샷은 오류를 남기고 아무것도 켜지 않는다 */
@@ -145,7 +155,7 @@ SW_TEST_CASE( AudioSnapshotMixerTest, UnknownSnapshotIsAnError )
     AudioSnapshotMixer snapshots;
     snapshots.startSnapshot( mixer, hashed_string( "Nope" ) );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( 0.0f, snapshots.getSnapshotIntensity( hashed_string( "Nope" ) ), 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, hashed_string( "Nope" ) ), 0.0001f );
     SW_EXPECT_NEAR( 0.0f, Util::getMusicOffsetDb( mixer ), 0.001f );
 }
 
@@ -214,8 +224,8 @@ SW_TEST_CASE( AudioSnapshotMixerTest, AdoptMixerKeepsUserStateAndDropsLostSnapsh
     snapshots.applyMixer( nextMixer );
     SW_EXPECT_NEAR( 0.25f, nextMixer.getBusUserVolume( nextMixer.findBusIndex( music ).value() ), 0.0001f );
     SW_EXPECT_NEAR( 0.75f, nextMixer.getBusUserVolume( nextMixer.findBusIndex( hashed_string( "late" ) ).value() ), 0.0001f );
-    SW_EXPECT_NEAR( 0.0f, snapshots.getSnapshotIntensity( hashed_string( "Duck" ) ), 0.0001f );
-    SW_EXPECT_NEAR( 1.0f, snapshots.getSnapshotIntensity( hashed_string( "Hush" ) ), 0.0001f );
+    SW_EXPECT_NEAR( 0.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, hashed_string( "Duck" ) ), 0.0001f );
+    SW_EXPECT_NEAR( 1.0f, AudioSnapshotMixerTestAccess::getSnapshotIntensity( snapshots, hashed_string( "Hush" ) ), 0.0001f );
     snapshots.update( nextMixer );
     SW_EXPECT_NEAR( -6.0f, Util::getMusicOffsetDb( nextMixer ), 0.001f );
 }
@@ -241,15 +251,15 @@ SW_TEST_CASE( AudioSnapshotMixerTest, EffectParameterBlendsThroughResolvedSlots 
     const AudioEffect* pEffect = mixer.findEffect( mixer.findBusIndex( hashed_string( "music" ) ).value(), hashed_string( "Compressor" ) );
     SW_REQUIRE_TRUE( pEffect != nullptr );
     const uint32 parameterIndex = pEffect->findParameterIndex( hashed_string( "thresholdDb" ) ).value();
-    SW_EXPECT_NEAR( -18.0f, pEffect->getParameter( parameterIndex ), 0.001f ); // 데이터에 적지 않은 값은 종류 기본값이다
+    SW_EXPECT_NEAR( -18.0f, AudioEffectTestAccess::getParameter( *pEffect, parameterIndex ), 0.001f ); // 데이터에 적지 않은 값은 종류 기본값이다
 
     snapshots.setSnapshotIntensity( mixer, hashed_string( "Duck" ), 0.5f );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( -24.0f, pEffect->getParameter( parameterIndex ), 0.001f );
+    SW_EXPECT_NEAR( -24.0f, AudioEffectTestAccess::getParameter( *pEffect, parameterIndex ), 0.001f );
 
     snapshots.setSnapshotIntensity( mixer, hashed_string( "Duck" ), 0.0f );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( -18.0f, pEffect->getParameter( parameterIndex ), 0.001f );
+    SW_EXPECT_NEAR( -18.0f, AudioEffectTestAccess::getParameter( *pEffect, parameterIndex ), 0.001f );
 }
 
 SW_TEST_FILE_END()

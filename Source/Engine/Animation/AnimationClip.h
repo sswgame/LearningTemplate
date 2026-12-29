@@ -88,7 +88,6 @@ namespace sw
         const hashed_string&              getName() const { return _name; }
         Duration                          getDuration() const { return _duration; }
         uint32                            getTrackCount() const { return static_cast<uint32>( _trackNames.size() ); }
-        const vector<hashed_string>&      getTrackNames() const { return _trackNames; }
         AnimationCodecID                  getCodecID() const { return _codecID; }
         const AnimationNotifyTrack&       getNotifyTrack() const { return _notifyTrack; }
         const vector<AnimationClipCurve>& getCurves() const { return _curves; }
@@ -156,6 +155,8 @@ namespace sw
         [[nodiscard]] bool loadCopyFromAsset( const AssetID& assetID ) { return loadFromAsset( assetID ); }
 
     private:
+        friend struct AnimationClipTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 에셋 경로의 파일을 읽습니다. 종류의 로더(공유 캐시)만 부른다 — 쓰는 쪽은 `SharedAssetCache<AnimationClip>::load` 로 한 벌을 쥔다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         /** @brief 블롭을 정렬된 저장소에 옮깁니다. */

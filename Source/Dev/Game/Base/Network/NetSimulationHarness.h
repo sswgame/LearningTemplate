@@ -55,9 +55,6 @@ namespace sw
     {
         NetEmulationConditions _upstream{};   ///< 클라이언트 → 서버 방향. 클라이언트의 송신 쪽에 적용한다
         NetEmulationConditions _downstream{}; ///< 서버 → 클라이언트 방향. 서버의 송신 쪽에서 그 클라이언트로 가는 패킷에만 적용한다
-
-        /** @brief 두 방향에 같은 조건을 겁니다. */
-        static NetSimulationLinkConditions makeSymmetric( const NetEmulationConditions& conditions ) { return NetSimulationLinkConditions{ conditions, conditions }; }
     };
 
     /**
@@ -305,21 +302,12 @@ namespace sw
         /** @brief 고정 스텝 하나를 진행합니다. 순서는 파일 머리말과 같습니다. */
         void step();
         void stepTicks( uint32 tickCount );
-        /**
-         * @brief @p pPredicate 가 true 를 반환할 때까지 최대 @p maxTicks 틱을 진행합니다. 진행한 틱 수를 반환하고, 끝내 조건이 맞지 않으면 없음입니다.
-         * @param pPredicate 틱마다 부른다. @p pContext 를 그대로 넘긴다. 처음부터 true 이면 0을 반환한다. nullptr 은 부른 쪽의 잘못이다(단언).
-         */
-        [[nodiscard]] optional<uint32> stepUntil( bool ( *pPredicate )( const NetSimulationHarness&, void* ), void* pContext, uint32 maxTicks );
 
         /**
          * @brief 클라이언트 월드를 만들고 서버에 연결을 시작합니다. 월드 번호(1부터)를 반환합니다.
          * @details 실패는 까닭이 있는 오류다 — 서버가 없음 · 회선을 못 만듦 · 씬을 빌리지 못함 · 연결을 시작하지 못함(예전에는 -1 과 무효 번호가 섞였다).
          */
         [[nodiscard]] expected<int32> addClient( const NetSimulationLinkConditions& conditions );
-        /** @brief 클라이언트를 내보냅니다. 끊김 알림을 보내고 월드를 종료하며, 없는 번호면 아무것도 하지 않습니다. */
-        void removeClient( int32 worldIndex );
-        /** @brief 클라이언트 회선의 조건을 바꿉니다. 다음 송신부터 적용됩니다. */
-        void setLinkConditions( int32 worldIndex, const NetSimulationLinkConditions& conditions );
         /**
          * @brief 사람의 입력을 받을 월드를 @p worldIndex 하나로 정합니다(다른 월드는 모두 놓는다). −1 이면 아무 월드도 받지 않습니다.
          * @return 그 번호의 월드가 있으면(또는 −1 이면) true. 없는 번호면 초점을 바꾸지 않고 false 입니다.
@@ -329,23 +317,18 @@ namespace sw
         /** @brief 입력을 받는 월드 번호입니다. 없으면 −1 입니다. */
         int32 getInputFocus() const;
 
-        NetSimulationWorld& getServer() { return *_pServer; }
-        /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
-        NetSimulationWorld* findClient( int32 worldIndex ) const;
         /** @brief 월드 번호의 월드입니다(0 = 서버, N = 클라이언트). 없으면 nullptr 입니다. */
         NetSimulationWorld* findWorld( int32 worldIndex ) const;
-        /** @brief 살아 있는 클라이언트 월드를 들어온 순서대로 모읍니다. */
-        void collectClients( vector<NetSimulationWorld*>& outWorlds ) const;
         /** @brief 서버(0)와 살아 있는 클라이언트의 월드 번호를 들어온 순서대로 모읍니다. 월드 포인터 목록을 따로 짓지 않는다(프레임마다 부른다). */
         void  collectWorldIndices( vector<int32>& outWorldIndices ) const;
         int32 getClientCount() const { return static_cast<int32>( _clients.size() ); }
-        /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
-        bool isEveryClientConnected() const;
 
         uint32   getTick() const { return _tick; }
         Duration getTickInterval() const { return _settings._tickInterval; }
 
     private:
+        friend struct NetSimulationHarnessTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 엔드포인트 하나의 흉내 전송입니다. 월드가 떠나도 남아서 큐에 있는 패킷(끊김 알림)을 마저 내보냅니다. */
         struct Link
         {
@@ -359,6 +342,12 @@ namespace sw
         /** @brief 월드를 만들어 소유째 돌려줍니다. 씬을 빌리지 못하면 빈 포인터입니다. */
         unique_ptr<NetSimulationWorld> createWorld( NetPeerRole role, int32 worldIndex, Link& link );
         void                           updateNetwork();
+        /** @brief 클라이언트를 내보냅니다. 끊김 알림을 보내고 월드를 종료하며, 없는 번호면 아무것도 하지 않습니다. */
+        void removeClient( int32 worldIndex );
+        /** @brief 클라이언트 회선의 조건을 바꿉니다. 다음 송신부터 적용됩니다. */
+        void setLinkConditions( int32 worldIndex, const NetSimulationLinkConditions& conditions );
+        /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
+        NetSimulationWorld* findClient( int32 worldIndex ) const;
 
     private:
         NetSimulationDesc                      _settings;

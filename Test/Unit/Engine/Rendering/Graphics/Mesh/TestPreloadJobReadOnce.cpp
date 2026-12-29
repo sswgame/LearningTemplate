@@ -13,7 +13,23 @@
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
+#include "Unit/Engine/Data/Asset/AssetPinSetTestAccess.h"
+#include "Unit/Engine/Data/Asset/AssetStreamingQueueSubsystemTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Mesh/MeshAssetFormatTestAccess.h"
+
+namespace sw
+{
+    /** @struct PreloadJobTestAccess @brief `PreloadJob` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PreloadJobTestAccess
+    {
+        static const vector<string>& getFailedAssets( const PreloadJob& self )
+        {
+            return self._state->_failedList;
+        }
+        static const AssetPinSet* findPins( const PreloadJob& self ) { return self._state->_pPins.get(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPreloadJobReadOnce )
 
@@ -95,7 +111,7 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     constexpr const utf8*           kFileName = "preloadreadonce.mesh";
     const test::ScopedScratchDomain domain;
     vector<uint8>                   bytes;
-    MeshAssetFormat::makeBytes( makeTriangle(), bytes );
+    MeshAssetFormatTestAccess::makeBytes( makeTriangle(), bytes );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( kFileName ), bytes.data(), bytes.size() ).has_value() );
     const string path = test::ScopedScratchDomain::makeID( kFileName ).str();
 
@@ -114,13 +130,13 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
             return preload.isComplete();
         } ) );
 
-        SW_EXPECT_TRUE( preload.getFailedAssets().empty() );
-        SW_REQUIRE_TRUE( preload.findPins() != nullptr );
-        SW_EXPECT_TRUE( preload.findPins()->contains( path ) );
-        SW_EXPECT_EQUAL( static_cast<uint64>( bytes.size() ), preload.findPins()->getPinnedBytes() );
+        SW_EXPECT_TRUE( PreloadJobTestAccess::getFailedAssets( preload ).empty() );
+        SW_REQUIRE_TRUE( PreloadJobTestAccess::findPins( preload ) != nullptr );
+        SW_EXPECT_TRUE( AssetPinSetTestAccess::contains( *PreloadJobTestAccess::findPins( preload ), path ) );
+        SW_EXPECT_EQUAL( static_cast<uint64>( bytes.size() ), AssetPinSetTestAccess::getPinnedBytes( *PreloadJobTestAccess::findPins( preload ) ) );
         SW_EXPECT_EQUAL( 1u, counter.getReadCount() );
     }
-    queue.shutdown();
+    AssetStreamingQueueSubsystemTestAccess::shutdown( queue );
 }
 
 SW_TEST_FILE_END()

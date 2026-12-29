@@ -336,13 +336,6 @@ namespace sw
         }
     }
 
-    size_t AssetStreamingQueueSubsystem::getPendingCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<size_t>( ContainerUtil::countIf( _pathMap, []( const auto& entry )
-        { return entry.second._bActive; } ) );
-    }
-
     void AssetStreamingQueueSubsystem::update( const FrameCountLimit maxCompletions )
     {
         // 한 번에 꺼내 잠금 밖에서 부른다 — 콜백이 다시 요청을 넣어도(같은 잠금) 막히지 않는다.

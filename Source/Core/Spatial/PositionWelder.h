@@ -42,10 +42,9 @@ namespace sw
         const vector<float3>& getPoints() const { return _points; }
         uint32                getPointCount() const { return static_cast<uint32>( _points.size() ); }
 
-        /** @brief 넣은 점을 모두 비웁니다. 허용 오차는 그대로입니다. */
-        void clear();
-
     private:
+        friend struct PositionWelderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 셀 하나의 사슬 — 처음 넣은 점과 마지막 점(넣은 순서로 잇는다). */
         struct CellChain
         {

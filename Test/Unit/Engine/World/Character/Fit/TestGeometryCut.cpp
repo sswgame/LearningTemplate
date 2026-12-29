@@ -6,6 +6,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct AppearanceGeometryTestAccess @brief `AppearanceGeometry` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AppearanceGeometryTestAccess
+    {
+        static void extractTriangles( const AppearanceGeometry& source, vector_reference<const uint8> triangleSelectedList, AppearanceGeometry& outGeometry, vector<uint32>* pOutVertexRemaps = nullptr ) { AppearanceGeometry::extractTriangles( source, triangleSelectedList, outGeometry, pOutVertexRemaps ); }
+        static void findBoundaryLoops( const AppearanceGeometry& geometry, vector<vector<uint32>>& outLoops ) { AppearanceGeometry::findBoundaryLoops( geometry, outLoops ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGeometryCut )
 
 using namespace sw;
@@ -144,7 +154,7 @@ SW_TEST_CASE( GeometryCutTest, ExtractKeepsUsedVerticesInOriginalOrder )
     AppearanceGeometry out;
     out._positions.push_back( float3{ 9.0f, 9.0f, 9.0f } ); // 받는 쪽의 옛 내용은 지운다
     vector<uint32> remaps;
-    AppearanceGeometry::extractTriangles( source, selectedList, out, &remaps );
+    AppearanceGeometryTestAccess::extractTriangles( source, selectedList, out, &remaps );
 
     SW_REQUIRE_TRUE( out.isValid() );
     SW_REQUIRE_EQUAL( 4u, out.getVertexCount() );
@@ -187,7 +197,7 @@ SW_TEST_CASE( GeometryCutTest, ExtractToleratesShortMaskAndPartialProperties )
     AppearanceGeometry out;
 
     const vector<uint8> shortList( 2, SW_TRUE );
-    AppearanceGeometry::extractTriangles( source, shortList, out );
+    AppearanceGeometryTestAccess::extractTriangles( source, shortList, out );
     SW_EXPECT_EQUAL( 2u, out.getTriangleCount() );
     SW_EXPECT_EQUAL( 4u, out.getVertexCount() );
     SW_EXPECT_TRUE( out._normals.empty() );
@@ -195,7 +205,7 @@ SW_TEST_CASE( GeometryCutTest, ExtractToleratesShortMaskAndPartialProperties )
 
     const vector<uint8> emptyList;
     vector<uint32>      remaps;
-    AppearanceGeometry::extractTriangles( source, emptyList, out, &remaps );
+    AppearanceGeometryTestAccess::extractTriangles( source, emptyList, out, &remaps );
     SW_EXPECT_EQUAL( 0u, out.getTriangleCount() );
     SW_EXPECT_EQUAL( 0u, out.getVertexCount() );
     SW_REQUIRE_EQUAL( source._positions.size(), remaps.size() );
@@ -431,21 +441,21 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopFollowsWinding )
         float3{0.0f, 1.0f, 0.0f}
     };
     triangle._indices = { 0u, 1u, 2u };
-    AppearanceGeometry::findBoundaryLoops( triangle, loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( triangle, loops );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( loops.size() ) );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( loops[0].size() ) );
     SW_EXPECT_EQUAL( 0u, loops[0][0] );
     SW_EXPECT_EQUAL( 1u, loops[0][1] );
     SW_EXPECT_EQUAL( 2u, loops[0][2] );
 
-    AppearanceGeometry::findBoundaryLoops( Util::makeBox( false, false ), loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( Util::makeBox( false, false ), loops );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( loops.size() ) ); // 위아래 구멍
 
-    AppearanceGeometry::findBoundaryLoops( Util::makeTetrahedron(), loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( Util::makeTetrahedron(), loops );
     SW_EXPECT_TRUE( loops.empty() );
 
     const AppearanceGeometry empty{};
-    AppearanceGeometry::findBoundaryLoops( empty, loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( empty, loops );
     SW_EXPECT_TRUE( loops.empty() );
 }
 
@@ -469,7 +479,7 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopWeldsUVSeam )
     geometry._indices = { 0u, 2u, 3u, 0u, 3u, 1u, 4u, 6u, 7u, 4u, 7u, 5u };
 
     vector<vector<uint32>> loops;
-    AppearanceGeometry::findBoundaryLoops( geometry, loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( geometry, loops );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( loops.size() ) );
     SW_EXPECT_EQUAL( 6u, static_cast<uint32>( loops[0].size() ) );
     for ( const uint32 vertex : loops[0] )
@@ -493,7 +503,7 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopHandlesDegenerateInput )
     };
     bowtie._indices = { 0u, 1u, 2u, 0u, 3u, 4u };
     vector<vector<uint32>> loops;
-    AppearanceGeometry::findBoundaryLoops( bowtie, loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( bowtie, loops );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( loops.size() ) );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( loops[0].size() ) );
 
@@ -503,7 +513,7 @@ SW_TEST_CASE( GeometryCutTest, BoundaryLoopHandlesDegenerateInput )
         float3{1.0f, 0.0f, 0.0f}
     };
     degenerate._indices = { 0u, 1u, 0u };
-    AppearanceGeometry::findBoundaryLoops( degenerate, loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( degenerate, loops );
     SW_EXPECT_TRUE( loops.empty() );
 }
 
@@ -554,7 +564,7 @@ SW_TEST_CASE( GeometryCutTest, CapCopiesSkinFromLoop )
     AppearanceGeometry box = Util::makeBox( false, true );
     Util::fillOptionalProperties( box );
     vector<vector<uint32>> loops;
-    AppearanceGeometry::findBoundaryLoops( box, loops );
+    AppearanceGeometryTestAccess::findBoundaryLoops( box, loops );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( loops.size() ) );
 
     AppearanceGeometry cap;

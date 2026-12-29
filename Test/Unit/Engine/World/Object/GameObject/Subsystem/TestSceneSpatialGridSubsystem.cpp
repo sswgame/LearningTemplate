@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct SceneSpatialGridSubsystemTestAccess @brief `SceneSpatialGridSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SceneSpatialGridSubsystemTestAccess
+    {
+        static const DevCounter& getAppliedChangeCount( const SceneSpatialGridSubsystem& self ) { return self._appliedChangeCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSceneSpatialGridSubsystem )
 
 using namespace sw;
@@ -19,10 +28,10 @@ namespace
     /** @brief 한 프레임의 색인 몫(넘기기 → 마치기)을 돌리고 그동안 고쳐 넣은 항목 수를 돌려줍니다. */
     uint64 runGridFrame( SceneSpatialGridSubsystem& grid )
     {
-        const uint64 before = grid.getAppliedChangeCount().get();
+        const uint64 before = SceneSpatialGridSubsystemTestAccess::getAppliedChangeCount( grid ).get();
         grid.update( GameSeconds{ 1.0f / 60.0f } );
         grid.completeFrameJob();
-        return grid.getAppliedChangeCount().get() - before;
+        return SceneSpatialGridSubsystemTestAccess::getAppliedChangeCount( grid ).get() - before;
     }
 
     SceneComponent* makePoint( GameObjectManager& manager, const char* pName, const float3& position )

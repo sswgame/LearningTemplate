@@ -48,19 +48,6 @@ namespace sw
     public:
         /** @brief 입자 PSO 의 서술입니다 — 투명 패스 PSO 의 렌더 상태(@p transparentDesc)를 물려받고 셰이더만 입자 셰이더 @p shaderPath 로 바꾼다(미리 곱한 알파 · 깊이 쓰기 없음 · 양면). */
         [[nodiscard]] static RHIPipelineStateDesc makePSODesc( const RHIPipelineStateDesc& transparentDesc, const string& shaderPath );
-        /**
-         * @brief CPU 방출기 하나의 그리기 인스턴스 수입니다. 띠는 이웃 입자 둘이 한 마디라 입자 수보다 하나 적고, 입자가 둘 못 되면 0 이다(그리지 않는다).
-         * @details 빌더가 둘 이상만 싣는다는 약속에 기대면 0 개 띠의 `count - 1` 이 2^32 - 1 인스턴스가 된다. 그래서 여기서 막는다.
-         */
-        [[nodiscard]] static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return bRibbon ? ( particleCount >= 2u ? particleCount - 1u : 0u ) : particleCount; }
-        /**
-         * @brief CPU 방출기마다의 입자를 @p pDestination 의 그 방출기 시작 칸에 씁니다(GPU 방출기는 건너뛴다).
-         * @details `prepareFrame` 이 입자 버퍼의 업로드 메모리에 바로 쓴다. 시작 칸은 그리기 기록의 입자 구간을 정한 쪽이 넘긴다(여기서 다시 세지 않는다).
-         *          받는 메모리는 쓰기 결합일 수 있어 읽지 않는다.
-         * @param batchBases 방출기마다의 시작 칸(@p batches 와 같은 길이, GPU 방출기 칸은 읽지 않는다)
-         * @param pDestination 모든 CPU 방출기의 구간이 드는 만큼 쓸 수 있는 자리
-         */
-        static void copyCPUParticles( const vector<GPUParticleBatch>& batches, const vector<uint32>& batchBases, GPUParticle* pDestination );
 
         /// @brief 플래그 루트 상수에서 빌보드 정렬(`VFXSpriteAlignment`, 두 비트)이 시작하는 비트입니다. particle.hlsl 의 kParticleAlignmentShift 와 같다.
         static constexpr uint32 kRootFlagAlignmentShift = SW_PARTICLE_ALIGNMENT_SHIFT;
@@ -104,6 +91,23 @@ namespace sw
         void ensurePSO( FramePSOManager& psoManager, bool bHasParticles );
         /** @brief 입자 PSO 입니다. 투명 패스 PSO 가 없거나 만들지 못했으면 0 입니다. */
         [[nodiscard]] RHIPipelineStateHandle findPSO( const FramePSOManager& psoManager ) const;
+
+    private:
+        friend struct VFXParticleRendererTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief CPU 방출기 하나의 그리기 인스턴스 수입니다. 띠는 이웃 입자 둘이 한 마디라 입자 수보다 하나 적고, 입자가 둘 못 되면 0 이다(그리지 않는다).
+         * @details 빌더가 둘 이상만 싣는다는 약속에 기대면 0 개 띠의 `count - 1` 이 2^32 - 1 인스턴스가 된다. 그래서 여기서 막는다.
+         */
+        [[nodiscard]] static uint32 computeCPUInstanceCount( bool bRibbon, uint32 particleCount ) { return bRibbon ? ( particleCount >= 2u ? particleCount - 1u : 0u ) : particleCount; }
+        /**
+         * @brief CPU 방출기마다의 입자를 @p pDestination 의 그 방출기 시작 칸에 씁니다(GPU 방출기는 건너뛴다).
+         * @details `prepareFrame` 이 입자 버퍼의 업로드 메모리에 바로 쓴다. 시작 칸은 그리기 기록의 입자 구간을 정한 쪽이 넘긴다(여기서 다시 세지 않는다).
+         *          받는 메모리는 쓰기 결합일 수 있어 읽지 않는다.
+         * @param batchBases 방출기마다의 시작 칸(@p batches 와 같은 길이, GPU 방출기 칸은 읽지 않는다)
+         * @param pDestination 모든 CPU 방출기의 구간이 드는 만큼 쓸 수 있는 자리
+         */
+        static void copyCPUParticles( const vector<GPUParticleBatch>& batches, const vector<uint32>& batchBases, GPUParticle* pDestination );
 
     private:
         vector<uint32>      _batchBases;      ///< 방출기마다 공유 버퍼 안 시작 위치(GPU 방출기는 자리표)

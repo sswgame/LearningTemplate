@@ -69,12 +69,7 @@ namespace sw
         /** @brief 저장소의 끝난 일이 생길 때까지(또는 @p deadline 까지) 기다립니다 — 그 뒤 `poll` 이 거둡니다. 저장소가 없으면 false 입니다. */
         [[nodiscard]] bool waitCompletions( const Deadline& deadline ) const;
         /** @brief 맡긴 뒤 아직 거두지 않은 일 수입니다. */
-        int32  getPendingCount() const { return _pendingJobCount; }
-        uint64 getSavedCount() const { return _savedCount; }
-        /** @brief 저장소 바이트와 같아 맡기지 않은 쓰기 수입니다. */
-        uint64 getSkippedSaveCount() const { return _skippedSaveCount; }
-        /** @brief 기억(바이트 · 판)을 든 계정 수입니다(감시 · 테스트). */
-        size_t getKnownAccountCount() const { return _accountMap.size(); }
+        int32 getPendingCount() const { return _pendingJobCount; }
 
         /** @brief 진행 표(`kTableName`)입니다. */
         static const ServiceRecordTable<HubProfile>& getTable();
@@ -104,6 +99,8 @@ namespace sw
         };
 
     private:
+        friend struct HubProfileStoreTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 계정 하나의 기억입니다. */
         struct AccountState
         {

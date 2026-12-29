@@ -4,6 +4,7 @@
 #include "Engine/World/Character/Fit/CharacterSurfaceState.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Character/Fit/SurfaceChannelTableTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSurfaceStateClear )
 
@@ -17,11 +18,11 @@ namespace
         static SurfaceChannelTable makeTable()
         {
             SurfaceChannelTable table;
-            const bool          bRead = table.loadFromDetachedText( R"(<SurfaceChannels>
+            const bool          bRead = SurfaceChannelTableTestAccess::loadFromDetachedText( table, R"(<SurfaceChannels>
                 <Channel name="Wet" decayPerSecond="0"/>
                 <Channel name="Blood" decayPerSecond="0" maskResolution="8"/>
             </SurfaceChannels>)",
-                                                                    "test.surfacechannels.xml" );
+                                                                                             "test.surfacechannels.xml" );
             SW_EXPECT_TRUE( bRead );
             return table;
         }

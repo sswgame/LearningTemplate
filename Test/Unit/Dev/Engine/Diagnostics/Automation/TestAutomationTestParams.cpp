@@ -4,6 +4,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Engine/Diagnostics/Automation/AutomationTestParamsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationTestParams )
 
@@ -15,12 +16,12 @@ using namespace sw;
 SW_TEST_CASE( AutomationTestParamsTest, LaunchVariablesBecomeCommandLineArguments )
 {
     AutomationTestParams params;
-    SW_EXPECT_TRUE( params.makeLaunchArguments().empty() );
+    SW_EXPECT_TRUE( AutomationTestParamsTestAccess::makeLaunchArguments( params ).empty() );
 
     params._launchVariables.push_back( NamedText{ "gv_a", "1" } );
-    SW_EXPECT_EQUAL( string( "-gv_a=1" ), params.makeLaunchArguments() );
+    SW_EXPECT_EQUAL( string( "-gv_a=1" ), AutomationTestParamsTestAccess::makeLaunchArguments( params ) );
     params._launchVariables.push_back( NamedText{ "gv_b", "x" } );
-    SW_EXPECT_EQUAL( string( "-gv_a=1 -gv_b=x" ), params.makeLaunchArguments() );
+    SW_EXPECT_EQUAL( string( "-gv_a=1 -gv_b=x" ), AutomationTestParamsTestAccess::makeLaunchArguments( params ) );
 }
 
 /**

@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
+#include "Unit/Editor/Panels/Config/InputMap/Model/InputMapViewModelTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchPack.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapViewModel )
@@ -289,17 +290,17 @@ SW_TEST_CASE( InputMapViewModelTest, SlotCaptureOnlyFitsSingleBindings )
     Util::addKeyBinding( document, "Run", Key::A, ModifierKey::Ctrl );
 
     document.beginKeyCapture( 0 );
-    SW_EXPECT_FALSE( document.finishSlotCapture( button ) );
+    SW_EXPECT_FALSE( InputMapViewModelTestAccess::finishSlotCapture( document, button ) );
     SW_EXPECT_TRUE( document.isCapturingKey() ); // 받지 않았다 — 키를 기다린다
     document.cancelKeyCapture();
 
     document.beginNewBindingCapture();
-    SW_REQUIRE_TRUE( document.finishSlotCapture( button ) );
+    SW_REQUIRE_TRUE( InputMapViewModelTestAccess::finishSlotCapture( document, button ) );
     SW_REQUIRE_EQUAL( uint32{ 2 }, document.getInputMap().getBindingCount( action ) );
     SW_EXPECT_TRUE( document.getInputMap().getBinding( action, 1 )->_slots[0] == button );
 
     document.beginKeyCapture( 1 ); // 단일 바인딩은 버튼을 바꿀 수 있다
-    SW_EXPECT_TRUE( document.finishSlotCapture( InputKey::fromGamepadButton( GamepadButton::LeftShoulder, 0 ) ) );
+    SW_EXPECT_TRUE( InputMapViewModelTestAccess::finishSlotCapture( document, InputKey::fromGamepadButton( GamepadButton::LeftShoulder, 0 ) ) );
 }
 
 // 결함: 2D 합성 · 마우스 축의 발화 규칙 · Negate 를 고칠 수 있었지만 파일 형식에 그 칸이 없어 저장 뒤 말없이 사라졌다.
@@ -540,11 +541,11 @@ SW_TEST_CASE( InputMapViewModelTest, SourceListSaveRefusesASourceChangedOutside 
 SW_TEST_CASE( InputMapViewModelTest, BrokenSourceListTextIsRejected )
 {
     vector<InputMapSourceText> sources;
-    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "a.input.xml\n99\n<InputMap/>", sources ) );
+    SW_EXPECT_FALSE( InputMapViewModelTestAccess::parseSourceListText( "a.input.xml\n99\n<InputMap/>", sources ) );
     sources.clear();
-    SW_EXPECT_FALSE( InputMapViewModel::parseSourceListText( "", sources ) );
+    SW_EXPECT_FALSE( InputMapViewModelTestAccess::parseSourceListText( "", sources ) );
     sources.clear();
-    SW_REQUIRE_TRUE( InputMapViewModel::parseSourceListText( "a.input.xml\n3\nabcb.input.xml\n0\n", sources ) );
+    SW_REQUIRE_TRUE( InputMapViewModelTestAccess::parseSourceListText( "a.input.xml\n3\nabcb.input.xml\n0\n", sources ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, sources.size() );
     SW_EXPECT_EQUAL( string( "abc" ), sources[0]._text );
     SW_EXPECT_EQUAL( string( "b.input.xml" ), sources[1]._assetPath );

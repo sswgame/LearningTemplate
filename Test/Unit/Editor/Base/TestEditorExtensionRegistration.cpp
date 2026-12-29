@@ -9,6 +9,25 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Registry/ScopedChainHead.h"
 
+namespace sw::editor
+{
+    /** @struct EditorExtensionAutoRegisterTestAccess @brief `EditorExtensionAutoRegister` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorExtensionAutoRegisterTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) getRegistration( Object& self, Args&&... args )
+        {
+            return self.getRegistration( std::forward<Args>( args )... );
+        }
+
+        template <typename Object, typename... Args>
+        static decltype( auto ) isRegistered( Object& self, Args&&... args )
+        {
+            return self.isRegistered( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorExtensionRegistration )
 
 using namespace sw;
@@ -56,18 +75,18 @@ SW_TEST_CASE( EditorExtensionAutoRegister, AttachHoldsAndDetachReleases )
     const test::ScopedChainHead<ModuleObjectAutoRegister> guard{ ModuleObjectAutoRegister::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
     const Internal::EmptyLocator                       locator;
     Internal::AutoRegister                                autoRegister{ Internal::makeRegistration() };
-    SW_EXPECT_FALSE( autoRegister.isRegistered() );
+    SW_EXPECT_FALSE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
 
     autoRegister.attach( locator );
-    SW_EXPECT_TRUE( autoRegister.isRegistered() );
-    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &autoRegister.getRegistration() );
+    SW_EXPECT_TRUE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &EditorExtensionAutoRegisterTestAccess::getRegistration( autoRegister ) );
     autoRegister.attach( locator );
-    SW_EXPECT_TRUE( autoRegister.isRegistered() );
-    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &autoRegister.getRegistration() );
+    SW_EXPECT_TRUE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &EditorExtensionAutoRegisterTestAccess::getRegistration( autoRegister ) );
 
     const uint32 removalGeneration = Internal::Registry::getRemovalGeneration();
     autoRegister.detach( locator );
-    SW_EXPECT_FALSE( autoRegister.isRegistered() );
+    SW_EXPECT_FALSE( EditorExtensionAutoRegisterTestAccess::isRegistered( autoRegister ) );
     SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
     SW_EXPECT_TRUE( Internal::Registry::getRemovalGeneration() != removalGeneration ); // 떼기 안에서 빠져야 그 차례의 ObjectsDetached 알림이 본다
     autoRegister.detach( locator );
@@ -86,11 +105,11 @@ SW_TEST_CASE( EditorExtensionAutoRegister, RefusedDuplicateLeavesFirstEntry )
 
     first.attach( locator );
     second.attach( locator ); // 겹친 id 라 거절된다
-    SW_EXPECT_TRUE( first.isRegistered() );
-    SW_EXPECT_FALSE( second.isRegistered() );
+    SW_EXPECT_TRUE( EditorExtensionAutoRegisterTestAccess::isRegistered( first ) );
+    SW_EXPECT_FALSE( EditorExtensionAutoRegisterTestAccess::isRegistered( second ) );
 
     second.detach( locator );
-    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &first.getRegistration() );
+    SW_EXPECT_TRUE( Internal::Registry::find( Internal::kEntryID ) == &EditorExtensionAutoRegisterTestAccess::getRegistration( first ) );
     first.detach( locator );
     SW_EXPECT_NULL( Internal::Registry::find( Internal::kEntryID ) );
 }

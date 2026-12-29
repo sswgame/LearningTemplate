@@ -64,11 +64,6 @@ namespace sw
         [[nodiscard]] DevConsoleReply execute( string_view line ) const;
 
         /**
-         * @brief 줄의 마지막 낱말을 마칠 후보를 사전순으로 채웁니다. 첫 낱말은 내장 명령 · 개발 명령 · 전역 변수, `set`/`get` 뒤는 전역 변수,
-         *        `help` 뒤는 개발 명령입니다.
-         */
-        void collectCompletions( string_view line, vector<string>& outCandidates ) const;
-        /**
          * @brief 자동완성(Tab)입니다. 후보가 하나면 그 낱말로 바꾸고 공백을 붙이며, 여럿이면 공통 접두어까지 늘립니다.
          * @return 줄이 바뀌었으면 true. @p outCandidates 에 후보를 남깁니다(여럿일 때 보여 줄 것)
          */
@@ -86,24 +81,31 @@ namespace sw
         /** @brief 기록 위치를 새 줄로 되돌립니다. */
         void resetHistoryCursor() { _historyCursor = static_cast<uint32>( _histories.size() ); }
 
-        const vector<string>&         getHistory() const { return _histories; }
         const vector<DevConsoleLine>& getOutput() const { return _outputs; }
-        /** @brief 출력 줄을 비웁니다(내장 명령 `clear` 가 부른다). 기록은 그대로입니다. */
-        void clearOutput()
-        {
-            _outputs.clear();
-            ++_outputRevision;
-        }
         /** @brief 출력 줄이 바뀔 때마다 오르는 수입니다. 그리는 쪽이 줄을 다시 지을 때를 안다(`DevConsoleController::update`). */
         uint64 getOutputRevision() const { return _outputRevision; }
         /** @brief 실행 결과가 아닌 안내(자동완성 후보 등)를 출력 줄에 더합니다. */
         void appendNote( string_view text ) { appendOutput( text, false ); }
 
     private:
+        friend struct DevConsoleTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 전역 변수 표입니다. 없으면 nullptr 입니다. */
         GlobalVariableManager* findVariables() const;
         /** @brief 출력 줄을 더합니다(넘치면 오래된 것을 버립니다). */
         void appendOutput( string_view text, bool bError );
+        /**
+         * @brief 줄의 마지막 낱말을 마칠 후보를 사전순으로 채웁니다. 첫 낱말은 내장 명령 · 개발 명령 · 전역 변수, `set`/`get` 뒤는 전역 변수,
+         *        `help` 뒤는 개발 명령입니다.
+         */
+        void collectCompletions( string_view line, vector<string>& outCandidates ) const;
+
+        /** @brief 출력 줄을 비웁니다(내장 명령 `clear` 가 부른다). 기록은 그대로입니다. */
+        void clearOutput()
+        {
+            _outputs.clear();
+            ++_outputRevision;
+        }
 
     private:
         GlobalVariableManager* _pVariables;

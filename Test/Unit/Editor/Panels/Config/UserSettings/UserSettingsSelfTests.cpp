@@ -1,13 +1,14 @@
 #include "pch.h"
 
 #include "Editor/Base/EditorSelfTestCase.h"
-#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Config/UserSettings/Model/UserSettingsViewModel.h"
 #include "Editor/Panels/Config/UserSettings/UserSettingsPanel.h"
+#include "Editor/Shell/GUI/Panel/EditorPanelCollectionSubsystem.h"
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
+#include "Unit/Editor/Panels/Config/UserSettings/Model/UserSettingsViewModelTestAccess.h"
 #include "Unit/Editor/Shell/GUI/EditorSelfTestUtil.h"
 
 namespace sw::editor
@@ -46,7 +47,7 @@ namespace sw::editor
                 }
                 if ( ( stepIndex % 2 ) == 1 )
                 {
-                    (void)context.expect( EditorSelfTestUtil::queueTabFocus( UserSettingsViewModel::getCategoryLabel( categories[categoryIndex] ) ), "a user settings category tab is missing" );
+                    (void)context.expect( EditorSelfTestUtil::queueTabFocus( sw::editor::UserSettingsViewModelTestAccess::getCategoryLabel( categories[categoryIndex] ) ), "a user settings category tab is missing" );
                     return test::TestStep::Continue;
                 }
                 (void)context.expect( EditorSelfTestUtil::findActiveTable( "Setting", "Value", 2 ) != nullptr, "a user settings tab did not draw its table" );

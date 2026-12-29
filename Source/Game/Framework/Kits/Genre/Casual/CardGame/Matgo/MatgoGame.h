@@ -68,9 +68,13 @@ namespace sw
         static void makeDeck( CardPile& outPile );
         /** @brief 카드 번호의 속성을 반환합니다. 범위 밖이면 빈 속성(월 0)을 반환합니다. */
         static const HwatuCardInfo& getInfo( uint16 cardID );
-        static Card                 makeCard( int32 month, int32 indexInMonth );
         /** @brief 덱(`makeDeck`)의 카드인지 반환합니다. 번호, 종류, 월이 덱의 정의와 모두 같아야 합니다. */
         static bool isDeckCard( const Card& card );
+
+    private:
+        friend struct HwatuDeckTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        static Card makeCard( int32 month, int32 indexInMonth );
     };
 
     class Archive;

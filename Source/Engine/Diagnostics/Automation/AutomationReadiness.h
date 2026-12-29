@@ -32,11 +32,12 @@ namespace sw
 
         /** @brief 진행 중이면 true 입니다(준비됨 · 해당 없음은 막지 않는다). */
         [[nodiscard]] constexpr bool        isWaiting() const { return _state == State::Waiting; }
-        [[nodiscard]] constexpr bool        isNotApplicable() const { return _state == State::NotApplicable; }
         [[nodiscard]] constexpr uint64      getProgress() const { return _progress; }
         [[nodiscard]] constexpr const utf8* getWhat() const { return _pWhat != nullptr ? _pWhat : ""; }
 
     private:
+        friend struct AutomationReadinessTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ENUM()
         enum class State : uint8
         {

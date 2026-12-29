@@ -54,10 +54,9 @@ namespace sw
             return true;
         }
 
-        /** @brief 담은 바이트 수입니다. */
-        uint32 getUsedBytes() const { return _usedBytes; }
-
     private:
+        friend struct ProfileNameArenaTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         static const utf8* orEmpty( const utf8* pText ) { return pText != nullptr ? pText : ""; }
 
         static bool isEarlierInBatch( span<const utf8* const> textList, size_t index )
@@ -98,6 +97,9 @@ namespace sw
             _usedBytes += static_cast<uint32>( length ) + 1u;
             return pCopy;
         }
+
+        /** @brief 담은 바이트 수입니다. */
+        uint32 getUsedBytes() const { return _usedBytes; }
 
     private:
         utf8   _byteArray[kBytes]{};

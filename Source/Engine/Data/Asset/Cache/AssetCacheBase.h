@@ -208,8 +208,6 @@ namespace sw
          */
         virtual size_t resetGameInstanceValues() { return 0; }
 
-        /** @brief 계측 칸을 올린 캐시인지 반환합니다. false 면 `[CacheStats]` 가 `n/a` 로 찍습니다. */
-        bool isCounted() const { return _pUncountedReason == nullptr; }
         /** @brief 세지 않는 사유입니다(`isCounted` 면 nullptr). */
         const utf8* findUncountedReason() const { return _pUncountedReason; }
 
@@ -218,6 +216,8 @@ namespace sw
         const CacheStatsHandle& getCacheStats() const { return _stats; }
 
     private:
+        friend struct AssetCacheBaseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         CacheStatsHandle _stats;
         const utf8*      _pUncountedReason;
     };

@@ -104,7 +104,6 @@ namespace sw
         /** @brief 가구 @p furniture 의 지도 자리입니다 — 방의 안쪽 벽(+Z)을 따라 카탈로그 순서로 놓인다. 방이 없으면 원점입니다. */
         float2 computeFurniturePosition( const GhostFurnitureDef& furniture ) const;
         // 아래 읽기는 판을 연 뒤에만 부른다(열기 전이면 멈춘다). 감시 값(`find…`)은 열기 전에 값이 없다.
-        int32 getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
         FUNCTION( Watch = "GhostHunt.Remaining", Tooltip = "Ghosts left in the current room" )
         optional<int32> findRemainingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getRemainingGhosts ); }
         /** @brief 유령이 정해진 방(카탈로그의 방) 가운데 불이 켜진 수입니다. */
@@ -148,6 +147,8 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        friend struct GhostHuntGameModeComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지갑 · 깃발 · 가방 · 방 그래프를 비우고 저택을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 저택이 거절하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool  initializeMansion();
         const GhostMansion& requireMansion() const { return _mansion.value( SW_FUNCTION_SIGNATURE ); }
@@ -178,6 +179,7 @@ namespace sw
         float32 getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
         int32   getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
         int32   countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
+        int32   getRemainingGhosts() const { return requireMansion().getEncounter().countRemaining(); }
 
     private:
         PROPERTY( Required, Category = "Mansion", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the type of a locked link is the door id of the catalog" )

@@ -6,6 +6,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Game/Framework/Runtime/Online/Service/OnlineServiceClientTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestOnlineServiceClient )
@@ -282,7 +283,7 @@ SW_TEST_CASE( OnlineServiceClientTest, CancelledRequestsDropTheirAnswersWithoutC
     BitWriter                body;
     body.writeVarUint( 42u );
     (void)fixture._clients.getClient( clientIndex ).sendRequest( test::TestLoginLogic::kLoginMethod, body, OnlineRequestParams{}, recorder->makeDelegate() );
-    fixture._clients.getClient( clientIndex ).cancelRequests( OnlineMethodRange::kGame );
+    OnlineServiceClientTestAccess::cancelRequests( fixture._clients.getClient( clientIndex ), OnlineMethodRange::kGame );
     recorder.reset(); // 지운 주인을 부르면 ASan 이 잡는다
     test::OnlineTestUtil::updateAll( { &fixture._server }, fixture._clients, test::OnlineTestClock{ UnixMilliseconds{ 0 } } );
 

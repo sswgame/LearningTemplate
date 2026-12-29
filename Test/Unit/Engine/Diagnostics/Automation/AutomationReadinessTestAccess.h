@@ -1,0 +1,19 @@
+/**
+ * @file AutomationReadinessTestAccess.h
+ * @brief 테스트가 `AutomationReadiness` 의 비공개 함수와 값을 보는 곳입니다. 테스트(`Test/`)만 include 한다.
+ */
+#pragma once
+#include "Engine/Diagnostics/Automation/AutomationReadiness.h"
+
+#if defined( SW_SHIPPING )
+    #error "AutomationReadinessTestAccess.h is test-only"
+#endif
+
+namespace sw
+{
+    /** @struct AutomationReadinessTestAccess @brief `AutomationReadiness` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationReadinessTestAccess
+    {
+        static constexpr bool isNotApplicable( const AutomationReadiness& self ) { return self._state == AutomationReadiness::State::NotApplicable; }
+    };
+} // namespace sw

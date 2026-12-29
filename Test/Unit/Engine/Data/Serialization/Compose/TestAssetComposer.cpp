@@ -8,11 +8,22 @@
 #include "Engine/Data/Content/Pack/AssetCookRoot.h"
 #include "Engine/Data/Serialization/Compose/AssetComposer.h"
 #include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Content/Pack/AssetCookRootTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+
+namespace sw
+{
+    /** @struct DataCatalogInheritanceTestAccess @brief `DataCatalogInheritance` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DataCatalogInheritanceTestAccess
+    {
+        static bool parseRule( DataInheritanceRuleType type, string_view tableText, string_view rootName, DataInheritanceSchema& outSchema, bool& bOutListed ) { return DataCatalogInheritance::parseRule( type, tableText, rootName, outSchema, bOutListed ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAssetComposer )
 
@@ -77,19 +88,19 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableRowParses )
 
     DataInheritanceSchema schema{ "Kit" };
     bool                  bListed = false;
-    SW_REQUIRE_TRUE( DataCatalogInheritance::parseRule( DataInheritanceRuleType::Document, kTable, "Kit", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritanceTestAccess::parseRule( DataInheritanceRuleType::Document, kTable, "Kit", schema, bListed ) );
     SW_EXPECT_TRUE( bListed );
     SW_REQUIRE_TRUE( schema.findField( "_listX" ) != nullptr );
     SW_EXPECT_EQUAL( string( "_name" ), schema.findField( "_listX" )->_keyAttribute );
 
-    SW_REQUIRE_TRUE( DataCatalogInheritance::parseRule( DataInheritanceRuleType::Document, kTable, "Other", schema, bListed ) );
+    SW_REQUIRE_TRUE( DataCatalogInheritanceTestAccess::parseRule( DataInheritanceRuleType::Document, kTable, "Other", schema, bListed ) );
     SW_EXPECT_FALSE( bListed );
 }
 
 /** @brief [AssetComposerTest] 규칙 표는 코드 뿌리라 배포 팩에 담긴다 — 표가 `Config/Dev` 에 있던 때는 배포 구성의 카탈로그 층이 표를 읽지 못해 오류로 멈췄다 */
 SW_TEST_CASE( AssetComposerTest, RuleTableIsACookRootAsset )
 {
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( DataCatalogInheritance::kTableAssetID ) );
+    SW_EXPECT_TRUE( AssetCookRootTestAccess::hasRoot( DataCatalogInheritance::kTableAssetID ) );
     string text;
     SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ DataCatalogInheritance::kTableAssetID }, text ) );
 }
@@ -110,7 +121,7 @@ SW_TEST_CASE( AssetComposerTest, DocumentTableMatchesReflection )
         const string          rootName{ row.getAttributeText( "root" ) };
         DataInheritanceSchema schema{ rootName };
         bool                  bListed = false;
-        SW_REQUIRE_TRUE( DataCatalogInheritance::parseRule( DataInheritanceRuleType::Document, text, rootName, schema, bListed ) );
+        SW_REQUIRE_TRUE( DataCatalogInheritanceTestAccess::parseRule( DataInheritanceRuleType::Document, text, rootName, schema, bListed ) );
         const TypeInfo* pTypeInfo = engine::EngineScopeUtil::getSubsystem<TypeRegistry>().findType( hashed_string( rootName.c_str() ) );
         if ( pTypeInfo != nullptr )
             SW_EXPECT_TRUE_MSG( AssetComposerTestUtil::isSameMergeRule( schema, DataInheritanceSchema::makeFromType( *pTypeInfo ) ), rootName.c_str() );

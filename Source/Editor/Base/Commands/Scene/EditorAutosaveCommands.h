@@ -112,6 +112,10 @@ namespace sw::editor
          *  폴더를 하나라도 못 지우면 기록을 남겨 다음 기동이 넘겨받는다.
          *  `open` 이 끝나지 않은 세션(자기 폴더의 주인 기록이 없다)은 아무것도 지우지 않는다 — 넘겨받은 폴더를 다음 기동이 다시 넘겨받는다. */
         void removeOwned( const AbsolutePath& root, const AbsolutePath& sessionsRoot ) const;
+
+    private:
+        friend struct EditorAutosaveSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 세션 폴더 @p sessionFolder 의 주인 파일 세션 id 를 읽습니다. 없거나 비었으면 false 입니다(세션 폴더가 아니다). */
         [[nodiscard]] static bool readOwner( const AbsolutePath& sessionFolder, string& outSessionID );
     };
@@ -163,11 +167,6 @@ namespace sw::editor
          * @details 번호로 짚지 않는다. 줄을 그린 뒤 자동 저장 · 다시 훑기가 목록을 바꾸면 번호는 다른 사본을 가리킨다.
          */
         static bool discard( string_view snapshotID );
-        /**
-         * @brief @p target 이 자동 저장 뿌리 @p autosaveRoot 의 세션 폴더 안쪽(`<root>/<세션>/…`)이면 true 입니다. 지우기 전에 대상이 사본 자리인지 본다.
-         * @details 판정한 그 값을 `FileUtil::removeFile` · `removeFolder` 에 넘긴다. 판정 뒤 링크를 바꿔도 지우기는 판정 때 연 폴더에서 일어난다.
-         */
-        [[nodiscard]] static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target );
         /** @brief 이 세션의 사본 폴더입니다. 세션을 아직 열지 않았거나 열지 못했으면(또는 에디터 상태가 없는 호스트면) 빈 글입니다 — 문서 사본(`EditorDocumentAutosaveEntry`)도 이 안에 쓴다. */
         static AbsolutePath getSessionFolder();
         /** @brief 문서 패널의 복구 후보입니다(감사 E-1). 씬 후보와 같이 지난 세션이 비정상 종료했을 때(또는 `autosave.rescan`)만 찬다. */
@@ -200,5 +199,14 @@ namespace sw::editor
         [[nodiscard]] static expected<uint64> computeSourceHash( string_view sourceID );
         /** @brief 문서 사본 @p entry 가 가리키는 원본의 내용 해시입니다 — 에셋 문서는 `computeSourceHash`, 상태 문서는 저장할 파일(`EditorDocumentAutosaveEntry::resolveFileID`). 규칙은 `computeSourceHash` 와 같다. */
         [[nodiscard]] static expected<uint64> computeDocumentSourceHash( const EditorDocumentAutosaveEntry& entry );
+
+    private:
+        friend struct EditorAutosaveCommandsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief @p target 이 자동 저장 뿌리 @p autosaveRoot 의 세션 폴더 안쪽(`<root>/<세션>/…`)이면 true 입니다. 지우기 전에 대상이 사본 자리인지 본다.
+         * @details 판정한 그 값을 `FileUtil::removeFile` · `removeFolder` 에 넘긴다. 판정 뒤 링크를 바꿔도 지우기는 판정 때 연 폴더에서 일어난다.
+         */
+        [[nodiscard]] static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target );
     };
 } // namespace sw::editor

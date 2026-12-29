@@ -58,10 +58,9 @@ namespace sw
         /** @brief @p tick 뒤의 키 스냅샷을 버립니다(되감은 자리에서 다시 돌기 전에). */
         void discardAfter( uint32 tick );
 
-        size_t getCount() const { return _snapshots.size(); }
-        size_t getByteCount() const { return _byteCount; }
-
     private:
+        friend struct IntentRewindBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 모두 버립니다. 설정은 그대로입니다. */
         void clear();
 

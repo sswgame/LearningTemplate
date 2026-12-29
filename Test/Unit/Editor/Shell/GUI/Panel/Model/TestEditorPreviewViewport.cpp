@@ -19,6 +19,7 @@
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Environment/Sky/SkyComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorPreviewViewport )
 using namespace sw;
@@ -168,12 +169,12 @@ SW_TEST_CASE( EditorPreviewViewportTest, EnvironmentSkyStaysUnique )
     SW_EXPECT_TRUE( viewport.hasSky() );
     const SkyComponent* pDefaultSky = Internal::findOnlySky( viewport );
     SW_REQUIRE_NOT_NULL( pDefaultSky );
-    const float32 defaultIntensity = pDefaultSky->makeGradient()._intensity;
+    const float32 defaultIntensity = SkyComponentTestAccess::makeGradient( *pDefaultSky )._intensity;
 
     SW_REQUIRE_TRUE( viewport.setSkyPrefab( test::ScopedScratchDomain::makeID( "sky.prefab.xml" ).str() ) );
     const SkyComponent* pPrefabSky = Internal::findOnlySky( viewport );
     SW_REQUIRE_NOT_NULL( pPrefabSky );
-    SW_EXPECT_NEAR( pPrefabSky->makeGradient()._intensity, 3.0f, 0.0001f );
+    SW_EXPECT_NEAR( SkyComponentTestAccess::makeGradient( *pPrefabSky )._intensity, 3.0f, 0.0001f );
 
     GameObject* pSubject = viewport.getScene()->getObjectManager()->createGameObject( hashed_string( "SubjectSky" ) );
     SW_REQUIRE_NOT_NULL( pSubject );
@@ -189,13 +190,13 @@ SW_TEST_CASE( EditorPreviewViewportTest, EnvironmentSkyStaysUnique )
     SW_REQUIRE_TRUE( viewport.initialize( "SkyChoice", ScenePreviewPolicy{}, EditorPreviewEnvironment{} ) );
     const SkyComponent* pReopenedSky = Internal::findOnlySky( viewport );
     SW_REQUIRE_NOT_NULL( pReopenedSky );
-    SW_EXPECT_NEAR( pReopenedSky->makeGradient()._intensity, 3.0f, 0.0001f );
+    SW_EXPECT_NEAR( SkyComponentTestAccess::makeGradient( *pReopenedSky )._intensity, 3.0f, 0.0001f );
 
     SW_EXPECT_TRUE( viewport.setSkyPrefab( {} ) );
     SW_EXPECT_TRUE( viewport.getSkyPrefab().empty() );
     const SkyComponent* pRestoredSky = Internal::findOnlySky( viewport );
     SW_REQUIRE_NOT_NULL( pRestoredSky );
-    SW_EXPECT_NEAR( pRestoredSky->makeGradient()._intensity, defaultIntensity, 0.0001f );
+    SW_EXPECT_NEAR( SkyComponentTestAccess::makeGradient( *pRestoredSky )._intensity, defaultIntensity, 0.0001f );
 }
 
 SW_TEST_FILE_END()

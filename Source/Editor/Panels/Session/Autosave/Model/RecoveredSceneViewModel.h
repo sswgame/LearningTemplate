@@ -51,6 +51,10 @@ namespace sw::editor
         static void restoreDocument( uint32 rowIndex );
         /** @brief 문서 줄 @p row 의 사본을 지웁니다. */
         static void discardDocument( const RecoveredDocumentRow& row );
+
+    private:
+        friend struct RecoveredSceneViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 사본을 쓴 시각 @p savedTicks 가 지금 @p nowTicks 에서 얼마나 지났는지 사람이 읽는 글로 냅니다(`FileUtil::getCurrentFileWriteTime` 눈금). 시각을 모르면 "-" 입니다. */
         static string formatSavedAge( int64 savedTicks, int64 nowTicks );
     };

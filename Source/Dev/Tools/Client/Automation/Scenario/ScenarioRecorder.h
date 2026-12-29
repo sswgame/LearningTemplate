@@ -83,8 +83,6 @@ namespace sw
 
         bool isRecording() const { return _replay.isRecording(); }
 
-        /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
-        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& frames, const ScenarioRecordParams& settings );
         /** @brief 상대 경로이고 `Automation/` 아래이며 `..` 이 없고 `.scenario.xml` 로 끝나면 true 입니다. */
         static bool isAllowedOutputPath( string_view path );
         /**
@@ -102,6 +100,12 @@ namespace sw
          * @details 녹화를 멈출 때 부른다. 그 프레임의 씬 틱 뒤 값이라 재생에서도 같은 프레임 끝에 같은 값이 나와야 한다.
          */
         [[nodiscard]] static expected<ScenarioRecordCheckpoint> readCheckpoint( string_view checkpointText, const GameObjectManager* pManager );
+
+    private:
+        friend struct ScenarioRecorderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
+        static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& frames, const ScenarioRecordParams& settings );
 
     private:
         ReplayRawInputTrack _replay;

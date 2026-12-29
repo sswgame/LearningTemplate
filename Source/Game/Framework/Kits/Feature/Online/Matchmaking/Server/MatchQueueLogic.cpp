@@ -308,12 +308,6 @@ namespace sw
         return pState != nullptr && pState->_bAuthority != SW_FALSE;
     }
 
-    int32 MatchQueueLogic::getQueuedTicketCount( string_view modeID ) const
-    {
-        const ModeState* const pState = findModeState( modeID );
-        return pState != nullptr ? pState->_maker.getTicketCount() : 0;
-    }
-
     bool MatchQueueLogic::tryGetRating( AccountID accountID, const MatchModeDef& mode, int32& outRating ) const
     {
         outRating = mode._initialRating;

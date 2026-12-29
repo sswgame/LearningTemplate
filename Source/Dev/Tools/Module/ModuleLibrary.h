@@ -71,14 +71,14 @@ namespace sw
 
         /** @brief 라이브러리를 쥐고 있으면 true 입니다. */
         [[nodiscard]] bool isValid() const noexcept { return _library.isValid(); }
-        /** @brief 타입을 올려 두었으면 true 입니다. */
-        [[nodiscard]] bool isEveryTypeRegistered() const noexcept { return _bTypesRegistered == SW_TRUE; }
         /** @brief 모듈 이름입니다(빈 값이면 빈 글). */
         [[nodiscard]] const string& getName() const noexcept { return _name; }
         /** @brief 빌려 줄 비소유 뷰입니다. 이 객체가 내리면 뷰도 낡는다. */
         [[nodiscard]] DynamicLibraryView getView() const noexcept { return _library.getView(); }
 
     private:
+        friend struct ModuleLibraryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         string                          _name;
         DynamicLibrary                  _library;
         engine::ModuleAutoRegisterHeads _heads; ///< `open` 이 떼어 둔 이 이미지의 등록자 머리. `registerTypes` 가 올리고, 걷은 뒤 다시 올릴 때도 쓴다(내릴 때 비운다)

@@ -2,22 +2,38 @@
 // 서버 쪽은 같은 프로토콜 항목의 가짜(`OnlineHostTestUtil` 루프백), 스토어 쪽은 가짜 다리다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyBalanceSyncUtil.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/OfferCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemWorkshop.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+
+namespace sw
+{
+    /** @struct StorePurchaseFlowTestAccess @brief `StorePurchaseFlow` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StorePurchaseFlowTestAccess
+    {
+        static bool isWithinMonthlyLimit( const optional<int64>& monthPaid, int64 payAmount, const optional<int32>& limit ) { return StorePurchaseFlow::isWithinMonthlyLimit( monthPaid, payAmount, limit ); }
+    };
+
+    /** @struct EconomyClientTestAccess @brief `EconomyClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EconomyClientTestAccess
+    {
+        static void applyBalances( EconomyClient& self, const vector<LedgerBalance>& balances, EconomyBalanceUpdate update ) { self.applyBalances( balances, update ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestEconomyClient )
 
@@ -391,10 +407,10 @@ SW_TEST_CASE( EconomyClientTest, RequestLostWithTheConnectionSaysSo )
 SW_TEST_CASE( EconomyClientTest, BalancePushOverwritesTheCache )
 {
     EconomyClient client;
-    client.applyBalances( {
-                              LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 }
+    EconomyClientTestAccess::applyBalances( client, {
+                                                        LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 }
     },
-                          EconomyBalanceUpdate::Snapshot );
+                                            EconomyBalanceUpdate::Snapshot );
 
     EconomyBalanceChanged changed;
     changed._balances = {
@@ -579,10 +595,10 @@ SW_TEST_CASE( EconomyClientTest, WearReportSplitsAndDropsRefused )
 SW_TEST_CASE( StorePurchaseFlowTest, MonthlyLimitBoundary )
 {
     const optional<int32> limit{ 70000 };
-    SW_EXPECT_TRUE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{ 68800 }, 1200, limit ) );
-    SW_EXPECT_FALSE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{ 68801 }, 1200, limit ) );
-    SW_EXPECT_FALSE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{}, 1200, limit ) );
-    SW_EXPECT_TRUE( StorePurchaseFlow::isWithinMonthlyLimit( optional<int64>{}, 1200, optional<int32>{} ) );
+    SW_EXPECT_TRUE( StorePurchaseFlowTestAccess::isWithinMonthlyLimit( optional<int64>{ 68800 }, 1200, limit ) );
+    SW_EXPECT_FALSE( StorePurchaseFlowTestAccess::isWithinMonthlyLimit( optional<int64>{ 68801 }, 1200, limit ) );
+    SW_EXPECT_FALSE( StorePurchaseFlowTestAccess::isWithinMonthlyLimit( optional<int64>{}, 1200, limit ) );
+    SW_EXPECT_TRUE( StorePurchaseFlowTestAccess::isWithinMonthlyLimit( optional<int64>{}, 1200, optional<int32>{} ) );
 }
 
 /** @brief [StorePurchaseFlowTest] 앞 결제가 끝나기 전에는 새 결제를 열지 않고, 카탈로그에 없는 상품은 열지 않는다 */

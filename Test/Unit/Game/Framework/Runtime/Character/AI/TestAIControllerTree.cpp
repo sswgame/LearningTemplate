@@ -12,6 +12,7 @@
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Game/Framework/Runtime/Character/AI/BehaviorTreeAssetTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAIControllerTree )
 
@@ -83,7 +84,7 @@ SW_TEST_CASE( AIControllerTreeTest, TreeChoosesChaseOrStrikeFromTheBlackboard )
 {
     test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kGruntTree, "grunt.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( asset, XTestUtil::kGruntTree, "grunt.bt.xml", source ) );
 
     GameObject controllerOwner;
     AIControllerComponent controller{ controllerOwner };
@@ -112,7 +113,7 @@ SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
 {
     test::MapDataInheritanceSource       source;
     BehaviorTreeAsset chase;
-    SW_REQUIRE_TRUE( chase.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo" key="Goal" repathDistance="0.5"/></BehaviorTree>)", "chase.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( chase, R"(<BehaviorTree><Action task="ai.moveTo" key="Goal" repathDistance="0.5"/></BehaviorTree>)", "chase.bt.xml", source ) );
     GameObject controllerOwner;
     AIControllerComponent controller{ controllerOwner };
     BehaviorTreeRunner    runner;
@@ -128,7 +129,7 @@ SW_TEST_CASE( AIControllerTreeTest, MoveActionsKeepOrReplaceTheDestination )
     SW_EXPECT_TRUE( ( controller.getDestination() == float3{ 3.0f, 0.0f, 0.0f } ) );
 
     BehaviorTreeAsset retreat;
-    SW_REQUIRE_TRUE( retreat.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveAway" from="Self" away="Threat" distance="5"/></BehaviorTree>)", "retreat.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( retreat, R"(<BehaviorTree><Action task="ai.moveAway" from="Self" away="Threat" distance="5"/></BehaviorTree>)", "retreat.bt.xml", source ) );
     blackboard.set( XTestUtil::kSelfKey, float3{ 0.0f, 1.0f, 0.0f } );
     blackboard.set( XTestUtil::kThreatKey, float3{ 0.0f, 3.0f, 2.0f } );
     (void)XTestUtil::tickOnce( retreat.getTree(), controller, runner );
@@ -140,8 +141,8 @@ SW_TEST_CASE( AIControllerTreeTest, ArriveSucceedsOnlyOnTheSpot )
 {
     test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDetachedText(
-        R"(<BehaviorTree><Sequence><Action task="ai.arrive" key="Spot" self="Self" tolerance="0.2"/><Action task="ai.state" state="Use"/></Sequence></BehaviorTree>)", "arrive.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( asset,
+                                                                        R"(<BehaviorTree><Sequence><Action task="ai.arrive" key="Spot" self="Self" tolerance="0.2"/><Action task="ai.state" state="Use"/></Sequence></BehaviorTree>)", "arrive.bt.xml", source ) );
     GameObject controllerOwner;
     AIControllerComponent controller{ controllerOwner };
     BehaviorTreeRunner    runner;
@@ -163,9 +164,9 @@ SW_TEST_CASE( AIControllerTreeTest, BlackboardAddAndCopy )
 {
     test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDetachedText(
-        R"(<BehaviorTree><Sequence><Action task="blackboard.add" key="Count" value="-1"/><Action task="blackboard.copy" from="Spot" to="Stand"/></Sequence></BehaviorTree>)", "board.bt.xml",
-        source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( asset,
+                                                                        R"(<BehaviorTree><Sequence><Action task="blackboard.add" key="Count" value="-1"/><Action task="blackboard.copy" from="Spot" to="Stand"/></Sequence></BehaviorTree>)", "board.bt.xml",
+                                                                        source ) );
     GameObject controllerOwner;
     AIControllerComponent controller{ controllerOwner };
     BehaviorTreeRunner    runner;
@@ -223,7 +224,7 @@ SW_TEST_CASE( AIControllerTreeTest, ActionsFailWithoutAController )
 {
     test::MapDataInheritanceSource       source;
     BehaviorTreeAsset asset;
-    SW_REQUIRE_TRUE( asset.loadFromDetachedText( R"(<BehaviorTree><Selector><Condition test="aiHasDestination"/><Action task="ai.stop"/></Selector></BehaviorTree>)", "bare.bt.xml", source ) );
+    SW_REQUIRE_TRUE( BehaviorTreeAssetTestAccess::loadFromDetachedText( asset, R"(<BehaviorTree><Selector><Condition test="aiHasDestination"/><Action task="ai.stop"/></Selector></BehaviorTree>)", "bare.bt.xml", source ) );
     BehaviorTreeRunner runner;
     runner.initialize( &asset.getTree() );
     Blackboard blackboard;
@@ -236,7 +237,7 @@ SW_TEST_CASE( AIControllerTreeTest, MissingRequiredFieldIsALoadError )
     test::MapDataInheritanceSource source;
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     BehaviorTreeAsset broken;
-    SW_EXPECT_FALSE( broken.loadFromDetachedText( R"(<BehaviorTree><Action task="ai.moveTo"/></BehaviorTree>)", "broken.bt.xml", source ) );
+    SW_EXPECT_FALSE( BehaviorTreeAssetTestAccess::loadFromDetachedText( broken, R"(<BehaviorTree><Action task="ai.moveTo"/></BehaviorTree>)", "broken.bt.xml", source ) );
 }
 
 SW_TEST_FILE_END()

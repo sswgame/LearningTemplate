@@ -1,11 +1,11 @@
 // RTSSelectionTest — RTS 선택: 같은 종류 고르기, 겹친 유닛 · 상한을 넘는 상태 거절, 그리고 명령 입력 컴포넌트의 저장 계약(고른 유닛 · 부대는 이 컴포넌트의 구간이다). 키트 Game_Client_RealTimeStrategy(nogpu).
 #include "pch.h"
 
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSCommandInputComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/SkirmishGameModeComponent.h"
@@ -13,9 +13,9 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
-
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSTestWorld.h"
 
@@ -188,7 +188,7 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     const RTSUnitID selected = RTSUnitID::make( 3, 1 );
     const RTSUnitID grouped  = RTSUnitID::make( 5, 2 );
     Archive         written;
-    StateIO::writeReflectedHeader<RTSCommandInputComponent>( written ); // 칸은 선언 차례(고르기, 고르기가 속한 판)다
+    StateIOTestAccess::writeReflectedHeader<RTSCommandInputComponent>( written ); // 칸은 선언 차례(고르기, 고르기가 속한 판)다
     writeIDs( written, vector<uint64>{ selected.getPacked() } );
     writeIDs( written, vector<uint64>{ grouped.getPacked() } );
     for ( int32 group = 1; group < RTSSelection::kGroupCount; ++group )

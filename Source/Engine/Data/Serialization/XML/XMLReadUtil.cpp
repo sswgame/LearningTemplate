@@ -194,11 +194,6 @@ namespace sw
     SW_XML_READ_ATTRIBUTE_TYPE_LIST( SW_XML_INSTANTIATE_READ_ATTRIBUTE )
 #undef SW_XML_INSTANTIATE_READ_ATTRIBUTE
 
-    bool XMLReadUtil::readFloatList( string_view text, float32* pOutValue, uint32 count )
-    {
-        return StringUtil::parseExactFloats( text, kSeparators, pOutValue, count );
-    }
-
     string XMLReadUtil::makeFloatListText( const float32* pValue, uint32 count )
     {
         string text;

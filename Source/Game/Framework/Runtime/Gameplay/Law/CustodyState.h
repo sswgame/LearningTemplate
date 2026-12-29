@@ -94,8 +94,6 @@ namespace sw
         CustodyPhase findStage( uint64 prisonerID ) const;
         /** @brief 남은 형기(일)입니다. 기한이 없거나 갇히지 않았으면 0 입니다. */
         int32 getRemainingDays( uint64 prisonerID ) const;
-        /** @brief 남은 형기의 보석금입니다. 보석이 없으면 0 입니다. */
-        int32 computeBail( uint64 prisonerID ) const;
 
         /** @brief 소지품을 모두 @p inoutTo 로 옮깁니다. 압수(가방 → 증거 상자)와 회수(상자 → 가방)가 같은 일입니다. 담을 자리가 없으면 넘침 목록에 둡니다. */
         static void transferBelongings( Inventory& inoutFrom, Inventory& inoutTo );
@@ -103,8 +101,12 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct CustodyStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         CustodyRecord*       findRecordMutable( uint64 prisonerID );
         const CustodyRecord* findRecord( uint64 prisonerID ) const;
+        /** @brief 남은 형기의 보석금입니다. 보석이 없으면 0 입니다. */
+        int32 computeBail( uint64 prisonerID ) const;
 
     private:
         PROPERTY( RuntimeState )

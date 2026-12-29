@@ -45,13 +45,17 @@ namespace sw
         /** @brief 기체 @p mechID 에 고른 도색 id 입니다. 고르지 않았으면 빈 이름입니다. id 가 도색 표에 있는지는 부르는 쪽이 봅니다. */
         hashed_string getLivery( const hashed_string& mechID ) const;
         /** @brief 기체 @p mechID 의 도색을 @p liveryID 로 바꿉니다. 둘 다 빈 이름이 아니어야 합니다. */
-        void        setLivery( const hashed_string& mechID, const hashed_string& liveryID );
-        bool        isOwned( const hashed_string& mechID ) const;
-        void        earn( int32 points ) { _state.addPoints( points ); }
-        int32       getPoints() const { return _state.getPoints(); }
-        SkillResult unlockMech( const hashed_string& mechID ) { return _state.rankUp( mechID, 0 ); }
+        void  setLivery( const hashed_string& mechID, const hashed_string& liveryID );
+        bool  isOwned( const hashed_string& mechID ) const;
+        void  earn( int32 points ) { _state.addPoints( points ); }
+        int32 getPoints() const { return _state.getPoints(); }
         /** @brief 트리 순서로 지금 개발할 수 있는 첫 기체를 개발합니다. 없으면 빈 값입니다. */
         [[nodiscard]] optional<hashed_string> unlockNextMech();
+
+    private:
+        friend struct MechHangarTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        SkillResult unlockMech( const hashed_string& mechID ) { return _state.rankUp( mechID, 0 ); }
 
     private:
         SkillTreeState           _state{};

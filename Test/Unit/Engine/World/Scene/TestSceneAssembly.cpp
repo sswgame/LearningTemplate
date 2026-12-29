@@ -1,13 +1,16 @@
 // SceneAssemblyTest — 씬 인스턴스 · 씬 상속 · 데이터 레이어: 펼쳐 읽기, id 가 겹치지 않음, 차이로 저장, 레이어 켜고 끄기(끌 때 상태 보존), 레이어 세이브 몫, 쿠킹본 왕복.
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/File/FileUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
-
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Serializer/ObjectIDRemap.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -19,18 +22,32 @@
 #include "Engine/World/Object/Prefab/PrefabCache.h"
 #include "Engine/World/Object/Prefab/PrefabInstanceRegistrySubsystem.h"
 #include "Engine/World/Scene/Scene.h"
-#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 #include "Engine/World/Scene/SceneDataLayerSubsystem.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/Data/Serialization/Serializer/StateIO.h"
-#include "Engine/Data/Serialization/Compose/AssetTags.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/World/Scene/Streaming/SceneCellSplitter.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Serialization/Compose/AssetTagsTestAccess.h"
 #include "Unit/Engine/World/Object/Component/StateHashTestComponent.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
+#include "Unit/Engine/World/Scene/SceneDocumentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
+
+namespace sw
+{
+    /** @struct ObjectStateBatchTestAccess @brief `ObjectStateBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ObjectStateBatchTestAccess
+    {
+        static GameObject* findBySavedName( const ObjectStateBatch& self, const hashed_string& savedName ) { return self.findBySavedName( savedName ); }
+    };
+
+    /** @struct GameObjectUnloadInfoTestAccess @brief `GameObjectUnloadInfo` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameObjectUnloadInfoTestAccess
+    {
+        static bool contains( const GameObjectUnloadInfo& self, uint64 objectID ) { return self.contains( objectID ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSceneAssembly )
 
@@ -814,7 +831,7 @@ SW_TEST_CASE( SceneAssemblyTest, DataLayerKeepsStateWhenTurnedOffAndOn )
     StateHashTestComponent* const          pUnloaded    = pState;
     const uint64                           snowID       = pState->getOwner().getObjectID();
     const Subscription                     subscription = pState->getOwner().getOrCreateEvents()._unloading.add( [pUnloaded, snowID]( const GameObjectUnloadInfo& info )
-    { pUnloaded->_steps = info.contains( snowID ) ? 3 : 0; } );
+    { pUnloaded->_steps = GameObjectUnloadInfoTestAccess::contains( info, snowID ) ? 3 : 0; } );
     vector<SceneDocument::GameObjectNode> savedList;
     SW_REQUIRE_TRUE( scene.captureCellNodes( vector<uint64>{ snowID }, savedList ) );
     SW_EXPECT_EQUAL( 2, pState->_steps ); // 세이브에 싣는 뜨기는 알리지 않는다
@@ -895,8 +912,8 @@ SW_TEST_CASE( SceneAssemblyTest, CapturedStateReferencesFollowRebuiltObjects )
     Util::s_writtenOtherID      = kUnknownID;
     SW_REQUIRE_TRUE( scene.captureCellNodes( objectIDs, nodes ) );
     vector<uint8> saved;
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( nodes, saved ) );
-    SW_REQUIRE_TRUE( SceneDocument::readSavedNodes( saved.data(), saved.size(), nodes, "test" ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeSavedNodes( nodes, saved ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::readSavedNodes( saved.data(), saved.size(), nodes, "test" ) );
     const uint64 sameRunID = rebuild();
     SW_EXPECT_EQUAL( sameRunID, Util::s_restoredTargetID );
     SW_EXPECT_EQUAL( kUnknownID, Util::s_restoredOtherID );
@@ -936,7 +953,7 @@ SW_TEST_CASE( SceneAssemblyTest, UnwritableComponentStateMarksTheCapturedNodeLos
     SW_REQUIRE_EQUAL( size_t{ 1 }, nodes.size() );
     SW_EXPECT_TRUE( nodes[0]._bStateLost );
     vector<uint8> bytes{ 1 };
-    SW_EXPECT_FALSE( SceneDocument::writeSavedNodes( nodes, bytes ) );
+    SW_EXPECT_FALSE( SceneDocumentTestAccess::writeSavedNodes( nodes, bytes ) );
     SW_EXPECT_TRUE( bytes.empty() );
 }
 
@@ -1179,10 +1196,10 @@ SW_TEST_CASE( ObjectStateBatchTest, ResolverIsAskedOnlyForWhatTheBatchLacks )
     } ) );
     batch.addReferenceTarget( pInBatch, 5, hashed_string( "InBatch" ) );
     SW_EXPECT_TRUE( batch.findBySavedID( 5 ) == pInBatch );
-    SW_EXPECT_TRUE( batch.findBySavedName( hashed_string( "InBatch" ) ) == pInBatch );
+    SW_EXPECT_TRUE( ObjectStateBatchTestAccess::findBySavedName( batch, hashed_string( "InBatch" ) ) == pInBatch );
     SW_EXPECT_EQUAL( 0u, askCount );
     SW_EXPECT_TRUE( batch.findBySavedID( 7 ) == pOutside );
-    SW_EXPECT_TRUE( batch.findBySavedName( hashed_string( "Outside" ) ) == pOutside );
+    SW_EXPECT_TRUE( ObjectStateBatchTestAccess::findBySavedName( batch, hashed_string( "Outside" ) ) == pOutside );
     SW_EXPECT_TRUE( batch.findBySavedID( 8 ) == nullptr );
     SW_EXPECT_TRUE( batch.findBySavedID( 0 ) == nullptr );
     SW_EXPECT_EQUAL( 3u, askCount ); // id 0 은 "id 없음" 이라 묻지 않는다
@@ -1194,7 +1211,7 @@ SW_TEST_CASE( SceneAssemblyTest, DiskReadResolvesConditionsLikeTheAssetRead )
 {
     const test::ScopedScratchDomain domain;
     AssetTags&                      tags     = engine::EngineScopeUtil::getSubsystem<AssetTags>();
-    const AssetTagSet               previous = tags.exchange( tags.capture() );
+    const AssetTagSet               previous = AssetTagsTestAccess::exchange( tags, tags.capture() );
     SW_EXPECT_TRUE( tags.setAxisValue( "platform", "android" ) );
     Util::write( domain, "conditional.scene.xml",
                  Util::makeScene( "Conditional", { Util::makeGameObject( "1", "Kept", "0,0,0" ), Util::makeGameObject( "2", "DesktopOnly", "0,0,0", "", "<_when _if=\"platform.android\" _op=\"Remove\"/>" ) } ) );
@@ -1202,7 +1219,7 @@ SW_TEST_CASE( SceneAssemblyTest, DiskReadResolvesConditionsLikeTheAssetRead )
     SceneDocument fromID{};
     SW_EXPECT_TRUE( fromDisk.loadFromFile( domain.makeDiskPath( "conditional.scene.xml" ) ) );
     SW_EXPECT_TRUE( fromID.load( test::ScopedScratchDomain::makeID( "conditional.scene.xml" ), SerializeFormat::XML ) );
-    (void)tags.exchange( previous );
+    (void)AssetTagsTestAccess::exchange( tags, previous );
     SW_EXPECT_EQUAL( size_t{ 1 }, fromID._gameObjectNodes.size() );
     SW_EXPECT_EQUAL( fromID._gameObjectNodes.size(), fromDisk._gameObjectNodes.size() );
 }
@@ -1234,14 +1251,14 @@ SW_TEST_CASE( SceneAssemblyTest, FileIDAboveTheLimitIsRejected )
     local._name   = "Local";
 
     vector<uint8> bytes;
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( { member, local }, bytes ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeSavedNodes( { member, local }, bytes ) );
     vector<SceneDocument::GameObjectNode> reads;
-    SW_EXPECT_TRUE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), reads, "limit.save" ) );
+    SW_EXPECT_TRUE( SceneDocumentTestAccess::readSavedNodes( bytes.data(), bytes.size(), reads, "limit.save" ) );
 
     local._fileID = SceneDocument::kMaxLocalFileID + 1;
-    SW_REQUIRE_TRUE( SceneDocument::writeSavedNodes( { local }, bytes ) );
+    SW_REQUIRE_TRUE( SceneDocumentTestAccess::writeSavedNodes( { local }, bytes ) );
     SW_EXPECT_LOG( "SceneDocument.FileIDTooLarge" );
-    SW_EXPECT_FALSE( SceneDocument::readSavedNodes( bytes.data(), bytes.size(), reads, "limit.save" ) );
+    SW_EXPECT_FALSE( SceneDocumentTestAccess::readSavedNodes( bytes.data(), bytes.size(), reads, "limit.save" ) );
 }
 
 /** @brief [SceneAssemblyTest] 연결을 끊은 인스턴스의 부품은 씬 오브젝트로 적히므로 참조용 파일 id 도 받는다 — 저장과 참조가 같은 판정을 쓴다 */

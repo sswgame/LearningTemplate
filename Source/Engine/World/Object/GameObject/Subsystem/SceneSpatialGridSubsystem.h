@@ -175,10 +175,9 @@ namespace sw
          */
         void refreshFrontBuffer();
 
-        /** @brief 지금까지 뒤 버퍼에 고쳐 넣은 항목 수입니다(증분을 보는 테스트 · 진단). */
-        const DevCounter& getAppliedChangeCount() const { return _appliedChangeCount; }
-
     private:
+        friend struct SceneSpatialGridSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 3D 월드 자리를 @p layer 의 평면 좌표로 내립니다. */
         static void projectToPlane( const SpatialGridLayerDesc& layer, const float3& position, float32& outPlaneX, float32& outPlaneY ) { projectToPlane( layer._plane, position, outPlaneX, outPlaneY ); }
         /** @brief 3D 월드 자리를 평면 @p plane 의 좌표로 내립니다. */

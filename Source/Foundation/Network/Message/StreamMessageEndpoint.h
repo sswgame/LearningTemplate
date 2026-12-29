@@ -157,14 +157,17 @@ namespace sw
         /** @brief 연결을 닫습니다. 우아하게 닫으면 쌓인 것을 다 보낸 뒤 닫습니다. 리스너가 받는 이유는 LocalClose 입니다. */
         void close( StreamConnectionHandle handle, StreamCloseMode mode );
 
-        /** @brief 연결의 RTT(핑으로 측정한 마지막 값, 초)를 반환합니다. 모르면 -1 입니다. */
-        float64 getRoundTripSeconds( StreamConnectionHandle handle ) const;
-
         // IStreamHandler 구현. I/O 스레드에서 호출된다.
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) override;
         void onStreamWritable( StreamConnectionHandle handle ) override;
         void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
+
+    private:
+        friend struct StreamMessageEndpointTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 연결의 RTT(핑으로 측정한 마지막 값, 초)를 반환합니다. 모르면 -1 입니다. */
+        float64 getRoundTripSeconds( StreamConnectionHandle handle ) const;
 
     private:
         /// 연결 하나입니다. 연결 잠금을 쥔 채 하는 일(`…Locked` — 받은 바이트 풀기 · 프레임 쌓기 · 보내기 · 끊기)은 잠금의 주인인 이 형식의 멤버다(정의는 .cpp).

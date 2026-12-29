@@ -11,6 +11,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorSceneSettingsCommandsTestAccess @brief `EditorSceneSettingsCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSceneSettingsCommandsTestAccess
+    {
+        static string writeSceneSettingsXML( const SceneSettings& sceneSettings ) { return EditorSceneSettingsCommands::writeSceneSettingsXML( sceneSettings ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorSceneSettingsCommands )
 
 namespace
@@ -41,7 +50,7 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, SettingsXMLRoundTrips )
     sw::SceneSettings sceneSettings{};
     sceneSettings._dataLayers.push_back( Internal::makeLayer( "Winter", true ) );
     sceneSettings._dataLayers.push_back( Internal::makeLayer( "Night", false ) );
-    const sw::string xml = Commands::writeSceneSettingsXML( sceneSettings );
+    const sw::string xml = sw::editor::EditorSceneSettingsCommandsTestAccess::writeSceneSettingsXML( sceneSettings );
 
     SW_REQUIRE_TRUE( Commands::restoreSceneSettingsXML( scene, xml ) );
     const sw::SceneDataLayerDef* pWinter = scene.getSceneSettings().findDataLayer( "Winter" );
@@ -50,7 +59,7 @@ SW_TEST_CASE( EditorSceneSettingsCommandsTest, SettingsXMLRoundTrips )
     SW_REQUIRE_NOT_NULL( pNight );
     SW_EXPECT_TRUE( pWinter->_bInitiallyActive );
     SW_EXPECT_FALSE( pNight->_bInitiallyActive );
-    SW_EXPECT_TRUE( Commands::writeSceneSettingsXML( scene.getSceneSettings() ) == xml );
+    SW_EXPECT_TRUE( sw::editor::EditorSceneSettingsCommandsTestAccess::writeSceneSettingsXML( scene.getSceneSettings() ) == xml );
 }
 
 /**

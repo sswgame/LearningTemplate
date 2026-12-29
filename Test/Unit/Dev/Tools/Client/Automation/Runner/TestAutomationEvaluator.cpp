@@ -27,6 +27,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
 #include "Unit/Engine/Text/Localization/LocalizationTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestAutomationEvaluator )
@@ -609,7 +610,7 @@ SW_TEST_CASE( AutomationEvaluatorTest, LogGateTurnsOnlyAPassIntoUnhandled, ._tim
     LocalizationTestUtil::writeSourceTable( domain.getFolder(), "en", R"("ui.title": { "source": "Title" })" );
     const AbsolutePath projectPath = LocalizationTestUtil::writeProject( domain.getFolder(), "en", "[]" );
     SW_REQUIRE_TRUE( localization.mountProject( test::ScopedScratchDomain::toID( projectPath ), LocalizationScope::Game ) ); // 글이 하나도 없으면 빠진 키를 세지 않는다
-    localization.clearMissingKeys();
+    LocalizationSubsystemTestAccess::clearMissingKeys( localization );
     (void)localization.getString( hashed_string( "evaluator.missing" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, localization.getMissingKeys().size() );
 
@@ -635,7 +636,7 @@ SW_TEST_CASE( AutomationEvaluatorTest, LogGateTurnsOnlyAPassIntoUnhandled, ._tim
     SW_EXPECT_TRUE( declared.getUnhandledLogs().empty() );
 
     localization.unmountProjects( LocalizationScope::Game );
-    localization.clearMissingKeys();
+    LocalizationSubsystemTestAccess::clearMissingKeys( localization );
 }
 
 // 실패 줄은 단계 위치로 시작하고, 판정의 종류는 첫 줄의 것이다(뒤의 단언이 대기 시한을 덮지 않는다).

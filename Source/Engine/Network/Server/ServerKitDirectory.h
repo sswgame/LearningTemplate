@@ -40,11 +40,12 @@ namespace sw
         /** @brief 공개한 범위를 거두기 직전의 알림입니다 — 그 안에서는 범위를 아직 찾을 수 있습니다. */
         [[nodiscard]] Subscription subscribeBeforeWithdraw( const Delegate<void()>& onBeforeWithdraw ) override { return _onBeforeWithdraw.add( onBeforeWithdraw ); }
 
+    private:
+        friend struct ServerKitDirectoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        const ISubsystemLocator* findKitScope() const override { return findPublishedScope(); }
         /** @brief 지금 공개된 키트 범위입니다. 없으면 nullptr 입니다. 테스트가 이 형식으로 부른다(게임 모듈이 보는 `IServerKitLocator::findKitScope` 는 비공개라 그 이름은 열지 않는다). */
         [[nodiscard]] const ISubsystemLocator* findPublishedScope() const { return _pScope; }
-
-    private:
-        const ISubsystemLocator* findKitScope() const override { return findPublishedScope(); }
 
     private:
         const ISubsystemLocator*  _pScope{ nullptr };

@@ -14,6 +14,15 @@
 #include "Unit/Core/File/EngineShaderText.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
 
+namespace sw::shaderslot
+{
+    /** @struct GPUStructSizeTestAccess @brief `GPUStructSize` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GPUStructSizeTestAccess
+    {
+        static constexpr uint32 findBytes( const utf8* pName ) { return GPUStructSize::findBytes( nullptr, pName ); }
+    };
+} // namespace sw::shaderslot
+
 SW_TEST_FILE_BEGIN( TestShaderBindingValidator )
 
 // ShaderBindingValidator — 계약 표, 백엔드마다의 자리 규칙, 충돌, assert 슬롯, 정점 입력, 구조 버퍼 원소 배치. 리플렉션은 손으로 만든다(`g_Test*` 는 계약에 없는 이름이다).
@@ -805,7 +814,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
 
     ShaderBufferInfo fogVolume{};
     fogVolume._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::LocalFogVolumes];
-    fogVolume._totalSize = shaderslot::GPUStructSize::findBytes( fogVolume._name.c_str() );
+    fogVolume._totalSize = sw::shaderslot::GPUStructSizeTestAccess::findBytes( fogVolume._name.c_str() );
     Util::addElementMember( fogVolume, "_worldToLocal", Util::kFloat4x4, 0 );
     Util::addElementMember( fogVolume, "_colorDensity", Util::kFloat4, 64 );
     Util::addElementMember( fogVolume, "_heightParams", Util::kFloat4, 80 );
@@ -819,7 +828,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, StructuredElementKnownSize )
 
     ShaderBufferInfo decal{};
     decal._name      = shaderslot::kEngineStructuredBufferNames[EngineStructuredBuffer::Decals];
-    decal._totalSize = shaderslot::GPUStructSize::findBytes( decal._name.c_str() ) + 16;
+    decal._totalSize = sw::shaderslot::GPUStructSizeTestAccess::findBytes( decal._name.c_str() ) + 16;
     Util::addElementMember( decal, "_worldToDecal", Util::kFloat4x4, 0 );
     Util::expectElementViolations( decal, 1 );
 }
@@ -838,9 +847,9 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     {
         SW_EXPECT_TRUE( shaderslot::GPUStructSize::find( row._pShader, row._pName ) == &row );
     }
-    SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( "g_TestUnknown" ) );
-    SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kPass ) );
-    SW_EXPECT_EQUAL( 0u, shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kRootConstants ) ); // 루트 상수 줄은 셰이더를 함께 줘야 찾는다
+    SW_EXPECT_EQUAL( 0u, sw::shaderslot::GPUStructSizeTestAccess::findBytes( "g_TestUnknown" ) );
+    SW_EXPECT_EQUAL( 0u, sw::shaderslot::GPUStructSizeTestAccess::findBytes( shaderslot::cbname::kPass ) );
+    SW_EXPECT_EQUAL( 0u, sw::shaderslot::GPUStructSizeTestAccess::findBytes( shaderslot::cbname::kRootConstants ) ); // 루트 상수 줄은 셰이더를 함께 줘야 찾는다
 
     const auto makeBuffer = []( const utf8* pName, uint32 totalSize )
     {
@@ -865,7 +874,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
         reflection._constantBuffers.push_back( std::move( buffer ) );
         return ShaderBindingValidator::validate( reflection, format, "", "Test" );
     };
-    const uint32 cullBytes = shaderslot::GPUStructSize::findBytes( shaderslot::cbname::kCull );
+    const uint32 cullBytes = sw::shaderslot::GPUStructSizeTestAccess::findBytes( shaderslot::cbname::kCull );
 
     for ( const RHIBackend format : { RHIBackend::DirectX11, RHIBackend::DirectX12 } )
     {
@@ -890,7 +899,7 @@ SW_TEST_CASE( ShaderBindingValidatorTest, GPUStructSizeTable )
     Util::addElementMember( scalar, "$Element", Util::kUint, 0 );
     exempt._structuredElements.push_back( scalar );
     ShaderReflectionData wrongElement;
-    wrongElement._structuredElements.push_back( makeBuffer( "g_VFXParticles", shaderslot::GPUStructSize::findBytes( "g_VFXParticles" ) + 16 ) );
+    wrongElement._structuredElements.push_back( makeBuffer( "g_VFXParticles", sw::shaderslot::GPUStructSizeTestAccess::findBytes( "g_VFXParticles" ) + 16 ) );
     for ( const RHIBackend format : Util::kFormats )
     {
         SW_EXPECT_EQUAL( 0u, ShaderBindingValidator::validate( exempt, format, "", "Test" ) );

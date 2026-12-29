@@ -9,6 +9,24 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorDocumentPanelTestAccess @brief `EditorDocumentPanel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorDocumentPanelTestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) collectCandidates( Args&&... args )
+        {
+            return EditorDocumentPanel::collectCandidates( std::forward<Args>( args )... );
+        }
+        static void        rememberRecent( vector<string>& inoutPaths, string_view assetPath, size_t maxCount ) { EditorDocumentPanel::rememberRecent( inoutPaths, assetPath, maxCount ); }
+        static bool        isNewFocus( string_view focused, string_view loaded ) { return EditorDocumentPanel::isNewFocus( focused, loaded ); }
+        static string_view chooseDocumentToAccept( string_view pending, string_view focused ) { return EditorDocumentPanel::chooseDocumentToAccept( pending, focused ); }
+        static void        restoreFocusAfterCancel( EditorWorkspaceSubsystem& workspace, const string& loaded ) { EditorDocumentPanel::restoreFocusAfterCancel( workspace, loaded ); }
+        static bool        applyAssetMove( const EditorAssetMoveEvent& event, string& inoutLoaded, vector<string>& inoutRecentList ) { return EditorDocumentPanel::applyAssetMove( event, inoutLoaded, inoutRecentList ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorDocumentPanel )
 
 using namespace sw;
@@ -41,12 +59,12 @@ SW_TEST_CASE( EditorDocumentPanelTest, CandidatesKeepOnlyTheTypeThePanelAccepts 
     };
 
     vector<string> paths;
-    EditorDocumentPanel::collectCandidates( entries, data, []( string_view path )
+    EditorDocumentPanelTestAccess::collectCandidates( entries, data, []( string_view path )
     { return StringUtil::endsWith( path, ".vfx.xml" ); }, paths );
     SW_REQUIRE_EQUAL( size_t{ 1 }, paths.size() );
     SW_EXPECT_EQUAL( string( "fx/smoke.vfx.xml" ), paths[0] );
 
-    EditorDocumentPanel::collectCandidates( entries, EditorAssetType{}, &EditorDocumentOpenTestUtil::acceptAll, paths );
+    EditorDocumentPanelTestAccess::collectCandidates( entries, EditorAssetType{}, &EditorDocumentOpenTestUtil::acceptAll, paths );
     SW_EXPECT_TRUE( paths.empty() ); // 앞 후보가 남지 않는다
 }
 
@@ -61,7 +79,7 @@ SW_TEST_CASE( EditorDocumentPanelTest, CandidatesAreSortedWithoutDuplicates )
     };
 
     vector<string> paths;
-    EditorDocumentPanel::collectCandidates( entries, data, &EditorDocumentOpenTestUtil::acceptAll, paths );
+    EditorDocumentPanelTestAccess::collectCandidates( entries, data, &EditorDocumentOpenTestUtil::acceptAll, paths );
     SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
     SW_EXPECT_EQUAL( string( "a.xml" ), paths[0] );
     SW_EXPECT_EQUAL( string( "b.xml" ), paths[1] );
@@ -70,19 +88,19 @@ SW_TEST_CASE( EditorDocumentPanelTest, CandidatesAreSortedWithoutDuplicates )
 SW_TEST_CASE( EditorDocumentPanelTest, RecentMovesToTheFrontAndIsBounded )
 {
     vector<string> paths;
-    EditorDocumentPanel::rememberRecent( paths, "a", 2 );
-    EditorDocumentPanel::rememberRecent( paths, "b", 2 );
-    EditorDocumentPanel::rememberRecent( paths, "a", 2 );
+    EditorDocumentPanelTestAccess::rememberRecent( paths, "a", 2 );
+    EditorDocumentPanelTestAccess::rememberRecent( paths, "b", 2 );
+    EditorDocumentPanelTestAccess::rememberRecent( paths, "a", 2 );
     SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
     SW_EXPECT_EQUAL( string( "a" ), paths[0] );
     SW_EXPECT_EQUAL( string( "b" ), paths[1] );
 
-    EditorDocumentPanel::rememberRecent( paths, "c", 2 );
+    EditorDocumentPanelTestAccess::rememberRecent( paths, "c", 2 );
     SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
     SW_EXPECT_EQUAL( string( "c" ), paths[0] );
     SW_EXPECT_EQUAL( string( "a" ), paths[1] );
 
-    EditorDocumentPanel::rememberRecent( paths, "", 2 );
+    EditorDocumentPanelTestAccess::rememberRecent( paths, "", 2 );
     SW_EXPECT_EQUAL( string( "c" ), paths[0] );
 }
 
@@ -90,7 +108,7 @@ SW_TEST_CASE( EditorDocumentPanelTest, RecentMovesToTheFrontAndIsBounded )
 SW_TEST_CASE( EditorDocumentPanelTest, RecentAcceptsAPathFromItsOwnList )
 {
     vector<string> paths{ "first", "a path long enough not to fit the small string buffer" };
-    EditorDocumentPanel::rememberRecent( paths, paths[1], 8 );
+    EditorDocumentPanelTestAccess::rememberRecent( paths, paths[1], 8 );
     SW_REQUIRE_EQUAL( size_t{ 2 }, paths.size() );
     SW_EXPECT_EQUAL( string( "a path long enough not to fit the small string buffer" ), paths[0] );
     SW_EXPECT_EQUAL( string( "first" ), paths[1] );
@@ -98,18 +116,18 @@ SW_TEST_CASE( EditorDocumentPanelTest, RecentAcceptsAPathFromItsOwnList )
 
 SW_TEST_CASE( EditorDocumentPanelTest, NewFocusIsAnotherDocumentOnly )
 {
-    SW_EXPECT_TRUE( EditorDocumentPanel::isNewFocus( "a", "" ) );
-    SW_EXPECT_TRUE( EditorDocumentPanel::isNewFocus( "a", "b" ) );
-    SW_EXPECT_FALSE( EditorDocumentPanel::isNewFocus( "a", "a" ) );
-    SW_EXPECT_FALSE( EditorDocumentPanel::isNewFocus( "", "a" ) );
-    SW_EXPECT_FALSE( EditorDocumentPanel::isNewFocus( "", "" ) );
+    SW_EXPECT_TRUE( EditorDocumentPanelTestAccess::isNewFocus( "a", "" ) );
+    SW_EXPECT_TRUE( EditorDocumentPanelTestAccess::isNewFocus( "a", "b" ) );
+    SW_EXPECT_FALSE( EditorDocumentPanelTestAccess::isNewFocus( "a", "a" ) );
+    SW_EXPECT_FALSE( EditorDocumentPanelTestAccess::isNewFocus( "", "a" ) );
+    SW_EXPECT_FALSE( EditorDocumentPanelTestAccess::isNewFocus( "", "" ) );
 }
 
 SW_TEST_CASE( EditorDocumentPanelTest, TheDocumentTheUserAnsweredForWinsOverTheFocus )
 {
-    SW_EXPECT_TRUE( EditorDocumentPanel::chooseDocumentToAccept( "pending", "focused" ) == "pending" );
-    SW_EXPECT_TRUE( EditorDocumentPanel::chooseDocumentToAccept( "", "focused" ) == "focused" );
-    SW_EXPECT_TRUE( EditorDocumentPanel::chooseDocumentToAccept( "", "" ).empty() );
+    SW_EXPECT_TRUE( EditorDocumentPanelTestAccess::chooseDocumentToAccept( "pending", "focused" ) == "pending" );
+    SW_EXPECT_TRUE( EditorDocumentPanelTestAccess::chooseDocumentToAccept( "", "focused" ) == "focused" );
+    SW_EXPECT_TRUE( EditorDocumentPanelTestAccess::chooseDocumentToAccept( "", "" ).empty() );
 }
 
 SW_TEST_CASE( EditorDocumentPanelTest, CancelGoesBackToTheOpenDocument )
@@ -119,9 +137,9 @@ SW_TEST_CASE( EditorDocumentPanelTest, CancelGoesBackToTheOpenDocument )
         selection, sw::UndoBufferLimit{ 128u, 1ull << 20 }
     };
     workspace.setFocusedAssetPath( "new.xml" );
-    EditorDocumentPanel::restoreFocusAfterCancel( workspace, "open.xml" );
+    EditorDocumentPanelTestAccess::restoreFocusAfterCancel( workspace, "open.xml" );
     SW_EXPECT_EQUAL( string( "open.xml" ), workspace.getFocusedAssetPath() );
-    SW_EXPECT_FALSE( EditorDocumentPanel::isNewFocus( workspace.getFocusedAssetPath(), "open.xml" ) );
+    SW_EXPECT_FALSE( EditorDocumentPanelTestAccess::isNewFocus( workspace.getFocusedAssetPath(), "open.xml" ) );
 }
 
 // 결함: 저장 안 한 새 문서(열린 경로 없음)에서 취소하면 포커스가 그대로 남아, 다음 그리기가 같은 확인 창을 또 띄웠다.
@@ -133,9 +151,9 @@ SW_TEST_CASE( EditorDocumentPanelTest, CancelWithNoOpenDocumentDoesNotAskAgain )
     };
     workspace.setFocusedAssetPath( "new.xml" );
     const string loaded;
-    EditorDocumentPanel::restoreFocusAfterCancel( workspace, loaded );
+    EditorDocumentPanelTestAccess::restoreFocusAfterCancel( workspace, loaded );
     SW_EXPECT_TRUE( workspace.getFocusedAssetPath().empty() );
-    SW_EXPECT_FALSE( EditorDocumentPanel::isNewFocus( workspace.getFocusedAssetPath(), loaded ) );
+    SW_EXPECT_FALSE( EditorDocumentPanelTestAccess::isNewFocus( workspace.getFocusedAssetPath(), loaded ) );
 }
 
 // 결함(감사 P0-4): 옮김 방송이 연 문서 경로만 고치고, 디스크에서 글을 고친 깨끗한 참조 문서는 옛 id 를 든 채 남아 다음 저장이 고친 참조를 덮었다.
@@ -149,23 +167,23 @@ SW_TEST_CASE( EditorDocumentPanelTest, AssetMoveRemapsAndFindsRewrittenReferrer 
     // 옮긴 에셋 자신(참조자가 아니다): 경로만 따라가고 다시 읽지 않는다
     string         loaded = "game/a/textures/rock.png";
     vector<string> recentList{ "game/a/textures/rock.png", "game/a/other.xml" };
-    SW_EXPECT_FALSE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    SW_EXPECT_FALSE( EditorDocumentPanelTestAccess::applyAssetMove( event, loaded, recentList ) );
     SW_EXPECT_EQUAL( string( "game/a/textures/stone.png" ), loaded );
     SW_EXPECT_TRUE( ( recentList == vector<string>{ "game/a/textures/stone.png", "game/a/other.xml" } ) );
 
     // 옮기지 않은 참조 문서: 글을 고쳤으니 다시 읽는다
     loaded = "game/a/maps/level.scene.xml";
-    SW_EXPECT_TRUE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    SW_EXPECT_TRUE( EditorDocumentPanelTestAccess::applyAssetMove( event, loaded, recentList ) );
     SW_EXPECT_EQUAL( string( "game/a/maps/level.scene.xml" ), loaded );
 
     // 함께 옮긴 참조 문서: 새 id 로 바꾼 뒤 그 id 로 찾는다
     loaded = "game/a/materials/rock.material";
-    SW_EXPECT_TRUE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    SW_EXPECT_TRUE( EditorDocumentPanelTestAccess::applyAssetMove( event, loaded, recentList ) );
     SW_EXPECT_EQUAL( string( "game/b/materials/rock.material" ), loaded );
 
     // 연 문서가 없으면 다시 읽을 것도 없다
     loaded.clear();
-    SW_EXPECT_FALSE( EditorDocumentPanel::applyAssetMove( event, loaded, recentList ) );
+    SW_EXPECT_FALSE( EditorDocumentPanelTestAccess::applyAssetMove( event, loaded, recentList ) );
 }
 
 SW_TEST_FILE_END()

@@ -85,19 +85,8 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
-        /**
-         * @brief 표시 규칙을 정합니다. 기동(`initializeSubsystem`)이 엔진 설정으로 부르고, 테스트는 값을 직접 넣습니다.
-         * @return 줄 수 · 최소 표시 시간 · 글자당 시간 · 크기 배율 가운데 0 이하가 있으면 오류를 남기고 false 이며, 규칙은 그대로입니다.
-         */
-        [[nodiscard]] bool      configure( const SubtitleSettings& config );
         const SubtitleSettings& getConfig() const { return _config; }
 
-        /**
-         * @brief 줄 하나를 올립니다. 자리가 있으면 다음 `update` 부터 보이고, 없으면 대기열 끝에 섭니다. `configure` 뒤에만 부릅니다.
-         * @param durationSeconds 보이는 시간입니다. 0 이하면 읽기 시간(`computeReadingSeconds`)을 씁니다.
-         * @return 줄 번호(1 부터)입니다.
-         */
-        uint32 post( string_view speaker, string_view text, Duration durationSeconds = Duration::zero() );
         /** @brief 자막을 받는 자리(`ISubtitleSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         ISubtitleSink& getSubtitleSink() { return _subtitleSink; }
         /**
@@ -109,34 +98,44 @@ namespace sw
         void refreshVoiceState( const AudioEngine* pAudio );
         /** @brief 게임이 멈췄는지 받습니다. 멈춘 동안 줄의 시간이 선다(멈추지 않는 버스의 음성이 낸 줄은 흐른다) — 시퀀스 · 게임 소리와 같은 시계다. 엔진 프레임이 `update` 앞에 부릅니다. */
         void setGamePaused( bool bPaused ) { _bGamePaused = bPaused ? SW_TRUE : SW_FALSE; }
-        /** @brief 줄을 모두 지우고 화면을 닫습니다(종료 `shutdownSubsystem` 과 시나리오 단계 되돌리기가 부릅니다). */
-        void clear();
-        /** @brief 시간을 흘리고(꺼져 있어도 — 게임이 멈췄으면 선다) 대기열을 당긴 뒤, 설정을 따라 화면을 열고 닫고 줄 위젯을 맞춥니다. UI 갱신의 화면 틱 앞 칸이 부릅니다. */
-        void update( RealSeconds unscaledDeltaTime );
-
-        /** @brief 텍스트 @p text 의 읽기 시간입니다. max( 최소 표시 시간, 글자(코드 포인트) 수 × 글자당 시간 ) 입니다. */
-        Duration computeReadingSeconds( string_view text ) const;
-        /** @brief 크기 설정(`gv_subtitleSize` 0 작게 · 1 보통 · 2 크게)에 해당하는 글 크기 배율입니다. 범위 밖이면 가까운 끝 값을 씁니다. */
-        float32 computeSizeScale( int32 sizeSetting ) const;
 
         /** @brief 지금 보이는(시간이 흐르는) 줄 수입니다. 설정이 꺼져 있어도 셉니다. */
         uint32 getActiveLineCount() const { return static_cast<uint32>( _activeList.size() ); }
         /** @brief 지금 보이는 줄 @p index(0 = 가장 오래된 것)입니다. */
         const UISubtitleLine& getActiveLine( uint32 index ) const { return _activeList[index]; }
-        /** @brief 대기열의 줄 수입니다. */
-        uint32 getQueuedLineCount() const { return static_cast<uint32>( _queuedList.size() ); }
         /** @brief 자막 화면입니다(열려 있지 않으면 무효 핸들). */
         UIScreenHandle getScreen() const { return _screen.getHandle(); }
         /** @brief 보이는 줄의 마지막 배치 결과(글 크기 · 접힌 줄 수 · 넘침)입니다. 화면이 없으면 빈 결과입니다. */
         UISubtitleLayoutReport makeLayoutReport() const;
 
     private:
+        friend struct UISubtitleSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 떠 있는 자막 화면입니다. 새로 열면 줄 슬롯을 확인하고 문서의 크기 · 바탕을 읽습니다. 열지 못했거나 슬롯이 모자라면 오류를 한 번 남기고 다시 시도하지 않으며 nullptr 입니다. */
         UIScreen* getOrCreateScreen();
         /** @brief 줄 슬롯 @p slot 을 줄 @p pLine 으로 맞춥니다(nullptr 이면 접습니다). 바뀐 필드만 씁니다. */
         void applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity );
         /** @brief 줄 @p lineID 를 지금 내립니다(보이는 중이든 기다리는 중이든). 없는 번호면 아무 일도 하지 않습니다. */
         void remove( uint32 lineID );
+        /**
+         * @brief 표시 규칙을 정합니다. 기동(`initializeSubsystem`)이 엔진 설정으로 부르고, 테스트는 값을 직접 넣습니다.
+         * @return 줄 수 · 최소 표시 시간 · 글자당 시간 · 크기 배율 가운데 0 이하가 있으면 오류를 남기고 false 이며, 규칙은 그대로입니다.
+         */
+        [[nodiscard]] bool configure( const SubtitleSettings& config );
+        /**
+         * @brief 줄 하나를 올립니다. 자리가 있으면 다음 `update` 부터 보이고, 없으면 대기열 끝에 섭니다. `configure` 뒤에만 부릅니다.
+         * @param durationSeconds 보이는 시간입니다. 0 이하면 읽기 시간(`computeReadingSeconds`)을 씁니다.
+         * @return 줄 번호(1 부터)입니다.
+         */
+        uint32 post( string_view speaker, string_view text, Duration durationSeconds = Duration::zero() );
+        /** @brief 줄을 모두 지우고 화면을 닫습니다(종료 `shutdownSubsystem` 과 시나리오 단계 되돌리기가 부릅니다). */
+        void clear();
+        /** @brief 시간을 흘리고(꺼져 있어도 — 게임이 멈췄으면 선다) 대기열을 당긴 뒤, 설정을 따라 화면을 열고 닫고 줄 위젯을 맞춥니다. UI 갱신의 화면 틱 앞 칸이 부릅니다. */
+        void update( RealSeconds unscaledDeltaTime );
+        /** @brief 텍스트 @p text 의 읽기 시간입니다. max( 최소 표시 시간, 글자(코드 포인트) 수 × 글자당 시간 ) 입니다. */
+        Duration computeReadingSeconds( string_view text ) const;
+        /** @brief 크기 설정(`gv_subtitleSize` 0 작게 · 1 보통 · 2 크게)에 해당하는 글 크기 배율입니다. 범위 밖이면 가까운 끝 값을 씁니다. */
+        float32 computeSizeScale( int32 sizeSetting ) const;
 
     private:
         /**

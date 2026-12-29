@@ -7,6 +7,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Math/RGB10A2TestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestRGB10A2 )
 
@@ -22,11 +23,11 @@ SW_TEST_CASE( RGB10A2Test, BitLayoutFollowsDXGI )
     SW_EXPECT_EQUAL( 0xFFFFFFFFu, sw::RGB10A2::fromFloat4( sw::float4{ 1.0f, 1.0f, 1.0f, 1.0f } ).getPacked() );
     SW_EXPECT_EQUAL( 0x00000000u, sw::RGB10A2::fromFloat4( sw::float4{ 0.0f, 0.0f, 0.0f, 0.0f } ).getPacked() );
 
-    const sw::RGB10A2 raw = sw::RGB10A2::fromRaw( 1u, 2u, 3u, 2u );
-    SW_EXPECT_EQUAL( 1u, raw.getRed() );
-    SW_EXPECT_EQUAL( 2u, raw.getGreen() );
-    SW_EXPECT_EQUAL( 3u, raw.getBlue() );
-    SW_EXPECT_EQUAL( 2u, raw.getAlpha() );
+    const sw::RGB10A2 raw = sw::RGB10A2TestAccess::fromRaw( 1u, 2u, 3u, 2u );
+    SW_EXPECT_EQUAL( 1u, sw::RGB10A2TestAccess::getRed( raw ) );
+    SW_EXPECT_EQUAL( 2u, sw::RGB10A2TestAccess::getGreen( raw ) );
+    SW_EXPECT_EQUAL( 3u, sw::RGB10A2TestAccess::getBlue( raw ) );
+    SW_EXPECT_EQUAL( 2u, sw::RGB10A2TestAccess::getAlpha( raw ) );
 
     uint32 memoryWord = 0;
     sw::Memory::copy( &memoryWord, &raw, sizeof( raw ) );
@@ -39,16 +40,16 @@ SW_TEST_CASE( RGB10A2Test, BitLayoutFollowsDXGI )
 SW_TEST_CASE( RGB10A2Test, QuantizationClampsAndRounds )
 {
     const sw::RGB10A2 clamped = sw::RGB10A2::fromFloat4( sw::float4{ 5.0f, -5.0f, sw::BitUtil::bitsToFloat( 0x7FC00000u ), 9.0f } );
-    SW_EXPECT_EQUAL( 1023u, clamped.getRed() );
-    SW_EXPECT_EQUAL( 0u, clamped.getGreen() );
-    SW_EXPECT_EQUAL( 0u, clamped.getBlue() );
-    SW_EXPECT_EQUAL( 3u, clamped.getAlpha() );
+    SW_EXPECT_EQUAL( 1023u, sw::RGB10A2TestAccess::getRed( clamped ) );
+    SW_EXPECT_EQUAL( 0u, sw::RGB10A2TestAccess::getGreen( clamped ) );
+    SW_EXPECT_EQUAL( 0u, sw::RGB10A2TestAccess::getBlue( clamped ) );
+    SW_EXPECT_EQUAL( 3u, sw::RGB10A2TestAccess::getAlpha( clamped ) );
 
     const sw::RGB10A2 middle = sw::RGB10A2::fromFloat4( sw::float4{ 0.5f, 0.25f, 0.75f, 0.5f } );
-    SW_EXPECT_EQUAL( 512u, middle.getRed() );   // 511.5 → 512
-    SW_EXPECT_EQUAL( 256u, middle.getGreen() ); // 255.75 → 256
-    SW_EXPECT_EQUAL( 767u, middle.getBlue() );  // 767.25 → 767
-    SW_EXPECT_EQUAL( 2u, middle.getAlpha() );   // 1.5 → 2
+    SW_EXPECT_EQUAL( 512u, sw::RGB10A2TestAccess::getRed( middle ) );   // 511.5 → 512
+    SW_EXPECT_EQUAL( 256u, sw::RGB10A2TestAccess::getGreen( middle ) ); // 255.75 → 256
+    SW_EXPECT_EQUAL( 767u, sw::RGB10A2TestAccess::getBlue( middle ) );  // 767.25 → 767
+    SW_EXPECT_EQUAL( 2u, sw::RGB10A2TestAccess::getAlpha( middle ) );   // 1.5 → 2
 
     const sw::float4 alphaSteps[4]{
         sw::float4{0.0f, 0.0f, 0.0f,  0.0f},
@@ -58,7 +59,7 @@ SW_TEST_CASE( RGB10A2Test, QuantizationClampsAndRounds )
     };
     for ( uint32 step = 0; step < 4u; ++step )
     {
-        SW_EXPECT_EQUAL( step, sw::RGB10A2::fromFloat4( alphaSteps[step] ).getAlpha() );
+        SW_EXPECT_EQUAL( step, sw::RGB10A2TestAccess::getAlpha( sw::RGB10A2::fromFloat4( alphaSteps[step] ) ) );
     }
 }
 
@@ -70,13 +71,13 @@ SW_TEST_CASE( RGB10A2Test, EveryChannelValueRoundTrips )
     uint32 mismatchCount = 0;
     for ( uint32 raw = 0; raw <= 1023u; ++raw )
     {
-        const sw::RGB10A2 source = sw::RGB10A2::fromRaw( raw, 1023u - raw, raw, raw & 3u );
+        const sw::RGB10A2 source = sw::RGB10A2TestAccess::fromRaw( raw, 1023u - raw, raw, raw & 3u );
         const sw::RGB10A2 back   = sw::RGB10A2::fromFloat4( source.toFloat4() );
         if ( back.getPacked() != source.getPacked() )
             ++mismatchCount;
     }
     SW_EXPECT_EQUAL( 0u, mismatchCount );
-    const sw::float4 white = sw::RGB10A2::fromRaw( 1023u, 1023u, 1023u, 3u ).toFloat4();
+    const sw::float4 white = sw::RGB10A2TestAccess::fromRaw( 1023u, 1023u, 1023u, 3u ).toFloat4();
     SW_EXPECT_EQUAL( 1.0f, white._x );
     SW_EXPECT_EQUAL( 1.0f, white._w );
 }
@@ -113,6 +114,6 @@ SW_TEST_CASE( RGB10A2Test, ErrorIsHalfAStepAndDeterministic )
 }
 
 // 값 규약(헤더에서 옮겼다 — 헤더의 숫자 리터럴은 이름 붙은 상수만 둔다).
-static_assert( sw::RGB10A2::fromRaw( 1u, 2u, 3u, 3u ).getPacked() == 0xC0300801u, "R 은 낮은 비트, A 는 높은 두 비트다" );
+static_assert( sw::RGB10A2TestAccess::fromRaw( 1u, 2u, 3u, 3u ).getPacked() == 0xC0300801u, "R 은 낮은 비트, A 는 높은 두 비트다" );
 
 SW_TEST_FILE_END()

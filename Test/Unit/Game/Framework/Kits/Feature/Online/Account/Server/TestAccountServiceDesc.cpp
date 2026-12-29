@@ -5,14 +5,36 @@
 #include "Core/String/fixed_string.h"
 
 #include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Network/HTTP/HTTPClient.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderFile.h"
 
+#include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct PlatformLoginProviderConfigTestAccess @brief `PlatformLoginProviderConfig` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PlatformLoginProviderConfigTestAccess
+    {
+        static unique_ptr<IPlatformLoginProvider> create( const PlatformLoginProviderConfig& settings, INetSecurityProvider* pProvider, HTTPClient* pHTTPClient ) { return PlatformLoginProviderConfig::create( settings, pProvider, pHTTPClient ); }
+        static bool                               isValidSettings( const PlatformLoginProviderConfig& settings ) { return PlatformLoginProviderConfig::isValidSettings( settings ); }
+    };
+
+    /** @struct LoginTicketAuthorityTestAccess @brief `LoginTicketAuthority` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LoginTicketAuthorityTestAccess
+    {
+        template <typename... Args>
+        static decltype( auto ) parseMasterKeyHex( Args&&... args )
+        {
+            return LoginTicketAuthority::parseMasterKeyHex( std::forward<Args>( args )... );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAccountServiceDesc )
 
@@ -45,7 +67,7 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
         text.push_back( kDigits[index & 0xF] );
     }
     uint8 keys[LoginTicketAuthority::kMasterKeySize]{};
-    SW_REQUIRE_TRUE( LoginTicketAuthority::parseMasterKeyHex( text, keys ) );
+    SW_REQUIRE_TRUE( LoginTicketAuthorityTestAccess::parseMasterKeyHex( text, keys ) );
     for ( int32 index = 0; index < LoginTicketAuthority::kMasterKeySize; ++index )
     {
         SW_EXPECT_EQUAL( static_cast<uint8>( index ), keys[index] );
@@ -58,24 +80,24 @@ SW_TEST_CASE( LoginTicketMasterKeyTest, ParseHex )
         character = CharUtil::toUpper( character );
     }
     uint8 upperArray[LoginTicketAuthority::kMasterKeySize]{};
-    SW_EXPECT_TRUE( LoginTicketAuthority::parseMasterKeyHex( upper.view(), upperArray ) );
+    SW_EXPECT_TRUE( LoginTicketAuthorityTestAccess::parseMasterKeyHex( upper.view(), upperArray ) );
     SW_EXPECT_EQUAL( uint8( 31 ), upperArray[31] );
 
     uint8 badArray[LoginTicketAuthority::kMasterKeySize]{};
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( "", badArray ) );
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( text.substr( 2 ), badArray ) );
+    SW_EXPECT_FALSE( LoginTicketAuthorityTestAccess::parseMasterKeyHex( "", badArray ) );
+    SW_EXPECT_FALSE( LoginTicketAuthorityTestAccess::parseMasterKeyHex( text.substr( 2 ), badArray ) );
     fixed_string<constant::buffer::kMax128> tooLong;
     formatTruncated( tooLong, "%#00", text );
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( tooLong.view(), badArray ) );
+    SW_EXPECT_FALSE( LoginTicketAuthorityTestAccess::parseMasterKeyHex( tooLong.view(), badArray ) );
     string notHex = text;
     notHex[10]    = 'g';
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( notHex, badArray ) );
+    SW_EXPECT_FALSE( LoginTicketAuthorityTestAccess::parseMasterKeyHex( notHex, badArray ) );
 
     // 뒤쪽 글자가 틀리면 앞에서 채운 바이트도 지운다 — 반쪽 키가 남지 않는다.
     string lateBad = text;
     lateBad[40]    = 'z';
     uint8 partialArray[LoginTicketAuthority::kMasterKeySize]{};
-    SW_EXPECT_FALSE( LoginTicketAuthority::parseMasterKeyHex( lateBad, partialArray ) );
+    SW_EXPECT_FALSE( LoginTicketAuthorityTestAccess::parseMasterKeyHex( lateBad, partialArray ) );
     for ( const uint8 value : partialArray )
     {
         SW_EXPECT_EQUAL( uint8( 0 ), value );
@@ -182,14 +204,14 @@ SW_TEST_CASE( PlatformLoginProviderConfigTest, FactoryRefusesWhatItCannotBuild )
     settings._name       = "naver";
     settings._type       = PlatformLoginProviderType::AccessTokenProfile;
     settings._profileURL = SecureURL::parse( "https://p" ).value();
-    SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) ); // 받은 앱 확인이 없다
+    SW_EXPECT_FALSE( PlatformLoginProviderConfigTestAccess::isValidSettings( settings ) ); // 받은 앱 확인이 없다
     settings._audiencePath = "app_id";
     settings._clientIDs = { "1234" };
-    SW_EXPECT_TRUE( PlatformLoginProviderConfig::isValidSettings( settings ) );
-    SW_EXPECT_NULL( PlatformLoginProviderConfig::create( settings, nullptr, nullptr ) );
+    SW_EXPECT_TRUE( PlatformLoginProviderConfigTestAccess::isValidSettings( settings ) );
+    SW_EXPECT_NULL( PlatformLoginProviderConfigTestAccess::create( settings, nullptr, nullptr ) );
 
     settings._subjectPath.clear();
-    SW_EXPECT_FALSE( PlatformLoginProviderConfig::isValidSettings( settings ) );
+    SW_EXPECT_FALSE( PlatformLoginProviderConfigTestAccess::isValidSettings( settings ) );
 }
 
 /**

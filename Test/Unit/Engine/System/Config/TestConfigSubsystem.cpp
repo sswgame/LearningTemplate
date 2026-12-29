@@ -9,15 +9,15 @@
 #include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/System/Config/BakedEngineConfig.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/System/Config/EngineDefaultSettings.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Serialization/PlatformConfigOverride.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
 #include "sw/config/ConfigConstants.h"
 #include "sw/config/ShippingHostDefaults.h"
@@ -25,6 +25,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Engine/System/Config/ConfigSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestConfigSubsystem )
 
@@ -108,7 +109,7 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
     SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
 
-    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( makeEngineConfigJSON( 1600, 900 ), "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, makeEngineConfigJSON( 1600, 900 ), "test" ) );
 
     EngineConfig* pEngineConfig = manager.getConfig<EngineConfig>();
     SW_REQUIRE_NOT_NULL( pEngineConfig );
@@ -119,7 +120,7 @@ SW_TEST_CASE( ConfigManagerTest, ConfigTableIsKeyedByType )
 
     // 다시 읽어도 같은 객체다. 엔진 설정은 `_render` 만 덮고 다른 칸(창 크기)은 다시 시작할 때까지 그대로 둔다(워커가 울타리 없이 읽는다).
     SW_EXPECT_LOG( "Config.ReloadNeedsRestart" );
-    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( makeEngineConfigJSON( 800, 600 ), "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, makeEngineConfigJSON( 800, 600 ), "test" ) );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pEngineConfig );
     SW_EXPECT_EQUAL( 1600u, pEngineConfig->_window._width );
 }
@@ -148,7 +149,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
     // 2) 선택 설정은 없음을 돌려주고 아무것도 등록하지 않는다(로그도 없다).
     {
         ConfigSubsystem manager;
-        SW_EXPECT_TRUE( manager.loadOptionalConfig<GameConfig>( ConfigSource::makeFromDisk( missingPath.str() ) ) == ReadResult::Missing );
+        SW_EXPECT_TRUE( ConfigSubsystemTestAccess::loadOptionalConfig<GameConfig>( manager, ConfigSource::makeFromDisk( missingPath.str() ) ) == ReadResult::Missing );
         SW_EXPECT_NULL( manager.getConfig<GameConfig>() );
     }
 
@@ -166,7 +167,7 @@ SW_TEST_CASE( ConfigManagerTest, MissingRequiredFileFails )
     SW_EXPECT_LOG( "Serialization.NotRead" );
     {
         ConfigSubsystem manager;
-        SW_EXPECT_FALSE( manager.loadConfigFromDetachedText<EngineConfig>( string( "{ this is not json" ), "test" ) );
+        SW_EXPECT_FALSE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, string( "{ this is not json" ), "test" ) );
         SW_EXPECT_NULL( manager.getConfig<EngineConfig>() );
     }
 }
@@ -202,10 +203,10 @@ SW_TEST_CASE( ConfigManagerTest, ReloadConfigFileUpdatesInPlaceAndNotifies )
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeEngineConfigJSON( 800, 600 ) ).has_value() );
 
     ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadConfig<EngineConfig>( path.str() ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfig<EngineConfig>( manager, path.str() ) );
     const EngineConfig* pBefore = manager.getConfig<EngineConfig>();
     SW_REQUIRE_NOT_NULL( pBefore );
-    SW_EXPECT_EQUAL( 1u, manager.getReloadableCount() );
+    SW_EXPECT_EQUAL( 1u, ConfigSubsystemTestAccess::getReloadableCount( manager ) );
 
     uint32             notifyCount{ 0 };
     hashed_string      notifiedType{};
@@ -390,7 +391,7 @@ SW_TEST_CASE( ConfigManagerTest, CaseVariantKeyReadsTheFieldWithWarning )
     SW_EXPECT_TRUE( text->find( "\"_maxFrameDeltaTime\"" ) == string::npos );
 
     ConfigSubsystem manager;
-    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( *text, "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, *text, "test" ) );
     SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_NEAR( 0.2, manager.getConfig<EngineConfig>()->_maxFrameDeltaTime, 1e-6 );
 }
@@ -407,7 +408,7 @@ SW_TEST_CASE( ConfigManagerTest, ValidFileWithNestedStructLoads )
     document.getRoot().set( "_fixedDeltaTime" ).setFloat( 0.02 );
     const expected<string> text = document.dump();
     SW_REQUIRE_TRUE( text.has_value() );
-    SW_REQUIRE_TRUE( manager.loadConfigFromDetachedText<EngineConfig>( *text, "test" ) );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFromDetachedText<EngineConfig>( manager, *text, "test" ) );
     SW_REQUIRE_NOT_NULL( manager.getConfig<EngineConfig>() );
     SW_EXPECT_EQUAL( 800u, manager.getConfig<EngineConfig>()->_window._width );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>()->_window._defaultRHI == RHIBackend::Vulkan );
@@ -482,7 +483,7 @@ SW_TEST_CASE( ConfigManagerTest, PlatformOverrideFileLayersOnTheBase )
     // 1) 덮어쓰기 파일이 없으면 바탕만 읽는다(선택 층).
     {
         ConfigSubsystem manager;
-        SW_REQUIRE_TRUE( manager.loadConfigFile<EngineConfig>( basePath.str(), overridePath.str() ) == ReadResult::Read );
+        SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFile<EngineConfig>( manager, basePath.str(), overridePath.str() ) == ReadResult::Read );
         SW_EXPECT_EQUAL( 800u, manager.getConfig<EngineConfig>()->_window._width );
     }
 
@@ -544,7 +545,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityTierLayersAfterPlatform )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4, "_textureStreaming": { "_poolMegabytes": 256 } }, "high": {} })" ).has_value() );
 
     ConfigSubsystem baseOnly;
-    SW_REQUIRE_TRUE( baseOnly.loadConfigFile<EngineConfig>( basePath.str() ) == ReadResult::Read );
+    SW_REQUIRE_TRUE( ConfigSubsystemTestAccess::loadConfigFile<EngineConfig>( baseOnly, basePath.str() ) == ReadResult::Read );
     const RenderSettings& baseRender = baseOnly.getConfig<EngineConfig>()->_render;
 
     // 1) 단계가 플랫폼 위에 선다 — 같은 키는 단계가, 단계가 적지 않은 키는 플랫폼이, 둘 다 적지 않은 키는 바탕이 남는다.
@@ -723,9 +724,9 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
 
     ConfigSubsystem manager;
     SW_EXPECT_LOG( "ConfigSubsystem.RenderQualityBeforeLoad" );
-    SW_EXPECT_FALSE( manager.applyRenderQuality( "low" ) ); // 읽은 출처가 없으면 다시 읽을 수 없다
+    SW_EXPECT_FALSE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" ) ); // 읽은 출처가 없으면 다시 읽을 수 없다
 
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     const uint32       baseLimit          = pConfig->_render._shadowLocalCullSlotLimit;
     uint32             notifyCount        = 0;
@@ -735,15 +736,15 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
     } ) );
 
     // 1) 단계를 바꾸면 같은 객체에 새 값이 들고 한 번 알린다. 같은 단계는 다시 읽지 않는다.
-    SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
+    SW_EXPECT_TRUE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" ) );
     SW_EXPECT_TRUE( manager.getConfig<EngineConfig>() == pConfig );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
-    SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
+    SW_EXPECT_TRUE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" ) );
     SW_EXPECT_EQUAL( 1u, notifyCount );
 
     // 2) 없는 단계는 오류이고 값과 단계는 그대로다.
     SW_EXPECT_LOG( "Config.RenderQualityUnknownTier" );
-    SW_EXPECT_FALSE( manager.applyRenderQuality( "nope" ) );
+    SW_EXPECT_FALSE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "nope" ) );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 1u, notifyCount );
 
@@ -755,7 +756,7 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityAppliesInPlace )
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
 
     // 4) 기본 단계로 돌아가면 바탕 값이다.
-    SW_EXPECT_TRUE( manager.applyRenderQuality( "high" ) );
+    SW_EXPECT_TRUE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "high" ) );
     SW_EXPECT_EQUAL( baseLimit, pConfig->_render._shadowLocalCullSlotLimit );
 }
 
@@ -783,20 +784,20 @@ SW_TEST_CASE( ConfigManagerTest, InPlaceWriteWaitsForWriteFence )
     } ) );
 
     // 1) 첫 읽기는 덮지 않는다.
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_EXPECT_EQUAL( 0u, fenceCount );
     const uint32 baseLimit = pConfig->_render._shadowLocalCullSlotLimit;
 
     // 2) 단계 바꾸기 — 울타리 안에서는 옛 값, 지난 뒤에는 새 값.
-    SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
+    SW_EXPECT_TRUE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" ) );
     SW_EXPECT_EQUAL( 1u, fenceCount );
     SW_EXPECT_EQUAL( baseLimit, limitAtFence );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
 
     // 3) 읽지 못하면 덮지 않으므로 기다리지도 않는다.
     SW_EXPECT_LOG( "Config.RenderQualityUnknownTier" );
-    SW_EXPECT_FALSE( manager.applyRenderQuality( "nope" ) );
+    SW_EXPECT_FALSE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "nope" ) );
     SW_EXPECT_EQUAL( 1u, fenceCount );
 
     // 4) 파일 다시 읽기도 같은 울타리를 지난다. 단계 low 가 위에 서므로 값은 그대로고, 울타리 안에서 보이는 것도 같은 값이다.
@@ -820,11 +821,11 @@ SW_TEST_CASE( ConfigManagerTest, RenderQualityRewritesOnlyRenderSettings )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem     manager;
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     SW_REQUIRE_TRUE( FileUtil::writeFile( basePath, makeEngineConfigJSON( 1024, 600 ) ).has_value() );
 
-    SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
+    SW_EXPECT_TRUE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" ) );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
     SW_EXPECT_EQUAL( 800u, pConfig->_window._width );
 }
@@ -841,7 +842,7 @@ SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
     SW_REQUIRE_TRUE( FileUtil::writeFile( qualityPath, R"({ "low": { "_shadowLocalCullSlotLimit": 4 }, "high": {} })" ).has_value() );
 
     ConfigSubsystem     manager;
-    const EngineConfig* pConfig = manager.loadEngineConfig( ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
+    const EngineConfig* pConfig = ConfigSubsystemTestAccess::loadEngineConfig( manager, ConfigSource::makeFromDisk( basePath.str() ).withRenderQuality( qualityPath.str(), "high" ) );
     SW_REQUIRE_NOT_NULL( pConfig );
     const uint32 baseLimit = pConfig->_render._shadowLocalCullSlotLimit;
 
@@ -849,14 +850,14 @@ SW_TEST_CASE( ConfigManagerTest, EngineConfigOverwriteRejectsOtherThread )
     bool       bApplied = true;
     sw::thread worker( sw::ThreadTestAccess::getKey(), "TestWorker", [&manager, &bApplied]()
     {
-        bApplied = manager.applyRenderQuality( "low" );
+        bApplied = ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" );
     } );
     worker.join();
     SW_EXPECT_FALSE( bApplied );
     SW_EXPECT_EQUAL( baseLimit, pConfig->_render._shadowLocalCullSlotLimit );
 
     // 같은 스레드는 그대로 덮는다(단계가 바뀌지 않았으므로 다시 고를 수 있다).
-    SW_EXPECT_TRUE( manager.applyRenderQuality( "low" ) );
+    SW_EXPECT_TRUE( ConfigSubsystemTestAccess::applyRenderQuality( manager, "low" ) );
     SW_EXPECT_EQUAL( 4u, pConfig->_render._shadowLocalCullSlotLimit );
 }
 
@@ -867,7 +868,7 @@ SW_TEST_CASE( ConfigManagerTest, ReadConfigMergesBaseChain )
     SW_REQUIRE_TRUE( FileUtil::writeFile( test::makeScratchPath( "ReadConfigBaseRoot.json" ), makeEngineConfigJSON( 800, 600 ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( childPath, R"({ "_base": "ReadConfigBaseRoot.json", "_window": { "_width": 1024 } })" ).has_value() );
 
-    const expected<EngineConfig> config = ConfigSubsystem::readConfigAt<EngineConfig>( childPath, childPath.c_str(), nullptr );
+    const expected<EngineConfig> config = ConfigSubsystemTestAccess::readConfigAt<EngineConfig>( childPath, childPath.c_str(), nullptr );
     SW_REQUIRE_TRUE( config.has_value() );
     SW_EXPECT_EQUAL( 1024u, config->_window._width );
     SW_EXPECT_EQUAL( 600u, config->_window._height );

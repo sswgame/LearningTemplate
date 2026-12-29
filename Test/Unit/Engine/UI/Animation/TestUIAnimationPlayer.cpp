@@ -13,6 +13,15 @@
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/UI/WidgetTree/UITestLeaf.h"
 
+namespace sw
+{
+    /** @struct UIAnimationPlayerTestAccess @brief `UIAnimationPlayer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIAnimationPlayerTestAccess
+    {
+        static uint32 getTweenCount( const UIAnimationPlayer& self ) { return static_cast<uint32>( self._tweens.size() ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestUIAnimationPlayer )
 
 using namespace sw;
@@ -237,21 +246,21 @@ SW_TEST_CASE( UIAnimationPlayerTest, TweensReplaceAndFinish )
     fixture._pLeaf->setOpacity( 0.0f );
 
     SW_REQUIRE_TRUE( fixture.player().tween( leafID, "_opacity", "1", Duration::fromSeconds( 1.0 ), BlendCurve::Linear ) );
-    SW_EXPECT_EQUAL( uint32( 1 ), fixture.player().getTweenCount() );
+    SW_EXPECT_EQUAL( uint32( 1 ), UIAnimationPlayerTestAccess::getTweenCount( fixture.player() ) );
     fixture.player().update( 0.5f );
     SW_EXPECT_NEAR( 0.5f, fixture.opacity(), kTolerance );
 
     SW_REQUIRE_TRUE( fixture.player().tween( leafID, "_opacity", "0", Duration::fromSeconds( 1.0 ), BlendCurve::Linear ) );
-    SW_EXPECT_EQUAL( uint32( 1 ), fixture.player().getTweenCount() );
+    SW_EXPECT_EQUAL( uint32( 1 ), UIAnimationPlayerTestAccess::getTweenCount( fixture.player() ) );
     fixture.player().update( 0.5f );
     SW_EXPECT_NEAR( 0.25f, fixture.opacity(), kTolerance );
     fixture.player().update( 1.0f );
     SW_EXPECT_NEAR( 0.0f, fixture.opacity(), kTolerance );
-    SW_EXPECT_EQUAL( uint32( 0 ), fixture.player().getTweenCount() );
+    SW_EXPECT_EQUAL( uint32( 0 ), UIAnimationPlayerTestAccess::getTweenCount( fixture.player() ) );
 
     SW_REQUIRE_TRUE( fixture.player().tween( leafID, "_opacity", "1", Duration::zero() ) ); // 길이 0 은 바로 끝이다
     SW_EXPECT_NEAR( 1.0f, fixture.opacity(), kTolerance );
-    SW_EXPECT_EQUAL( uint32( 0 ), fixture.player().getTweenCount() );
+    SW_EXPECT_EQUAL( uint32( 0 ), UIAnimationPlayerTestAccess::getTweenCount( fixture.player() ) );
 
     SW_EXPECT_FALSE( fixture.player().tween( leafID, "_nothing", "1", Duration::fromSeconds( 1.0 ) ) );
     SW_EXPECT_FALSE( fixture.player().tween( leafID, "_opacity", "abc", Duration::fromSeconds( 1.0 ) ) );
@@ -260,7 +269,7 @@ SW_TEST_CASE( UIAnimationPlayerTest, TweensReplaceAndFinish )
     SW_REQUIRE_TRUE( fixture.player().tween( leafID, "_opacity", "0", Duration::fromSeconds( 1.0 ) ) );
     (void)fixture._pLeaf->getParent()->removeChild( fixture._pLeaf );
     fixture.player().update( 0.1f );
-    SW_EXPECT_EQUAL( uint32( 0 ), fixture.player().getTweenCount() );
+    SW_EXPECT_EQUAL( uint32( 0 ), UIAnimationPlayerTestAccess::getTweenCount( fixture.player() ) );
 }
 
 /** @brief [UIAnimationPlayerTest] 움직임 줄이기: 끝 값을 바로 쓰고 이벤트는 모두 보낸다(닫기 애니메이션의 명령이 사라지지 않는다). 재생 중에 켜도 끝으로 간다 */

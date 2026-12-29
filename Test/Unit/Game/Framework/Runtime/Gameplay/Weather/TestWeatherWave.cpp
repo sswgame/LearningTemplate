@@ -9,6 +9,15 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct WeatherWaveComponentTestAccess @brief `WeatherWaveComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct WeatherWaveComponentTestAccess
+    {
+        static float32 computeAmplitudeScale( float32 weatherValue, float32 stormScale ) { return WeatherWaveComponent::computeAmplitudeScale( weatherValue, stormScale ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestWeatherWave )
 
 // WeatherWaveTest — 날씨 값 → 파도 진폭 배율(잔잔 1 · 폭풍 stormScale), 날씨가 없는 씬은 배율 1. 폭풍 속 배의 롤 · 피치는 시나리오 game.simulation.boat 가 본다.
@@ -24,10 +33,10 @@ namespace
 /** @brief [WeatherWaveTest] 날씨 값 0 이면 1, 1 이면 폭풍 배율, 그 사이는 직선이고 음수는 0 으로 본다 */
 SW_TEST_CASE( WeatherWaveTest, WeatherValueMapsToAmplitudeScale )
 {
-    SW_EXPECT_NEAR( 1.0f, WeatherWaveComponent::computeAmplitudeScale( 0.0f, 4.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 4.0f, WeatherWaveComponent::computeAmplitudeScale( 1.0f, 4.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 2.5f, WeatherWaveComponent::computeAmplitudeScale( 0.5f, 4.0f ), 1.0e-6f );
-    SW_EXPECT_NEAR( 1.0f, WeatherWaveComponent::computeAmplitudeScale( -2.0f, 4.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, WeatherWaveComponentTestAccess::computeAmplitudeScale( 0.0f, 4.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 4.0f, WeatherWaveComponentTestAccess::computeAmplitudeScale( 1.0f, 4.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 2.5f, WeatherWaveComponentTestAccess::computeAmplitudeScale( 0.5f, 4.0f ), 1.0e-6f );
+    SW_EXPECT_NEAR( 1.0f, WeatherWaveComponentTestAccess::computeAmplitudeScale( -2.0f, 4.0f ), 1.0e-6f );
 }
 
 /** @brief [WeatherWaveTest] 판 상태가 없는 씬에서는 틱이 물의 배율을 1 로 둔다(앞서 바꿔 둔 값을 되돌린다) */

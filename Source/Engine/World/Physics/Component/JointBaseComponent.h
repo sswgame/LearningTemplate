@@ -31,9 +31,7 @@ namespace sw
         explicit JointBaseComponent( GameObject& owner );
         ~JointBaseComponent() override = default;
 
-        /** @brief 관절 핸들입니다(아직 없으면 무효). */
-        PhysicsJointHandle getJointHandle() const { return _joint; }
-        void               setJointType( PhysicsJointType type );
+        void setJointType( PhysicsJointType type );
         /** @brief 한계를 바꿉니다(다음 물리 프레임에 관절을 다시 짓는다). */
         void setLimits( bool bEnabled, float32 minLimit, float32 maxLimit );
         void setConnectToWorld( bool bConnectToWorld );
@@ -56,8 +54,12 @@ namespace sw
         const TBody* findPulleyLoadBody( uint32 index ) const;
 
         PhysicsJointType getJointType() const { return _jointType; }
+        /** @brief 관절 핸들입니다(아직 없으면 무효). */
+        PhysicsJointHandle getJointHandle() const { return _joint; }
 
     private:
+        friend struct JointBaseComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체 @p TBody 입니다. 없거나 월드에 이으면 nullptr 입니다. */
         template <typename TBody>
         const TBody* findConnectedBody() const;

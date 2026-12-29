@@ -75,10 +75,10 @@ namespace sw
             string                                   _moduleName;
             Subscription                             _binding; ///< 칸 걸기. 값보다 뒤에 두어 값을 놓기 전에 칸에서 뗀다
         };
-        /** @brief 읽어 칸에 건 기본 설정들입니다(진단 · 테스트가 모두 읽었는지 본다). */
-        const vector<LoadedSettings>& getLoadedSettings() const { return _loadedSettingsList; }
 
     private:
+        friend struct EngineDefaultAssetsSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 건 기본 설정을 모두 칸에서 떼고 놓습니다. */
         void releaseAllDefaultSettings();
 

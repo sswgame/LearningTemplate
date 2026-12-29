@@ -4,6 +4,15 @@
 #include "Game/Framework/Runtime/Character/Combat/CommandMoveRunner.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CommandMoveRunnerTestAccess @brief `CommandMoveRunner` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CommandMoveRunnerTestAccess
+    {
+        static void reset( CommandMoveRunner& self ) { self.reset(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCommandMoveRunner )
 
 namespace
@@ -103,7 +112,7 @@ SW_TEST_CASE( CommandMoveRunnerTest, SwapCancelsOnlyListedRecovery )
     SW_EXPECT_FALSE( runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 ).has_value() ); // 한 번 누름은 한 번만 바꾼다
 
     // rush 의 후딜은 교체를 받지 않는다
-    runner.reset();
+    sw::CommandMoveRunnerTestAccess::reset( runner );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 6 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 5 ), 1 );
     (void)runner.step( CommandMoveTestUtil::makeFrame( 6, 1 ), 1 );

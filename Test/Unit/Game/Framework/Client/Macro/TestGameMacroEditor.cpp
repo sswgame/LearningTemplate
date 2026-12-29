@@ -10,6 +10,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct GameMacroEditorComponentTestAccess @brief `GameMacroEditorComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct GameMacroEditorComponentTestAccess
+    {
+        static void populateRows( GameMacroEditorComponent& self, vector<PanelRow>& outRows ) { self.populateRows( outRows ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestGameMacroEditor )
 
 using namespace sw;
@@ -38,7 +47,7 @@ namespace
         int32 findRow( const utf8* pCommand ) const
         {
             vector<PanelRow> rows;
-            _pEditor->populateRows( rows );
+            GameMacroEditorComponentTestAccess::populateRows( *_pEditor, rows );
             for ( size_t index = 0; index < rows.size(); ++index )
             {
                 if ( rows[index]._command == hashed_string( pCommand ) )
@@ -100,7 +109,7 @@ SW_TEST_CASE( GameMacroEditorTest, CyclesHealthConditions )
     SW_EXPECT_EQUAL( 0.75f, shared->_steps.front()._maxHealthRatio );
     // 정책에 자원 속성이 없으면 자원 줄이 없다
     vector<PanelRow> rows;
-    fixture._pEditor->populateRows( rows );
+    GameMacroEditorComponentTestAccess::populateRows( *fixture._pEditor, rows );
     SW_EXPECT_TRUE( fixture.findRow( "cycleStepAttribute" ) == static_cast<int32>( rows.size() ) );
     SW_EXPECT_FALSE( fixture._pMacros->cycleStepAttribute( name, 0 ) );
 }

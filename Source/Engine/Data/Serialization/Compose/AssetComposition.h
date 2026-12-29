@@ -116,8 +116,6 @@ namespace sw
         void recordVariant( AssetReadGeneration readGeneration, string_view assetID, const vector<string>& loadTags );
         /** @brief 태그가 바뀌었습니다. 그 태그에 기댄 에셋을 다시 읽을 목록에 올립니다(`AssetTags`). */
         void notifyTagsChanged( const vector<string>& changedTags );
-        /** @brief 층 목록이 바뀌었습니다. 층을 얹었던 에셋과 새 층에 파일이 있는 에셋을 다시 읽을 목록에 올립니다(`AssetLayers`). */
-        void notifyLayersChanged( const vector<string>& roots );
         /** @brief 경로 교체 표에서 @p assetIDs 의 줄이 바뀌었습니다. 그 id 의 교체 의존을 버리고 다시 읽을 목록에 올립니다(`AssetRemap`). */
         void notifyRemapChanged( const vector<string>& assetIDs );
         /** @brief 다시 읽을 에셋 id 를 꺼냅니다(비우고 채웁니다. 이름 순). 에셋 매니저가 틱 밖에서 부릅니다. */
@@ -136,8 +134,6 @@ namespace sw
         [[nodiscard]] bool isDigestMismatch( const AssetDigestEntry& entry ) const;
         /** @brief @p assetID 를 덮어쓰기 층을 얹어 합성했으면 true 입니다(저장이 층 값을 원본에 박지 않게 묻는다). */
         [[nodiscard]] bool isLayered( string_view assetID ) const;
-        /** @brief 기록을 모두 지웁니다(테스트). 층 목록 · 깊이 상한 · 정체성 규칙은 그대로다. */
-        void clear();
         /**
          * @brief 도메인 @p domain 아래 에셋(`<domain>/…`)의 기록 · 다시 읽기 의존 · 다시 읽을 목록을 지웁니다. 붙인 디스크 도메인을 뗄 때 `AssetPaths::unmountDiskDomain` 이 부른다.
          * @details 뗀 도메인의 id 는 더 풀리지 않는다. 기록이 남으면 접속 대조가 그 줄을 보내고, 층 · 태그가 바뀔 때 없는 에셋을 다시 읽으려 한다.
@@ -148,6 +144,14 @@ namespace sw
 
         /** @brief 상태 전부(층 목록 · 기록 · 다시 읽을 목록)입니다. 이름만 공개다(.cpp 의 내부 도우미가 받는다) — 잠금 · 해시 맵이 헤더로 새지 않게. */
         struct State;
+
+    private:
+        friend struct AssetCompositionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 기록을 모두 지웁니다(테스트). 층 목록 · 깊이 상한 · 정체성 규칙은 그대로다. */
+        void clear();
+        /** @brief 층 목록이 바뀌었습니다. 층을 얹었던 에셋과 새 층에 파일이 있는 에셋을 다시 읽을 목록에 올립니다(`AssetLayers`). */
+        void notifyLayersChanged( const vector<string>& roots );
 
     private:
         unique_ptr<State> _pState;

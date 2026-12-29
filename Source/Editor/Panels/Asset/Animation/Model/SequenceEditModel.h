@@ -119,8 +119,6 @@ namespace sw::editor
         // 문서 교체
         /** @brief 되돌리기가 준 애셋으로 바꿉니다. 없어진 항목 · 트랙 · 바인딩을 가리키지 않게 고른 번호를 맞추고 키 선택을 비웁니다. */
         void restoreAsset( const SequenceAsset& asset );
-        /** @brief 새로 연 문서의 선택입니다 — 항목은 없음, 트랙 · 바인딩은 첫 것, 커브 편집기와 초안은 닫힘, 키 선택은 비움입니다. */
-        void resetSelection();
 
         // 바인딩
         /** @brief 이름 @p name 의 바인딩을 더하고 고른 뒤 id 를 돌려줍니다. 이름이 비면 0 입니다. */
@@ -195,8 +193,6 @@ namespace sw::editor
         /** @brief 어긋난 트랙 수입니다(패널 머리의 요약 · 감시 값). */
         [[nodiscard]] uint32 countTrackIssues() const;
         /** @brief 고른 트랙입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] SequenceKeyTrack* findSelectedTrack();
-        /** @brief 고른 트랙입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const SequenceKeyTrack* findSelectedTrack() const;
         /** @brief 커브 편집기가 보는 트랙입니다. 닫혀 있거나 번호가 틀리면 nullptr 입니다. */
         [[nodiscard]] SequenceKeyTrack* findCurveTrack();
@@ -264,22 +260,18 @@ namespace sw::editor
         [[nodiscard]] optional<int32> findPreviousKeyFrame( const vector<float32>& keyFrames, int32 frame ) const;
         /** @brief @p frame 뒤의 가장 가까운 키의 프레임입니다. 나머지는 `findPreviousKeyFrame` 과 같습니다. */
         [[nodiscard]] optional<int32> findNextKeyFrame( const vector<float32>& keyFrames, int32 frame ) const;
-        /** @brief 타임라인 띠의 비율(0..1, 밖은 자른다)이 가리키는 프레임입니다. 띠는 보이는 범위(`getViewFirstFrame` · `getViewFrameSpan`)를 그린다. */
-        [[nodiscard]] int32 findFrameAtRatio( float32 ratio ) const;
         /** @brief @p frame 의 타임라인 띠 비율입니다. 보이는 범위 밖이면 0..1 을 벗어납니다. */
         [[nodiscard]] float32 computeRatioAtFrame( float32 frame ) const;
-        /** @brief 띠 폭 @p stripWidth 픽셀에서 @p pixelDelta 픽셀 끌기가 몇 프레임인지입니다(가장 가까운 정수 — 키 끌기의 스냅, 보이는 폭 기준). */
-        [[nodiscard]] int32 computeFrameDelta( float32 pixelDelta, float32 stripWidth ) const;
 
         // 채널 값
         /** @brief 회전 채널(트랜스폼 회전 · 렌즈 화각)이면 true 입니다 — 값 칸은 도로 보이고 고칩니다(저장은 라디안, 인스펙터와 같은 규칙). */
         [[nodiscard]] static bool isRotationChannel( const SequenceKeyTrack& track, uint32 channelIndex );
         /** @brief 값 칸에 보일 값입니다. 키가 있거나 커브가 있으면 그 값, 없으면 대상의 지금 값(@p currentValue)이고 회전은 도입니다. */
         [[nodiscard]] static float32 computeChannelDisplayValue( const SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 currentValue );
-        /** @brief 값 칸의 값(회전은 도)을 @p frame 의 키로 찍습니다(자동 키). 범위 밖 채널이면 false 입니다. */
-        [[nodiscard]] static bool setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
 
     private:
+        friend struct SequenceEditModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         ToolAssetLoadResult readDocument( string_view path, SequenceAsset& outStaged, string& outStatus ) const override;
         void                applyDocument( string_view path, SequenceAsset&& staged, ToolAssetLoadResult result ) noexcept override;
 
@@ -289,6 +281,12 @@ namespace sw::editor
         [[nodiscard]] int32 getFrameSpan() const;
         /** @brief 고른 구간 항목이 있는 항목을 가리키면 true 입니다. */
         [[nodiscard]] bool hasSelectedItem() const;
+        /** @brief 새로 연 문서의 선택입니다 — 항목은 없음, 트랙 · 바인딩은 첫 것, 커브 편집기와 초안은 닫힘, 키 선택은 비움입니다. */
+        void resetSelection();
+        /** @brief 고른 트랙입니다. 없으면 nullptr 입니다. */
+        [[nodiscard]] SequenceKeyTrack* findSelectedTrack();
+        /** @brief 값 칸의 값(회전은 도)을 @p frame 의 키로 찍습니다(자동 키). 범위 밖 채널이면 false 입니다. */
+        [[nodiscard]] static bool setChannelDisplayValue( SequenceKeyTrack& track, uint32 channelIndex, float32 frame, float32 displayValue );
 
     private:
         ListSelection             _itemSelection;   ///< 고른 구간 항목

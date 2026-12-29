@@ -11,16 +11,20 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Duration.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Task/TaskHandle.h"
 
 #include "Engine/Base/Frame/FrameTimeBudget.h"
+#include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayoutCache.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
@@ -30,7 +34,16 @@
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
 #include "Unit/Engine/Rendering/Renderer/Pipeline/RenderPipelineTestUtil.h"
-#include "Engine/Rendering/Renderer/Frame/Resource/MaterialPSOBuilder.h"
+
+namespace sw
+{
+    /** @struct RenderPSOCacheTestAccess @brief `RenderPSOCache` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RenderPSOCacheTestAccess
+    {
+        static void   registerDesc( RenderPSOCache& self, RHIPipelineStateHandle pso, const RHIPipelineStateDesc& desc ) { self.registerDesc( pso, desc ); }
+        static uint32 getPendingMaterialPSOBuilds( const RenderPSOCache& self ) { return self.getPendingMaterialPSOBuilds(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestRenderPSOCacheShaderRelease )
 
@@ -180,17 +193,17 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, InvalidatesOnlyPSOsOfTheChangedSh
     const RHIPipelineStateHandle kVariantPSO{ 4 };
 
     RenderPSOCache cache;
-    cache.registerDesc( kForwardPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kForwardPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
     cache.setEnginePSO( &device, "ForwardOpaque", makePSO( kForwardPSO ) );
-    cache.registerDesc( kShadowPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kShadowPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
     cache.setEnginePSO( &device, "Shadow", makePSO( kShadowPSO ) );
     RHIPipelineStateDesc computeDesc{};
     computeDesc._computeShaderPath = "shaders/blur_cs.hlsl";
-    cache.registerDesc( kBlurPSO, computeDesc );
+    RenderPSOCacheTestAccess::registerDesc( cache, kBlurPSO, computeDesc );
     const hashed_string computePassName{ "Blur" };
     cache.setPipelineComputePSO( &device, computePassName, makePSO( kBlurPSO ), ComputeShaderBindings{} );
     // 머티리얼 변형: 만든 것(4 — 그림자 셰이더) · 실패한 것 · 만드는 중인 것.
-    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kVariantPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
     cache.setMaterialPSO( &device, makeVariantKey( 100 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
     cache.setMaterialPSO( &device, makeVariantKey( 101 ), RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) );
     cache.setMaterialPSO( &device, makeVariantKey( 102 ), RenderPSOCache::MaterialPSOEntry::makeBuilding() );
@@ -253,9 +266,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     const hashed_string          cascadeName{ "Shadow" };
     const hashed_string          localName{ "LocalShadow" };
     RenderPSOCache               cache;
-    cache.registerDesc( kCascadePSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kCascadePSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
     cache.setPipelinePassPSO( &device, cascadeName, makePSO( kCascadePSO ) );
-    cache.registerDesc( kLocalPSO, makeGraphicsDesc( "shaders/local_shadow.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kLocalPSO, makeGraphicsDesc( "shaders/local_shadow.hlsl" ) );
     cache.setPipelinePassPSO( &device, localName, makePSO( kLocalPSO ) );
     SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() );
     RHIPipelineStateHandle found{ 0 };
@@ -268,7 +281,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PipelinePassPSOsAreKeyedByPassNam
     MaterialPSOKey variantKey{};
     variantKey._passPSO         = kLocalPSO;
     variantKey._permutationHash = 7;
-    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
     cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
     SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/local_shadow.hlsl" ) );
     SW_EXPECT_TRUE( device._destroyedPipelineStates.empty() ); // 새 PSO 가 올 때까지 맡아 둔다
@@ -377,9 +390,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
     RenderPSOCache cache;
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
     cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/forward.hlsl" ), Priority::High, TaskExecutionThread::CallingThread ); // 줄에만 있다(부른 스레드가 만드는 길)
-    SW_EXPECT_EQUAL( 1u, cache.getPendingMaterialPSOBuilds() );
+    SW_EXPECT_EQUAL( 1u, RenderPSOCacheTestAccess::getPendingMaterialPSOBuilds( cache ) );
     SW_EXPECT_EQUAL( 0u, cache.invalidatePSOsUsingShader( "shaders/forward.hlsl" ) );
-    SW_EXPECT_EQUAL( 0u, cache.getPendingMaterialPSOBuilds() );
+    SW_EXPECT_EQUAL( 0u, RenderPSOCacheTestAccess::getPendingMaterialPSOBuilds( cache ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 7 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
     SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
     SW_EXPECT_TRUE( cache.findMaterialPSO( makeVariantKey( 7 ) )._state == RenderPSOCache::MaterialPSOState::Absent );
@@ -443,9 +456,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuild
     RenderPSOCache cache;
     for ( const RHIPipelineStateHandle pso : { kEnginePSO, kPassPSO, kOutputPSO, kGlobalPSO } )
     {
-        cache.registerDesc( pso, makeGraphicsDesc( "shaders/edited.hlsl" ) );
+        RenderPSOCacheTestAccess::registerDesc( cache, pso, makeGraphicsDesc( "shaders/edited.hlsl" ) );
     }
-    cache.registerDesc( kComputePSO, computeDesc );
+    RenderPSOCacheTestAccess::registerDesc( cache, kComputePSO, computeDesc );
     cache.setEnginePSO( &device, "Shadow", makePSO( kEnginePSO ) );
     cache.setPipelinePassPSO( &device, passName, makePSO( kPassPSO ) );
     cache.setOutputPSO( &device, "Present", RHIFormat::R8G8B8A8_UNORM, makePSO( kOutputPSO ) );
@@ -508,9 +521,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousVariantWhenReb
     otherKey._permutationHash   = 8;
 
     RenderPSOCache cache;
-    cache.registerDesc( kPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
     cache.setEnginePSO( &device, "ForwardOpaque", makePSO( kPassPSO ) );
-    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setMaterialPSO( &device, variantKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
 
     // 머티리얼 셰이더만 바뀌었다 — 패스 PSO 는 그대로이고 변형만 빠진다.
@@ -555,13 +568,13 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, KeepsVariantsOfUnaffectedPasses )
     editedKey._permutationHash = 1;
 
     RenderPSOCache cache;
-    cache.registerDesc( kEditedPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kEditedPassPSO, makeGraphicsDesc( "shaders/forward.hlsl" ) );
     cache.setPipelinePassPSO( &device, editedName, makePSO( kEditedPassPSO ) );
-    cache.registerDesc( kOtherPassPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kOtherPassPSO, makeGraphicsDesc( "shaders/shadow.hlsl" ) );
     cache.setPipelinePassPSO( &device, otherName, makePSO( kOtherPassPSO ) );
-    cache.registerDesc( kOtherVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kOtherVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
     cache.setMaterialPSO( &device, otherKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kOtherVariantPSO ) ) );
-    cache.registerDesc( kEditedVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kEditedVariantPSO, makeGraphicsDesc( "shaders/material.hlsl" ) );
     cache.setMaterialPSO( &device, editedKey, RenderPSOCache::MaterialPSOEntry::ready( makePSO( kEditedVariantPSO ) ) );
 
     SW_EXPECT_EQUAL( 2u, cache.invalidatePSOsUsingShader( "shaders/forward.hlsl" ) );
@@ -589,7 +602,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviou
 
     const RHIPipelineStateHandle kVariantPSO{ 72 };
     RenderPSOCache               cache;
-    cache.registerDesc( kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
+    RenderPSOCacheTestAccess::registerDesc( cache, kVariantPSO, makeGraphicsDesc( "shaders/surface/toon.hlsl" ) );
     cache.setMaterialPSO( &device, makeVariantKey( 7 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kVariantPSO ) ) );
     SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( "shaders/surface/toon.hlsl" ) );
     KeptNotifications        notifications;

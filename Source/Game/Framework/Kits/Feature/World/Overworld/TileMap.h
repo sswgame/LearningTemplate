@@ -91,14 +91,14 @@ namespace sw
         void setPassThrough( int32 x, int32 y, bool bPassThrough );
         /** @brief 타일 비주얼을 설정합니다. */
         void setTileVisual( int32 x, int32 y, const OverworldTileVisual& visual );
-        /** @brief 워프를 추가하거나 갱신합니다. */
-        void setOrUpdateWarp( const TileWarp& warp );
         /** @brief 워프를 제거합니다. */
         void removeWarp( int32 x, int32 y );
         /** @brief 맵 가장자리에 워프 프리셋을 칠합니다. edge 는 0이 북, 1이 동, 2가 남, 3이 서쪽입니다. */
         void paintEdgeWarpPreset( int32 edge /*0=N,1=E,2=S,3=W*/, string_view targetMap, int32 tx, int32 ty );
 
     private:
+        friend struct TileMapTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 맵 데이터가 바뀐 뒤 막힘 표(전부 0)와 워프 색인을 데이터에서 다시 만듭니다. */
         void rebuildDerived();
         void rebuildWarpIndex();
@@ -111,6 +111,8 @@ namespace sw
          * @details 셀 수는 `TileMapData::kMaxTileCount` 로 막혀 있어 int32 셀 번호가 넘치지 않습니다.
          */
         GridTopology getTopology() const { return GridTopology{ _data._width, _data._height }; }
+        /** @brief 워프를 추가하거나 갱신합니다. */
+        void setOrUpdateWarp( const TileWarp& warp );
 
     private:
         TileMapData                           _data;          ///< 맵 데이터. 파일 스키마 그대로 보관한다

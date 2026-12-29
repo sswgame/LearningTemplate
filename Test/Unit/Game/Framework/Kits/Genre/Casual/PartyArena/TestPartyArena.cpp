@@ -19,6 +19,15 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct TrampolineArenaTestAccess @brief `TrampolineArena` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TrampolineArenaTestAccess
+    {
+        static float32 computeBounceHeight( const TrampolineArena& self, int32 combo ) { return self.computeBounceHeight( combo ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPartyArena )
 
 // 파티 아레나 키트의 규칙: 튕김 타이밍과 콤보 · 돌진 · 내려찍기 · 링 아웃 점수 · 부활 · 아이템 효과 · 입력 비트 · 상태 왕복, 아이템 스포너, 라운드 시리즈.
@@ -361,10 +370,10 @@ SW_TEST_CASE_F( PartyArenaRulesTest, ComboStopsAtTheLimit )
 {
     _settings._maxCombo = 1;
     SW_REQUIRE_TRUE( open() );
-    SW_EXPECT_NEAR( 2.0f, _arena.computeBounceHeight( -1 ), kPartyTolerance );
-    SW_EXPECT_NEAR( 2.0f, _arena.computeBounceHeight( 0 ), kPartyTolerance );
-    SW_EXPECT_NEAR( 2.75f, _arena.computeBounceHeight( 1 ), kPartyTolerance );
-    SW_EXPECT_NEAR( 2.75f, _arena.computeBounceHeight( 99 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.0f, TrampolineArenaTestAccess::computeBounceHeight( _arena, -1 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.0f, TrampolineArenaTestAccess::computeBounceHeight( _arena, 0 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.75f, TrampolineArenaTestAccess::computeBounceHeight( _arena, 1 ), kPartyTolerance );
+    SW_EXPECT_NEAR( 2.75f, TrampolineArenaTestAccess::computeBounceHeight( _arena, 99 ), kPartyTolerance );
     SW_REQUIRE_TRUE( bounceOnce( 0, true ) );
     SW_REQUIRE_TRUE( bounceOnce( 0, true ) );
     SW_EXPECT_EQUAL( 1, body( 0 )._combo );

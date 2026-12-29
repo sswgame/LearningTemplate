@@ -27,6 +27,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGimmickSpawnerReplayKey )
 
@@ -57,7 +59,7 @@ namespace
         /** @brief 신호를 켰다 끄고, 켠 스텝에 Spawner 가 냈으면 true 입니다. 틱 밖이라 낸 스폰은 그 자리에서 선다. */
         static bool press( GimmickComponent& gimmick, GimmickTriggerComponent& trigger )
         {
-            const sw::optional<int32> spawner = gimmick.findNode( hashed_string( kSpawnNode ) );
+            const sw::optional<int32> spawner = GimmickComponentTestAccess::findNode( gimmick, hashed_string( kSpawnNode ) );
             if ( spawner.has_value() == false )
                 return false;
             trigger.setSignal( 1.0f );
@@ -114,7 +116,7 @@ SW_TEST_CASE( GimmickSpawnerReplayKeyTest, LiveCountCapSurvivesAReplayKey )
     pGimmick->addNode( hashed_string( "signal" ), hashed_string( "Signal" ), "" );
     pGimmick->addNode( hashed_string( Util::kSpawnNode ), hashed_string( "Spawner" ), spawnParams.view() );
     pGimmick->addWire( "signal.Active", "spawn.Spawn" );
-    SW_REQUIRE_TRUE( pGimmick->rebuild() );
+    SW_REQUIRE_TRUE( GimmickComponentTestAccess::rebuild( *pGimmick ) );
     if ( manager.hasBegunPlay() == false )
         manager.beginPlay();
     manager.update( GameSeconds{ kStep } );
@@ -126,7 +128,7 @@ SW_TEST_CASE( GimmickSpawnerReplayKeyTest, LiveCountCapSurvivesAReplayKey )
 
     MemoryLocalStoreBackend  store;
     SpawnerKeyTestGame       instance{ store };
-    ControlSceneRewindTarget world{ instance.getStateHost(), manager, kStep };
+    ControlSceneRewindTarget world{ GameInstanceTestAccess::getStateHost( instance ), manager, kStep };
     ControlSystem::getOrCreate( manager ).setTick( 0 );
     vector<uint8> key;
     SW_REQUIRE_TRUE( world.captureKey( key ) );

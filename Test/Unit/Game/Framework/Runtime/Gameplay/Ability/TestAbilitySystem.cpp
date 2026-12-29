@@ -16,6 +16,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAbilitySystem )
 
@@ -56,9 +58,9 @@ namespace
             (void)pTriggerEvent;
             ++_activatedCount;
             if ( _bCommitOnActivate == SW_TRUE )
-                (void)commitAbility();
+                (void)AbilityTestAccess::commitAbility( *this );
             if ( _bEndAtOnce == SW_TRUE )
-                endAbility();
+                AbilityTestAccess::endAbility( *this );
         }
         void onEndAbility( bool bWasCancelled ) override
         {
@@ -86,7 +88,7 @@ namespace
         void activateAbility( const AbilityEventData* pTriggerEvent ) override
         {
             (void)pTriggerEvent;
-            _pReturned = waitDelay( Duration::zero(), SW_DELEGATE_METHOD( Delegate<void()>, &ZeroDelayAbility::handleDelayFinished, this ) );
+            _pReturned = AbilityTestAccess::waitDelay( *this, Duration::zero(), SW_DELEGATE_METHOD( Delegate<void()>, &ZeroDelayAbility::handleDelayFinished, this ) );
         }
         void handleDelayFinished() { ++_finishedCount; }
     };
@@ -111,7 +113,7 @@ namespace
             pSet->defineAttribute( kMaxHealth, 100.0f );
             pSet->defineAttribute( kMana, 50.0f );
             pSet->defineAttribute( kPower, 10.0f );
-            _pSet = _pAbilities->addAttributeSet( std::move( pSet ) );
+            _pSet = AbilitySystemComponentTestAccess::addAttributeSet( *_pAbilities, std::move( pSet ) );
         }
 
         float32 current( const hashed_string& name ) const { return _pAbilities->getAttributeValue( name ).value_or( -9999.0f ); }
@@ -124,7 +126,7 @@ namespace
             unique_ptr<CountingAbility> pAbility = make_unique<CountingAbility>();
             CountingAbility&            ability  = *pAbility;
             ability.setDef( config );
-            (void)_pAbilities->giveAbility( std::move( pAbility ), 1, inputID );
+            (void)AbilitySystemComponentTestAccess::giveAbility( *_pAbilities, std::move( pAbility ), 1, inputID );
             return ability;
         }
 
@@ -424,10 +426,10 @@ SW_TEST_CASE( AbilityEffectTest, DurationEffectChangesCurrentUntilItExpires )
     SW_EXPECT_EQUAL( 10.0f, fixture.base( AbilityFixture::kPower ) );
     SW_EXPECT_NEAR( 1.0f, fixture._pAbilities->getActiveEffectRemainingTime( handle ), 1e-4f );
 
-    fixture._pAbilities->advanceTime( GameSeconds{ 0.6f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.6f } );
     SW_EXPECT_NEAR( 0.4f, fixture._pAbilities->getActiveEffectRemainingTime( handle ), 1e-4f );
     SW_EXPECT_TRUE( fixture._pAbilities->isActiveEffect( handle ) );
-    fixture._pAbilities->advanceTime( GameSeconds{ 0.6f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.6f } );
     SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
     SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
@@ -451,7 +453,7 @@ SW_TEST_CASE( AbilityEffectTest, InfiniteEffectLastsUntilRemoved )
     shared_ptr<AbilityEffectDef> pDef = AbilityFixture::makeEffect( EffectDurationPolicy::Infinite );
     AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = fixture.apply( pDef );
-    fixture._pAbilities->advanceTime( GameSeconds{ 1000.0f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1000.0f } );
     SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( handle ) );
     SW_EXPECT_EQUAL( 10.0f, fixture.current( AbilityFixture::kPower ) );
@@ -494,15 +496,15 @@ SW_TEST_CASE( AbilityEffectTest, StacksAggregateUpToTheLimit )
     pDef->_stackLimit     = 2;
     AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle first = fixture.apply( pDef );
-    fixture._pAbilities->advanceTime( GameSeconds{ 1.0f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.0f } );
     const ActiveEffectHandle second = fixture.apply( pDef );
     SW_EXPECT_TRUE( first == second );
-    SW_EXPECT_EQUAL( 2, fixture._pAbilities->getActiveEffectStackCount( first ) );
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pAbilities, first ) );
     SW_EXPECT_EQUAL( 20.0f, fixture.current( AbilityFixture::kPower ) );
     SW_EXPECT_NEAR( 2.0f, fixture._pAbilities->getActiveEffectRemainingTime( first ), 1e-4f ); // 시간을 새로 잰다
 
     (void)fixture.apply( pDef );
-    SW_EXPECT_EQUAL( 2, fixture._pAbilities->getActiveEffectStackCount( first ) ); // 상한
+    SW_EXPECT_EQUAL( 2, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pAbilities, first ) ); // 상한
     SW_EXPECT_EQUAL( 1u, fixture._pAbilities->getActiveEffectCount() );
 
     SW_EXPECT_TRUE( fixture._pAbilities->removeActiveEffect( first, 1 ) );
@@ -519,10 +521,10 @@ SW_TEST_CASE( AbilityEffectTest, SingleStackExpiryKeepsTheRest )
     AbilityFixture::addModifier( *pDef, AbilityFixture::kPower, AttributeModOp::Add, 5.0f );
     const ActiveEffectHandle handle = fixture.apply( pDef );
     (void)fixture.apply( pDef );
-    fixture._pAbilities->advanceTime( GameSeconds{ 1.1f } );
-    SW_EXPECT_EQUAL( 1, fixture._pAbilities->getActiveEffectStackCount( handle ) );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.1f } );
+    SW_EXPECT_EQUAL( 1, AbilitySystemComponentTestAccess::getActiveEffectStackCount( *fixture._pAbilities, handle ) );
     SW_EXPECT_EQUAL( 15.0f, fixture.current( AbilityFixture::kPower ) );
-    fixture._pAbilities->advanceTime( GameSeconds{ 1.1f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.1f } );
     SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
 }
 
@@ -536,10 +538,10 @@ SW_TEST_CASE( AbilityEffectTest, PeriodicEffectWritesTheBaseEachPeriod )
     AbilityFixture::addModifier( *pDef, AbilityFixture::kHealth, AttributeModOp::Add, -1.0f );
     (void)fixture.apply( pDef );
     SW_EXPECT_EQUAL( 99.0f, fixture.base( AbilityFixture::kHealth ) ); // 걸리는 순간 한 번
-    fixture._pAbilities->advanceTime( GameSeconds{ 0.26f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.26f } );
     SW_EXPECT_EQUAL( 98.0f, fixture.base( AbilityFixture::kHealth ) );
     // 한 프레임이 주기를 여럿 넘어도 순서대로 돌고, 만료 뒤의 주기는 돌지 않는다.
-    fixture._pAbilities->advanceTime( GameSeconds{ 100.0f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 100.0f } );
     SW_EXPECT_TRUE( fixture.base( AbilityFixture::kHealth ) >= 95.0f );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getActiveEffectCount() );
 }
@@ -553,7 +555,7 @@ SW_TEST_CASE( AbilityEffectTest, PeriodicEffectCanWaitForTheFirstPeriod )
     AbilityFixture::addModifier( *pDef, AbilityFixture::kHealth, AttributeModOp::Add, -1.0f );
     (void)fixture.apply( pDef );
     SW_EXPECT_EQUAL( 100.0f, fixture.base( AbilityFixture::kHealth ) );
-    fixture._pAbilities->advanceTime( GameSeconds{ 2.5f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 2.5f } );
     SW_EXPECT_EQUAL( 98.0f, fixture.base( AbilityFixture::kHealth ) );
 }
 
@@ -618,7 +620,7 @@ SW_TEST_CASE( AbilityEffectTest, GrantedTagsLastAsLongAsTheEffect )
     (void)fixture.apply( pDef );
     SW_EXPECT_TRUE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( slow ) );
     SW_EXPECT_NEAR( 1.0f, fixture._pAbilities->findLongestRemainingTimeWithGrantedTags( Util::makeTags( { slow } ) ), 1e-4f );
-    fixture._pAbilities->advanceTime( GameSeconds{ 2.0f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 2.0f } );
     SW_EXPECT_FALSE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( slow ) );
     SW_EXPECT_EQUAL( 0.0f, fixture._pAbilities->findLongestRemainingTimeWithGrantedTags( Util::makeTags( { slow } ) ) );
 }
@@ -640,7 +642,7 @@ SW_TEST_CASE( AbilityEffectTest, MovementConstraintComposesByEffectLifetime )
     SW_EXPECT_TRUE( MovementConstraint::read( owner )._bMoveBlocked == SW_TRUE );
     SW_EXPECT_TRUE( MovementConstraint::read( owner )._bJumpBlocked == SW_TRUE ); // 이동 차단이면 점프도
 
-    fixture._pAbilities->advanceTime( GameSeconds{ 2.0f } ); // 기절이 끝났다 — 속박은 남는다
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 2.0f } ); // 기절이 끝났다 — 속박은 남는다
     SW_EXPECT_TRUE( MovementConstraint::read( owner )._bMoveBlocked == SW_TRUE );
     SW_REQUIRE_TRUE( fixture._pAbilities->removeActiveEffect( root ) );
     SW_EXPECT_FALSE( MovementConstraint::read( owner )._bMoveBlocked == SW_TRUE );
@@ -701,7 +703,7 @@ SW_TEST_CASE( AbilityEffectTest, InvulnerabilityBlocksHealthLossAndItsCue )
     (void)fixture.apply( pHit );
     SW_EXPECT_EQUAL( 1u, cues );
 
-    fixture._pAbilities->getOwnedTagCounts().updateCount( AbilitySystemComponent::getInvulnerableTag(), 1 );
+    fixture._pAbilities->getOwnedTagCounts().updateCount( AbilitySystemComponentTestAccess::getInvulnerableTag(), 1 );
     SW_EXPECT_TRUE( fixture._pAbilities->isInvulnerable() );
     (void)fixture.apply( pHit );
     SW_EXPECT_EQUAL( 90.0f, fixture.base( AbilityFixture::kHealth ) );
@@ -768,18 +770,18 @@ SW_TEST_CASE( AbilityTest, GrantActivateEndAndClear )
     SW_EXPECT_TRUE( fixture._pAbilities->isAbilityActive( handle ) );
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::AlreadyActive );
 
-    fixture._pAbilities->advanceTime( GameSeconds{ 0.1f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.1f } );
     SW_EXPECT_EQUAL( 1u, ability._tickCount );
 
-    ability.endAbility();
+    AbilityTestAccess::endAbility( ability );
     SW_EXPECT_EQUAL( 1u, ability._endedCount );
     SW_EXPECT_EQUAL( 0u, ability._cancelledCount );
-    fixture._pAbilities->advanceTime( GameSeconds{ 0.1f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 0.1f } );
     SW_EXPECT_EQUAL( 1u, ability._tickCount ); // 끝나면 돌지 않는다
 
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( AbilitySpecHandle{} ) == AbilityActivationResult::InvalidSpec );
-    SW_EXPECT_TRUE( fixture._pAbilities->clearAbility( handle ) );
-    SW_EXPECT_FALSE( fixture._pAbilities->clearAbility( handle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::clearAbility( *fixture._pAbilities, handle ) );
+    SW_EXPECT_FALSE( AbilitySystemComponentTestAccess::clearAbility( *fixture._pAbilities, handle ) );
     SW_EXPECT_EQUAL( 0u, fixture._pAbilities->getAbilityCount() );
 }
 
@@ -792,7 +794,7 @@ SW_TEST_CASE( AbilityTest, ClearingARunningAbilityCancelsIt )
     CountingAbility&           ability      = fixture.give();
     const AbilitySpecHandle handle       = ability.getSpecHandle();
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
-    SW_EXPECT_TRUE( fixture._pAbilities->clearAbility( handle ) );
+    SW_EXPECT_TRUE( AbilitySystemComponentTestAccess::clearAbility( *fixture._pAbilities, handle ) );
     SW_EXPECT_EQUAL( 1u, endedLater );
 }
 
@@ -858,7 +860,7 @@ SW_TEST_CASE( AbilityTest, RunningAbilityOwnsTagsBlocksAndCancelsOthers )
     SW_EXPECT_TRUE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( casting ) );
     SW_EXPECT_TRUE( fixture._pAbilities->canActivateAbility( swing.getSpecHandle() ) == AbilityActivationResult::BlockedByTag );
 
-    spell.endAbility();
+    AbilityTestAccess::endAbility( spell );
     SW_EXPECT_FALSE( fixture._pAbilities->getOwnedTagCounts().hasMatchingTag( casting ) );
     SW_EXPECT_TRUE( fixture._pAbilities->canActivateAbility( swing.getSpecHandle() ) == AbilityActivationResult::Activated );
 }
@@ -884,7 +886,7 @@ SW_TEST_CASE( AbilityTest, CostAndCooldownApplyOnCommit )
     SW_EXPECT_NEAR( 1.0f, ability.getCooldownRemaining(), 1e-4f );
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::OnCooldown );
 
-    fixture._pAbilities->advanceTime( GameSeconds{ 1.5f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.5f } );
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::CannotAffordCost );
     SW_EXPECT_EQUAL( 20.0f, fixture.base( AbilityFixture::kMana ) );
 }
@@ -959,7 +961,7 @@ SW_TEST_CASE( AbilityTest, ActivateByTagAndCancelAll )
     SW_EXPECT_TRUE( fixture._pAbilities->tryActivateAbilitiesByTag( Util::makeTags( { melee } ) ) );
     SW_EXPECT_TRUE( ability.isActive() );
     SW_EXPECT_FALSE( fixture._pAbilities->tryActivateAbilitiesByTag( Util::makeTags( { "Test.Ability.Other"_tag } ) ) );
-    fixture._pAbilities->cancelAbilitiesWithTags( Util::makeTags( { melee } ), &ability ); // 빼 둔 것은 취소하지 않는다
+    AbilitySystemComponentTestAccess::cancelAbilitiesWithTags( *fixture._pAbilities, Util::makeTags( { melee } ), &ability ); // 빼 둔 것은 취소하지 않는다
     SW_EXPECT_TRUE( ability.isActive() );
     fixture._pAbilities->cancelAllAbilities();
     SW_EXPECT_FALSE( ability.isActive() );
@@ -979,7 +981,7 @@ SW_TEST_CASE( AbilityTest, RemovalDuringCallbacksIsDeferred )
     Subscription            subscription = pAbilities->registerAbilityEnded( SW_DELEGATE_LAMBDA( AbilitySystemComponent::AbilityEndedDelegate, [&, pAbilities, secondHandle]( const Ability&, bool )
                {
         ++ends;
-        (void)pAbilities->clearAbility( secondHandle );
+        (void)AbilitySystemComponentTestAccess::clearAbility( *pAbilities, secondHandle );
     } ) );
     SW_REQUIRE_TRUE( pAbilities->tryActivateAbility( firstHandle ) == AbilityActivationResult::Activated );
     SW_REQUIRE_TRUE( pAbilities->tryActivateAbility( secondHandle ) == AbilityActivationResult::Activated );
@@ -1003,7 +1005,7 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     const shared_ptr<AbilityEffectDef> pTimed = AbilityFixture::makeEffect( EffectDurationPolicy::HasDuration, Duration::fromSeconds( 1.0f ) );
     const ActiveEffectHandle handle = fixture.apply( pTimed );
     SW_EXPECT_TRUE( fixture._pAbilities->canEverTick() );
-    fixture._pAbilities->advanceTime( GameSeconds{ 1.1f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbilities, GameSeconds{ 1.1f } );
     SW_EXPECT_FALSE( fixture._pAbilities->isActiveEffect( handle ) );
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() );
 
@@ -1011,7 +1013,7 @@ SW_TEST_CASE( AbilityTest, IdleComponentStopsTicking )
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() ); // 받기만 한 어빌리티는 돌지 않는다
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( ability.getSpecHandle() ) == AbilityActivationResult::Activated );
     SW_EXPECT_TRUE( fixture._pAbilities->canEverTick() );
-    ability.endAbility();
+    AbilityTestAccess::endAbility( ability );
     SW_EXPECT_FALSE( fixture._pAbilities->canEverTick() );
 
     fixture._pAbilities->setManualTime( true );
@@ -1028,12 +1030,12 @@ SW_TEST_CASE( AbilityTest, TaskFinishedWhileStartingReturnsNull )
     const AbilityFixture         fixture;
     unique_ptr<ZeroDelayAbility> pAbility = make_unique<ZeroDelayAbility>();
     ZeroDelayAbility&            ability  = *pAbility;
-    const AbilitySpecHandle      handle   = fixture._pAbilities->giveAbility( std::move( pAbility ) );
+    const AbilitySpecHandle      handle   = AbilitySystemComponentTestAccess::giveAbility( *fixture._pAbilities, std::move( pAbility ) );
     SW_REQUIRE_TRUE( fixture._pAbilities->tryActivateAbility( handle ) == AbilityActivationResult::Activated );
 
     SW_EXPECT_EQUAL( 1u, ability._finishedCount );
     SW_EXPECT_TRUE( ability._pReturned == nullptr );
-    SW_EXPECT_EQUAL( 0u, ability.getActiveTaskCount() );
+    SW_EXPECT_EQUAL( 0u, AbilityTestAccess::getActiveTaskCount( ability ) );
 }
 
 SW_TEST_FILE_END()

@@ -61,8 +61,6 @@ namespace sw
         vector<TextGatherIssue> _issues;
         uint32                  _unchangedCount{ 0 };
 
-        /** @brief 테이블이 바뀌었는지 반환합니다(위치만 바뀐 것은 세지 않습니다). */
-        bool hasTextChanges() const { return _addedList.empty() == false || _changedList.empty() == false || _removedList.empty() == false; }
         /** @brief 오류가 있는지입니다. */
         bool hasErrors() const;
     };
@@ -94,11 +92,6 @@ namespace sw
 
         /** @brief C++ 소스 텍스트 하나에서 `SW_LOCTEXT` 와 `SW_LOCFORMAT` 을 모읍니다. 주석, 문자열, `#define` 줄 안의 것은 건너뜁니다. */
         void gatherCodeText( string_view sourceText, string_view originName );
-        /**
-         * @brief 리플렉션 XML(씬, 프리팹, 리플렉션으로 읽는 카탈로그) 하나를 훑습니다. 요소 이름이 리플렉션 타입이면 `Localizable` 프로퍼티의 값을 모읍니다.
-         * @details `Localizable` 도 `NotLocalizable` 도 아닌 문자열 프로퍼티에 사람이 읽는 텍스트로 보이는 값(단어 둘 이상이고 경로가 아님)이 있으면 하드코딩 의심으로 경고한다.
-         */
-        void gatherReflectedXML( string_view xmlText, string_view originName );
         /** @brief 이미 푼 문서의 판입니다(@p root 아래를 훑는다). 같은 파일에 에셋 규칙도 적용하는 쪽이 한 번만 풀게 한다. */
         void gatherReflectedXML( const XMLNode& root, string_view originName );
         /** @brief 사람이 읽는 텍스트로 보이는지 판정합니다. 글자 둘 이상인 단어가 둘 이상이고, 경로, 식별자, 숫자 목록이 아니어야 합니다. 싼 추정이라 경고만 합니다. */
@@ -118,12 +111,17 @@ namespace sw
          */
         TextGatherReport mergeInto( SourceStringTable& inoutGatherTable, const vector<const SourceStringTable*>& otherTables ) const;
 
-        const vector<GatheredText>&    getTexts() const { return _texts; }
-        const vector<TextGatherIssue>& getIssues() const { return _issues; }
-        uint32                         getFileCount() const { return _fileCount; }
+        uint32 getFileCount() const { return _fileCount; }
 
     private:
+        friend struct TextGathererTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         GatheredText& getOrCreateText( string_view key, GatheredTextType type, string_view origin, bool& bOutAdded );
+        /**
+         * @brief 리플렉션 XML(씬, 프리팹, 리플렉션으로 읽는 카탈로그) 하나를 훑습니다. 요소 이름이 리플렉션 타입이면 `Localizable` 프로퍼티의 값을 모읍니다.
+         * @details `Localizable` 도 `NotLocalizable` 도 아닌 문자열 프로퍼티에 사람이 읽는 텍스트로 보이는 값(단어 둘 이상이고 경로가 아님)이 있으면 하드코딩 의심으로 경고한다.
+         */
+        void gatherReflectedXML( string_view xmlText, string_view originName );
 
     private:
         vector<GatheredText>    _texts;

@@ -80,11 +80,6 @@ namespace sw
         uint64 cycleTarget( const float3& eye, const float3& forward, const vector<LockOnCandidate>& candidates, int32 direction );
         /** @brief 한 틱 진행합니다. 대상 유지 여부와 몸놀림 상태를 갱신합니다. */
         AdventureTargetingState update( const float3& eye, const vector<LockOnCandidate>& candidates, const float2& moveInput, bool bJumpPressed, GameSeconds frameTime );
-        /**
-         * @brief 이동 입력을 월드 방향(XZ, 길이는 입력 크기)으로 바꿉니다. 대상을 잡았으면 대상 쪽이 앞이 되어 옆 입력이 대상을 도는 원의 접선이 되고,
-         *        아니면 @p cameraForward 가 앞입니다.
-         */
-        float3 computeMoveDirection( const float3& position, const float3& cameraForward, const float2& moveInput ) const;
         /** @brief 회피(옆 뛰기 · 뒤 공중제비) 동안 몸을 옮기는 속도(XZ, m/s)입니다. 회피가 아니면 0 입니다. 옆 뛰기는 대상을 도는 접선 쪽입니다. */
         float3 computeEvadeVelocity( const float3& position, const float3& cameraForward ) const;
 
@@ -102,7 +97,14 @@ namespace sw
         SW_DECLARE_REFLECTED_STATE_IO()
 
     private:
+        friend struct AdventureTargetingTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void refreshTargetPosition( const vector<LockOnCandidate>& candidates );
+        /**
+         * @brief 이동 입력을 월드 방향(XZ, 길이는 입력 크기)으로 바꿉니다. 대상을 잡았으면 대상 쪽이 앞이 되어 옆 입력이 대상을 도는 원의 접선이 되고,
+         *        아니면 @p cameraForward 가 앞입니다.
+         */
+        float3 computeMoveDirection( const float3& position, const float3& cameraForward, const float2& moveInput ) const;
 
     private:
         PROPERTY( Transient )

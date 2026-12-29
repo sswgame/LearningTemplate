@@ -10,6 +10,15 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct UIThemeSubsystemTestAccess @brief `UIThemeSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct UIThemeSubsystemTestAccess
+    {
+        static void setCatalog( UIThemeSubsystem& self, const UIThemeCatalog& catalog ) { self.setCatalog( catalog ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestUIThemeSubsystem )
 
 using namespace sw;
@@ -43,7 +52,7 @@ SW_TEST_CASE( UIThemeSubsystemTest, GameThemeAppliesUntilReleased )
     const test::ScopedGlobalVariableValue setting{ *pInfo, "default" };
 
     UIThemeSubsystem themes;
-    themes.setCatalog( Util::makeCatalog() );
+    UIThemeSubsystemTestAccess::setCatalog( themes, Util::makeCatalog() );
     uint32             changedCount = 0;
     const Subscription subscription = themes.onThemeChanged().add( SW_DELEGATE_LAMBDA( Delegate<void()>, [&changedCount]()
     { ++changedCount; } ) );
@@ -73,7 +82,7 @@ SW_TEST_CASE( UIThemeSubsystemTest, UserHighContrastBeatsGameTheme )
     test::ScopedGlobalVariableValue setting{ *pInfo, "highcontrast" };
 
     UIThemeSubsystem themes;
-    themes.setCatalog( Util::makeCatalog() );
+    UIThemeSubsystemTestAccess::setCatalog( themes, Util::makeCatalog() );
     SW_EXPECT_TRUE( themes.setGameTheme( hashed_string( "pixel" ) ) );
     SW_EXPECT_TRUE( themes.getThemeName() == hashed_string( "highcontrast" ) );
 

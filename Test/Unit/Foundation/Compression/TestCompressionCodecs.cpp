@@ -6,10 +6,10 @@
 #include "Core/Memory/Memory.h"
 
 #include "Foundation/Compression/CompressionCodecInfo.h"
-
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Compression/CompressionCodecRegistrySubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCompressionCodecs )
 
@@ -208,7 +208,7 @@ SW_TEST_CASE( CompressionCodecTest, ExternalCodecsAreReachableFromStream )
     const sw::CompressionCodecType externalArray[] = { sw::CompressionCodecType::LZ4, sw::CompressionCodecType::Zstd, sw::CompressionCodecType::Zlib };
     for ( sw::CompressionCodecType type : externalArray )
     {
-        SW_EXPECT_TRUE( registry.getCodec( type ) != nullptr );
+        SW_EXPECT_TRUE( sw::CompressionCodecRegistrySubsystemTestAccess::getCodec( registry, type ) != nullptr );
 
         sw::vector<uint8> streams;
         SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( originalList.data(), originalList.size(), streams, type, 0, &registry ) );

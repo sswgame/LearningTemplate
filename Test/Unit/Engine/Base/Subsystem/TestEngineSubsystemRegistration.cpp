@@ -5,8 +5,9 @@
 
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/String/StringUtil.h"
+#include "Core/Hash/Hash.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -17,6 +18,7 @@
 #include "Engine/Base/Subsystem/QuitRequestSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Subsystem/SubsystemCollectionTestAccess.h"
 
 // 칸을 가진 타입은 외부 연결이어야 한다(칸이 형식의 정적 멤버다) — 익명 namespace 에 둘 수 없다.
 namespace sw::engine_registration_test
@@ -125,6 +127,26 @@ namespace sw
     SubsystemSlot engine_registration_test::SlotTestSubsystem::s_subsystemSlot{ nullptr, nullptr };
 } // namespace sw
 
+namespace sw::engine
+{
+    /** @struct EngineRegistrationListTestAccess @brief `EngineRegistrationList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EngineRegistrationListTestAccess
+    {
+        static const utf8*    findMissingRequiredSubsystem( const EngineRegistrationList& self ) { return self.findMissingRequiredSubsystem(); }
+        static expected<void> collectStageSubsystems( const EngineRegistrationList& self, EngineSubsystemPhase stage, vector<const EngineSubsystemRegistration*>& outRecords ) { return self.collectStageSubsystems( stage, outRecords ); }
+    };
+
+    /** @struct ScopedEngineSubsystemFactoryTestAccess @brief `ScopedEngineSubsystemFactory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScopedEngineSubsystemFactoryTestAccess
+    {
+        template <class T>
+        static expected<void> resolveDependency( const ScopedEngineSubsystemFactory& self )
+        {
+            return self.resolveDependencyOf( Hash::computeTypeKey<std::remove_const_t<T>>(), Hash::computeTypeKey<T>() );
+        }
+    };
+} // namespace sw::engine
+
 SW_TEST_FILE_BEGIN( TestEngineSubsystemRegistration )
 
 using namespace sw;
@@ -222,7 +244,7 @@ namespace
         static void runFactory( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
         {
             (void)build;
-            const expected<void> resolved = scope.resolveDependency<TDependency>();
+            const expected<void> resolved = sw::engine::ScopedEngineSubsystemFactoryTestAccess::resolveDependency<TDependency>( scope );
             scope.get<ResolveLog>()._errors.push_back( resolved.has_value() ? string{} : toString( resolved.error() ) );
             (void)scope.emplaceSubsystem<T>();
         }
@@ -310,9 +332,9 @@ SW_TEST_CASE( EngineRegistrationTest, MissingRequiredSlotIsReportedByName )
     SubsystemCollection scope;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &required ) );
     SW_EXPECT_TRUE( list.linkSubsystemSlots( scope ).isLinked() ); // 선택 칸(OptionalValue)은 비었다
-    SW_EXPECT_NULL( list.findMissingRequiredSubsystem() );
+    SW_EXPECT_NULL( sw::engine::EngineRegistrationListTestAccess::findMissingRequiredSubsystem( list ) );
     list.unlinkSubsystemSlots( scope );
-    SW_EXPECT_NOT_NULL( list.findMissingRequiredSubsystem() );
+    SW_EXPECT_NOT_NULL( sw::engine::EngineRegistrationListTestAccess::findMissingRequiredSubsystem( list ) );
 }
 
 /** @brief [EngineRegistrationTest] 게임 모듈 범위에는 게임 노출 칸만 걸리고, 호스트 · 에디터 범위에는 모두 걸린다. 빈 칸은 걸지 않는다 */
@@ -369,7 +391,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
     const TestSubsystemRegistration<Foxtrot, Bravo>    foxtrotRecord{ chains, Util::kStartup };
     const TestSubsystemRegistration<Bravo>             bravoRecord{ chains, Util::kShared };
     vector<const engine::EngineSubsystemRegistration*> records;
-    SW_REQUIRE_TRUE( list.collectStageSubsystems( Util::kStartup, records ).has_value() );
+    SW_REQUIRE_TRUE( sw::engine::EngineRegistrationListTestAccess::collectStageSubsystems( list, Util::kStartup, records ).has_value() );
     SW_EXPECT_EQUAL( string( "Alpha Charlie Delta Echo Foxtrot" ), Util::joinNames( records ) ); // 단 순서 · 링크 순서는 보지 않는다
 
     SubsystemCollection          sharedScope;
@@ -381,7 +403,7 @@ SW_TEST_CASE( EngineRegistrationTest, FactoryGetBuildsTheGottenFirstAndRecordsTh
     SW_EXPECT_EQUAL( string( "Alpha Delta Echo Charlie Foxtrot" ), Util::joinAddedNames( startupScope ) );
 
     // 받은 것이 수명 의존이 됐다 — 선언한 의존이 없으니 간선이 없었다면 이름 순(Alpha Charlie Delta Echo Foxtrot)이다.
-    SW_REQUIRE_TRUE_MSG( startupScope.sort(), startupScope.getError() );
+    SW_REQUIRE_TRUE_MSG( SubsystemCollectionTestAccess::sort( startupScope ), startupScope.getError() );
     SW_EXPECT_EQUAL( string( "Alpha Delta Echo Charlie Foxtrot" ), Util::joinInitializeOrder( startupScope ) );
     SW_EXPECT_TRUE_MSG( startupScope.initializeAll( SubsystemHostMask::All ), startupScope.getError() );
     startupScope.destroyAll();
@@ -509,7 +531,7 @@ SW_TEST_CASE( EngineRegistrationTest, ListOnlyHelperOfAFactoryDependsOnItsGets )
     SubsystemCollection                       scope;
     engine::EngineSubsystemFactoryContext              build{ SubsystemHostMask::All };
     list.createSubsystems( Util::kStartup, scope, build );
-    SW_REQUIRE_TRUE_MSG( scope.sort(), scope.getError() );
+    SW_REQUIRE_TRUE_MSG( SubsystemCollectionTestAccess::sort( scope ), scope.getError() );
     SW_EXPECT_EQUAL( string( "Foxtrot Charlie Echo" ), Util::joinInitializeOrder( scope ) );
 }
 

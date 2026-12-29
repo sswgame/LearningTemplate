@@ -12,6 +12,16 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct HubPawnReplicationComponentTestAccess @brief `HubPawnReplicationComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HubPawnReplicationComponentTestAccess
+    {
+        static HubPawnState toLocalState( const WorldOrigin& origin, const HubPawnState& state ) { return HubPawnReplicationComponent::toLocalState( origin, state ); }
+        static HubPawnState toAbsoluteState( const WorldOrigin& origin, const HubPawnState& state ) { return HubPawnReplicationComponent::toAbsoluteState( origin, state ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestHubPawnState )
 
 using namespace sw;
@@ -94,17 +104,17 @@ SW_TEST_CASE( HubPawnStateTest, StatesSurviveAnOriginShift )
     const WorldOrigin  origin{
         double3{ 8192.0, 0.0, -4096.0 }
     };
-    const HubPawnState local = HubPawnReplicationComponent::toLocalState( origin, absolute );
+    const HubPawnState local = HubPawnReplicationComponentTestAccess::toLocalState( origin, absolute );
     SW_EXPECT_TRUE( local._ride._position == float3( 70.125f - 8192.0f, 0.0f, 8.5f + 4096.0f ) );
-    SW_EXPECT_TRUE( HubPawnReplicationComponent::isClose( absolute, HubPawnReplicationComponent::toAbsoluteState( origin, local ), 0.001f ) );
+    SW_EXPECT_TRUE( HubPawnReplicationComponent::isClose( absolute, HubPawnReplicationComponentTestAccess::toAbsoluteState( origin, local ), 0.001f ) );
     SW_EXPECT_FALSE( HubPawnReplicationComponent::isClose( absolute, local, 0.001f ) );
 
     HubPawnState walking            = absolute;
     walking._mountNumber            = 0;
-    const HubPawnState walkingLocal = HubPawnReplicationComponent::toLocalState( origin, walking );
+    const HubPawnState walkingLocal = HubPawnReplicationComponentTestAccess::toLocalState( origin, walking );
     SW_EXPECT_TRUE( walkingLocal._ride._position == walking._ride._position );
-    SW_EXPECT_TRUE( HubPawnReplicationComponent::isClose( walking, HubPawnReplicationComponent::toAbsoluteState( origin, walkingLocal ), 0.001f ) );
-    SW_EXPECT_TRUE( HubPawnReplicationComponent::toLocalState( WorldOrigin{}, absolute )._ride._position == absolute._ride._position );
+    SW_EXPECT_TRUE( HubPawnReplicationComponent::isClose( walking, HubPawnReplicationComponentTestAccess::toAbsoluteState( origin, walkingLocal ), 0.001f ) );
+    SW_EXPECT_TRUE( HubPawnReplicationComponentTestAccess::toLocalState( WorldOrigin{}, absolute )._ride._position == absolute._ride._position );
 }
 
 /** @brief [HubPawnStateTest] 바닥 틱 차이는 서버가 정한다 — 몰려 온 입력에는 그대로라 명령마다 한 틱씩 가고, 시계가 벌어졌을 때만 다시 맞춘다 */

@@ -6,14 +6,16 @@
 #include "Core/File/ProcessRoots.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Compose/AssetRemap.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
 #include "Engine/System/Config/GameConfig.h"
 #include "Engine/System/Config/Pack/PackEngineSettings.h"
-#include "Engine/Data/Serialization/Compose/AssetRemap.h"
-#include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Compose/AssetRemapTestAccess.h"
+#include "Unit/Engine/Data/Serialization/Compose/AssetTagsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestPackEngineSettings )
 
@@ -80,19 +82,19 @@ SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
     const sw::string& chosen = pack._uiThemes.get();
     SW_REQUIRE_EQUAL( sw::string( "engine/settings/ui_themes.xml" ), chosen );
 
-    SW_REQUIRE_TRUE( sw::AssetRemap::loadFromDetachedText( "<AssetRemap><Remap id=\"engine/settings/ui_themes.xml\" when=\"platform.android\" to=\"engine/ui/ui_themes.android.xml\" /></AssetRemap>", "test" ) );
+    SW_REQUIRE_TRUE( sw::AssetRemapTestAccess::loadFromDetachedText( "<AssetRemap><Remap id=\"engine/settings/ui_themes.xml\" when=\"platform.android\" to=\"engine/ui/ui_themes.android.xml\" /></AssetRemap>", "test" ) );
     sw::AssetTags&  tags = sw::engine::EngineScopeUtil::getSubsystem<sw::AssetTags>();
     sw::AssetTagSet android;
     android.add( "platform.android" );
-    const sw::AssetTagSet previous = tags.exchange( android );
+    const sw::AssetTagSet previous = sw::AssetTagsTestAccess::exchange( tags, android );
     sw::string            remapped;
     const bool            bAndroidRemapped = sw::AssetRemap::tryResolve( chosen, remapped );
     sw::AssetTagSet       windows;
     windows.add( "platform.windows" );
-    (void)tags.exchange( windows );
+    (void)sw::AssetTagsTestAccess::exchange( tags, windows );
     sw::string ignored;
     const bool bWindowsRemapped = sw::AssetRemap::tryResolve( chosen, ignored );
-    (void)tags.exchange( previous );
+    (void)sw::AssetTagsTestAccess::exchange( tags, previous );
     sw::AssetRemap::clear();
 
     SW_EXPECT_TRUE( bAndroidRemapped );

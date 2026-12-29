@@ -138,13 +138,6 @@ namespace sw
             SW_ASSERT( 0 <= index && index < getCellCount() ); // 셀이 하나라도 있으면 너비가 0 보다 커서 아래 나눗셈이 0 으로 나누지 않는다
             return int2{ index % _width, index / _width };
         }
-        /** @brief 셀 번호 @p index 의 좌표입니다. 격자 밖 번호(저장 · 바깥에서 받은 번호)면 없음입니다. */
-        optional<int2> findCell( int32 index ) const
-        {
-            if ( index < 0 || index >= getCellCount() )
-                return nullopt;
-            return toCell( index );
-        }
         constexpr int32 getCellCount() const { return _width * _height; }
 
         /**

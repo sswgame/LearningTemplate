@@ -189,14 +189,6 @@ namespace sw
         writeFloat( value._z );
     }
 
-    void BitWriter::writeFloat4( const float4& value )
-    {
-        writeFloat( value._x );
-        writeFloat( value._y );
-        writeFloat( value._z );
-        writeFloat( value._w );
-    }
-
     void BitWriter::writeVarUint( uint64 value )
     {
         (void)VarIntUtil::encodeVarUint64To( value, [this]( uint8 byte )
@@ -402,16 +394,6 @@ namespace sw
         return value;
     }
 
-    float4 BitReader::readFiniteFloat4()
-    {
-        float4 value{};
-        value._x = readFiniteFloat();
-        value._y = readFiniteFloat();
-        value._z = readFiniteFloat();
-        value._w = readFiniteFloat();
-        return value;
-    }
-
     float32 BitReader::readFloatBits()
     {
         return BitUtil::bitsToFloat( readBits( BitMath::kUint32Bits ) );
@@ -552,12 +534,6 @@ namespace sw
         return size == 0 || readBytes( outBuffer.appendForWrite( static_cast<size_t>( size ) ), size );
     }
 
-    bool BitReader::skipBlob( int32 maxSize )
-    {
-        int32 size = 0;
-        return readBlobSize( maxSize, size ) && skipBytes( size );
-    }
-
     uint32 BitReader::readCount( uint32 maxCount )
     {
         const uint64 count = readVarUint();
@@ -580,12 +556,5 @@ namespace sw
         if ( bTrailing )
             _bOverflow = SW_TRUE;
         return hasFailed() == false;
-    }
-
-    void BitReader::alignToByte()
-    {
-        const int32 remainder = _bitPosition & 7;
-        if ( remainder != 0 )
-            (void)readBits( 8 - remainder ); // 채움 비트는 값이 필요 없다 — 넘치면 readBits 가 _bOverflow 를 세운다
     }
 } // namespace sw

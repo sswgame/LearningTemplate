@@ -71,6 +71,31 @@ namespace sw
          */
         void onHealthChanged( const HealthChangedEvent& event );
 
+        /** @brief 참 HP 비율입니다. */
+        float32 getTargetRatio() const { return _targetRatio; }
+        /** @brief 채움 막대의 비율입니다. */
+        float32 getHPRatio() const { return _hpRatio; }
+        /** @brief 피해 흔적의 끝 비율입니다(채움보다 짧지 않습니다). */
+        float32 getRemainRatio() const { return _remainRatio; }
+
+        /** @brief 바가 보이도록 정해져 있으면 true 입니다. */
+        bool isVisible() const { return _bVisible; }
+
+    protected:
+        /** @brief 소유 오브젝트가 꺼지면 막대를 숨깁니다(꺼진 오브젝트는 틱이 돌지 않습니다). */
+        void onOwnerActiveInHierarchyChanged() override;
+
+    private:
+        friend struct HealthBarComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 시작 비율입니다 — 같은 오브젝트의 체력 원천이 체력을 가지면 그 비율, 아니면 시작할 때 저장된 칸(`_spawnRatio`)입니다. */
+        float32 readStartRatio() const;
+        /** @brief 틱 직후(트랜스폼 적용 뒤) 게임 스레드에서 막대 값을 넣게 합니다. 틱 밖이면 바로 넣습니다. */
+        void scheduleRefresh();
+        /** @brief 막대 둘에 비율과 색을 넣고, 숨김이거나 꺼짐이면 마커를 숨깁니다. */
+        void refreshWidgets();
+        /** @brief 마커 위젯의 막대 @p index(아래에서 위 순서)를 반환합니다. 없으면 nullptr 입니다. */
+        ProgressBarWidget* findBar( uint32 index ) const;
         /**
          * @brief 참 HP 비율(0..1)을 넣습니다. 체력 시스템의 입력은 이것 하나입니다. 범위 밖은 묶습니다.
          * @details 줄면 다음 틱에 채움이 바로 줄고 흔적이 남는다. 늘면 채움이 `_lerpSpeed` 로 차오른다.
@@ -80,31 +105,8 @@ namespace sw
         void setTargetRatio( float32 ratio );
         /** @brief 참, 채움, 흔적 셋을 한꺼번에 @p ratio 로 둡니다. 흔적 없이 바로 그 길이가 되며, 스폰과 부활에 씁니다. */
         void resetRatio( float32 ratio );
-        /** @brief 참 HP 비율입니다. */
-        float32 getTargetRatio() const { return _targetRatio; }
-        /** @brief 채움 막대의 비율입니다. */
-        float32 getHPRatio() const { return _hpRatio; }
-        /** @brief 피해 흔적의 끝 비율입니다(채움보다 짧지 않습니다). */
-        float32 getRemainRatio() const { return _remainRatio; }
-
         /** @brief 바를 보이거나 숨깁니다. 보통 처음 맞을 때 켭니다. */
         void setVisible( bool bVisible );
-        /** @brief 바가 보이도록 정해져 있으면 true 입니다. */
-        bool isVisible() const { return _bVisible; }
-
-    protected:
-        /** @brief 소유 오브젝트가 꺼지면 막대를 숨깁니다(꺼진 오브젝트는 틱이 돌지 않습니다). */
-        void onOwnerActiveInHierarchyChanged() override;
-
-    private:
-        /** @brief 시작 비율입니다 — 같은 오브젝트의 체력 원천이 체력을 가지면 그 비율, 아니면 시작할 때 저장된 칸(`_spawnRatio`)입니다. */
-        float32 readStartRatio() const;
-        /** @brief 틱 직후(트랜스폼 적용 뒤) 게임 스레드에서 막대 값을 넣게 합니다. 틱 밖이면 바로 넣습니다. */
-        void scheduleRefresh();
-        /** @brief 막대 둘에 비율과 색을 넣고, 숨김이거나 꺼짐이면 마커를 숨깁니다. */
-        void refreshWidgets();
-        /** @brief 마커 위젯의 막대 @p index(아래에서 위 순서)를 반환합니다. 없으면 nullptr 입니다. */
-        ProgressBarWidget* findBar( uint32 index ) const;
 
     private:
         PROPERTY( Category = "Health", DisplayName = "HP Ratio", Tooltip = "Displayed fill ratio (0..1); drops at once, refills at the lerp speed", Min = 0.0, Max = 1.0,

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
 #include "Dev/Tools/Profiling/AssetLoadProfilerSubsystem.h"
@@ -8,6 +9,32 @@
 
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct AssetLoadProfilerSubsystemTestAccess @brief `AssetLoadProfilerSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetLoadProfilerSubsystemTestAccess
+    {
+        static void reset( AssetLoadProfilerSubsystem& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            // 프레임 프로파일러 구간 번호는 그대로 둔다(같은 이름은 같은 번호다) — 누적만 비운다.
+            for ( AssetLoadProfilerSubsystem::TypeEntry& entry : self._types )
+            {
+                const hashed_string type = entry._summary._type;
+                entry._summary           = AssetLoadTypeSummary{};
+                entry._summary._type     = type;
+            }
+            self._slowestList.clear();
+            self._syncLoadTotal = AssetLoadProfilerSubsystem::SyncLoadTotal{};
+            self._syncLoadPathSet.clear();
+        }
+        static bool                                      isEnabled( const AssetLoadProfilerSubsystem& self ) { return self.isEnabled(); }
+        static void                                      setSceneUpdateActive( AssetLoadProfilerSubsystem& self, bool bActive ) { self.setSceneUpdateActive( bActive ); }
+        static void                                      recordSyncLoad( AssetLoadProfilerSubsystem& self, const utf8* pType, string_view path, uint64 elapsedNanoseconds ) { self.recordSyncLoad( pType, path, elapsedNanoseconds ); }
+        static AssetLoadProfilerSubsystem::SyncLoadTotal getSceneUpdateSyncLoads( const AssetLoadProfilerSubsystem& self ) { return self.getSceneUpdateSyncLoads(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAssetLoadProfilerSubsystem )
 
@@ -29,32 +56,32 @@ SW_TEST_CASE( AssetLoadProfilerTest, OtherThreadsReadTheRefreshedCopy )
 
     AssetLoadProfilerSubsystem profiler;
     profiler.refreshEnabled();
-    SW_EXPECT_TRUE( profiler.isEnabled() );
+    SW_EXPECT_TRUE( AssetLoadProfilerSubsystemTestAccess::isEnabled( profiler ) );
 
     SW_REQUIRE_TRUE( profileValue.set( "0" ) );
-    SW_EXPECT_TRUE( profiler.isEnabled() ); // 아직 뜨지 않았다
+    SW_EXPECT_TRUE( AssetLoadProfilerSubsystemTestAccess::isEnabled( profiler ) ); // 아직 뜨지 않았다
     profiler.refreshEnabled();
-    SW_EXPECT_FALSE( profiler.isEnabled() );
+    SW_EXPECT_FALSE( AssetLoadProfilerSubsystemTestAccess::isEnabled( profiler ) );
 }
 
 /** @brief [AssetLoadProfilerTest] 씬 갱신 안의 동기 로드만 세고 비우면 처음으로 돌아간다 */
 SW_TEST_CASE( AssetLoadProfilerTest, SyncLoadsCountOnlyInsideTheSceneUpdate )
 {
     AssetLoadProfilerSubsystem profiler;
-    profiler.recordSyncLoad( "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    SW_EXPECT_EQUAL( 0u, profiler.getSceneUpdateSyncLoads()._count );
+    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
+    SW_EXPECT_EQUAL( 0u, AssetLoadProfilerSubsystemTestAccess::getSceneUpdateSyncLoads( profiler )._count );
 
-    profiler.setSceneUpdateActive( true );
-    profiler.recordSyncLoad( "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    profiler.recordSyncLoad( "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    profiler.recordSyncLoad( "Mesh", "b.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds - 1 ); // 문턱 아래라 알리지 않는다
-    profiler.setSceneUpdateActive( false );
-    profiler.recordSyncLoad( "Mesh", "c.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
-    const AssetLoadProfilerSubsystem::SyncLoadTotal total = profiler.getSceneUpdateSyncLoads();
+    AssetLoadProfilerSubsystemTestAccess::setSceneUpdateActive( profiler, true );
+    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
+    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "a.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
+    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "b.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds - 1 ); // 문턱 아래라 알리지 않는다
+    AssetLoadProfilerSubsystemTestAccess::setSceneUpdateActive( profiler, false );
+    AssetLoadProfilerSubsystemTestAccess::recordSyncLoad( profiler, "Mesh", "c.mesh", AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds );
+    const AssetLoadProfilerSubsystem::SyncLoadTotal total = AssetLoadProfilerSubsystemTestAccess::getSceneUpdateSyncLoads( profiler );
     SW_EXPECT_EQUAL( 3u, total._count );
     SW_EXPECT_EQUAL( AssetLoadProfilerSubsystem::kSyncLoadLogNanoseconds * 3 - 1, total._nanoseconds );
-    profiler.reset();
-    SW_EXPECT_EQUAL( 0u, profiler.getSceneUpdateSyncLoads()._count );
+    AssetLoadProfilerSubsystemTestAccess::reset( profiler );
+    SW_EXPECT_EQUAL( 0u, AssetLoadProfilerSubsystemTestAccess::getSceneUpdateSyncLoads( profiler )._count );
 }
 
 SW_TEST_FILE_END()

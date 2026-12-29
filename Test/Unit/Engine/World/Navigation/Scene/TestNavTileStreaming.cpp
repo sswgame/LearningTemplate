@@ -4,10 +4,10 @@
 // 먼 경로(`NavStreamRoute`) — 오르지 않은 타일 너머 목적지로 출발해 타일이 오를 때마다 이어 가고, 내려간 구역은 대략 그래프로 가상 이동하며, 관찰자 둘(전용 서버 구성)에서도 닿는다.
 #include "pch.h"
 
+#include "Core/Container/unordered_map.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/Container/unordered_map.h"
 #include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
@@ -29,6 +29,7 @@
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -225,7 +226,7 @@ namespace
             _groundSubscription                  = navigation.registerGeometrySource( _pGroundSource.get() );
             navigation.setSettings( _settings );
             navigation.setCookedAsset( _pAsset );
-            return navigation.ensureNavMesh( _settings._agentTypes[0]._name ) != nullptr && navigation.isLoadedFromCooked( _settings._agentTypes[0]._name );
+            return SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, _settings._agentTypes[0]._name ) != nullptr && SceneNavigationSubsystemTestAccess::isLoadedFromCooked( navigation, _settings._agentTypes[0]._name );
         }
 
         GameObjectManager&        getObjects() const { return *_scene.getObjectManager(); }
@@ -254,9 +255,9 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
-    SW_EXPECT_TRUE( navigation.isLoadedFromCooked( agentName ) );
+    SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::isLoadedFromCooked( navigation, agentName ) );
     SW_EXPECT_EQUAL( 0u, pNavMesh->getLoadedTileCount() ); // 원점이 오기 전에는 타일이 없다
 
     const float3 start{ -5.0f, 0.5f, -5.0f };
@@ -264,7 +265,7 @@ SW_TEST_CASE( NavTileStreamingTest, StreamedOutTilesFailPathsUntilStreamedIn )
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( tileCount, pNavMesh->getLoadedTileCount() );
-    SW_EXPECT_EQUAL( 0u, navigation.getPendingTileCount() ); // 입력이 쿠킹 때와 같다 — 다시 굽지 않는다
+    SW_EXPECT_EQUAL( 0u, SceneNavigationSubsystemTestAccess::getPendingTileCount( navigation ) ); // 입력이 쿠킹 때와 같다 — 다시 굽지 않는다
     NavPath original;
     SW_REQUIRE_TRUE( navigation.findPath( agentName, start, end, original ) != NavPathStatus::Failed );
 
@@ -313,11 +314,11 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
     const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
     navigation.flushTileBakes();
-    SW_EXPECT_EQUAL( uint64{ 0 }, navigation.getRebakedTileCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() );
 
     SW_REQUIRE_TRUE( subLevels.addSubLevel( scene, "Shop", test::ScopedScratchDomain::makeID( "shop.scene.bin" ).str(), SceneSubLevelSubsystem::Placement{} ) );
     subLevels.update( GameSeconds{ 0.0f } );
@@ -331,7 +332,7 @@ SW_TEST_CASE( NavTileStreamingTest, SubLevelGeometryRebakesResidentTiles )
     const Subscription wallSubscription = navigation.registerGeometrySource( &wallSource );
     navigation.update( GameSeconds{ 0.0f } );
     navigation.flushTileBakes();
-    SW_EXPECT_TRUE( navigation.getRebakedTileCount().get() > 0 );
+    SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() > 0 );
     NavPath blocked;
     SW_EXPECT_TRUE( navigation.findPath( agentName, float3{ -6.0f, 0.5f, 0.0f }, float3{ 6.0f, 0.5f, 0.0f }, blocked ) != NavPathStatus::Complete );
 }
@@ -370,7 +371,7 @@ SW_TEST_CASE( NavTileStreamingTest, FailedTileIsRetriedAfterLeavingTheRadius )
     const Subscription        groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+    SW_REQUIRE_NOT_NULL( SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName ) );
 
     vector<NavStreamStats> statsList;
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
@@ -413,16 +414,16 @@ SW_TEST_CASE( NavTileStreamingTest, TileWithChangedInputIsRebakedAlone )
     const Subscription groundSubscription = navigation.registerGeometrySource( &groundSource );
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
 
     Util::setSource( streaming, float3{ 0.0f, 0.0f, 0.0f } );
     navigation.update( GameSeconds{ 0.0f } );
     SW_EXPECT_EQUAL( 3u, pNavMesh->getLoadedTileCount() );   // 셋은 쿠킹본 타일이다
-    SW_EXPECT_EQUAL( 1u, navigation.getPendingTileCount() ); // 하나만 다시 굽는다
+    SW_EXPECT_EQUAL( 1u, SceneNavigationSubsystemTestAccess::getPendingTileCount( navigation ) ); // 하나만 다시 굽는다
     navigation.flushTileBakes();
     SW_EXPECT_EQUAL( 4u, pNavMesh->getLoadedTileCount() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, navigation.getRebakedTileCount().get() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, SceneNavigationSubsystemTestAccess::getRebakedTileCount( navigation ).get() );
 }
 
 /** @brief [NavTileStreamingTest] 셀이 오르면 그 구역 타일의 입력을 다시 재고, 다시 베이크가 셀의 기하가 든 지금 기하를 쓴다 */
@@ -443,7 +444,7 @@ SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
     SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
     navigation.setSettings( settings );
     navigation.setCookedAsset( pAsset );
-    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    const INavMesh* pNavMesh = SceneNavigationSubsystemTestAccess::ensureNavMesh( navigation, agentName );
     SW_REQUIRE_NOT_NULL( pNavMesh );
 
     const float3 start{ 32.0f, 0.5f, 2.0f };
@@ -460,7 +461,7 @@ SW_TEST_CASE( NavTileStreamingTest, LoadedCellRefreshesTileInputForRebake )
     BoxGeometrySource  farSource{ pFarGround, farList };
     const Subscription farSubscription = navigation.registerGeometrySource( &farSource );
     navigation.update( GameSeconds{ 0.0f } ); // 셀이 오른 것을 보고 기하를 다시 모아 그 구역 타일을 다시 정한다
-    SW_EXPECT_TRUE( navigation.getPendingTileCount() > 0u );
+    SW_EXPECT_TRUE( SceneNavigationSubsystemTestAccess::getPendingTileCount( navigation ) > 0u );
     navigation.flushTileBakes();
     NavPath after;
     SW_EXPECT_TRUE( navigation.findPath( agentName, start, end, after ) != NavPathStatus::Failed );
@@ -749,7 +750,7 @@ SW_TEST_CASE( NavTileStreamingTest, OriginShiftKeepsQueriesLocal )
     SW_REQUIRE_TRUE( async._points.empty() == false );
     SW_EXPECT_NEAR( end._x - shift._x, async._points.back()._x, 1.0e-3f );
     SW_EXPECT_EQUAL( loadedTileCount, navigation.findNavMesh( agentName )->getLoadedTileCount() );
-    SW_EXPECT_EQUAL( 0u, navigation.getPendingTileCount() );
+    SW_EXPECT_EQUAL( 0u, SceneNavigationSubsystemTestAccess::getPendingTileCount( navigation ) );
 }
 
 /** @brief [NavTileStreamingTest] 걷는 에이전트는 원점이 옮겨져도 이어 간다 — 목적지 · 군중 자리 · 쓴 자리가 같은 만큼 옮겨져 순간이동으로 보지 않고 옮긴 목적지에 닿는다 */

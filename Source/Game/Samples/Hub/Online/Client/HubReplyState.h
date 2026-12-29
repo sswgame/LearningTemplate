@@ -41,12 +41,6 @@ namespace sw
             else
                 recordResult( getEnumName( result ) );
         }
-        /** @brief 읽기 요청이 거절됐습니다. 받아들여진 답은 키트 클라이언트가 캐시에 넣으므로 여기 오지 않습니다. */
-        void recordRefreshRefusal( string_view errorName )
-        {
-            _refreshRefusal.assign( errorName.data(), errorName.size() );
-            ++_replyCount;
-        }
         /** @brief 안내 줄에 적을 이름입니다. 새로 고침이 거절됐으면 그 까닭이 마지막 결과보다 앞섭니다(보이는 잔액 · 목록이 낡았다). 비면 줄이 없습니다. */
         const string& getShownResult() const { return _refreshRefusal.empty() ? _lastResult : _refreshRefusal; }
 
@@ -64,6 +58,16 @@ namespace sw
                     state->recordRefreshRefusal( OnlineError::getName( result._errorCode ) );
             };
             (void)client.template call<TMethod>( request, SW_DELEGATE_LAMBDA( OnlineReplyDelegate<TMethod>, onReply ) );
+        }
+
+    private:
+        friend struct HubReplyStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 읽기 요청이 거절됐습니다. 받아들여진 답은 키트 클라이언트가 캐시에 넣으므로 여기 오지 않습니다. */
+        void recordRefreshRefusal( string_view errorName )
+        {
+            _refreshRefusal.assign( errorName.data(), errorName.size() );
+            ++_replyCount;
         }
     };
 } // namespace sw

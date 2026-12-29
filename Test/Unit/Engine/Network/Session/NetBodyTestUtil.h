@@ -10,6 +10,7 @@
 #include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Layout/LayoutSerializerTestAccess.h"
 
 namespace sw::test
 {
@@ -39,7 +40,7 @@ namespace sw::test
             vector<uint8>           bytes = write<TMessage>( body );
             typename TMessage::Body received{};
             SW_EXPECT_TRUE( read<TMessage>( bytes, bytes.size(), received ) );
-            SW_EXPECT_TRUE( LayoutSerializer::equals( body, received ) );
+            SW_EXPECT_TRUE( sw::LayoutSerializerTestAccess::equals( body, received ) );
             size_t acceptedShortCount = 0;
             for ( size_t byteCount = 0; byteCount < bytes.size(); ++byteCount )
             {

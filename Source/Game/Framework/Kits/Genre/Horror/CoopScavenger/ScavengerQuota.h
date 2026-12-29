@@ -46,8 +46,6 @@ namespace sw
         void addFulfilled( int32 value );
         /** @brief 하루를 끝냅니다. 마감 날이면 판정하고, 아니면 남은 날을 하나 줄입니다. @p outOvertimeBonus 는 넘긴 만큼의 보너스입니다. */
         ScavengerDeadlineResult finishDay( DeterministicRandom32& random, int32& outOvertimeBonus );
-        /** @brief 주기 @p cycleIndex(0부터)를 채운 뒤의 늘어나는 양을 계산합니다. 무작위 값 r 은 호출하는 쪽이 넘깁니다(테스트와 화면 예고용). */
-        int32 computeIncrease( int32 cycleIndex, float32 randomValue ) const;
 
         /**
          * @brief 할당량, 채운 양, 남은 날, 주기, 판 결과를 씁니다(리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min · Max )`). 설정은 `initialize` 에서 받으므로 저장하지 않습니다.
@@ -59,9 +57,15 @@ namespace sw
         int32 getFulfilled() const { return _fulfilled; }
         int32 getDaysLeft() const { return _daysLeft; }
         int32 getCycle() const { return _cycle; }
-        bool  isMet() const { return _fulfilled >= _quota; }
         /** @brief 할당량이 낸 판 결과입니다. 마감을 못 채우면 `Lose`, 그 전에는 `Ongoing` 이다(이기는 주기 수는 디렉터가 정한다). */
         MatchResult getResult() const { return _result; }
+
+    private:
+        friend struct ScavengerQuotaTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 주기 @p cycleIndex(0부터)를 채운 뒤의 늘어나는 양을 계산합니다. 무작위 값 r 은 호출하는 쪽이 넘깁니다(테스트와 화면 예고용). */
+        int32 computeIncrease( int32 cycleIndex, float32 randomValue ) const;
+        bool  isMet() const { return _fulfilled >= _quota; }
 
     private:
         PROPERTY( Transient )

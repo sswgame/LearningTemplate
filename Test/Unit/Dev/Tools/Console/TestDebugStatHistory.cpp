@@ -12,6 +12,15 @@
 
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
+namespace sw
+{
+    /** @struct DebugStatHistoryTestAccess @brief `DebugStatHistory` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebugStatHistoryTestAccess
+    {
+        static uint32 getSampleCount( const DebugStatHistory& self ) { return self._sampleCount; }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDebugStatHistory )
 
 /** @brief [DebugStatHistoryTest] 수인 줄만 담고, 늦게 나온 줄은 앞 표본이 비며, 상한을 넘으면 오래된 것을 버립니다. */
@@ -46,7 +55,7 @@ SW_TEST_CASE( DebugStatHistoryTest, HistoryKeepsNumericLines )
     {
         history.record( writer );
     }
-    SW_EXPECT_EQUAL( sw::DebugStatHistory::kMaxSamples, history.getSampleCount() );
+    SW_EXPECT_EQUAL( sw::DebugStatHistory::kMaxSamples, sw::DebugStatHistoryTestAccess::getSampleCount( history ) );
     SW_EXPECT_TRUE( history.collectSeries( "frame", values ) );
     SW_EXPECT_EQUAL( static_cast<size_t>( sw::DebugStatHistory::kMaxSamples ), values.size() );
     SW_EXPECT_EQUAL( 18.0f, values[0] );

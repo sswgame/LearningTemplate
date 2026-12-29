@@ -19,6 +19,23 @@
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Character/AI/AIPerceptionTestAccess.h"
+
+namespace sw
+{
+    /** @struct FlashbangComponentTestAccess @brief `FlashbangComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FlashbangComponentTestAccess
+    {
+        static void    stepOnce( FlashbangComponent& self ) { self.stepOnce(); }
+        static float32 computeDeafness( float32 distance, bool bBlocked, float32 fullRadius, float32 maxRadius ) { return FlashbangComponent::computeDeafness( distance, bBlocked, fullRadius, maxRadius ); }
+    };
+
+    /** @struct FlashReactionComponentTestAccess @brief `FlashReactionComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FlashReactionComponentTestAccess
+    {
+        static void stepOnce( FlashReactionComponent& self ) { self.stepOnce(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFlashbang )
 
@@ -39,7 +56,7 @@ namespace
         {
             for ( int32 step = 0; step < seconds * 60; ++step )
             {
-                victim.stepOnce();
+                FlashReactionComponentTestAccess::stepOnce( victim );
             }
         }
     };
@@ -55,7 +72,7 @@ SW_TEST_CASE( FlashbangTest, IntensityFallsWithDistanceAngleAndOcclusion )
     SW_EXPECT_NEAR( 0.25f, FlashbangComponent::computeScreenIntensity( 3.0f, 1.0f, false, 0.25f, 4.0f, 14.0f ), 1.0e-4f );
     SW_EXPECT_EQUAL( 0.0f, FlashbangComponent::computeScreenIntensity( 3.0f, 1.0f, true, 1.0f, 4.0f, 14.0f ) );
     SW_EXPECT_EQUAL( 0.0f, FlashbangComponent::computeScreenIntensity( 20.0f, 1.0f, false, 1.0f, 4.0f, 14.0f ) );
-    SW_EXPECT_NEAR( 0.5f, FlashbangComponent::computeDeafness( 3.0f, true, 4.0f, 14.0f ), 1.0e-4f );
+    SW_EXPECT_NEAR( 0.5f, FlashbangComponentTestAccess::computeDeafness( 3.0f, true, 4.0f, 14.0f ), 1.0e-4f );
 }
 
 /** @brief [FlashbangTest] 신관이 다 타면 터져 앞을 보는 대상의 눈 · 귀를 다 멀게 하고, 시간이 지나면 풀린다 */
@@ -72,7 +89,7 @@ SW_TEST_CASE( FlashbangTest, DetonationBlindsAndRecovers )
 
     for ( int32 step = 0; step < 90; ++step ) // 기본 신관 1.5 초
     {
-        pFlash->stepOnce();
+        FlashbangComponentTestAccess::stepOnce( *pFlash );
     }
     SW_REQUIRE_TRUE( pFlash->hasExploded() );
     SW_EXPECT_NEAR( 1.0f, pVictim->getBlindness(), 1.0e-4f );
@@ -116,12 +133,12 @@ SW_TEST_CASE( FlashbangTest, BlindedPerceptionSeesNothingUntilRecovered )
     pVictim->applyFlash( 1.0f, 1.0f );
     FlashReactionComponent::applyTo( perception, pVictim->getOwner() );
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    SW_EXPECT_TRUE( perception.findTarget( pTarget->getObjectID() ) == nullptr );
+    SW_EXPECT_TRUE( AIPerceptionTestAccess::findTarget( perception, pTarget->getObjectID() ) == nullptr );
 
     Util::stepSeconds( *pVictim, 7 );
     FlashReactionComponent::applyTo( perception, pVictim->getOwner() );
     perception.sense( manager, 1, float3{}, float3{ 1.0f, 0.0f, 0.0f }, nullptr, 0.1f );
-    const AIPerceivedTarget* pSeen = perception.findTarget( pTarget->getObjectID() );
+    const AIPerceivedTarget* pSeen = AIPerceptionTestAccess::findTarget( perception, pTarget->getObjectID() );
     SW_REQUIRE_NOT_NULL( pSeen );
     SW_EXPECT_TRUE( pSeen->_bSeen != SW_FALSE );
 }

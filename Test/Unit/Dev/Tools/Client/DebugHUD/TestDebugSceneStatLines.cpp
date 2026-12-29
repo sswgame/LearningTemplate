@@ -43,6 +43,17 @@
 #include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 #include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
+namespace sw
+{
+    /** @struct DebugSceneStatLinesTestAccess @brief `DebugSceneStatLines` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DebugSceneStatLinesTestAccess
+    {
+#if defined( SW_DO_CHECKS )
+        static void collectLevelDrawCosts( const vector<SceneDrawRecord>& draws, const vector<uint32>& levels, uint32 levelCount, vector<DebugLevelDrawCost>& outCosts ) { DebugSceneStatLines::collectLevelDrawCosts( draws, levels, levelCount, outCosts ); }
+#endif
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDebugSceneStatLines )
 
 namespace
@@ -275,7 +286,7 @@ SW_TEST_CASE( DebugSceneStatLinesTest, LevelDrawCostGroupsByBatchKey )
     };
     const sw::vector<uint32>           levels{ 0, 0, 0, 1 };
     sw::vector<sw::DebugLevelDrawCost> costs;
-    sw::DebugSceneStatLines::collectLevelDrawCosts( draws, levels, 3, costs );
+    sw::DebugSceneStatLinesTestAccess::collectLevelDrawCosts( draws, levels, 3, costs );
     SW_REQUIRE_EQUAL( size_t{ 3 }, costs.size() );
     SW_EXPECT_EQUAL( 2u, costs[0]._drawCount );
     SW_EXPECT_EQUAL( uint64{ 26 }, costs[0]._triangleCount );

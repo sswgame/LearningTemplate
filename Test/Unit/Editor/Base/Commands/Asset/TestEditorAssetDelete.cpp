@@ -9,6 +9,7 @@
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/HotReload/AssetHotReloadSubsystemTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestEditorAssetDelete )
 
@@ -41,12 +42,12 @@ SW_TEST_CASE( EditorAssetDeleteTest, DeleteWaitsForTheRunningImport )
     const ScopedEditorScope scopedEditor( scope );
     const AbsolutePath      path = test::makeScratchPath( "crate.fbx" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "model" ).has_value() );
-    hotReload.requestSourceImport( "game/models/test/raw/crate.fbx", nullptr ); // 기다리는 원본 하나 — 잡은 `update` 가 시작한다
+    AssetHotReloadSubsystemTestAccess::requestSourceImport( hotReload, "game/models/test/raw/crate.fbx", nullptr ); // 기다리는 원본 하나 — 잡은 `update` 가 시작한다
     SW_REQUIRE_TRUE( hotReload.isImportBusy() );
 
     SW_EXPECT_FALSE( EditorAssetFileCommands::deleteAsset( path, AssetDeleteMode::Permanent ) );
     SW_EXPECT_TRUE( FileUtil::exists( path ) );
-    hotReload.shutdown(); // 기다리던 원본을 비운다
+    AssetHotReloadSubsystemTestAccess::shutdown( hotReload ); // 기다리던 원본을 비운다
     SW_EXPECT_FALSE( hotReload.isImportBusy() );
 }
 

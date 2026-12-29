@@ -680,16 +680,6 @@ namespace sw
         [[nodiscard]] bool applyPendingEnumText();
 
         /**
-         * @brief 새 전역 변수를 등록합니다. 칸은 `GlobalValue<T>` · `GlobalRangedValue<T>` 나 글 형식이고, 저장 형식 · 크기 · 범위는 칸이 정한다. @p bTestOnly 는 테스트용 매크로로 선언한 변수면 true 입니다.
-         * @details 맨 `int32` · `bool` 칸은 받지 않는다(컴파일 오류) — 관리자는 칸을 원자로 읽고 쓴다. enum 칸은 @p enumType 에 리플렉션 enum 이름을 준다.
-         */
-        template <typename TStorage>
-        [[nodiscard]] bool registerVariable( string_view name, TStorage& variable, const std::variant<bool, int32, float32, string>& defaultValue, string_view description, string_view enumType = "", string_view moduleName = "", bool bTestOnly = false )
-        {
-            return registerStorage( GlobalVariableDesc::make( name, variable, defaultValue, description, enumType, moduleName, bTestOnly ) );
-        }
-
-        /**
          * @brief pHead 로 시작하는 연결 리스트의 변수를 등록합니다. 변수마다 등록자에 찍힌 모듈 이름(`GlobalVariableDesc::_moduleName`)으로 오른다.
          * @details 올리는 쪽의 이름과 맞는지는 모듈을 올리는 길(`engine::ModuleRegistrationUtil::verifyModuleAutoRegisterNames`)이 먼저 본다 — 호스트 이미지(Engine · App · 배포의 정적 링크)는 여러 대상의 등록자를 함께 올린다.
          */
@@ -709,12 +699,6 @@ namespace sw
          * @details 정하기 전에는 상대 경로 값을 거절한다(절대 경로 · 빈 값은 받는다).
          */
         static void setPathBaseFolder( const AbsolutePath& baseFolder );
-
-        /** @brief 특정 변수를 기본값으로 되돌립니다. */
-        bool resetToDefault( string_view name );
-
-        /** @brief 모든 변수를 기본값으로 되돌립니다. */
-        void resetAllToDefault();
 
         /**
          * @brief 이름으로 전역 변수 정보를 찾습니다.
@@ -749,12 +733,18 @@ namespace sw
         uint64 getRegistrationGeneration() const { return _registrationGeneration.load( std::memory_order_acquire ); }
 
     private:
+        friend struct GlobalVariableManagerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 등록 칸 하나를 등록합니다(`registerVariable` · `registerPendingVariables`). 글 칸은 여기서 `GlobalVariableInfo` 로 복사한다. */
         [[nodiscard]] bool registerStorage( const GlobalVariableDesc& desc );
         /** @brief `collectVariables` 의 몸통입니다. 잠금은 부른 쪽이 쥐었다(`registerToCommandLine` 은 명령줄 포인터를 함께 바꾸려고 배타 잠금을 쥔다). */
         void collectVariablesLocked( vector<GlobalVariableInfo*>& outVariables ) const SW_REQUIRES_SHARED_LOCK( _mutex );
         /** @brief 값 칸 주소(`GlobalVariableInfo::_pData`)로 찾습니다. 템플릿 `findVariableOf( variable )` 이 부릅니다. */
         GlobalVariableInfo* findVariableByStorage( const void* pData );
+        /** @brief 특정 변수를 기본값으로 되돌립니다. */
+        bool resetToDefault( string_view name );
+        /** @brief 모든 변수를 기본값으로 되돌립니다. */
+        void resetAllToDefault();
 
     private:
         mutable shared_mutex _mutex;
@@ -834,7 +824,6 @@ namespace sw
                 return static_cast<typename GlobalVariableTraits<Value>::StorageType>( static_cast<Value>( variable ) );
         }
     };
-
 } // namespace sw
 
 // ------------------------------------------------------------------------------

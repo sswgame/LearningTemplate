@@ -340,8 +340,6 @@ namespace sw
          *          (되돌리기 · 핫 리로드와 같은 계약). 루트가 아니거나 플레이 중이 아니면 경고하고 무시합니다(유니티도 루트만 · 플레이 모드에서만 받는다). 플레이를 멈추면 표시를 잊습니다.
          */
         void markPersistent( GameObject* pRoot );
-        /** @brief 씬 전환 너머로 가져갈 오브젝트로 표시되어 있으면 true 입니다. */
-        bool isPersistent( const GameObject* pObject ) const;
 
         /**
          * @brief 이전 씬의 오브젝트가 무효가 될 때(활성 씬 교체 · `shutdown`) 알리는 델리게이트입니다. 알림은 이전 씬을 언로드하기 전에 갑니다.
@@ -359,6 +357,8 @@ namespace sw
         SceneLoadRequestedDelegate& onSceneLoadRequested() { return _onSceneLoadRequested; }
 
     private:
+        friend struct SceneSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         // 프레임 틱은 엔진 루프만 부른다(`Engine::Frame::updateScenes`) — 게임 모듈이 한 프레임에 두 번 틱하는 길이 없다.
         friend class Engine;
         /** @brief 열기 전에 미리 읽는 씬 하나입니다. */
@@ -438,6 +438,8 @@ namespace sw
         void updateScenePreload();
         /** @brief 미리보기 씬의 정책을 바꿉니다. 미리보기 씬이 아니면 false 입니다. 오디오 · 물리 · 플레이 설정은 바로 적용됩니다. */
         bool setPreviewPolicy( Scene* pScene, const ScenePreviewPolicy& policy );
+        /** @brief 씬 전환 너머로 가져갈 오브젝트로 표시되어 있으면 true 입니다. */
+        bool isPersistent( const GameObject* pObject ) const;
 
     private:
         vector<unique_ptr<Scene>> _loadedScenes;

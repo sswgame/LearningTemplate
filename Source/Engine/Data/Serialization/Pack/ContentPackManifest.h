@@ -205,11 +205,11 @@ namespace sw
         /** @brief @p packRoot 가 모든 게임이 늘 싣는 공용 팩(`constant::path::kSharedPacks`)이면 true 입니다. */
         [[nodiscard]] static bool isSharedPack( string_view packRoot );
 
-        /** @brief 게임 팩(목록의 맨 앞)입니다. */
-        const string&                       getGamePackRoot() const { return _packs.front()._packRoot; }
         const vector<ContentPackListEntry>& getPacks() const { return _packs; }
 
     private:
+        friend struct ContentPackListTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 읽는 동안만 쓰는 팩마다의 표시입니다(`_packs` 과 같은 차례). */
         struct PackLoadState
         {
@@ -224,6 +224,8 @@ namespace sw
          * @return 자동화 전용이 아닌 줄이 없는 팩에 기대거나 두 칸이 다르거나, 두 DLC 가 같은 `dlcAppID` 를 적었으면 그 이유입니다.
          */
         [[nodiscard]] expected<void> finishLoad( const vector<PackLoadState>& states );
+        /** @brief 게임 팩(목록의 맨 앞)입니다. */
+        const string& getGamePackRoot() const { return _packs.front()._packRoot; }
 
     private:
         vector<ContentPackListEntry> _packs;

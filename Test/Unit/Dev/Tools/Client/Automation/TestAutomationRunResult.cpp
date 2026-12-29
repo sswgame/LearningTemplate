@@ -9,6 +9,17 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Dev/Tools/Client/Automation/Runner/AutomationPerBackendTestAccess.h"
+
+namespace sw
+{
+    /** @struct AutomationScenarioChainTestAccess @brief `AutomationScenarioChain` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutomationScenarioChainTestAccess
+    {
+        static const string&  getRepeatedFailureLine( const AutomationScenarioChain& self ) { return self._repeatedFailureLine; }
+        static vector<string> removePassedStages( const vector<string>& paths, const vector<string>& passedList, vector<string>& outRemovedList ) { return AutomationScenarioChain::removePassedStages( paths, passedList, outRemovedList ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAutomationRunResult )
 
@@ -94,7 +105,7 @@ SW_TEST_CASE( AutomationRunResultTest, RepeatedWaitFailureStopsTheChain )
     SW_EXPECT_TRUE( chain.onStageEnded( timedOut, "b" ) );  // 종류가 다르다
     SW_EXPECT_TRUE( chain.onStageEnded( assertion, "c" ) ); // 열쇠가 없다 — 대기의 포기가 아니다
     SW_EXPECT_FALSE( chain.onStageEnded( stalled, "d" ) );
-    SW_EXPECT_EQUAL( string( "RepeatedFailure - WaitStalled Screenshot RenderTemporalAccumulation x2" ), chain.getRepeatedFailureLine() );
+    SW_EXPECT_EQUAL( string( "RepeatedFailure - WaitStalled Screenshot RenderTemporalAccumulation x2" ), AutomationScenarioChainTestAccess::getRepeatedFailureLine( chain ) );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain.getSkippedStageCount() ) );
     SW_EXPECT_TRUE( StringUtil::endsWith( chain.describeFailedStages().back(), "- chain stopped" ) );
     SW_EXPECT_TRUE( StringUtil::contains( chain.describeStageEnd( 3, stalled, "d" ), "RepeatedFailure" ) );
@@ -160,11 +171,11 @@ SW_TEST_CASE( AutomationRunResultTest, PassedStagesAreRemovedExceptTheFirst )
     const vector<string> paths{ "game/a.scenario.xml", "game/b.scenario.xml", "game/c.scenario.xml", "game/d.scenario.xml" };
     const vector<string> passedList{ "game/a.scenario.xml", "game/c.scenario.xml", "game/x.scenario.xml" };
     vector<string>       removedList;
-    const vector<string> keptList = AutomationScenarioChain::removePassedStages( paths, passedList, removedList );
+    const vector<string> keptList = AutomationScenarioChainTestAccess::removePassedStages( paths, passedList, removedList );
     SW_EXPECT_TRUE( keptList == ( vector<string>{ "game/a.scenario.xml", "game/b.scenario.xml", "game/d.scenario.xml" } ) );
     SW_EXPECT_TRUE( removedList == ( vector<string>{ "game/c.scenario.xml" } ) );
     vector<string> removedAgainList;
-    SW_EXPECT_TRUE( AutomationScenarioChain::removePassedStages( keptList, passedList, removedAgainList ) == keptList );
+    SW_EXPECT_TRUE( AutomationScenarioChainTestAccess::removePassedStages( keptList, passedList, removedAgainList ) == keptList );
     SW_EXPECT_TRUE( removedAgainList.empty() );
 }
 
@@ -178,7 +189,7 @@ SW_TEST_CASE( AutomationRunResultTest, ParentFoldsTheSameFailureAcrossBackends )
         {"game.vfxsort",   "vk", "GoldenMismatch",        "differs"},
         {"game.vfxsort",   "gl", "GoldenMismatch",        "differs"},
     };
-    const vector<string> lines = AutomationPerBackend::foldFailures( stageFailures );
+    const vector<string> lines = AutomationPerBackendTestAccess::foldFailures( stageFailures );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( lines.size() ) );
     SW_EXPECT_EQUAL( string( "game.vfxsort: GoldenMismatch dx11,dx12,vk,gl - differs" ), lines[0] );
     SW_EXPECT_EQUAL( string( "game.ssgi: Assertion vk - frame 3: got 2" ), lines[1] );
@@ -187,12 +198,12 @@ SW_TEST_CASE( AutomationRunResultTest, ParentFoldsTheSameFailureAcrossBackends )
 /** @brief [AutomationRunResultTest] 부모의 끝 줄은 종료 코드가 결과 이름을 정하고 단계 수를 싣는다(`WINDOWS_OK=` 와 같은 꼴) */
 SW_TEST_CASE( AutomationRunResultTest, ParentResultLineNamesTheExitCode )
 {
-    SW_EXPECT_EQUAL( string( "SCENARIO_RESULT=PASSED stages=3 failed=0 notRun=0" ), AutomationPerBackend::makeResultLine( 0, 3, 0, 0 ) );
+    SW_EXPECT_EQUAL( string( "SCENARIO_RESULT=PASSED stages=3 failed=0 notRun=0" ), AutomationPerBackendTestAccess::makeResultLine( 0, 3, 0, 0 ) );
     SW_EXPECT_EQUAL( string( "SCENARIO_RESULT=FAILED stages=4 failed=1 notRun=2" ),
-                     AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed ), 4, 1, 2 ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ), 1, 1, 0 ), "SCENARIO_RESULT=TIMEOUT " ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError ), 1, 1, 0 ), "SCENARIO_RESULT=LOAD_ERROR " ) );
-    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackend::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::Skipped ), 1, 0, 0 ), "SCENARIO_RESULT=SKIPPED " ) );
+                     AutomationPerBackendTestAccess::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::Failed ), 4, 1, 2 ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackendTestAccess::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ), 1, 1, 0 ), "SCENARIO_RESULT=TIMEOUT " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackendTestAccess::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::LoadError ), 1, 1, 0 ), "SCENARIO_RESULT=LOAD_ERROR " ) );
+    SW_EXPECT_TRUE( StringUtil::startsWith( AutomationPerBackendTestAccess::makeResultLine( AutomationExitCodeUtil::getExitStatus( AutomationResult::Skipped ), 1, 0, 0 ), "SCENARIO_RESULT=SKIPPED " ) );
 }
 
 SW_TEST_FILE_END()

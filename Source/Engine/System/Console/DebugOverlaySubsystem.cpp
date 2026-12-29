@@ -17,17 +17,6 @@ namespace sw
         _floatMap[key] = value;
     }
 
-    void DebugOverlaySubsystem::setString( const hashed_string& key, string_view value )
-    {
-        _stringMap[key] = string( value );
-    }
-
-    void DebugOverlaySubsystem::remove( const hashed_string& key )
-    {
-        _floatMap.erase( key );
-        _stringMap.erase( key );
-    }
-
     void DebugOverlaySubsystem::clear()
     {
         _floatMap.clear();

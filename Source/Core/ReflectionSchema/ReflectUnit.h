@@ -105,22 +105,16 @@ namespace sw
          */
         static constexpr int64 getNanosecondsOf( ReflectUnitType type ) noexcept;
 
+    private:
+        friend struct ReflectUnitTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief `getRequiredTypeOf` 가 모르는 철자에서 부르는 상수가 아닌 함수입니다 — 컴파일 오류에 이 이름이 보인다. */
+        static void failUnknownUnitInConstant() noexcept {}
         /**
          * @brief @p value 를 @p fromUnit 에서 @p toUnit 으로 바꿉니다.
          * @return 모르는 단위이거나 차원이 다르면 false(@p outValue 는 그대로)
          */
         [[nodiscard]] static bool convert( const float64 value, const string_view fromUnit, const string_view toUnit, float64& outValue ) noexcept;
-
-        /**
-         * @brief `"150 cm"` · `"1.5m"` · `"90"` 같은 글을 @p storedUnit 의 값으로 읽습니다. 단위를 적지 않았으면 이미 저장 단위입니다.
-         * @return 숫자가 아니거나, 모르는 단위이거나, 차원이 다르면 false
-         * @details 언리얼 수치 입력 칸이 단위 글을 저장 단위로 읽는 자리(`TNumericUnitTypeInterface`)다.
-         */
-        [[nodiscard]] static bool parseValueInUnit( const string_view text, const string_view storedUnit, float64& outValue );
-
-    private:
-        /** @brief `getRequiredTypeOf` 가 모르는 철자에서 부르는 상수가 아닌 함수입니다 — 컴파일 오류에 이 이름이 보인다. */
-        static void failUnknownUnitInConstant() noexcept {}
     };
 
     /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( type )` 가 `type - 1` 로 짚는다). */
@@ -185,33 +179,4 @@ namespace sw
         outValue = value * pFrom->_toBase / pTo->_toBase;
         return true;
     }
-
-    inline bool ReflectUnit::parseValueInUnit( const string_view text, const string_view storedUnit, float64& outValue )
-    {
-        // 앞쪽의 숫자(부호 · 소수점 · 지수 포함)와 뒤쪽의 단위로 가른다 — 단위에도 숫자가 든다(`m/s2`).
-        const string_view trimmed = StringUtil::trim( text );
-        size_t            split   = 0;
-        while ( split < trimmed.size() )
-        {
-            const utf8 character    = trimmed[split];
-            const bool bDigit       = CharUtil::isDigit( character );
-            const bool bExponent    = ( character == 'e' || character == 'E' ) && split + 1 < trimmed.size() &&
-                                      ( CharUtil::isDigit( trimmed[split + 1] ) || trimmed[split + 1] == '-' || trimmed[split + 1] == '+' );
-            const bool bNumberEnded = bDigit == false && bExponent == false && character != '.' && character != '+' && character != '-';
-            if ( bNumberEnded )
-                break;
-            ++split;
-        }
-        float64 number{ 0.0 };
-        if ( StringUtil::parseDouble( StringUtil::trim( trimmed.substr( 0, split ) ), number ) == false )
-            return false;
-        const string_view unitText = StringUtil::trim( trimmed.substr( split ) );
-        if ( unitText.empty() )
-        {
-            outValue = number;
-            return true;
-        }
-        return convert( number, unitText, storedUnit, outValue );
-    }
-
 } // namespace sw

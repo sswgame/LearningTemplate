@@ -91,14 +91,9 @@ namespace sw
 
         KartGhost();
 
-        static KartGhostFrame        encodeInput( const KinematicVehicleInput& input, bool bUseItem = false );
         static KinematicVehicleInput decodeInput( const KartGhostFrame& frame );
         /** @brief 기록했다가 되돌린 것과 똑같은 입력을 반환합니다. 기록하는 차는 이 입력으로 달립니다. */
         static KinematicVehicleInput quantizeInput( const KinematicVehicleInput& input ) { return decodeInput( encodeInput( input ) ); }
-        /** @brief 프레임 하나를 씁니다. 축이 -127..127 밖이면(-128) 아무것도 쓰지 않고 false 입니다. */
-        [[nodiscard]] static bool writeFrame( BitWriter& writer, const KartGhostFrame& frame );
-        /** @brief 프레임 하나를 읽습니다. 비트가 모자라거나 축이 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool readFrame( BitReader& reader, KartGhostFrame& outFrame );
 
         /** @brief 기록을 비우고 출발 위치, 방향(라디안), 걸음 크기를 설정합니다. */
         void begin( const float3& startPosition, float32 startYaw, float32 step );
@@ -119,6 +114,15 @@ namespace sw
         float32                       getStartYaw() const { return _startYaw; }
         float32                       getStep() const { return _step; }
         float32                       getFinishTime() const { return _finishTime; }
+
+    private:
+        friend struct KartGhostTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        static KartGhostFrame encodeInput( const KinematicVehicleInput& input, bool bUseItem = false );
+        /** @brief 프레임 하나를 씁니다. 축이 -127..127 밖이면(-128) 아무것도 쓰지 않고 false 입니다. */
+        [[nodiscard]] static bool writeFrame( BitWriter& writer, const KartGhostFrame& frame );
+        /** @brief 프레임 하나를 읽습니다. 비트가 모자라거나 축이 범위 밖이면 false 입니다. */
+        [[nodiscard]] static bool readFrame( BitReader& reader, KartGhostFrame& outFrame );
 
     private:
         vector<KartGhostFrame> _frames;
@@ -148,8 +152,12 @@ namespace sw
         /** @brief 프레임 시간만큼(고정 걸음으로 나눠) 진행하고, 진행한 걸음 수를 반환합니다. */
         int32 advance( GameSeconds frameTime );
 
-        bool                         isFinished() const;
         const KinematicVehicleMotor& getMotor() const { return _motor; }
+
+    private:
+        friend struct KartGhostPlayerTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        bool isFinished() const;
 
     private:
         KinematicVehicleMotor _motor;
@@ -390,12 +398,6 @@ namespace sw
         void startGhostRecording( int32 racer, KartGhost& ghost );
         /** @brief 아이템을 쥐여 줍니다(테스트와 이벤트용). 들고 있던 아이템은 바뀝니다. */
         void giveItem( int32 racer, const hashed_string& itemID );
-        /** @brief 들고 있는 아이템을 씁니다. 없거나, 경기 중이 아니거나, 이미 들어온 차면 false 를 반환합니다. */
-        [[nodiscard]] bool useItem( int32 racer );
-        /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p def 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
-        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def );
-        /** @brief 러버밴딩 최고 속도 배율을 반환합니다(사람이거나 꺼져 있으면 1). */
-        float32 computeRubberBandScale( int32 racer ) const;
 
         /**
          * @brief 차마다 차체, 드리프트 상태, 받아 둔 입력, 랩 기록, 아이템, 진행, 타이머, 순위를 쓰고, 이어서 투사체, 아이템 상자 타이머, 순위 순서, 난수, 고정 걸음, 시간, 단계를 씁니다.
@@ -407,9 +409,7 @@ namespace sw
 
         /** @brief 단계입니다. `Waiting` 은 차를 더하는 때, `Warmup` 은 카운트다운(차가 서 있다), `InProgress` 는 경기 중이고 `Ended` 는 끝입니다(장르 공통 `MatchPhase`). */
         MatchPhase getPhase() const { return _phase; }
-        float32    getRaceTime() const { return toSeconds( _raceStep ); }
         float32    getCountdown() const { return _countdown.getRemaining(); }
-        float32    toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
         int32      getRacerCount() const { return static_cast<int32>( _racers.size() ); }
         /** @brief 풍선 배틀이면 true 입니다(`KartRaceRules::_balloonCount`). */
         bool isBattle() const { return _settings._balloonCount > 0; }
@@ -418,14 +418,16 @@ namespace sw
         const KartRacer* findRacer( int32 racer ) const;
         /** @brief 사람이 막기를 누른 채 뒤에 끌 수 있는 아이템(바나나 · 초록 껍질 · 빨간 껍질)을 들고 있으면 true 입니다. */
         bool isGuarding( const KartRacer& kart ) const;
-        /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
-        optional<int32> findRacerAtPlace( int32 place ) const;
         /** @brief 날아가거나 놓인 아이템입니다(공통 발사체. 운동 값은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다). 평면(XZ)에서 돌고 높이는 트랙을 따른다. */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         bool                           isItemBoxActive( int32 boxIndex ) const;
         void                           pollEvents( vector<KartRaceEvent>& outEvents );
 
     private:
+        friend struct KartRaceTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
+        float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         /// 아이템에 쓰는 세 카탈로그입니다(빌린다). 아이템 없는 경기는 이 묶음 자체가 없어, 카탈로그마다 널을 검사하지 않는다.
         struct ItemSources
         {
@@ -475,7 +477,15 @@ namespace sw
         void resolveRaceEnd();
         void pushEvent( KartRaceEvent::Type type, optional<int32> racer, optional<int32> other, int32 value, float32 time );
         /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_lapStepCounts`)을 화면에 낼 때 쓴다. */
-        float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
+        /** @brief 들고 있는 아이템을 씁니다. 없거나, 경기 중이 아니거나, 이미 들어온 차면 false 를 반환합니다. */
+        [[nodiscard]] bool useItem( int32 racer );
+        /** @brief 아이템 @p itemID 에 맞습니다(게임 쪽 함정과 테스트용). 반응은 @p def 이고 알림에는 @p itemID 를 싣습니다. 방어막이 막으면 false 를 반환합니다. */
+        [[nodiscard]] bool applyHit( int32 victim, int32 attacker, const hashed_string& itemID, const KartItemFragment& def );
+        /** @brief 러버밴딩 최고 속도 배율을 반환합니다(사람이거나 꺼져 있으면 1). */
+        float32 computeRubberBandScale( int32 racer ) const;
+        float32 getRaceTime() const { return toSeconds( _raceStep ); }
+        /** @brief @p place 등(1부터)인 차의 번호를 반환합니다. 없으면 비어 있습니다. */
+        optional<int32> findRacerAtPlace( int32 place ) const;
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).

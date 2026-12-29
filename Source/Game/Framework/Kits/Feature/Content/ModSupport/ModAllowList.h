@@ -49,8 +49,6 @@ namespace sw
 
         vector<ModDigestEntry> _entries;
 
-        /** @brief 목록 글을 읽습니다. 모르는 원소 · 빠진 칸 · 틀린 id · 판 · 해시(16 진수 64 자리) · 같은 id 두 번이면 이유를 오류로 남기고 false 입니다. */
-        [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList );
         /** @brief 목록 파일 @p path 를 읽습니다. 없거나 읽지 못하거나 글이 틀리면 이유를 오류로 남기고 false 입니다(없는 목록을 빈 목록 · 열린 목록으로 접지 않는다). */
         [[nodiscard]] static bool loadFile( const AbsolutePath& path, ModAllowList& outList );
 
@@ -58,7 +56,11 @@ namespace sw
         [[nodiscard]] bool validateDigest( const ModSetDigest& digest ) const;
 
     private:
+        friend struct ModAllowListTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief `<Mod>` 한 줄을 읽습니다(카탈로그 표의 손 읽기, `parseXMLText`). */
         [[nodiscard]] bool readMod( const XMLNode& node, ValidationContext& context );
+        /** @brief 목록 글을 읽습니다. 모르는 원소 · 빠진 칸 · 틀린 id · 판 · 해시(16 진수 64 자리) · 같은 id 두 번이면 이유를 오류로 남기고 false 입니다. */
+        [[nodiscard]] static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList );
     };
 } // namespace sw

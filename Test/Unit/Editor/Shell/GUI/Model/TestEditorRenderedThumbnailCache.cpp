@@ -5,9 +5,9 @@
 #include "Core/File/FileUtil.h"
 
 #include "Editor/Base/Asset/EditorAssetIndex.h"
-#include "Editor/Shell/GUI/Model/EditorRenderedThumbnailCache.h"
 #include "Editor/Base/Workspace/Asset/IEditorAssetTypeActions.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
+#include "Editor/Shell/GUI/Model/EditorRenderedThumbnailCache.h"
 
 #include "Engine/Rendering/Renderer/Capture/CaptureReadiness.h"
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
@@ -19,7 +19,7 @@
 #include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-
+#include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestEditorRenderedThumbnailCache )
@@ -174,7 +174,7 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyChangedSourcesAreRetried )
     const test::ScopedScratchDomain domain;
     const string                    prefabID = Internal::writeEmptyPrefab( domain );
     EditorAssetIndex                index;
-    index.applyText( prefabID, "<Prefab/>", FileStat{ 1, 1 } );
+    EditorAssetIndexTestAccess::applyText( index, prefabID, "<Prefab/>", FileStat{ 1, 1 } );
 
     EditorRenderedThumbnailCache cache;
     MonotonicNanoseconds         now{};
@@ -192,12 +192,12 @@ SW_TEST_CASE( EditorRenderedThumbnailCacheTest, OnlyChangedSourcesAreRetried )
         cache.update( sourceRevision, index, now );
     };
     runFrame( 1, Duration{} );
-    index.applyText( "game/none/unrelated.xml", "<Data/>", FileStat{ 1, 1 } );
+    EditorAssetIndexTestAccess::applyText( index, "game/none/unrelated.xml", "<Data/>", FileStat{ 1, 1 } );
     runFrame( 2, CaptureReadiness::kReadyWait );
     runFrame( 2, Duration{} );
     SW_EXPECT_EQUAL( Internal::findSubjectMeshID( *pSceneManager ), string( "Cube" ) );
 
-    index.applyText( prefabID, "<Prefab/>", FileStat{ 1, 2 } );
+    EditorAssetIndexTestAccess::applyText( index, prefabID, "<Prefab/>", FileStat{ 1, 2 } );
     runFrame( 3, CaptureReadiness::kReadyWait );
     runFrame( 3, Duration{} );
     SW_EXPECT_TRUE( Internal::findSubjectMeshID( *pSceneManager ).empty() );

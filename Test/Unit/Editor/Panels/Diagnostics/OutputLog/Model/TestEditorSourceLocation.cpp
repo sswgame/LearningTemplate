@@ -7,6 +7,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw::editor
+{
+    /** @struct EditorSourceLocationTestAccess @brief `EditorSourceLocation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorSourceLocationTestAccess
+    {
+        static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location ) { return EditorSourceLocation::makeOpenCommand( commandTemplate, location ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestEditorSourceLocation )
 
 using namespace sw;
@@ -18,16 +27,16 @@ using namespace sw::editor;
 SW_TEST_CASE( EditorSourceLocationTest, PercentInThePathIsRejected )
 {
     constexpr string_view          kTemplate = "cmd /c code -g \"{file}:{line}\"";
-    const expected<ProcessCommand> plain     = EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{ "Source/a b.cpp", 7 } );
+    const expected<ProcessCommand> plain     = EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{ "Source/a b.cpp", 7 } );
     SW_REQUIRE_TRUE( plain.has_value() );
     SW_EXPECT_TRUE( plain->_arguments.back() == "Source/a b.cpp:7" );
 
-    const expected<ProcessCommand> expanded = EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{ "x%COMSPEC%.cpp", 1 } );
+    const expected<ProcessCommand> expanded = EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{ "x%COMSPEC%.cpp", 1 } );
     SW_REQUIRE_FALSE( expanded.has_value() );
     SW_EXPECT_TRUE( expanded.error().type() == ErrorType::InvalidArgument );
 
-    SW_EXPECT_FALSE( EditorSourceLocation::makeOpenCommand( "", EditorSourceLocation{ "a.cpp", 1 } ).has_value() );
-    SW_EXPECT_FALSE( EditorSourceLocation::makeOpenCommand( kTemplate, EditorSourceLocation{} ).has_value() );
+    SW_EXPECT_FALSE( EditorSourceLocationTestAccess::makeOpenCommand( "", EditorSourceLocation{ "a.cpp", 1 } ).has_value() );
+    SW_EXPECT_FALSE( EditorSourceLocationTestAccess::makeOpenCommand( kTemplate, EditorSourceLocation{} ).has_value() );
 }
 
 SW_TEST_FILE_END()

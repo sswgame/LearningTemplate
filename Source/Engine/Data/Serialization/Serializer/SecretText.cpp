@@ -137,11 +137,6 @@ namespace sw
         secureZero();
     }
 
-    bool Secret32::isEqual( const Secret32& other ) const
-    {
-        return SecureUtil::equalsConstantTime( _byteArray, other._byteArray, sizeof( _byteArray ) );
-    }
-
     void Secret32::secureZero()
     {
         Memory::secureZero( _byteArray, sizeof( _byteArray ) );

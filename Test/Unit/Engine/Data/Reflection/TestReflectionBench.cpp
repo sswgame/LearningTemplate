@@ -28,6 +28,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
+
+namespace sw
+{
+    /** @struct XMLSerializerTestAccess @brief `XMLSerializer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct XMLSerializerTestAccess
+    {
+        static XMLNode findDocumentRoot( const XMLDocument& document, const TypeInfo& typeInfo ) { return XMLSerializer::findDocumentRoot( document, typeInfo ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionBench )
 using namespace sw;
@@ -60,7 +70,7 @@ SW_TEST_CASE( ReflectionBenchTest, RegisterAndUnloadCost, ._pTags = "bench", ._p
     const Stopwatch              registrationWatch;
     for ( TypeInfo& type : types )
     {
-        registry.registerClass( std::move( type ) );
+        TypeRegistryTestAccess::registerClass( registry, std::move( type ) );
     }
     const int64 registrationNanos = registrationWatch.getElapsed().toNanoseconds();
     SW_REQUIRE_NOT_NULL( registry.findType( hashed_string( "swtest::BenchType0" ) ) );
@@ -196,7 +206,7 @@ SW_TEST_CASE( ReflectionBenchTest, ReadXMLListCost, ._pTags = "bench", ._pDisabl
 
         NestedContainerSubject target;
         const Stopwatch        readWatch;
-        const bool             bRead     = XMLSerializer::deserialize( &target, *pType, XMLSerializer::findDocumentRoot( document, *pType ) ).isRead();
+        const bool             bRead     = XMLSerializer::deserialize( &target, *pType, XMLSerializerTestAccess::findDocumentRoot( document, *pType ) ).isRead();
         const int64            readNanos = readWatch.getElapsed().toNanoseconds() / elementCount;
         SW_REQUIRE_TRUE( bRead );
         SW_REQUIRE_EQUAL( static_cast<size_t>( elementCount ), target._innerList.size() );

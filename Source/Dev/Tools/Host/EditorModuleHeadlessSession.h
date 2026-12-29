@@ -94,6 +94,10 @@ namespace sw
 
         /** @brief 표에서 청해진 작업을 차례로 돌립니다(세션 하나를 같이 쓴다). 실패한 작업이 없으면 true 입니다. */
         [[nodiscard]] static bool runRequested( const CommandLine& commandLine );
+
+    private:
+        friend struct EditorModuleCommandletTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief @p tasks 에서 청해진 작업을 차례로 돌립니다. 표와 떼어 둔 것은 규칙(청해진 줄만, 실패해도 계속)을 모듈 없이 테스트하기 위해서입니다. */
         [[nodiscard]] static bool runTable( span<const EditorModuleCommandlet> tasks, const CommandLine& commandLine, EditorModuleHeadlessSession& editorModule );
     };

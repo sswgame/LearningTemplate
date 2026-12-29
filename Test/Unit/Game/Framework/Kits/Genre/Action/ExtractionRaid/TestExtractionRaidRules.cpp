@@ -20,6 +20,22 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ExtractionRaidRunTestAccess @brief `ExtractionRaidRun` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExtractionRaidRunTestAccess
+    {
+        static bool                                isInBase( const ExtractionRaidRun& self ) { return self.isInBase(); }
+        static const ExtractionRaidWeaponFragment* findWornWeapon( const ExtractionRaidRun& self ) { return self.findWornWeapon(); }
+    };
+
+    /** @struct ExtractionRaidStashTestAccess @brief `ExtractionRaidStash` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ExtractionRaidStashTestAccess
+    {
+        static bool isLocked( const ExtractionRaidStash& self ) { return self.isLocked(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestExtractionRaidRules )
 
 // 출격 · 탈출 키트의 규칙: 관통 등급, 보관함과 가방의 경계 · 정산, 방어구 · 총 장비 칸, 출혈, 시야 원뿔, 벽의 가림(시야 · 탄 · 걸음), 한 판의 흐름(탈출 · 쓰러짐 · 시간 초과), 거점 창구(팔기 · 사기 · 만들기 · 의뢰), 자동 플레이 명령과 상태 왕복. 키트 Game_ExtractionRaid(nogpu).
@@ -322,8 +338,8 @@ SW_TEST_CASE( ExtractionRaidTest, OneItemLineAddsAGun )
     equip._bEquip = true;
     run->update( GameSeconds{ kStep }, equip );
     SW_EXPECT_EQUAL( 4, run->computeWeaponTier() );
-    SW_REQUIRE_TRUE( run->findWornWeapon() != nullptr );
-    SW_EXPECT_NEAR( 21.0f, run->findWornWeapon()->_fireRange, 0.001f );
+    SW_REQUIRE_TRUE( ExtractionRaidRunTestAccess::findWornWeapon( *run ) != nullptr );
+    SW_EXPECT_NEAR( 21.0f, ExtractionRaidRunTestAccess::findWornWeapon( *run )->_fireRange, 0.001f );
 }
 
 /**
@@ -409,7 +425,7 @@ SW_TEST_CASE( ExtractionRaidTest, StashLocksWhileDeployedAndSettlesOnce )
     SW_EXPECT_EQUAL( 6 * 1 + 3 * 12, settlement._keptValue );
     SW_EXPECT_EQUAL( 0, stash.countBagItems() );
     SW_EXPECT_EQUAL( 9, stash.countVaultItems() );
-    SW_EXPECT_FALSE( stash.isLocked() );
+    SW_EXPECT_FALSE( ExtractionRaidStashTestAccess::isLocked( stash ) );
 
     const ExtractionRaidSettlement again = stash.settle( true );
     SW_EXPECT_EQUAL( 0, again._keptCount );
@@ -516,7 +532,7 @@ SW_TEST_CASE( ExtractionRaidTest, LeavingTheBaseDeploysAndLocksTheStash )
     SW_EXPECT_EQUAL( 0, run.getStash().countBagItems() );
     SW_EXPECT_EQUAL( kSupplied, run.getStash().countVaultItems() );
     raid.take( kSoftSlot );
-    SW_EXPECT_FALSE( run.getStash().isLocked() );
+    SW_EXPECT_FALSE( ExtractionRaidStashTestAccess::isLocked( run.getStash() ) );
 
     ExtractionRaidCommand walk;
     walk._move = float2{ 0.0f, 1.0f };
@@ -525,7 +541,7 @@ SW_TEST_CASE( ExtractionRaidTest, LeavingTheBaseDeploysAndLocksTheStash )
         raid.step( walk );
     }
     SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid );
-    SW_EXPECT_TRUE( run.getStash().isLocked() );
+    SW_EXPECT_TRUE( ExtractionRaidStashTestAccess::isLocked( run.getStash() ) );
     SW_EXPECT_TRUE( run.getRaidTimeLeft() > 59.0f );
     SW_EXPECT_EQUAL( 10, run.getStash().countBagItems() );
     SW_EXPECT_EQUAL( kSupplied - 10, run.getStash().countVaultItems() );
@@ -779,11 +795,11 @@ SW_TEST_CASE( ExtractionRaidTest, BaseHidesThePlayerFromBots )
     const float32 healthAfterFirstShot = run.getPlayer()._health.getHealth();
 
     run.placePlayer( float2{ 0.0f, 0.0f } ); // 기지 한가운데
-    SW_EXPECT_TRUE( run.isInBase() );
+    SW_EXPECT_TRUE( ExtractionRaidRunTestAccess::isInBase( run ) );
     raid.wait( 8 );
     SW_EXPECT_FALSE( run.getBots()[0]._bAlerted );
     SW_EXPECT_TRUE( run.getPhase() == ExtractionRaidPhase::Raid ); // 기지로 돌아와도 출격은 이어진다(탈출구로만 끝난다)
-    SW_EXPECT_TRUE( run.getStash().isLocked() );
+    SW_EXPECT_TRUE( ExtractionRaidStashTestAccess::isLocked( run.getStash() ) );
     // 맞은 피해는 첫 발뿐이다(출혈은 이어진다)
     SW_EXPECT_TRUE( run.getPlayer()._health.getHealth() > healthAfterFirstShot - 10.0f );
 }
@@ -829,7 +845,7 @@ SW_TEST_CASE( ExtractionRaidTest, ExtractingMovesTheBagIntoTheStash )
     SW_EXPECT_EQUAL( 8 * 1 + 3 * 12 + 4 * 3, run.getSettlement()._keptValue );
     SW_EXPECT_EQUAL( 0, run.getStash().countBagItems() );
     SW_EXPECT_EQUAL( stashBefore + 15, run.getStash().countVaultItems() );
-    SW_EXPECT_FALSE( run.getStash().isLocked() );
+    SW_EXPECT_FALSE( ExtractionRaidStashTestAccess::isLocked( run.getStash() ) );
 }
 
 /**
@@ -921,7 +937,7 @@ SW_TEST_CASE( ExtractionRaidTest, StateBytesRestoreTheSameRaid )
     SW_REQUIRE_TRUE( restored._run->readState( reading ) );
     const ExtractionRaidRun& other = *restored._run;
     SW_EXPECT_TRUE( other.getPhase() == ExtractionRaidPhase::Raid );
-    SW_EXPECT_TRUE( other.getStash().isLocked() );
+    SW_EXPECT_TRUE( ExtractionRaidStashTestAccess::isLocked( other.getStash() ) );
     SW_EXPECT_EQUAL( 9, other.getStash().countBagItems() );
     SW_EXPECT_EQUAL( kSupplied - 11, other.getStash().countVaultItems() );
     // 낀 조끼는 가방이 아니라 장비 칸으로 돌아온다(새로 만든 판은 맨몸이었다).

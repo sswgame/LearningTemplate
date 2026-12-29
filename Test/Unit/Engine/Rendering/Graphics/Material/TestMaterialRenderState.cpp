@@ -4,15 +4,16 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Rendering/Graphics/Core/RenderState.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 #include "Engine/Rendering/Graphics/Material/MaterialPermutation.h"
 #include "Engine/Rendering/Graphics/Material/RenderBlendPreset.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Rendering/Graphics/Core/RenderState.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Graphics/Material/MaterialTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestMaterialRenderState )
 
@@ -211,7 +212,7 @@ SW_TEST_CASE( MaterialRenderStateTest, PropertiesReachBatchAndDefines )
     shared_ptr<Material> plain = Material::create();
     SW_REQUIRE_TRUE( RenderStateTestUtil::load( *plain, "alphaMode=\"Opaque\"" ) );
     SW_EXPECT_TRUE( plain->getBlendMode() == BlendMode::Opaque );
-    SW_EXPECT_TRUE( plain->getRenderPropertiesHash() == 0 );
+    SW_EXPECT_TRUE( MaterialTestAccess::getRenderPropertiesHash( *plain ) == 0 );
 
     shared_ptr<Material> blended = Material::create();
     SW_REQUIRE_TRUE( RenderStateTestUtil::load( *blended, "alphaMode=\"Blend\" blendPreset=\"Additive\" renderQueue=\"5\" enableDepthWrite=\"false\"", "<_permutations><_alwaysDefines><item>MATERIAL_BLEND_TRANSLUCENT</item></_alwaysDefines></_permutations>" ) );
@@ -477,7 +478,7 @@ SW_TEST_CASE( MaterialRenderStateTest, RuntimeTextureIndexStaysOutOfSavedText )
 {
     shared_ptr<Material> material = Material::create();
     SW_REQUIRE_TRUE( RenderStateTestUtil::load( *material, "", "<_properties><item name=\"_albedoMap\" type=\"Texture2D\"/></_properties>" ) );
-    SW_REQUIRE_TRUE( material->setTextureParameter( hashed_string( "_albedoMap" ), 777u ) );
+    SW_REQUIRE_TRUE( MaterialTestAccess::setTextureParameter( *material, hashed_string( "_albedoMap" ), 777u ) );
     const string saved = material->saveToString();
     SW_EXPECT_TRUE( saved.find( "777" ) == string::npos );
 }

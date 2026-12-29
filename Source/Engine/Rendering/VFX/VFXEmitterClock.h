@@ -50,10 +50,6 @@ namespace sw
         /** @brief 단계 하나(@p stepSeconds)만큼 방출기 시간을 옮기고 그 단계에 만들 입자를 돌려줍니다. 방출이 끝났으면 0 개입니다. */
         [[nodiscard]] VFXSpawnStep spawnStep( float32 stepSeconds );
         /**
-         * @brief 입자 수명 창(단계 수)입니다 — 지금부터 이만큼 앞선 단계에 태어난 입자는 모두 죽었다(모듈은 수명을 `_lifetimeMax` 보다 늘리지 않는다).
-         */
-        [[nodiscard]] static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds );
-        /**
          * @brief @p doneStepCount 에서 @p targetStepCount 까지 밀린 단계가 수명 창보다 길면, 창 밖 단계를 입자 없이 지나가고 지나간 단계 수를 돌려줍니다.
          * @details 지나간 단계에 태어난 입자는 목표 단계에 모두 죽었으므로 돌릴 까닭이 없다 — 일정(입자 번호 · 버스트 · 반복)만 `spawnStep` 을 부른 것과 같게 옮긴다.
          *          GPU 방출기가 오래 밀린 재생을 다시 실을 때 처음부터 빨리감지 않게 한다(나이아가라의 warm-up 상한과 같은 자리).
@@ -81,10 +77,16 @@ namespace sw
         float32 getSpawnScale() const { return _spawnScale; }
 
     private:
+        friend struct VFXEmitterClockTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 이번 바퀴의 시간(`_emitterSeconds`)까지 온 버스트 가운데 아직 켜지 않은 것을 생성 몫에 더합니다(바퀴마다 한 번). */
         void accumulateDueBurst();
         /** @brief 방출 시간 @p emitSeconds 동안의 생성률을 생성 몫에 더합니다. */
         void accumulateEmission( float64 emitSeconds );
+        /**
+         * @brief 입자 수명 창(단계 수)입니다 — 지금부터 이만큼 앞선 단계에 태어난 입자는 모두 죽었다(모듈은 수명을 `_lifetimeMax` 보다 늘리지 않는다).
+         */
+        [[nodiscard]] static uint64 getLifetimeWindowSteps( const VFXEmitterDef& def, float32 stepSeconds );
 
     private:
         shared_ptr<const VFXEmitterDef> _pDef;

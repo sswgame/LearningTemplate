@@ -295,25 +295,6 @@ namespace sw
         return MathUtil::abs( 1.0f - normSquared() ) < tolerance;
     }
 
-    void quaternion::toAxisAngle( float3& outAxis, float32& outAngle ) const noexcept
-    {
-        outAngle                 = 2.0f * MathUtil::acos( _w );
-        const float32 sinSquared = MathUtil::max( 1.0f - _w * _w, 0.0f );
-        if ( sinSquared < MathUtil::kEpsilon )
-        {
-            outAxis = float3{ 1.0f, 0.0f, 0.0f };
-            return;
-        }
-        const float32 invSin = 1.0f / MathUtil::sqrt( sinSquared );
-        outAxis              = float3{ _x * invSin, _y * invSin, _z * invSin };
-    }
-
-    void quaternion::enforceShortestArcWith( const quaternion& other ) noexcept
-    {
-        if ( dot( other ) < 0.0f )
-            *this = -*this;
-    }
-
     float3 quaternion::getEulerAngles() const noexcept
     {
         const float32 sinp = 2.f * ( _w * _x - _y * _z );

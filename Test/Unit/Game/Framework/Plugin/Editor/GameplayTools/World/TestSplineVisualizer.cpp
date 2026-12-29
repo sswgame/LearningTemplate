@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Viewport/Model/Visualizer/EditorVisualizerDrawListTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSplineVisualizer )
 
@@ -64,7 +65,7 @@ SW_TEST_CASE( SplineVisualizerTest, GathersTheCurveInWorldSpace )
     SW_EXPECT_NEAR( 14.0f, last._to._x, 1.0e-3f );
     SW_EXPECT_NEAR( 4.0f, last._to._z, 1.0e-3f );
 
-    drawList.clear();
+    EditorVisualizerDrawListTestAccess::clear( drawList );
     pObject->setActive( false );
     pVisualizer->_pGather( args, drawList );
     SW_EXPECT_TRUE( drawList._lines.empty() );

@@ -10,7 +10,9 @@
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/InputSubsystemTestAccess.h"
 #include "Unit/Engine/Platform/Input/InputTestUtil.h"
+#include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Progression/ProgressFileFixture.h"
 
 SW_TEST_FILE_BEGIN( TestRefusedStatsDialog )
@@ -53,10 +55,10 @@ SW_TEST_CASE( RefusedStatsDialogTest, OnlyTheDiscardButtonOverwritesTheUnreadabl
     SW_EXPECT_LOG( "LocalPlatformServices.CloudFileUnreadable" );
     SW_EXPECT_LOG( "PlayerStatsSubsystem.StatsUnreadable" );
     InputSubsystem input;
-    SW_REQUIRE_TRUE( input.initialize( sw::test::InputTestUtil::makeSettings() ) );
+    SW_REQUIRE_TRUE( InputSubsystemTestAccess::initialize( input, sw::test::InputTestUtil::makeSettings() ) );
     {
         UISubsystem uiSystem;
-        SW_REQUIRE_TRUE( uiSystem.initialize( input, nullptr, AssetID{} ) );
+        SW_REQUIRE_TRUE( UISubsystemTestAccess::initialize( uiSystem, input, nullptr, AssetID{} ) );
         {
             test::ProgressFileRun run{ fixture };
             SW_REQUIRE_TRUE( run._scope.registerBorrowed( &uiSystem ) );
@@ -73,9 +75,9 @@ SW_TEST_CASE( RefusedStatsDialogTest, OnlyTheDiscardButtonOverwritesTheUnreadabl
             SW_REQUIRE_TRUE( Internal::press( uiSystem, ConfirmDialogScreen::kAcceptCommand ) );
             SW_EXPECT_FALSE( run._stats->hasRefusedStats() );
         }
-        uiSystem.shutdown();
+        UISubsystemTestAccess::shutdown( uiSystem );
     }
-    input.shutdown();
+    InputSubsystemTestAccess::shutdown( input );
 
     vector<uint8> kept;
     SW_REQUIRE_TRUE( FileUtil::readFile( fixture.makeCloudPath( PlayerStatsSubsystem::kStatsCloudFile ), kept ).has_value() );

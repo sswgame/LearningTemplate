@@ -3,8 +3,23 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialProtocol.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialTypes.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct FriendListTestAccess @brief `FriendList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FriendListTestAccess
+    {
+        static void onLinksReply( FriendList& self, const OnlineResult<SocialLinksReply>& reply ) { self.onLinksReply( reply ); }
+        static void applyLinks( FriendList& self, const SocialLinksReply& reply ) { self.applyLinks( reply ); }
+        static void onPresenceReply( FriendList& self, const OnlineResult<SocialPresenceReply>& reply ) { self.onPresenceReply( reply ); }
+        static void applyNotification( FriendList& self, const SocialNotification& notification ) { self.applyNotification( notification ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFriendList )
 
@@ -40,7 +55,7 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
     SocialLinksReply links;
     links._links = { Util::makeLink( 30, SocialLinkState::Friend ), Util::makeLink( 10, SocialLinkState::Friend ), Util::makeLink( 20, SocialLinkState::Incoming ),
                         Util::makeLink( 40, SocialLinkState::Friend ), Util::makeLink( 50, SocialLinkState::Blocked ) };
-    model.applyLinks( links );
+    FriendListTestAccess::applyLinks( model, links );
     SW_REQUIRE_EQUAL( size_t( 3 ), model.getEntries().size() );
     SW_EXPECT_EQUAL( 1u, model.getPendingRequestCount() );
     SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Idle ); // 접속 상태가 와야 Loaded
@@ -48,7 +63,7 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
     OnlineResult<SocialPresenceReply> presence;
     presence._reply._presences = { Util::makePresence( 40, SocialPresenceStatus::Online ), Util::makePresence( 10, SocialPresenceStatus::InGame ) };
     const uint64 revisionBefore   = model.getRevision();
-    model.onPresenceReply( presence );
+    FriendListTestAccess::onPresenceReply( model, presence );
     SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Ready );
     SW_EXPECT_TRUE( model.getRevision() > revisionBefore );
     const vector<SocialPresence>& entries = model.getEntries();
@@ -59,7 +74,7 @@ SW_TEST_CASE( FriendListTest, LinksThenPresenceSortsOnlineFirst )
     SocialNotification offlineNotification;
     offlineNotification._type     = SocialNotificationType::PresenceChanged;
     offlineNotification._presence = Util::makePresence( 10, SocialPresenceStatus::Offline );
-    model.applyNotification( offlineNotification );
+    FriendListTestAccess::applyNotification( model, offlineNotification );
     SW_EXPECT_EQUAL( AccountID( 40 ), model.getEntries()[0]._accountID );
     SW_EXPECT_EQUAL( AccountID( 10 ), model.getEntries()[1]._accountID );
 }
@@ -70,18 +85,18 @@ SW_TEST_CASE( FriendListTest, RefreshKeepsThePresenceUntilItsReply )
     FriendList       model;
     SocialLinksReply links;
     links._links = { Util::makeLink( 10, SocialLinkState::Friend ) };
-    model.applyLinks( links );
+    FriendListTestAccess::applyLinks( model, links );
     OnlineResult<SocialPresenceReply> presence;
     presence._reply._presences = { Util::makePresence( 10, SocialPresenceStatus::InGame ) };
-    model.onPresenceReply( presence );
+    FriendListTestAccess::onPresenceReply( model, presence );
 
     links._links.push_back( Util::makeLink( 20, SocialLinkState::Friend ) );
-    model.applyLinks( links );
+    FriendListTestAccess::applyLinks( model, links );
     SW_REQUIRE_EQUAL( size_t( 2 ), model.getEntries().size() );
     SW_EXPECT_TRUE( model.getEntries()[0]._status == SocialPresenceStatus::InGame );
     SW_EXPECT_TRUE( model.getEntries()[1]._status == SocialPresenceStatus::Offline );
 
-    model.onPresenceReply( OnlineResult<SocialPresenceReply>{} );
+    FriendListTestAccess::onPresenceReply( model, OnlineResult<SocialPresenceReply>{} );
     SW_EXPECT_TRUE( model.getEntries()[0]._status == SocialPresenceStatus::Offline );
 }
 
@@ -91,11 +106,11 @@ SW_TEST_CASE( FriendListTest, ErrorReplyClearsTheList )
     FriendList       model;
     SocialLinksReply links;
     links._links = { Util::makeLink( 10, SocialLinkState::Friend ), Util::makeLink( 20, SocialLinkState::Incoming ) };
-    model.applyLinks( links );
+    FriendListTestAccess::applyLinks( model, links );
 
     OnlineResult<SocialPresenceReply> failed;
     failed._errorCode = OnlineError::kUnavailable;
-    model.onPresenceReply( failed );
+    FriendListTestAccess::onPresenceReply( model, failed );
     SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, model.getErrorCode() );
     SW_EXPECT_TRUE( model.getEntries().empty() );
@@ -111,7 +126,7 @@ SW_TEST_CASE( FriendListTest, ReplyWithoutAClientFails )
     FriendList                     model;
     OnlineResult<SocialLinksReply> links;
     links._reply._links = { Util::makeLink( 10, SocialLinkState::Friend ) };
-    model.onLinksReply( links );
+    FriendListTestAccess::onLinksReply( model, links );
     SW_EXPECT_TRUE( model.getState() == AsyncLoadState::Failed );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, model.getErrorCode() );
 

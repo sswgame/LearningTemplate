@@ -2,18 +2,28 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/System/Config/EngineConfig.h"
 #include "Engine/World/Environment/Fog/FogComponent.h"
 #include "Engine/World/Environment/Fog/FogSettings.h"
 #include "Engine/World/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Rendering/Graphics/Diagnostics/RenderDiagnostics.h"
-#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Rendering/Renderer/Frame/PostProcess/FrameFog.h"
-#include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Environment/Water/WaterBodyComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct FrameFogTestAccess @brief `FrameFog` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct FrameFogTestAccess
+    {
+        static bool needsVolume( const FrameFog& self ) { return self.needsVolume(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestFog )
 
@@ -153,7 +163,7 @@ SW_TEST_CASE( FogTest, ComponentAndUnderwaterOverride )
     pWater->setLocalPosition( float3{ 0.0f, 3.0f, 0.0f } );
     pWater->setSize( float2{ 40.0f, 40.0f } );
     pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
-    pWater->rebuildSurface();
+    WaterBodyComponentTestAccess::rebuildSurface( *pWater );
     SW_REQUIRE_TRUE( FogComponent::tryGetFog( manager, float3{ 1.0f, 0.0f, 1.0f }, settings ) );
     SW_EXPECT_TRUE( settings._bUnderwater );
     SW_EXPECT_NEAR( 0.0f, settings._heightFalloff, 1.0e-7f ); // 균일
@@ -231,7 +241,7 @@ SW_TEST_CASE( FogTest, VolumeOffInConfigIsDisabledWithoutError )
     fog.applyFrameFog( true, settings );
     fog.prepareVolumetricFog( true, false, config ); // 파이프라인이 없어도 오류 로그(FrameFog.VolumetricFogPass)를 남기지 않는다
     SW_EXPECT_TRUE( fog.getVolumeState() == FogVolumeState::Disabled );
-    SW_EXPECT_TRUE( fog.needsVolume() ); // 안개 쪽 요구는 그대로이고 끈 것은 설정 층이다
+    SW_EXPECT_TRUE( FrameFogTestAccess::needsVolume( fog ) ); // 안개 쪽 요구는 그대로이고 끈 것은 설정 층이다
 }
 
 /**

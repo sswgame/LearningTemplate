@@ -235,8 +235,6 @@ namespace sw
         float32 computeCultureCoverage() const;
         /** @brief 집 단계의 인구 가중 평균을 반환합니다(번영 평가). */
         float32 computeAverageHouseLevel() const;
-        /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
-        bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
 
         /**
          * @brief 타일, 건물, 일꾼, 돈, 달력, 난수를 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다. 읽는 쪽에서 같은 설정과 카탈로그로 `make` 해야 합니다.
@@ -247,6 +245,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct CitySimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         CitySimulation( const CityCatalog& catalog, int32 width, int32 height, Wallet& wallet );
 
         void stepFixed( StepSeconds step );
@@ -287,6 +287,8 @@ namespace sw
         int32 getRoadComponent( const int2& tile ) const;
         /** @brief 그 집의 도로망이 공급망 @p utilityIndex 를 받고 있는지 반환합니다. */
         bool isHouseSupplied( const CityBuilding& house, int32 utilityIndex ) const;
+        /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
+        bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
 
     private:
         PROPERTY( CustomState )

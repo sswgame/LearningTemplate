@@ -10,6 +10,16 @@
 #include "Engine/Data/Content/AssetPaths.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct EditorAssetClassifierTestAccess @brief `EditorAssetClassifier` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAssetClassifierTestAccess
+    {
+        static bool classifyAsset( string_view displayID, EditorAssetIndexEntry& outEntry ) { return EditorAssetClassifier::classifyAsset( displayID, outEntry ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorAssetClassifier )
 
@@ -40,10 +50,10 @@ SW_TEST_CASE( EditorAssetClassifierTest, OutputsAreListedAndSourcesAreNot )
     for ( const string& displayPath : displayPaths )
     {
         EditorAssetIndexEntry entry{};
-        if ( EditorAssetClassifier::classifyAsset( displayPath, entry ) )
+        if ( EditorAssetClassifierTestAccess::classifyAsset( displayPath, entry ) )
             listedList.push_back( entry._path );
     }
-    SW_EXPECT_TRUE( index.containsFile( "raw/game/x/models/crate.glb" ) ); // 원본도 참조 역색인에는 든다
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::containsFile( index, "raw/game/x/models/crate.glb" ) ); // 원본도 참조 역색인에는 든다
     SW_EXPECT_TRUE( VectorUtil::contains( listedList, string( "game/x/models/crate.mesh" ) ) );
     SW_EXPECT_TRUE( VectorUtil::contains( listedList, string( "game/x/textures/brick.dds" ) ) );
     SW_EXPECT_FALSE( VectorUtil::contains( listedList, string( "raw/game/x/models/crate.glb" ) ) );
@@ -51,7 +61,7 @@ SW_TEST_CASE( EditorAssetClassifierTest, OutputsAreListedAndSourcesAreNot )
 
     writeAsset( "game/x/models/barrel.mesh" );
     index.applyChanges( contentRoot, { "game/x/models/barrel.mesh" } );
-    SW_EXPECT_TRUE( index.containsFile( "game/x/models/barrel.mesh" ) );
+    SW_EXPECT_TRUE( EditorAssetIndexTestAccess::containsFile( index, "game/x/models/barrel.mesh" ) );
 }
 
 SW_TEST_FILE_END()

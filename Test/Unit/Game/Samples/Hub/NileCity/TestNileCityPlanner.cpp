@@ -14,6 +14,16 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct NileCityPlannerTestAccess @brief `NileCityPlanner` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NileCityPlannerTestAccess
+    {
+        static int32 getSkippedCount( const NileCityPlanner& self ) { return self._skippedCount; }
+        static bool  isFinished( const NileCityPlanner& self ) { return self.isFinished(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestNileCityPlanner )
 
 using namespace sw;
@@ -102,7 +112,7 @@ SW_TEST_CASE_F( NileCityPlannerTest, IncompleteMapDataIsRefused )
 SW_TEST_CASE_F( NileCityPlannerTest, ProgressStateRoundTripsAndRefusesStepsOutsideThePlan )
 {
     NileCityPlanner planner;
-    SW_EXPECT_TRUE( planner.isFinished() );
+    SW_EXPECT_TRUE( NileCityPlannerTestAccess::isFinished( planner ) );
     SW_EXPECT_EQUAL( 0, planner.advance( *_city, _wallet, kRoadCost ) );
     SW_EXPECT_EQUAL( 0, planner.getStepCount() );
 
@@ -121,7 +131,7 @@ SW_TEST_CASE_F( NileCityPlannerTest, ProgressStateRoundTripsAndRefusesStepsOutsi
     Archive invalidReading{ invalidWritten.getData(), invalidWritten.getSize() };
     SW_EXPECT_FALSE( restored.readState( invalidReading ) );
     SW_EXPECT_EQUAL( 0, restored.getNextStep() );
-    SW_EXPECT_EQUAL( 0, restored.getSkippedCount() );
+    SW_EXPECT_EQUAL( 0, NileCityPlannerTestAccess::getSkippedCount( restored ) );
 }
 
 SW_TEST_FILE_END()

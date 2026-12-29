@@ -38,9 +38,7 @@ namespace sw
 
         bool             supportsFocus() const override { return true; }
         ClickedDelegate& getOnClicked() { return _onClicked; }
-        /** @brief 이 버튼 위에서 눌렀고 아직 떼지 않았으면 true 입니다(포인터를 잡았다 — `hasPointerCapture`). */
-        bool isPressed() const { return hasPointerCapture(); }
-        void setCommand( const hashed_string& command ) { _command = command; }
+        void             setCommand( const hashed_string& command ) { _command = command; }
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
@@ -56,6 +54,12 @@ namespace sw
         virtual void handleClick();
         /** @brief 상태별 브러시를 바꿉니다(보통은 `setBackground`). Paint. */
         void setStateBrushes( const UIBrush& hovered, const UIBrush& pressed, const UIBrush& disabled );
+
+    private:
+        friend struct ButtonWidgetTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 이 버튼 위에서 눌렀고 아직 떼지 않았으면 true 입니다(포인터를 잡았다 — `hasPointerCapture`). */
+        bool isPressed() const { return hasPointerCapture(); }
 
     private:
         ClickedDelegate _onClicked;

@@ -14,12 +14,13 @@
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
+#include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Asset/EditorAssetIndexTestAccess.h"
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
-#include "Engine/Data/Content/AssetID.h"
 
 SW_TEST_FILE_BEGIN( TestAssetReloadCascade )
 
@@ -57,7 +58,7 @@ namespace
         outIndex.assign( EditorAssetIndexData{} );
         for ( const auto& [assetID, text] : textMap )
         {
-            outIndex.applyText( assetID, text );
+            sw::editor::EditorAssetIndexTestAccess::applyText( outIndex, assetID, text );
         }
     }
 

@@ -45,15 +45,16 @@ namespace sw
         FUNCTION( Watch = "Goods.Shown", Tooltip = "Meshes shown for the item (key) by the GoodsDisplayComponent on target" )
         int32 countShown( const hashed_string& itemID ) const;
 
+    private:
+        friend struct GoodsDisplayComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 내용으로 메시의 보임을 맞춥니다. */
+        void apply();
         /**
          * @brief 자리 이름 @p names 마다 보일지를 정합니다. `<id>_<번호>` 꼴의 이름만 자리이고, 같은 id 는 목록 차례로 내용의 수만큼 보입니다.
          * @param outShownList 이름마다 1(보임) · 0(감춤)이고, 자리가 아닌 이름은 `kNotSlot`(그대로)입니다.
          */
         static void computeShown( const ItemStackList& items, const vector<string>& names, vector<int8>& outShownList );
-
-    private:
-        /** @brief 지금 내용으로 메시의 보임을 맞춥니다. */
-        void apply();
 
     private:
         PROPERTY( Transient )

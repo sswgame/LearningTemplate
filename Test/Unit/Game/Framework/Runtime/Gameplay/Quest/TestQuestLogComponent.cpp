@@ -26,6 +26,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestQuestLogComponent )
 
@@ -209,7 +210,7 @@ SW_TEST_CASE( QuestLogComponentTest, StartActionGivesTheQuestToThePlayerOfThePaw
     PawnComponent*             pPawn       = pPawnObject->addComponent<PawnComponent>();
     GameObject*                pAnimal     = manager.createGameObject( hashed_string( "Animal" ) );
     TriggerComponent*          pBoard      = manager.createGameObject( hashed_string( "Board" ) )->addComponent<TriggerComponent>();
-    pBoard->setOnce( false );
+    TriggerComponentTestAccess::setOnce( *pBoard, false );
     SW_REQUIRE_TRUE( pQuests->initialize( catalog ) == GameStateInitResult::Fresh );
     manager.beginPlay();
     pPlayer->possess( *pPawn );

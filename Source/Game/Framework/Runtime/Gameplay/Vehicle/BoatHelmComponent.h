@@ -38,6 +38,9 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
+    private:
+        friend struct BoatHelmComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 의도를 조타 입력으로 바꿉니다. @p boatForward 는 선체의 월드 앞 방향입니다(XZ 만 본다). */
         static BoatHelmInput toHelmInput( const ControlIntent& intent, const float3& boatForward );
 

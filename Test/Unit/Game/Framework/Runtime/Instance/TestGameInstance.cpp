@@ -5,11 +5,11 @@
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
-#include "Engine/System/Config/Network/ServerConfig.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Network/Session/NetSessionSubsystem.h"
 #include "Engine/Platform/Input/InputSubsystem.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
-#include "Engine/Network/Session/NetSessionSubsystem.h"
-#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
@@ -22,7 +22,9 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
+#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+#include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestGameInstance )
 
@@ -313,7 +315,7 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     NetSessionSubsystem session{ engine::EngineScopeUtil::getSubsystem<AssetComposition>() };
     const ServerConfig  config = test::LoopbackServerConfig::make();
     NetSessionParams    serverParams;
-    SW_REQUIRE_TRUE( server.tryMakeServerParams( config, serverParams ) );
+    SW_REQUIRE_TRUE( NetSessionSubsystemTestAccess::tryMakeServerParams( server, config, serverParams ) );
     SW_EXPECT_LOG( "NetSessionSubsystem.WireContentNotSet" );
     SW_EXPECT_FALSE( server.initialize( serverParams ) ); // 와이어 내용을 정하기 전에는 열리지 않는다
     server.setRunWireContent( NetSessionWireContent{} );
@@ -328,22 +330,22 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     SW_REQUIRE_TRUE( server.initialize( serverParams ) );
     const NetAddress silentServer = NetAddress::makeLoopback( server.getListenPort() );
     server.shutdown();
-    SW_EXPECT_FALSE( game.getSaveBlockList().isBlocked() );
+    SW_EXPECT_FALSE( GameInstanceTestAccess::getSaveBlockList( game ).isBlocked() );
 
     NetSessionParams clientParams;
     clientParams._role          = NetSessionRole::Client;
     clientParams._serverAddress = silentServer;
     SW_REQUIRE_TRUE( session.initialize( clientParams ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_TRUE( game.getSaveBlockList().isBlocked() );
+    SW_EXPECT_TRUE( GameInstanceTestAccess::getSaveBlockList( game ).isBlocked() );
     SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
     game.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_FALSE( game.getSaveBlockList().isBlocked() );
+    SW_EXPECT_FALSE( GameInstanceTestAccess::getSaveBlockList( game ).isBlocked() );
 
     SW_REQUIRE_TRUE( session.initialize( serverParams ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
-    SW_EXPECT_FALSE( game.getSaveBlockList().isBlocked() );
+    SW_EXPECT_FALSE( GameInstanceTestAccess::getSaveBlockList( game ).isBlocked() );
     SW_EXPECT_FALSE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );
     session.shutdown();
     SW_EXPECT_TRUE( game.getSubsystem<SaveGameSubsystem>().load( "save/none" ) );

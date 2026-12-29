@@ -65,11 +65,6 @@ namespace sw
     {
     }
 
-    void MemoryContentFileSource::addFile( const DiskPath& path, vector<uint8> bytes )
-    {
-        _fileMap[path] = sw::make_shared<vector<uint8>>( std::move( bytes ) );
-    }
-
     AsyncFileHandle MemoryContentFileSource::open( const DiskPath& path ) const
     {
         const auto it = _fileMap.find( path );

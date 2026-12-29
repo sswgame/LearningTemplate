@@ -93,8 +93,6 @@ namespace sw
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
         UIStyleResolver* findStyleResolver() const { return _styleResolver.get(); }
-        /** @brief 바인딩 식 하나를 추가합니다(코드로 만든 화면용이며, 문서 화면은 `UISubsystem::openScreen` 이 넣습니다). 다음 바인딩 단계가 다시 연결합니다. */
-        void addBinding( const UIBindingDef& binding );
         /**
          * @brief 뷰모델을 연결합니다(nullptr 이면 해제). 다음 바인딩 단계가 식을 다시 연결하고 모든 필드를 씁니다.
          * @details 소유는 게임이 한다. 화면보다 먼저 지우면 바인딩이 그 뷰모델을 놓는다(위젯 값은 마지막 값으로 남는다).
@@ -127,11 +125,6 @@ namespace sw
          *          생성자는 꼴이 달라 부르지 않는다. 화면 밖에서 명령을 받는 쪽(`ReplayBar`)도 제 형식으로 이 함수를 쓴다. @p pTarget 은 @p type 의 객체 주소다.
          */
         [[nodiscard]] static bool runCommand( const TypeInfo& type, void* pTarget, const hashed_string& command );
-        /**
-         * @brief 지금 도는 명령 함수를 부른 위젯입니다(Qt `QObject::sender()` 자리). 명령 함수 밖에서는 nullptr 입니다.
-         * @details 명령 함수는 인자가 없다. 같은 명령을 여러 단추가 내는 화면(목록의 줄 · 탭 · 휠 칸)이 누른 단추를 이것으로 가린다.
-         */
-        Widget* getCommandSource() const { return _pCommandSource; }
         /** @brief 트리의 위젯 @p source 가 명령(버튼 클릭)을 냅니다. `onCommand` 로 보내고, 처리하지 않으면 UI 시스템의 전역 명령 표(`UIGlobalCommandRegistrySubsystem`)로 보내며, 거기서도 없으면 경고합니다(스택 밖 화면 — 에디터 미리보기 · 개발 화면 — 은 명령을 받을 게임 코드가 없어 Info). 빈 명령은 무시합니다. */
         void dispatchCommand( const hashed_string& command, Widget& source );
 
@@ -174,8 +167,17 @@ namespace sw
         [[nodiscard]] ListViewWidget* findListView( const utf8* pName );
         /** @brief 지금 도는 명령을 낸 위젯(`getCommandSource`)이 목록 @p pListName 의 몇 번째 항목인지입니다. 목록이 없거나 그 줄이 낸 명령이 아니면 nullopt 입니다. */
         [[nodiscard]] optional<uint32> findCommandRow( const utf8* pListName ) const;
+        /** @brief 바인딩 식 하나를 추가합니다(코드로 만든 화면용이며, 문서 화면은 `UISubsystem::openScreen` 이 넣습니다). 다음 바인딩 단계가 다시 연결합니다. */
+        void addBinding( const UIBindingDef& binding );
+        /**
+         * @brief 지금 도는 명령 함수를 부른 위젯입니다(Qt `QObject::sender()` 자리). 명령 함수 밖에서는 nullptr 입니다.
+         * @details 명령 함수는 인자가 없다. 같은 명령을 여러 단추가 내는 화면(목록의 줄 · 탭 · 휠 칸)이 누른 단추를 이것으로 가린다.
+         */
+        Widget* getCommandSource() const { return _pCommandSource; }
 
     private:
+        friend struct UIScreenTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */
         void markClosing();
 

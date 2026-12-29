@@ -1,16 +1,16 @@
 // MarkerDocumentTest — 화면 마커의 내용: 목표 마커가 엔진 문서에 칸(색 · 크기 · 글자 크기 · 이름)을 옮기고 필요한 위젯이 없는 문서를 거절한다, 데미지 숫자는 컴포넌트 기본값의 수명이 다하면 사라진다(nogpu).
 #include "pch.h"
 
-#include "Engine/System/Config/EngineDefaultAssets.h"
-#include "Engine/World/Object/GameObject/GameObject.h"
-#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Widget/BorderPanel.h"
 #include "Engine/UI/Widget/TextWidget.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/Marker/DamageNumberComponent.h"
 #include "Game/Framework/Client/Marker/ObjectiveMarkerComponent.h"
@@ -18,6 +18,7 @@
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/UI/Widget/TextWidgetTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -69,8 +70,8 @@ SW_TEST_CASE( MarkerDocumentTest, ObjectiveMarkerFillsTheEngineDocument )
     SW_EXPECT_EQUAL( Access::getArrowSize( *pMarker )._x, pArrow->getLayoutSlot()._widthOverride );
     SW_EXPECT_EQUAL( Access::getArrowSize( *pMarker )._y, pArrow->getLayoutSlot()._heightOverride );
     SW_EXPECT_EQUAL( string( "Reach the mill" ), pLabel->getText() );
-    SW_EXPECT_TRUE( pLabel->isLocalized() );
-    SW_EXPECT_FALSE( pDistance->isLocalized() );
+    SW_EXPECT_TRUE( TextWidgetTestAccess::isLocalized( *pLabel ) );
+    SW_EXPECT_FALSE( TextWidgetTestAccess::isLocalized( *pDistance ) );
     SW_EXPECT_EQUAL( Access::getFontSize( *pMarker ), pLabel->getTextStyle()._fontSize );
     SW_EXPECT_EQUAL( Access::getFontSize( *pMarker ), pDistance->getTextStyle()._fontSize );
 }

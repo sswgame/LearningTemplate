@@ -112,15 +112,6 @@ namespace sw
         return true;
     }
 
-    bool UserSettingsSubsystem::loadSchemaFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        ScopedRollback<UserSettingsSchema> rollback{ _schema };
-        if ( appendSchema( _schema.loadFromDetachedText( xmlText, sourceName ) ) == false )
-            return false;
-        rollback.commit();
-        return true;
-    }
-
     bool UserSettingsSubsystem::appendSchema( bool bLoaded )
     {
         if ( bLoaded == false || _schema.validate( _registry, getTargets()._pGlobalVariableManager ) == false )
@@ -411,12 +402,6 @@ namespace sw
     {
         const optional<uint32> settingIndex = findIndex( settingID );
         return settingIndex.has_value() ? string_view( _states[*settingIndex]._committedValue ) : string_view{};
-    }
-
-    string_view UserSettingsSubsystem::getDefaultValue( const hashed_string& settingID ) const
-    {
-        const optional<uint32> settingIndex = findIndex( settingID );
-        return settingIndex.has_value() ? string_view( _states[*settingIndex]._defaultValue ) : string_view{};
     }
 
     bool UserSettingsSubsystem::getBoolValue( const UserSettingKey<bool>& key ) const

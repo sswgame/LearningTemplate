@@ -6,6 +6,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Reflection/SPIRVTestBuilder.h"
 
+namespace sw
+{
+    /** @struct SPIRVOpenGLPatchTestAccess @brief `SPIRVOpenGLPatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SPIRVOpenGLPatchTestAccess
+    {
+        static void nameStructMembers( vector<uint8>& inoutBytecode ) { SPIRVOpenGLPatch::nameStructMembers( inoutBytecode ); }
+        static void patchFragmentOriginLowerLeft( vector<uint8>& inoutBytecode ) { SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( inoutBytecode ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSPIRVOpenGLPatch )
 
 using namespace sw;
@@ -35,7 +45,7 @@ namespace
 SW_TEST_CASE( SPIRVOpenGLPatchTest, NamesOnlyUnnamedMembersBeforeAnnotations )
 {
     vector<uint8> bytecode = makeUnnamedMemberModule();
-    SPIRVOpenGLPatch::nameStructMembers( bytecode );
+    SPIRVOpenGLPatchTestAccess::nameStructMembers( bytecode );
 
     const uint32*   pWord     = reinterpret_cast<const uint32*>( bytecode.data() );
     const size_t    wordCount = bytecode.size() / 4u;
@@ -61,7 +71,7 @@ SW_TEST_CASE( SPIRVOpenGLPatchTest, NamesOnlyUnnamedMembersBeforeAnnotations )
 
     // 두 번 걸어도 늘지 않는다(이미 이름이 있다).
     const size_t patchedSize = bytecode.size();
-    SPIRVOpenGLPatch::nameStructMembers( bytecode );
+    SPIRVOpenGLPatchTestAccess::nameStructMembers( bytecode );
     SW_EXPECT_EQUAL( patchedSize, bytecode.size() );
 }
 
@@ -76,7 +86,7 @@ SW_TEST_CASE( SPIRVOpenGLPatchTest, FlipsOnlyUpperLeftOrigin )
     module.add( SPIRVOp::ExecutionMode, { 4u, 9u } ); // EarlyFragmentTests
     vector<uint8> bytecode = module.toBytes();
 
-    SPIRVOpenGLPatch::patchFragmentOriginLowerLeft( bytecode );
+    SPIRVOpenGLPatchTestAccess::patchFragmentOriginLowerLeft( bytecode );
 
     const uint32* pWord = reinterpret_cast<const uint32*>( bytecode.data() );
     SW_EXPECT_EQUAL( static_cast<uint32>( SPIRVExecutionMode::OriginLowerLeft ), pWord[9] );

@@ -8,6 +8,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct DecalComponentTestAccess @brief `DecalComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct DecalComponentTestAccess
+    {
+        static float32 computeOpacityScale( const DecalComponent& self ) { return self.computeOpacityScale(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestDecalComponent )
 
 using namespace sw;
@@ -50,7 +59,7 @@ SW_TEST_CASE( DecalComponentTest, LifetimeFadesOutAtTheEnd )
         TickContext context{ pDecal->getOwner(), GameSeconds{ 0.5f } };
         pDecal->onTick( context );
     }
-    SW_EXPECT_NEAR( 1.0f, pDecal->computeOpacityScale(), 1.0e-5f ); // 페이드 앞
+    SW_EXPECT_NEAR( 1.0f, DecalComponentTestAccess::computeOpacityScale( *pDecal ), 1.0e-5f ); // 페이드 앞
     {
         TickContext context{ pDecal->getOwner(), GameSeconds{ 1.0f } };
         pDecal->onTick( context );
@@ -62,7 +71,7 @@ SW_TEST_CASE( DecalComponentTest, LifetimeFadesOutAtTheEnd )
         TickContext context{ pDecal->getOwner(), GameSeconds{ 1.0f } };
         pDecal->onTick( context );
     }
-    SW_EXPECT_NEAR( 0.0f, pDecal->computeOpacityScale(), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, DecalComponentTestAccess::computeOpacityScale( *pDecal ), 1.0e-5f );
 }
 
 /** @brief [DecalComponentTest] 비 씻김은 데이터가 밝힌 데칼만 — 0 이면 비가 와도 그대로, 씻기는 데칼은 다 씻기면 데칼 액터째 정리된다 */
@@ -81,8 +90,8 @@ SW_TEST_CASE( DecalComponentTest, RainWashesOnlyDecalsThatSaySo )
 
     pPaint->applyRainWash( 1.0f, 2.0f );
     pBlood->applyRainWash( 1.0f, 2.0f );
-    SW_EXPECT_NEAR( 1.0f, pPaint->computeOpacityScale(), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.5f, pBlood->computeOpacityScale(), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, DecalComponentTestAccess::computeOpacityScale( *pPaint ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, DecalComponentTestAccess::computeOpacityScale( *pBlood ), 1.0e-5f );
     SW_EXPECT_FALSE( pBloodObject->isPendingDestroy() );
 
     pBlood->applyRainWash( 1.0f, 2.0f );

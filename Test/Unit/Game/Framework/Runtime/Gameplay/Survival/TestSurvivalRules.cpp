@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
@@ -16,27 +17,64 @@
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/RescueComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
-
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedSet.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Stealth/StealthObserverComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/BarricadeComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/HordeSpawnerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/CheckpointRetryComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/HordeSpawnerComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/InfectedComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Survival/RescueComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/SurvivorMeleeComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Survival/TrapComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Survival/InfectedComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Survival/InfectedComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct HordeSpawnerComponentTestAccess @brief `HordeSpawnerComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct HordeSpawnerComponentTestAccess
+    {
+        static void             advancePacing( HordeSpawnerComponent& self, const GameObjectManager& manager ) { self.advancePacing( manager ); }
+        static int32            computeBatch( const HordeSpawnerComponent& self ) { return self.computeBatch(); }
+        static optional<float3> findSpawnPoint( const HordeSpawnerComponent& self, const GameObjectManager& manager, int32 index ) { return self.findSpawnPoint( manager, index ); }
+    };
+
+    /** @struct RescueComponentTestAccess @brief `RescueComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RescueComponentTestAccess
+    {
+        static bool rescue( RescueComponent& self, const GameObject& rescuer ) { return self.rescue( rescuer ); }
+    };
+
+    /** @struct TrapComponentTestAccess @brief `TrapComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TrapComponentTestAccess
+    {
+        static bool setOrRearm( TrapComponent& self, const GameObject& worker ) { return self.setOrRearm( worker ); }
+    };
+
+    /** @struct SurvivorMeleeComponentTestAccess @brief `SurvivorMeleeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurvivorMeleeComponentTestAccess
+    {
+        static bool strike( SurvivorMeleeComponent& self, GameObjectManager& manager, bool bKick ) { return self.strike( manager, bKick ); }
+    };
+
+    /** @struct NeedStationComponentTestAccess @brief `NeedStationComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NeedStationComponentTestAccess
+    {
+        static bool applyTo( NeedStationComponent& self, GameObject& target ) { return self.applyTo( target ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSurvivalRules )
 
@@ -195,11 +233,11 @@ SW_TEST_CASE( SurvivalRulesTest, DamageCripplesKillsAndBlasts )
         SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
         pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
         needsArray[index] = pObject->addComponent<NeedsComponent>();
-        needsArray[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+        needsArray[index]->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
     }
 
     pThreat->damage( manager, 10.0f, 50.0f );
-    SW_EXPECT_TRUE( pThreat->isCrawling() );
+    SW_EXPECT_TRUE( InfectedComponentTestAccess::isCrawling( *pThreat ) );
     SW_EXPECT_FALSE( pThreat->isDead() );
     pThreat->damage( manager, 90.0f, 0.0f );
     SW_EXPECT_TRUE( pThreat->isDead() );
@@ -292,15 +330,15 @@ SW_TEST_CASE( SurvivalRulesTest, TrapIsSetAndRearmedWithMaterials )
     test::ReflectedFieldRead::write( *pTrap, "_materialCount", 2 );
     test::ReflectedFieldRead::write( *pTrap, "_charges", 1 );
     SW_EXPECT_FALSE( pTrap->trigger() );
-    SW_EXPECT_TRUE( pTrap->setOrRearm( *pWorker ) );
-    SW_EXPECT_FALSE( pTrap->setOrRearm( *pWorker ) ); // 가득 찬 함정에는 재료를 쓰지 않는다
+    SW_EXPECT_TRUE( TrapComponentTestAccess::setOrRearm( *pTrap, *pWorker ) );
+    SW_EXPECT_FALSE( TrapComponentTestAccess::setOrRearm( *pTrap, *pWorker ) ); // 가득 찬 함정에는 재료를 쓰지 않는다
     SW_EXPECT_EQUAL( 2, pBag->countItem( wood ) );
     SW_EXPECT_TRUE( pTrap->trigger() );
     SW_EXPECT_FALSE( pTrap->isArmed() );
-    SW_EXPECT_TRUE( pTrap->setOrRearm( *pWorker ) );
+    SW_EXPECT_TRUE( TrapComponentTestAccess::setOrRearm( *pTrap, *pWorker ) );
     SW_EXPECT_TRUE( pTrap->isArmed() );
     SW_EXPECT_TRUE( pTrap->trigger() );
-    SW_EXPECT_FALSE( pTrap->setOrRearm( *pWorker ) ); // 재료가 다 떨어졌다
+    SW_EXPECT_FALSE( TrapComponentTestAccess::setOrRearm( *pTrap, *pWorker ) ); // 재료가 다 떨어졌다
     SW_EXPECT_FALSE( pTrap->isArmed() );
 }
 
@@ -346,10 +384,10 @@ SW_TEST_CASE( SurvivalRulesTest, StrandedCompanionFollowsOnceTheAreaIsClear )
     InfectedComponent* pThreat  = makeAt( "Guard", 4.0f )->addComponent<InfectedComponent>();
     GameObject*      pRescuer = makeAt( "Rescuer", -2.0f );
 
-    SW_EXPECT_FALSE( pRescue->rescue( *pRescuer ) );
+    SW_EXPECT_FALSE( RescueComponentTestAccess::rescue( *pRescue, *pRescuer ) );
     SW_EXPECT_FALSE( pRescue->isFollowing() );
     pThreat->damage( manager, 100.0f, 0.0f );
-    SW_EXPECT_TRUE( pRescue->rescue( *pRescuer ) );
+    SW_EXPECT_TRUE( RescueComponentTestAccess::rescue( *pRescue, *pRescuer ) );
     SW_EXPECT_TRUE( pRescue->isFollowing() );
     SW_EXPECT_TRUE( pController->getOwnerObject() == pRescuer->getHandle() );
 
@@ -393,13 +431,13 @@ SW_TEST_CASE( SurvivalRulesTest, HordePacingRestsWhenTensionIsHigh )
     };
     HordeSpawnerComponent* pSpawner = makeSpawner( "Shelter" );
 
-    pSpawner->advancePacing( manager );
-    SW_EXPECT_EQUAL( 5, pSpawner->computeBatch() );
+    HordeSpawnerComponentTestAccess::advancePacing( *pSpawner, manager );
+    SW_EXPECT_EQUAL( 5, HordeSpawnerComponentTestAccess::computeBatch( *pSpawner ) );
     GameObject* pThreatObject = manager.createGameObject( hashed_string( "Zombie" ) );
     (void)pThreatObject->addComponent<SceneComponent>();
     (void)pThreatObject->addComponent<InfectedComponent>();
-    pSpawner->advancePacing( manager );
-    SW_EXPECT_EQUAL( 0, pSpawner->computeBatch() );
+    HordeSpawnerComponentTestAccess::advancePacing( *pSpawner, manager );
+    SW_EXPECT_EQUAL( 0, HordeSpawnerComponentTestAccess::computeBatch( *pSpawner ) );
     SW_EXPECT_TRUE( pSpawner->describePhase() == "Relax" );
 
     Archive archive;
@@ -433,7 +471,7 @@ SW_TEST_CASE( SurvivalRulesTest, AcidPoolPulsesUntilItDries )
         SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
         pScene->setLocalPosition( float3{ index == 0 ? 2.0f : 10.0f, 0.0f, 0.0f } );
         needsArray[index] = pObject->addComponent<NeedsComponent>();
-        needsArray[index]->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+        needsArray[index]->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
     }
     for ( int32 step = 0; step < 3; ++step )
     {
@@ -544,7 +582,7 @@ SW_TEST_CASE( SurvivalRulesTest, FootstepsAreLoudOnlyWhenFast )
     {
         for ( int32 step = 0; step < 30; ++step )
         {
-            pNoise->stepOnce();
+            NoiseEmitterComponentTestAccess::stepOnce( *pNoise );
         }
     };
     stride();
@@ -566,7 +604,7 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
     (void)pBody->addComponent<SceneComponent>();
     AIStimulusSourceComponent* pStimulus = pBody->addComponent<AIStimulusSourceComponent>();
     NeedsComponent*            pNeeds    = pBody->addComponent<NeedsComponent>();
-    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
     InfectedComponent* pThreat = pBody->addComponent<InfectedComponent>();
     test::ReflectedFieldRead::write( *pThreat, "_turnNeed", hashed_string( "wound" ) );
     test::ReflectedFieldRead::write( *pThreat, "_frameTime", 1.0f );
@@ -579,7 +617,7 @@ SW_TEST_CASE( SurvivalRulesTest, UntreatedBodyTurnsAndTreatedStaysHuman )
     {
         SW_REQUIRE_TRUE( pNeeds->applyAction( hashed_string( "bitten" ) ) );
     }
-    SW_EXPECT_TRUE( pStation->applyTo( *pBody ) );
+    SW_EXPECT_TRUE( NeedStationComponentTestAccess::applyTo( *pStation, *pBody ) );
     pThreat->update( manager );
     SW_EXPECT_TRUE( pThreat->isDormant() );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( pStimulus->getTeam() ) );
@@ -636,7 +674,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordeSpawnsOutOfView )
 
     for ( int32 index = 0; index < 20; ++index )
     {
-        const optional<float3> point = pSpawner->findSpawnPoint( manager, index );
+        const optional<float3> point = HordeSpawnerComponentTestAccess::findSpawnPoint( *pSpawner, manager, index );
         SW_REQUIRE_TRUE( point.has_value() );
         SW_EXPECT_NEAR( 10.0f, point->getLength(), kSurvivalTolerance );
         SW_EXPECT_FALSE( InfectedComponent::isFacing( float3{}, float3{ 0.0f, 0.0f, 1.0f }, *point, Radians::fromDegrees( 70.0f ) ) );
@@ -659,19 +697,19 @@ SW_TEST_CASE( SurvivalRulesTest, MeleeHitsTheNearestThreatInReach )
     InfectedComponent*        pFar   = makeAt( "Far", 5.0f )->addComponent<InfectedComponent>();
     test::ReflectedFieldRead::write( *pNear, "_legHealth", 40.0f );
 
-    SW_EXPECT_TRUE( pMelee->strike( manager, true ) );
-    SW_EXPECT_TRUE( pNear->isCrawling() );
-    SW_EXPECT_FALSE( pMelee->strike( manager, false ) ); // 다음 공격까지의 시간
+    SW_EXPECT_TRUE( SurvivorMeleeComponentTestAccess::strike( *pMelee, manager, true ) );
+    SW_EXPECT_TRUE( InfectedComponentTestAccess::isCrawling( *pNear ) );
+    SW_EXPECT_FALSE( SurvivorMeleeComponentTestAccess::strike( *pMelee, manager, false ) ); // 다음 공격까지의 시간
     for ( int32 hit = 0; hit < 2; ++hit )
     {
         test::ReflectedFieldRead::write( *pMelee, "_cooldownLeft", 0.0f );
-        SW_EXPECT_TRUE( pMelee->strike( manager, false ) );
+        SW_EXPECT_TRUE( SurvivorMeleeComponentTestAccess::strike( *pMelee, manager, false ) );
     }
     SW_EXPECT_TRUE( pNear->isDead() );
     SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( *pMelee, "_killCount" ) );
     test::ReflectedFieldRead::write( *pMelee, "_cooldownLeft", 0.0f );
     SW_EXPECT_FALSE( pMelee->canStrike() ); // 남은 것은 손이 닿지 않는다
-    SW_EXPECT_FALSE( pMelee->strike( manager, false ) );
+    SW_EXPECT_FALSE( SurvivorMeleeComponentTestAccess::strike( *pMelee, manager, false ) );
     SW_EXPECT_FALSE( pFar->isDead() );
 }
 
@@ -698,7 +736,7 @@ SW_TEST_CASE( SurvivalRulesTest, HordeWavesAdvanceAndRestartWhenDown )
     GameObject* pSurvivor = manager.createGameObject( hashed_string( "Survivor" ) );
     (void)pSurvivor->addComponent<SceneComponent>();
     NeedsComponent* pNeeds = pSurvivor->addComponent<NeedsComponent>();
-    pNeeds->setCatalog( SharedAssetRef<NeedCatalog>::borrow( &catalog ) );
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
     GameObject* pEnemy = manager.createGameObject( hashed_string( "Enemy" ) );
     (void)pEnemy->addComponent<SceneComponent>();
     InfectedComponent* pThreat = pEnemy->addComponent<InfectedComponent>();

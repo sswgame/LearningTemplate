@@ -141,51 +141,18 @@ namespace sw
         /** @brief XML 텍스트에서 머티리얼을 로드합니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText );
         /**
-         * @brief 셰이더 리플렉션에 맞춰 프로퍼티 목록을 조정합니다.
-         * @return 모든 프로퍼티를 셰이더 칸에 맞췄고, 셰이더 구조체의 필드를 머티리얼이 모두 적었으면 true 입니다. 스키마가 없거나 적지 않은 필드가 있으면
-         *         오류를 남기고 false 입니다 — 적지 않은 칸을 0 으로 두고 넘어가지 않는다(텍스처 인덱스의 0 은 첫 실제 텍스처다).
-         */
-        [[nodiscard]] bool syncPropertiesFromReflection( const ShaderReflectionData& reflectionData );
-        /**
-         * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
-         * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전
-         *          (`updateRenderBinding`, 다시 로드 · 셰이더 핫 리로드 뒤). 렌더 스레드는 맞춘 결과를 사본(`MaterialRenderSnapshot`)으로만 받는다.
-         *          셰이더 리플렉션 세대는 @p inputs 에서 읽는다(`MaterialRenderInputs`).
-         * @return 원소 stride 를 얻었고 동기화가 성공했으면(`syncPropertiesFromReflection`) true 입니다.
-         */
-        [[nodiscard]] bool ensureShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs );
-        /**
          * @brief 낡은 머티리얼들의 레이아웃을 한 번에 맞춥니다(셰이더 핫 리로드 · 매니페스트로 리플렉션 세대가 바뀐 뒤 전체 맞추기).
          * @details 리플렉션(`reflectMaterialSchema`, 셰이더 캐시 조회)은 `EngineThreadAccess::parallelFor` 로 나눠 구하고, 맞추기(프로퍼티 · 바이트 · 오류 로그)는
          *          부르는 스레드가 @p materials 차례대로 한다 — 결과와 로그 차례가 하나씩 맞출 때와 같다. 같은 머티리얼이 여럿 있으면 처음 것만 본다.
          *          게임 스레드만 부르고, 나눠 도는 동안 부르는 쪽은 기다리므로 머티리얼을 고치는 쪽이 없다. 디바이스가 없는 머티리얼은 건너뛴다.
          */
         static void ensureShaderLayouts( const vector<Material*>& materials, const MaterialRenderInputs& inputs );
-        /**
-         * @brief 프로퍼티 오프셋과 stride 가 지금 이 백엔드의 셰이더 레이아웃에 맞춰져 있는지 나타냅니다.
-         * @details 다시 로드하면(`loadFromDetachedText`, 에셋 핫 리로드, 에디터 미리보기) XML 순서로 다시 쌓이므로 풀리고, 셰이더 리플렉션 캐시가
-         *          비워지면(다시 쿠킹, 라이브 셰이더 편집) 낡은 값이 된다. 마지막으로 맞춘 백엔드와 다른 백엔드로 물어도 false 다.
-         *          리플렉션을 얻지 못한 시도도 "맞춰 봤다" 로 기록한다. 매 프레임 같은 오류를 내지 않기 위해서다.
-         */
-        bool isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const;
         /** @brief 리플렉션 전의 오프셋(없으면 HLSL 규칙으로 차례대로 쌓은 값)으로 프로퍼티를 패킹 CB 에 다시 씁니다. 못 쓴 값은 그 칸만 0 으로 남는다. */
         void rebuildPackedBuffer();
         /** @brief 한 프로퍼티를 `_defaultValue` 로 되돌립니다. */
         bool resetParameterToDefault( const hashed_string& name );
-        /** @brief 이름으로 찾은 프로퍼티 값을 텍스트로 설정합니다. 렌더 스레드는 다음 스냅샷의 사본으로 받는다. */
-        bool setParameter( const hashed_string& name, string_view value );
-        /** @brief 텍스처 프로퍼티에 셰이더가 읽는 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 설정합니다. 저작 값(`_value`)은 바꾸지 않아 저장에 번호가 들지 않는다. 텍스처 프로퍼티가 아니면 false 입니다. */
-        bool setTextureParameter( const hashed_string& name, uint32 shaderTextureIndex );
-        /**
-         * @brief Texture2D 프로퍼티 중 assetPath 가 있는 것을 TextureCache 에서 빌려 SRV 인덱스를 패킹합니다.
-         * @details initialize 끝에서 부른다(CB 가 있어야 인덱스가 GPU 에 올라간다). releaseRHI 와 clearRHI 가 releaseTextureAssets 로 되돌린다.
-         *          못 읽은 텍스처는 엔진의 누락 텍스처 체커를 빌린다. 체커마저 못 읽으면 오류를 남기고 false 다(흰색으로 대신하지 않는다).
-         */
-        [[nodiscard]] bool resolveTextureAssets( IRHIDevice* pRHI );
         /** @brief 이 머티리얼이 요청한 텍스처의 캐시 열쇠(`AssetIndex::toCacheKey` 를 요청 때 한 번 구한 것)를 @p outKeys 끝에 덧붙입니다(텍스처 밉 요청 우선순위가 프레임마다 쓴다). 뷰는 다음 슬롯 변경까지만 유효하다. */
         void collectTextureCacheKeys( vector<string_view>& outKeys ) const;
-        /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialPendingLoadTracker`)가 묻는다. */
-        [[nodiscard]] bool hasTextureAwaitingColorSpace() const;
         /**
          * @brief 머티리얼 텍스처의 백엔드 SRV 인덱스를 서수 순서로 @p pOutSRV 의 [0, @p slotCount) 에 씁니다. 서수는 텍스처 프로퍼티의 차례(빈 칸 포함)이고 빈 칸 · 없는 칸은 kInvalidDescriptorIndex 다.
          *        머티리얼 사본과 인스턴스 사본(`MaterialInstance::fillTextureSlots`)이 같이 쓴다.
@@ -199,8 +166,6 @@ namespace sw
          * @details 인스턴스가 같은 프로퍼티의 텍스처를 덮어쓸 때 같은 슬롯을 쓰려고 묻는다(`MaterialInstance::findTextureSlot`).
          */
         optional<uint32> findTextureSlot( const hashed_string& name ) const;
-        /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한 `shaderslot::kMaterialTextureCount` 까지)입니다. 셰이더 define `MATERIAL_TEXTURE_COUNT` 의 값이다. */
-        uint32 getTextureSlotCount() const;
         /**
          * @brief 머티리얼 스키마 리플렉션(`reflectMaterialSchema`)을 컴파일하는 define 목록입니다. 텍스처 칸 수(`MATERIAL_TEXTURE_COUNT`)와 `_alwaysDefines` 입니다.
          * @details 쿠커가 이 목록으로 레이아웃 변형을 굽고 런타임이 같은 목록으로 찾는다. 칸 수가 없으면 웹 머티리얼 셰이더가 #error 로 진다(material_shader.hlsli).
@@ -259,12 +224,8 @@ namespace sw
          *          인스턴스가 덮은 칸의 뜻만 바뀐 다시 읽기(덮은 스위치의 키워드 이름 · 키워드 칸 선언)를 놓친다 — 언리얼 MaterialInstance 가 부모 변경 때 다시 캐시하는 자리.
          */
         uint32 getLoadGeneration() const { return _loadGeneration; }
-        /** @brief 이름의 자리를 찾습니다. 없는 이름이면 번호가 무효인 자리입니다(세대는 채운다 — 같은 배치에서 다시 찾지 않게). */
-        MaterialParameterHandle findParameter( const hashed_string& name ) const;
         /** @brief @p inoutHandle 이 지금 배치의 것이 아니면 @p name 으로 다시 찾고, 그 프로퍼티를 돌려줍니다. 없는 이름이면 nullptr 입니다. */
         const MaterialProperty* resolveProperty( const hashed_string& name, MaterialParameterHandle& inoutHandle ) const;
-        /** @brief 자리 @p handle 의 프로퍼티입니다. 무효이거나 배치가 바뀌어 낡았으면 nullptr 입니다. */
-        const MaterialProperty* findProperty( const MaterialParameterHandle& handle ) const;
         /** @brief 이름으로 프로퍼티를 찾습니다. */
         const MaterialProperty* findProperty( const hashed_string& name ) const;
         /** @brief 이름으로 프로퍼티를 찾습니다. */
@@ -282,12 +243,6 @@ namespace sw
          *          스위치 이름이 아니라 그 스위치가 내는 키워드를 묻는다. 실행 중 바꾼 스위치는 인스턴스가 답한다(`MaterialInstance::isKeywordEnabled`).
          */
         [[nodiscard]] bool isKeywordEnabled( string_view keyword ) const;
-        /**
-         * @brief 머티리얼 거르기 @p filter 의 패스(파이프라인 패스 서술의 `_resolvedMaterialFilter`)가 이 머티리얼을 그리면 true 입니다(유니티 `Material.FindPass` 가 LightMode 패스를 찾는 자리).
-         * @details 드로우 루프 · PSO 변형 · 쿠커와 같은 판정(`MaterialPassFilter::shouldDraw`)이다. 이 머티리얼의 셰이더 · 퍼뮤테이션(Technique)은 `getShaderPath` · `getCachedShaderDefines` ·
-         *          `getPermutationHash` 가 답한다.
-         */
-        [[nodiscard]] bool isDrawnByPass( const MaterialPassFilter& filter ) const;
         /**
          * @brief 정의 @p desc · 프로퍼티 @p properties 의 머티리얼이 퍼뮤테이션 정의 @p permutationDesc · 품질 상한 @p qualityLevel · 셰이더 LOD 상한 @p maxShaderLOD 로 낼 define 목록(정렬)을 만듭니다(`getCachedShaderDefines` 의 본문).
          * @details 값을 받는 정적 함수다. 읽기(`loadComposed`)가 옮기기 전의 새 정의로 기능 조합을 판정하고, 인스턴스는 런타임 스위치를 덮은 사본과 부모의 상한을 넘긴다.
@@ -308,10 +263,6 @@ namespace sw
          * @details 새 변형 PSO 를 빌더가 만드는 동안 그 배치를 직전 변형으로 그리게 한다(`GPUShaderPermutation::_fallbackPSOHash`) — 사라짐 대신 한두 프레임 늦은 전환.
          */
         uint64 getPreviousPermutationHash() const;
-        /**
-         * @brief 퍼뮤테이션 해시에 섞을 렌더 칸의 해시입니다(`MaterialInstance` 도 부모의 것을 섞는다). 덮는 칸이 없고 순서가 기본이면 0 입니다 — 0 은 섞지 않아 기본 머티리얼의 해시 · 배치 순서가 그대로다.
-         */
-        uint64 getRenderPropertiesHash() const;
         /** @brief 셰이더 경로를 반환합니다. */
         const string& getShaderPath() const { return _desc._shaderPath; }
 
@@ -341,8 +292,6 @@ namespace sw
         uint32 getElementStride() const { return _elementStride; }
         /** @brief 배치 목록 분류입니다(`alphaMode="Blend"` 면 반투명). */
         BlendMode getBlendMode() const { return _desc._alphaMode == MaterialAlphaMode::Blend ? BlendMode::Transparent : BlendMode::Opaque; }
-        /** @brief 알파 다루는 법을 반환합니다. */
-        MaterialAlphaMode getAlphaMode() const { return _desc._alphaMode; }
         /** @brief 그리기 순서입니다(작은 것부터). 배치 나누기와 반투명 정렬의 첫 키입니다. */
         int32 getRenderQueue() const { return _desc._renderQueue; }
         /** @brief 불투명 그리기 띠입니다 — 덮은 렌더 상태가 정한다(`RenderStateOverride::classifyOpaqueDrawOrder`). 정렬의 첫 키이고 차례(`getRenderQueue`)는 띠 안의 순서다. */
@@ -360,10 +309,10 @@ namespace sw
         [[nodiscard]] static Material* resolveDrawMaterial( Material* pOwn, const MaterialInstance* pInstance, Material* pSceneDefault );
         /** @brief 패스의 렌더 상태 위에 덮는 칸입니다. */
         const RenderStateOverride& getRenderStateOverride() const { return _desc._renderStateOverride; }
-        /** @brief float32 파라미터를 읽습니다. */
-        bool tryGetScalarParameter( const hashed_string& name, float32& outValue ) const;
 
     private:
+        friend struct MaterialTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 합성 문맥을 받는 읽기의 본문입니다. `loadFromAsset` 은 에셋 id 를 실은 문맥(`withAsset`)을, 글 입구는 id 없는 문맥을 넘깁니다. */
         [[nodiscard]] bool loadComposed( string_view xmlText, string_view sourceLabel, const AssetComposeContext& context );
         /** @brief @p assetID 에서 읽은 글 @p assetText 를 그 id 를 실은 문맥으로 읽습니다(`loadFromAsset` · `initialize` 가 함께 쓴다). */
@@ -405,6 +354,51 @@ namespace sw
         void packPropertiesIntoBytes( uint32 minimumByteSize );
         /** @brief resolveTextureAssets 가 빌린 텍스처를 캐시에 반환합니다. */
         void releaseTextureAssets();
+        /**
+         * @brief 셰이더 리플렉션에 맞춰 프로퍼티 목록을 조정합니다.
+         * @return 모든 프로퍼티를 셰이더 칸에 맞췄고, 셰이더 구조체의 필드를 머티리얼이 모두 적었으면 true 입니다. 스키마가 없거나 적지 않은 필드가 있으면
+         *         오류를 남기고 false 입니다 — 적지 않은 칸을 0 으로 두고 넘어가지 않는다(텍스처 인덱스의 0 은 첫 실제 텍스처다).
+         */
+        [[nodiscard]] bool syncPropertiesFromReflection( const ShaderReflectionData& reflectionData );
+        /**
+         * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
+         * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전
+         *          (`updateRenderBinding`, 다시 로드 · 셰이더 핫 리로드 뒤). 렌더 스레드는 맞춘 결과를 사본(`MaterialRenderSnapshot`)으로만 받는다.
+         *          셰이더 리플렉션 세대는 @p inputs 에서 읽는다(`MaterialRenderInputs`).
+         * @return 원소 stride 를 얻었고 동기화가 성공했으면(`syncPropertiesFromReflection`) true 입니다.
+         */
+        [[nodiscard]] bool ensureShaderLayout( RHIBackend backend, const MaterialRenderInputs& inputs );
+        /**
+         * @brief 프로퍼티 오프셋과 stride 가 지금 이 백엔드의 셰이더 레이아웃에 맞춰져 있는지 나타냅니다.
+         * @details 다시 로드하면(`loadFromDetachedText`, 에셋 핫 리로드, 에디터 미리보기) XML 순서로 다시 쌓이므로 풀리고, 셰이더 리플렉션 캐시가
+         *          비워지면(다시 쿠킹, 라이브 셰이더 편집) 낡은 값이 된다. 마지막으로 맞춘 백엔드와 다른 백엔드로 물어도 false 다.
+         *          리플렉션을 얻지 못한 시도도 "맞춰 봤다" 로 기록한다. 매 프레임 같은 오류를 내지 않기 위해서다.
+         */
+        bool isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const;
+        /** @brief 이름으로 찾은 프로퍼티 값을 텍스트로 설정합니다. 렌더 스레드는 다음 스냅샷의 사본으로 받는다. */
+        bool setParameter( const hashed_string& name, string_view value );
+        /** @brief 텍스처 프로퍼티에 셰이더가 읽는 값(네이티브 bindless 는 SRV 번호, 에뮬은 칸 서수)을 설정합니다. 저작 값(`_value`)은 바꾸지 않아 저장에 번호가 들지 않는다. 텍스처 프로퍼티가 아니면 false 입니다. */
+        bool setTextureParameter( const hashed_string& name, uint32 shaderTextureIndex );
+        /**
+         * @brief Texture2D 프로퍼티 중 assetPath 가 있는 것을 TextureCache 에서 빌려 SRV 인덱스를 패킹합니다.
+         * @details initialize 끝에서 부른다(CB 가 있어야 인덱스가 GPU 에 올라간다). releaseRHI 와 clearRHI 가 releaseTextureAssets 로 되돌린다.
+         *          못 읽은 텍스처는 엔진의 누락 텍스처 체커를 빌린다. 체커마저 못 읽으면 오류를 남기고 false 다(흰색으로 대신하지 않는다).
+         */
+        [[nodiscard]] bool resolveTextureAssets( IRHIDevice* pRHI );
+        /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialPendingLoadTracker`)가 묻는다. */
+        [[nodiscard]] bool hasTextureAwaitingColorSpace() const;
+        /** @brief 텍스처 칸 수(텍스처 프로퍼티 수, 칸 상한 `shaderslot::kMaterialTextureCount` 까지)입니다. 셰이더 define `MATERIAL_TEXTURE_COUNT` 의 값이다. */
+        uint32 getTextureSlotCount() const;
+        /** @brief 이름의 자리를 찾습니다. 없는 이름이면 번호가 무효인 자리입니다(세대는 채운다 — 같은 배치에서 다시 찾지 않게). */
+        MaterialParameterHandle findParameter( const hashed_string& name ) const;
+        /** @brief 자리 @p handle 의 프로퍼티입니다. 무효이거나 배치가 바뀌어 낡았으면 nullptr 입니다. */
+        const MaterialProperty* findProperty( const MaterialParameterHandle& handle ) const;
+        /**
+         * @brief 퍼뮤테이션 해시에 섞을 렌더 칸의 해시입니다(`MaterialInstance` 도 부모의 것을 섞는다). 덮는 칸이 없고 순서가 기본이면 0 입니다 — 0 은 섞지 않아 기본 머티리얼의 해시 · 배치 순서가 그대로다.
+         */
+        uint64 getRenderPropertiesHash() const;
+        /** @brief float32 파라미터를 읽습니다. */
+        bool tryGetScalarParameter( const hashed_string& name, float32& outValue ) const;
 
     private:
         /** @brief 프로퍼티 하나와 머티리얼 파라미터 묶음의 연결입니다. */

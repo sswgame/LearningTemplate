@@ -48,11 +48,6 @@ namespace sw
         /** @brief 순서대로 index 번째 항목을 올릴 때 복사한 이름입니다(이름 없는 등록은 빈 글). */
         virtual const string& getNameAt( uint32 index ) const = 0;
 
-        /** @brief 지금 살아 있는 목록을 @p outRegistrations 에 담습니다(비운 뒤 채웁니다). 나중에 만든 것이 먼저입니다. */
-        static void collect( vector<const RegistrationListBase*>& outRegistrations );
-        /** @brief 지금 살아 있는 목록 수입니다. */
-        static uint32 getListCount();
-
         /**
          * @brief 이 뒤로 목록이 저장소를 키울 때 처음 저장소를 보관할지 정합니다(`RegistrationList::keepStorageBeforeGrowth`). 앞의 값을 돌려줍니다.
          * @details 종료 누수 창을 여는 곳(`MemoryProfiler::captureMemoryLeakBaseline`)이 켭니다. 기준선 전의 키우기(정적 초기화 · 엔진 기동)는 보관하지 않는다 —
@@ -78,6 +73,14 @@ namespace sw
         void unlink();
         /** @brief 목록이 저장소를 키울 때 기준선 때 저장소를 보관하는지입니다. */
         static bool isStorageKeptOnGrowth();
+
+    private:
+        friend struct RegistrationListBaseTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 살아 있는 목록을 @p outRegistrations 에 담습니다(비운 뒤 채웁니다). 나중에 만든 것이 먼저입니다. */
+        static void collect( vector<const RegistrationListBase*>& outRegistrations );
+        /** @brief 지금 살아 있는 목록 수입니다. */
+        static uint32 getListCount();
 
     private:
         const utf8*                             _pNames;

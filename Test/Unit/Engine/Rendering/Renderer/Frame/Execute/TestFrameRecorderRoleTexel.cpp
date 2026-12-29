@@ -3,6 +3,7 @@
 #include "Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Rendering/Renderer/Frame/Execute/FrameRecorderTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestFrameRecorderRoleTexel )
 
@@ -17,14 +18,14 @@ using namespace sw;
  */
 SW_TEST_CASE( FrameRecorderRoleTexelTest, OnlySourceRoleGetsTexel )
 {
-    const optional<float4> source = FrameRecorder::computeRoleTexel( EngineTextureRole::SourceColor, 640, 360 );
+    const optional<float4> source = FrameRecorderTestAccess::computeRoleTexel( EngineTextureRole::SourceColor, 640, 360 );
     SW_REQUIRE_TRUE( source.has_value() );
     SW_EXPECT_NEAR( 1.0f / 640.0f, source->_x, 1.0e-9f );
     SW_EXPECT_NEAR( 1.0f / 360.0f, source->_y, 1.0e-9f );
     SW_EXPECT_NEAR( 640.0f, source->_z, 0.0f );
     SW_EXPECT_NEAR( 360.0f, source->_w, 0.0f );
-    SW_EXPECT_FALSE( FrameRecorder::computeRoleTexel( EngineTextureRole::BloomBright, 640, 360 ).has_value() );
-    SW_EXPECT_FALSE( FrameRecorder::computeRoleTexel( EngineTextureRole::SourceColor, 0, 360 ).has_value() );
+    SW_EXPECT_FALSE( FrameRecorderTestAccess::computeRoleTexel( EngineTextureRole::BloomBright, 640, 360 ).has_value() );
+    SW_EXPECT_FALSE( FrameRecorderTestAccess::computeRoleTexel( EngineTextureRole::SourceColor, 0, 360 ).has_value() );
 }
 
 SW_TEST_FILE_END()

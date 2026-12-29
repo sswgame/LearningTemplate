@@ -182,14 +182,11 @@ namespace sw::editor
         void collectPaintLayerNames( vector<const utf8*>& outNames ) const;
 
         PaintLayer getPaintLayer() const { return _layer; }
-        int32      getDataLayerIndex() const { return _dataLayerIndex; }
         PaintTool  getTool() const { return _tool; }
         /** @brief 도구를 바꿉니다. 끌던 획은 버립니다 — 남겨 두면 돌아왔을 때 옛 칸에서 이어 칠하거나 미리보기가 남습니다. */
         void setTool( PaintTool tool );
         /** @brief Rect · Line 도구로 누른 채 끌고 있으면 그 시작 셀을 채우고 true 입니다. */
         bool tryGetDragStart( int2& outCell ) const;
-        /** @brief 지금 획의 번호입니다. 캔버스를 누를 때마다 늘어납니다 — 패널이 되돌리기 묶음 키로 써서 획 하나가 기록 하나가 됩니다. */
-        uint32 getStrokeSerial() const { return _strokeSerial; }
 
         void            setErase( bool bErase ) { _bErase = bErase ? SW_TRUE : SW_FALSE; }
         bool            isErase() const { return _bErase == SW_TRUE; }
@@ -245,14 +242,6 @@ namespace sw::editor
         // 지난 프레임에 칠한 셀에서 이번 셀까지 선분으로 연결한다(유니티 Tile Palette · 그리기 도구의 획과 같다).
         /** @brief @p from 에서 @p to 까지(두 끝 포함) 브레젠험 선분의 셀을 @p outCells 에 채웁니다. 이웃한 셀은 x · y 가 1 이하로 다릅니다. */
         static void collectLineCells( const int2& from, const int2& to, vector<int2>& outCells );
-        /** @brief @p cornerA 와 @p cornerB 를 마주 보는 모서리로 한 사각형(두 끝 포함)의 셀 가운데 맵 안의 것을 행 우선으로 채웁니다. */
-        static void collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outCells );
-        /**
-         * @brief @p start 와 값이 같고 상하좌우로 연결된 셀을 모두 채웁니다(채우기 도구 — 유니티 Tile Palette 의 Fill).
-         * @param cellValues 셀마다 비교할 값(행 우선, 크기 = width x height). 레이어마다 무엇을 같다고 볼지는 부르는 쪽이 정한다
-         * @details @p start 가 맵 밖이면 비웁니다. 재귀하지 않으므로 큰 맵에서도 스택이 넘치지 않는다.
-         */
-        static void collectFloodFillCells( const vector<uint64>& cellValues, int32 width, int32 height, const int2& start, vector<int2>& outCells );
         /** @brief 격자 원점에서 측정한 화면 위치(@p localX, @p localY)가 놓인 셀입니다. 음수 쪽도 내림이라 원점 왼쪽 · 위는 -1 셀입니다. */
         static int2 findCellAt( float32 localX, float32 localY, float32 cellSize );
         /**
@@ -262,8 +251,18 @@ namespace sw::editor
         static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
 
     private:
+        friend struct TileMapViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
         const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
+        /** @brief @p cornerA 와 @p cornerB 를 마주 보는 모서리로 한 사각형(두 끝 포함)의 셀 가운데 맵 안의 것을 행 우선으로 채웁니다. */
+        static void collectRectCells( const int2& cornerA, const int2& cornerB, int32 width, int32 height, vector<int2>& outCells );
+        /**
+         * @brief @p start 와 값이 같고 상하좌우로 연결된 셀을 모두 채웁니다(채우기 도구 — 유니티 Tile Palette 의 Fill).
+         * @param cellValues 셀마다 비교할 값(행 우선, 크기 = width x height). 레이어마다 무엇을 같다고 볼지는 부르는 쪽이 정한다
+         * @details @p start 가 맵 밖이면 비웁니다. 재귀하지 않으므로 큰 맵에서도 스택이 넘치지 않는다.
+         */
+        static void collectFloodFillCells( const vector<uint64>& cellValues, int32 width, int32 height, const int2& start, vector<int2>& outCells );
 
     private:
         /** @brief 레이어마다의 칠하기 · 읽기 줄 표입니다(`.cpp`). */

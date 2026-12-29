@@ -233,8 +233,6 @@ namespace sw
         [[nodiscard]] AssetTagSet capture() const;
         /** @brief 지금 켜진 태그에 @p overrideTags 의 축을 바꿔 끼운 사본입니다(`AssetTagSet::overrideAxes`). 엔진 값은 그대로입니다. */
         [[nodiscard]] AssetTagSet captureWith( const AssetTagSet& overrideTags ) const;
-        /** @brief 태그 집합을 통째로 바꾸고 앞의 것을 돌려줍니다. 테스트가 문맥을 세우고 되돌릴 때 씁니다 — 바뀐 태그를 쓴 에셋은 다시 읽을 목록에 오른다. */
-        AssetTagSet exchange( const AssetTagSet& tags );
 
         /**
          * @brief `_if` 글을 컴파일합니다. 그냥 이름은 태그이고, 태그 조건 말고 다른 조건(`flag` · `chance`)을 부르거나 모르는 축 · 닫힌 목록 밖의 값을 쓰면 오류입니다.
@@ -245,6 +243,8 @@ namespace sw
         [[nodiscard]] static bool compileTest( string_view text, string_view sourceName, AssetTagTest& outTest );
 
     private:
+        friend struct AssetTagsTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 더한 값 하나입니다(`addAxisValues` 의 구독이 소유한다). */
         struct Contribution
         {
@@ -262,6 +262,8 @@ namespace sw
         void mutateStored( const TMutate& mutate );
         /** @brief 켜진 태그(`_tags`)를 넣어 둔 태그와 더한 몫의 합집합으로 다시 만들고 바뀐 태그를 돌려줍니다. */
         [[nodiscard]] vector<string> rebuildTags() SW_REQUIRES_LOCK( _mutex );
+        /** @brief 태그 집합을 통째로 바꾸고 앞의 것을 돌려줍니다. 테스트가 문맥을 세우고 되돌릴 때 씁니다 — 바뀐 태그를 쓴 에셋은 다시 읽을 목록에 오른다. */
+        AssetTagSet exchange( const AssetTagSet& tags );
 
     private:
         AssetComposition&                                              _composition;

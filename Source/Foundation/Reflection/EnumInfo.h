@@ -78,8 +78,6 @@ namespace sw
          */
         [[nodiscard]] static EnumInfo createFromDesc( const EnumInfoDesc& desc );
 
-        /** @brief 커스텀 메타데이터를 조회합니다. 에디터 메타데이터가 붙지 않았으면(배포) nullptr 입니다. */
-        const string* findCustomMeta( const hashed_string& key ) const noexcept;
         /** @brief 열거자 @p name 의 표시 메타(`ENUMERATOR( … )`)입니다. 적지 않았거나 에디터 메타데이터가 없으면(배포) 기본값입니다. */
         const EnumeratorEditorMetadata& findEnumeratorEditorMetadata( const hashed_string& name ) const noexcept;
 
@@ -363,6 +361,8 @@ namespace sw
         }
 
     private:
+        friend struct EnumInfoTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 선언된 열거자 값을 모두 OR 한 비트입니다(비트플래그의 선언 비트 집합). */
         int64 collectDeclaredBits() const noexcept
         {

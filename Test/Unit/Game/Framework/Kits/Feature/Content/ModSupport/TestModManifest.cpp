@@ -10,6 +10,16 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
+
+namespace sw
+{
+    /** @struct ModAllowListTestAccess @brief `ModAllowList` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ModAllowListTestAccess
+    {
+        static bool parseXMLText( string_view text, string_view sourceName, ModAllowList& outList ) { return ModAllowList::parseXMLText( text, sourceName, outList ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestModManifest )
 
@@ -276,7 +286,7 @@ SW_TEST_CASE( ModSetDigestTest, SameSetSameHashAndEmptyChangesNothing )
     {
         NetSessionWireContent wireContent;
         wireContent._contentConfigHash = digest._configHash;
-        return NetSessionSubsystem::combineWireContent( 0x1234u, wireContent );
+        return NetSessionSubsystemTestAccess::combineWireContent( 0x1234u, wireContent );
     };
     const ModSetDigest empty = ModSetDigest::make( {} );
     SW_EXPECT_EQUAL( uint64{ 0 }, empty._configHash );
@@ -349,7 +359,7 @@ SW_TEST_CASE( ModSetDigestTest, SaveWithRemovedModIsRejected )
 SW_TEST_CASE( ModAllowListTest, AllowsOnlyListedContent )
 {
     ModAllowList list;
-    SW_REQUIRE_TRUE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/></ModAllowList>)", "test", list ) );
+    SW_REQUIRE_TRUE( ModAllowListTestAccess::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_TRUE( list.validateDigest( ModSetDigest::make( {
         ModDigestEntry{ "lantern", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCD ) }
     } ) ) );
@@ -363,15 +373,15 @@ SW_TEST_CASE( ModAllowListTest, AllowsOnlyListedContent )
         ModDigestEntry{ "cheat", ModuleVersion{ 1, 0, 0 }, ModManifestTestInternal::makeDigest( 0xABCD ) }
     } ) ) );
     SW_EXPECT_LOG( "ModAllowList.BadEntry" );
-    SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="abcd"/></ModAllowList>)", "test", list ) );
+    SW_EXPECT_FALSE( ModAllowListTestAccess::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="abcd"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_LOG( "XMLFields.UnknownField" ); // 운영자가 손으로 쓰는 파일이다 — 오타 속성이 조용히 지나가지 않는다
-    SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd" conentHash="0"/></ModAllowList>)", "test", list ) );
+    SW_EXPECT_FALSE( ModAllowListTestAccess::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd" conentHash="0"/></ModAllowList>)", "test", list ) );
     SW_EXPECT_LOG( "ModAllowList.DuplicateID" );
-    SW_EXPECT_FALSE( ModAllowList::parseXMLText(
+    SW_EXPECT_FALSE( ModAllowListTestAccess::parseXMLText(
         R"(<ModAllowList><Mod id="a" version="1.0.0" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/><Mod id="a" version="1.0.1" contentHash="000000000000000000000000000000000000000000000000000000000000abcd"/></ModAllowList>)",
         "test", list ) );
     SW_EXPECT_LOG( "ModAllowList.BadEntry" ); // 예전 FNV-1a 64 값(16 자리)은 받지 않는다 — 운영자가 SHA-256 으로 다시 적는다
-    SW_EXPECT_FALSE( ModAllowList::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000abcd"/></ModAllowList>)", "test", list ) );
+    SW_EXPECT_FALSE( ModAllowListTestAccess::parseXMLText( R"(<ModAllowList><Mod id="lantern" version="1.0.0" contentHash="000000000000abcd"/></ModAllowList>)", "test", list ) );
 }
 
 SW_TEST_CASE( ModSupportSettingsTest, EveryLimitIsRequired )

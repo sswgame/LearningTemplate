@@ -177,7 +177,6 @@ namespace sw::editor
         bool isObjectLocked( uint64 objectID ) const;
         /** @brief 뷰포트 선택 잠금을 걸거나 풉니다. */
         void setObjectLocked( uint64 objectID, bool bLocked );
-        void setGizmoLocalSpace( bool bLocal ) { _bGizmoLocalSpace = bLocal ? SW_TRUE : SW_FALSE; }
         /** @brief 조작 · 로컬 스페이스를 한 값으로 읽고 씁니다(툴바 위젯이 받고 돌려주는 값). */
         GizmoToolState getGizmoTool() const { return GizmoToolState{ _gizmoOperation, isGizmoLocalSpace() }; }
         void           setGizmoTool( const GizmoToolState& tool )
@@ -308,20 +307,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 10) 에셋 옮김 뒤 메모리 참조 고치기 · 창 제목 — ImGui 없이 값만 다룬다
         // ------------------------------------------------------------------------------
-        /**
-         * @brief @p component 의 에셋 경로 칸(`AssetRef<T>` · `DataPath` 와 그 시퀀스, 상속 칸 포함)이 @p oldToNew 의 옛 id 면 새 id 로 바꿉니다(감사 P0-4).
-         * @details 옮김 맵(옛 id → 새 id)으로 메모리의 참조를 고친다 — 언리얼 "Fix Up Redirectors" 가 로드된 참조자를 고치는 자리다.
-         *          바꾼 칸 이름을 @p outChangedList 끝에 더한다 — 부른 쪽이 `onPropertyChanged` 로 알린다(자원을 다시 잡는다). 이 함수는 알리지 않는다.
-         * @return 바꾼 값 수입니다(시퀀스는 원소마다).
-         */
-        static uint32 remapComponentAssetPaths( Component& component, const unordered_map<string, string>& oldToNew, vector<hashed_string>& outChangedList );
-        /**
-         * @brief @p scene 의 조립 기록(`Scene::remapAssetPaths` — 부모 씬 · 인스턴스 씬 · 씬 오브젝트 프리팹), 모든 오브젝트 컴포넌트(`remapComponentAssetPaths` + `onPropertyChanged`),
-         *        중첩 프리팹 부품의 프리팹 경로를 고칩니다. 바꾼 참조 수입니다.
-         * @details 씬을 다시 읽지 않는다 — 되돌리기 · 선택 · 플레이 상태가 그대로다. 디스크의 씬 글은 `applyAssetMoves` 가 같은 묶음으로 이미 고쳤으므로
-         *          메모리를 디스크에 맞출 뿐이라 씬을 dirty 로 만들지 않는다(언리얼은 고친 참조자를 dirty 로 표시해 저장을 요구한다 — 거기서는 디스크를 아직 고치지 않았다).
-         */
-        static uint32 remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& oldToNew );
 
         /**
          * @brief 에디터 창 제목 `<게임> — <씬>[*] — SW Editor` 를 씁니다. 씬이 없으면 `<게임> — (no scene) — SW Editor`(언리얼 `MyGame - Lvl_Main* - Unreal Editor`, 유니티 `MyGame - Main.unity* - Unity` 에 해당).
@@ -336,10 +321,27 @@ namespace sw::editor
         static bool isDirtyWindowTitle( string_view title );
 
     private:
+        friend struct EditorWorkspaceSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 씬 로드 요청을 받아 그 파일의 지금 내용을 재어 둡니다. 플레이 중의 이동은 편집 씬이 아니라 재지 않습니다. */
         void onSceneLoadRequested( const string& scenePath, SceneLoadType type, const TaskFuture<SceneHandle>& future );
         /** @brief 활성 씬 원본 파일의 디스크 자리입니다. 씬이나 원본이 없으면 빈 값입니다. */
         [[nodiscard]] static optional<DiskPath> findActiveSceneFile();
+        void                                    setGizmoLocalSpace( bool bLocal ) { _bGizmoLocalSpace = bLocal ? SW_TRUE : SW_FALSE; }
+        /**
+         * @brief @p component 의 에셋 경로 칸(`AssetRef<T>` · `DataPath` 와 그 시퀀스, 상속 칸 포함)이 @p oldToNew 의 옛 id 면 새 id 로 바꿉니다(감사 P0-4).
+         * @details 옮김 맵(옛 id → 새 id)으로 메모리의 참조를 고친다 — 언리얼 "Fix Up Redirectors" 가 로드된 참조자를 고치는 자리다.
+         *          바꾼 칸 이름을 @p outChangedList 끝에 더한다 — 부른 쪽이 `onPropertyChanged` 로 알린다(자원을 다시 잡는다). 이 함수는 알리지 않는다.
+         * @return 바꾼 값 수입니다(시퀀스는 원소마다).
+         */
+        static uint32 remapComponentAssetPaths( Component& component, const unordered_map<string, string>& oldToNew, vector<hashed_string>& outChangedList );
+        /**
+         * @brief @p scene 의 조립 기록(`Scene::remapAssetPaths` — 부모 씬 · 인스턴스 씬 · 씬 오브젝트 프리팹), 모든 오브젝트 컴포넌트(`remapComponentAssetPaths` + `onPropertyChanged`),
+         *        중첩 프리팹 부품의 프리팹 경로를 고칩니다. 바꾼 참조 수입니다.
+         * @details 씬을 다시 읽지 않는다 — 되돌리기 · 선택 · 플레이 상태가 그대로다. 디스크의 씬 글은 `applyAssetMoves` 가 같은 묶음으로 이미 고쳤으므로
+         *          메모리를 디스크에 맞출 뿐이라 씬을 dirty 로 만들지 않는다(언리얼은 고친 참조자를 dirty 로 표시해 저장을 요구한다 — 거기서는 디스크를 아직 고치지 않았다).
+         */
+        static uint32 remapSceneAssetPaths( Scene& scene, const unordered_map<string, string>& oldToNew );
 
     private:
         EditorSelectionSubsystem&                              _editorSelection;

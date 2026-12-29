@@ -9,14 +9,25 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 
-#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelection.h"
-#include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/SkinLayerCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/AppearanceSelectionTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
+
+namespace sw
+{
+    /** @struct SkinSurfaceSampleTestAccess @brief `SkinSurfaceSample` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SkinSurfaceSampleTestAccess
+    {
+        static float3 blend( const float3& below, const float3& layer, float32 coverage, SkinLayerBlend mode ) { return SkinSurfaceSample::blend( below, layer, coverage, mode ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSkinLayer )
 
@@ -43,7 +54,7 @@ namespace
                 <SkinLayer id="rose_tattoo" category="Tattoo" mask="rose.dds" placeable="true" regionMin="0.5 0" regionMax="1 0.5" smearResistance="1"/>
             </SkinLayerCatalog>)" );
             load( R"(<CharacterAppearanceCatalog><CharacterAppearance id="Base" body="body"/></CharacterAppearanceCatalog>)" );
-            SW_REQUIRE_TRUE( _database.finishLoad( _noItems ) );
+            SW_REQUIRE_TRUE( AppearanceDatabaseTestAccess::finishLoad( _database, _noItems ) );
         }
 
         void load( const utf8* pXML ) { SW_REQUIRE_TRUE( _database.loadSectionFromDetachedText( pXML, "test" ) ); }
@@ -76,7 +87,7 @@ namespace
         {
             BitWriter writer;
             writer.writeBits( version, 8 );
-            AppearanceSelection::writeSelection( writer, selection, _database );
+            AppearanceSelectionTestAccess::writeSelection( writer, selection, _database );
             vector<uint8> bytes = writer.releaseBytes();
             const uint32  crc   = Hash::compute<HashAlgorithm::CRC32>( bytes.data(), bytes.size() );
             for ( uint32 byteIndex = 0; byteIndex < 4; ++byteIndex )
@@ -95,14 +106,14 @@ SW_TEST_CASE( SkinLayerTest, BlendModesMatchFormula )
 {
     const float3 below{ 0.25f, 0.75f, 0.5f };
     const float3 layer{ 0.5f, 0.5f, 1.0f };
-    const float3 normal   = SkinSurfaceSample::blend( below, layer, 0.5f, SkinLayerBlend::Normal );
-    const float3 multiply = SkinSurfaceSample::blend( below, layer, 1.0f, SkinLayerBlend::Multiply );
-    const float3 overlay  = SkinSurfaceSample::blend( below, layer, 1.0f, SkinLayerBlend::Overlay );
+    const float3 normal   = SkinSurfaceSampleTestAccess::blend( below, layer, 0.5f, SkinLayerBlend::Normal );
+    const float3 multiply = SkinSurfaceSampleTestAccess::blend( below, layer, 1.0f, SkinLayerBlend::Multiply );
+    const float3 overlay  = SkinSurfaceSampleTestAccess::blend( below, layer, 1.0f, SkinLayerBlend::Overlay );
     SW_EXPECT_NEAR( 0.375f, normal._x, 1e-6f );
     SW_EXPECT_NEAR( 0.375f, multiply._y, 1e-6f );
     SW_EXPECT_NEAR( 0.25f, overlay._x, 1e-6f ); // 2 × 0.25 × 0.5
     SW_EXPECT_NEAR( 0.75f, overlay._y, 1e-6f ); // 1 − 2 × 0.25 × 0.5
-    SW_EXPECT_NEAR( 0.5f, SkinSurfaceSample::blend( below, layer, 0.0f, SkinLayerBlend::Multiply )._z, 1e-6f );
+    SW_EXPECT_NEAR( 0.5f, SkinSurfaceSampleTestAccess::blend( below, layer, 0.0f, SkinLayerBlend::Multiply )._z, 1e-6f );
 }
 
 /**

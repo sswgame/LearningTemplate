@@ -634,12 +634,6 @@ namespace sw
         return _contentSource.load( std::memory_order_relaxed );
     }
 
-    size_t PackManager::getMountedPackCount() const
-    {
-        ScopedLock<mutex> lock{ _vfsMutex };
-        return _mountedPacks.size();
-    }
-
     bool PackManager::collectPatchPackTexts( string_view fileName, vector<string>& outTexts, vector<string>& outSources ) const
     {
         vector<shared_ptr<PackReader>> readers;
@@ -937,5 +931,4 @@ namespace sw
             SW_LOG_INFO_ID( "PackManager.AppliedPackPatchEs", "Applied %# pack patch(es): build %# -> %#", orders.size(), record._build, latestBuild );
         return true;
     }
-
 } // namespace sw

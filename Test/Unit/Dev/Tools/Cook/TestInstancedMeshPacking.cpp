@@ -6,15 +6,16 @@
 
 #include "Dev/Tools/Cook/SceneCooker.h"
 
+#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneDocument.h"
-#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Rendering/Visual/Component/InstancedMeshComponentTestAccess.h"
 #include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
 SW_TEST_FILE_BEGIN( TestInstancedMeshPacking )
@@ -102,10 +103,10 @@ SW_TEST_CASE( InstancedMeshPackingTest, PackedAnchorMergesStaticMeshMembers )
     SW_EXPECT_TRUE( pPacked->getParent() == pVillage ); // 앵커에 붙어 앵커와 함께 움직인다
     const InstancedMeshComponent* pInstanced = pPacked->getComponent<InstancedMeshComponent>();
     SW_REQUIRE_NOT_NULL( pInstanced );
-    SW_REQUIRE_EQUAL( size_t{ 2 }, pInstanced->getInstances().size() );
-    SW_EXPECT_EQUAL( string( "Cube" ), pInstanced->getMeshID() );
-    SW_EXPECT_EQUAL( 1.0f, pInstanced->getInstances()[0]._position._x );
-    SW_EXPECT_EQUAL( 2.0f, pInstanced->getInstances()[1]._position._x );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, InstancedMeshComponentTestAccess::getInstances( *pInstanced ).size() );
+    SW_EXPECT_EQUAL( string( "Cube" ), InstancedMeshComponentTestAccess::getMeshID( *pInstanced ) );
+    SW_EXPECT_EQUAL( 1.0f, InstancedMeshComponentTestAccess::getInstances( *pInstanced )[0]._position._x );
+    SW_EXPECT_EQUAL( 2.0f, InstancedMeshComponentTestAccess::getInstances( *pInstanced )[1]._position._x );
     SW_EXPECT_EQUAL( 10.0f, pInstanced->getWorldPosition()._x );
 }
 
@@ -151,11 +152,11 @@ SW_TEST_CASE( InstancedMeshPackingTest, RenderFlagsSplitAndCarryIntoPackedMesh )
     const InstancedMeshComponent* pDefaultMesh = pDefault->getComponent<InstancedMeshComponent>();
     const InstancedMeshComponent* pHiddenMesh  = pHidden->getComponent<InstancedMeshComponent>();
     SW_REQUIRE_TRUE( pDefaultMesh != nullptr && pHiddenMesh != nullptr );
-    SW_EXPECT_TRUE( pDefaultMesh->getRenderFlags() == PrimitiveRenderFlags{} );
-    SW_EXPECT_FALSE( pHiddenMesh->getRenderFlags()._bCastShadow );
-    SW_EXPECT_TRUE( pHiddenMesh->getRenderFlags()._bRenderInMainPass );
-    SW_EXPECT_EQUAL( 2u, pHiddenMesh->getRenderFlags()._renderLayerMask );
-    SW_EXPECT_EQUAL( 4u, pHiddenMesh->getRenderFlags()._lightingChannels );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::getRenderFlags( *pDefaultMesh ) == PrimitiveRenderFlags{} );
+    SW_EXPECT_FALSE( InstancedMeshComponentTestAccess::getRenderFlags( *pHiddenMesh )._bCastShadow );
+    SW_EXPECT_TRUE( InstancedMeshComponentTestAccess::getRenderFlags( *pHiddenMesh )._bRenderInMainPass );
+    SW_EXPECT_EQUAL( 2u, InstancedMeshComponentTestAccess::getRenderFlags( *pHiddenMesh )._renderLayerMask );
+    SW_EXPECT_EQUAL( 4u, InstancedMeshComponentTestAccess::getRenderFlags( *pHiddenMesh )._lightingChannels );
 }
 
 /** @brief [InstancedMeshPackingTest] 인스턴스 행렬은 스케일 → 회전 → 이동이다(행 벡터) — 원점은 위치로, 단위 X 는 스케일만큼 늘어 Y 축 회전을 받는다 */
@@ -164,7 +165,7 @@ SW_TEST_CASE( InstancedMeshPackingTest, LocalMatrixIsScaleRotateTranslate )
     InstancedMeshTransform transform{};
     transform._position   = float3{ 5.0f, 0.0f, 0.0f };
     transform._scale      = float3{ 2.0f, 2.0f, 2.0f };
-    const float4x4 matrix = InstancedMeshComponent::makeLocalMatrix( transform );
+    const float4x4 matrix = InstancedMeshComponentTestAccess::makeLocalMatrix( transform );
     const float3   origin = float3::transform( float3{}, matrix );
     SW_EXPECT_EQUAL( 5.0f, origin._x );
     const float3 unitX = float3::transform( float3{ 1.0f, 0.0f, 0.0f }, matrix );

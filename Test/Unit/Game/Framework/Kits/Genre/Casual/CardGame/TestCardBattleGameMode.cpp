@@ -17,6 +17,16 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct CardBattleGameModeComponentTestAccess @brief `CardBattleGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CardBattleGameModeComponentTestAccess
+    {
+        static bool  isAwaitingCommand( const CardBattleGameModeComponent& self ) { return self.isAwaitingCommand(); }
+        static int32 getEnemyHP( const CardBattleGameModeComponent& self ) { return self.getEnemyHP(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCardBattleGameMode )
 
 using namespace sw;
@@ -72,7 +82,7 @@ SW_TEST_CASE( CardBattleGameModeTest, CommandsBeforeTheBattleOpensAreRefused )
     GameObjectManager            manager;
     CardBattleGameModeComponent* pGameMode = manager.createGameObject( hashed_string( "Director" ) )->addComponent<CardBattleGameModeComponent>();
     SW_REQUIRE_NOT_NULL( pGameMode );
-    SW_EXPECT_FALSE( pGameMode->isAwaitingCommand() );
+    SW_EXPECT_FALSE( CardBattleGameModeComponentTestAccess::isAwaitingCommand( *pGameMode ) );
     SW_EXPECT_FALSE( pGameMode->playCard( 0 ) );
     SW_EXPECT_FALSE( pGameMode->endTurn() );
     SW_EXPECT_FALSE( pGameMode->isPlayable( 0 ) );
@@ -103,7 +113,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, CardsAndTurnsFollowTheRulesAndTheStateRo
     SW_EXPECT_TRUE( _pGameMode->playCard( 0 ) );
     SW_EXPECT_FALSE( _pGameMode->playCard( 0 ) ); // 에너지가 다했다
     SW_EXPECT_FALSE( _pGameMode->playCard( 9 ) ); // 없는 자리
-    SW_EXPECT_EQUAL( 12, _pGameMode->getEnemyHP() );
+    SW_EXPECT_EQUAL( 12, CardBattleGameModeComponentTestAccess::getEnemyHP( *_pGameMode ) );
     SW_EXPECT_TRUE( _pGameMode->endTurn() );
     SW_EXPECT_EQUAL( 45, _pGameMode->getPlayerHP() );
     SW_EXPECT_EQUAL( 2, _pGameMode->getTurn() );
@@ -111,7 +121,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, CardsAndTurnsFollowTheRulesAndTheStateRo
     vector<uint8> bytes = StateBytesTestUtil::computeStateBytes( *_pGameMode );
     SW_EXPECT_TRUE( _pGameMode->playCard( 0 ) );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
-    SW_EXPECT_EQUAL( 12, _pGameMode->getEnemyHP() );
+    SW_EXPECT_EQUAL( 12, CardBattleGameModeComponentTestAccess::getEnemyHP( *_pGameMode ) );
     SW_EXPECT_EQUAL( 5, _pGameMode->getHandCount() );
     SW_EXPECT_EQUAL( 3, _pGameMode->getEnergy() );
     _manager.endPlay();
@@ -132,7 +142,7 @@ SW_TEST_CASE_F( CardBattleGameModeTest, GivenCardJoinsTheDeck )
     SW_EXPECT_TRUE( _pGameMode->playCard( 9 ) );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_EQUAL( 10, _pGameMode->getHandCount() );
-    SW_EXPECT_EQUAL( 30, _pGameMode->getEnemyHP() );
+    SW_EXPECT_EQUAL( 30, CardBattleGameModeComponentTestAccess::getEnemyHP( *_pGameMode ) );
     _manager.endPlay();
 }
 

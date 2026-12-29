@@ -258,7 +258,6 @@ namespace sw
         const vector<ProjectileState>& getProjectiles() const { return _projectiles; }
         /** @brief 쓰는 쪽이 탄을 고칩니다(유도 대상 바꾸기 · 반사 · 맞아서 끝내기). 끝낸 탄은 `removeDead` 나 다음 `step` 이 뺍니다. */
         vector<ProjectileState>& getMutableProjectiles() { return _projectiles; }
-        uint32                   getNextID() const { return _projectileIDAllocator.getNextValue(); }
 
         /**
          * @brief 다음 id 와 살아 있는 탄을 씁니다. 평면 법선은 설정이라 싣지 않습니다.
@@ -268,6 +267,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct ProjectileSimulationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 박힌 탄이 @p maxStuck 개를 넘으면 가장 오래 박힌 것부터 없애고 `Expired` 를 냅니다. */
         void limitStuck( uint32 maxStuck );
 

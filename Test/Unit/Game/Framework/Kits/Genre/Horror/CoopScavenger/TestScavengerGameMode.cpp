@@ -24,6 +24,24 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct ScavengerNetSessionComponentTestAccess @brief `ScavengerNetSessionComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScavengerNetSessionComponentTestAccess
+    {
+        static float32 computeTalkGain( bool bSpeakerDead, bool bListenerDead, bool bRadio, int32 areaSteps, float32 neighborGain ) { return ScavengerNetSessionComponent::computeTalkGain( bSpeakerDead, bListenerDead, bRadio, areaSteps, neighborGain ); }
+    };
+
+    /** @struct ScavengerGameModeComponentTestAccess @brief `ScavengerGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScavengerGameModeComponentTestAccess
+    {
+        static bool           isHuman( const ScavengerGameModeComponent& self, int32 player ) { return self.isHuman( player ); }
+        static ScavengerPhase getPhase( const ScavengerGameModeComponent& self ) { return self.getPhase(); }
+        static int32          getGroundScrapCount( const ScavengerGameModeComponent& self ) { return self.getGroundScrapCount(); }
+        static bool           isPlayerInShip( const ScavengerGameModeComponent& self ) { return self.isPlayerInShip(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestScavengerGameMode )
 
 using namespace sw;
@@ -99,15 +117,14 @@ namespace
 /** @brief [ScavengerGameModeTest] 말은 이웃한 곳까지만 들리고, 무전기는 거리를 없애며, 죽은 이의 말은 죽은 이만 듣는다 */
 SW_TEST_CASE( ScavengerGameModeTest, TalkReachFollowsDistanceRadioAndDeath )
 {
-    using Session = ScavengerNetSessionComponent;
-    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, false, 0, 0.5f ) );
-    SW_EXPECT_EQUAL( 0.5f, Session::computeTalkGain( false, false, false, 1, 0.5f ) );
-    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, 2, 0.5f ) );
-    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( false, false, false, -1, 0.5f ) );
-    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, false, true, -1, 0.5f ) );
-    SW_EXPECT_EQUAL( 0.0f, Session::computeTalkGain( true, false, true, 0, 0.5f ) );
-    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( true, true, false, 3, 0.5f ) );
-    SW_EXPECT_EQUAL( 1.0f, Session::computeTalkGain( false, true, false, 3, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, ScavengerNetSessionComponentTestAccess::computeTalkGain( false, false, false, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.5f, ScavengerNetSessionComponentTestAccess::computeTalkGain( false, false, false, 1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, ScavengerNetSessionComponentTestAccess::computeTalkGain( false, false, false, 2, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, ScavengerNetSessionComponentTestAccess::computeTalkGain( false, false, false, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, ScavengerNetSessionComponentTestAccess::computeTalkGain( false, false, true, -1, 0.5f ) );
+    SW_EXPECT_EQUAL( 0.0f, ScavengerNetSessionComponentTestAccess::computeTalkGain( true, false, true, 0, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, ScavengerNetSessionComponentTestAccess::computeTalkGain( true, true, false, 3, 0.5f ) );
+    SW_EXPECT_EQUAL( 1.0f, ScavengerNetSessionComponentTestAccess::computeTalkGain( false, true, false, 3, 0.5f ) );
 }
 
 /** @brief [ScavengerGameModeTest] 판이 열리기 전의 명령은 거절한다 */
@@ -151,16 +168,16 @@ SW_TEST_CASE( ScavengerGameModeTest, CrewLandsAndWalksToNeighbours )
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) );
     SW_EXPECT_FALSE( pDirector->submitCrewCommand( 1, lever ) ); // 승무원은 하나다
     manager.update( GameSeconds{ kScavengerGameModeStep } );
-    SW_EXPECT_EQUAL( ScavengerPhase::Landed, pDirector->getPhase() );
-    SW_EXPECT_EQUAL( 3, pDirector->getGroundScrapCount() );
-    SW_EXPECT_TRUE( pDirector->isPlayerInShip() );
+    SW_EXPECT_EQUAL( ScavengerPhase::Landed, ScavengerGameModeComponentTestAccess::getPhase( *pDirector ) );
+    SW_EXPECT_EQUAL( 3, ScavengerGameModeComponentTestAccess::getGroundScrapCount( *pDirector ) );
+    SW_EXPECT_TRUE( ScavengerGameModeComponentTestAccess::isPlayerInShip( *pDirector ) );
     SW_EXPECT_TRUE( pDirector->findNeighborToward( 0, float2{ -1.0f, 0.0f } ).empty() );
     ScavengerCommand walk;
     walk._moveTo = pDirector->findNeighborToward( 0, float2{ 1.0f, 0.0f } );
     SW_EXPECT_TRUE( walk._moveTo == ScavengerFacility::getOutsideAreaID() );
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, walk ) );
     manager.update( GameSeconds{ kScavengerGameModeStep } );
-    SW_EXPECT_FALSE( pDirector->isPlayerInShip() );
+    SW_EXPECT_FALSE( ScavengerGameModeComponentTestAccess::isPlayerInShip( *pDirector ) );
     manager.endPlay();
 }
 
@@ -179,18 +196,18 @@ SW_TEST_CASE( ScavengerGameModeTest, ReleasedCrewIsPlayedByTheBot )
     ScavengerCommand talk;
     talk._bTalkTriggered = SW_TRUE;
     SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 1, talk ) );
-    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_TRUE( ScavengerGameModeComponentTestAccess::isHuman( *pDirector, 1 ) );
     pDirector->releaseCrew( 1 );
     pDirector->releaseCrew( 0 );
     pDirector->releaseCrew( 2 ); // 없는 승무원은 아무 일도 없다
-    SW_EXPECT_FALSE( pDirector->isHuman( 1 ) );
-    SW_EXPECT_TRUE( pDirector->isHuman( 0 ) );
+    SW_EXPECT_FALSE( ScavengerGameModeComponentTestAccess::isHuman( *pDirector, 1 ) );
+    SW_EXPECT_TRUE( ScavengerGameModeComponentTestAccess::isHuman( *pDirector, 0 ) );
     SW_EXPECT_TRUE( pDirector->takeCrewCommand( 1 ).isIdle() );
 
     pDirector->setRemoteSeats( 1u << 1u );
     SW_REQUIRE_TRUE( pDirector->submitCrewCommand( 1, talk ) );
     pDirector->releaseCrew( 1 ); // 이 화면의 둘째 패드가 없다 — 접속한 사람의 자리다
-    SW_EXPECT_TRUE( pDirector->isHuman( 1 ) );
+    SW_EXPECT_TRUE( ScavengerGameModeComponentTestAccess::isHuman( *pDirector, 1 ) );
     SW_EXPECT_FALSE( pDirector->takeCrewCommand( 1 ).isIdle() );
     manager.endPlay();
 }
@@ -244,7 +261,7 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsMidExpedition )
     SW_REQUIRE_NOT_NULL( pRestored );
     restoredManager.beginPlay();
     sw::ComponentStateCodec::restoreComponent( *pRestored, vector<uint8>( written.getData(), written.getData() + written.getSize() ) );
-    SW_EXPECT_EQUAL( ScavengerPhase::Landed, pRestored->getPhase() );
+    SW_EXPECT_EQUAL( ScavengerPhase::Landed, ScavengerGameModeComponentTestAccess::getPhase( *pRestored ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     constexpr int32 kMaxSteps = 3000;
     for ( int32 step = 0; step < kMaxSteps && pRestored->getMatchResult() == MatchResult::Ongoing; ++step )
@@ -281,7 +298,7 @@ SW_TEST_CASE( ScavengerGameModeTest, StateRoundTripsPendingPressIntoTheNextStep 
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     manager.update( GameSeconds{ kScavengerGameModeStep } );
     restoredManager.update( GameSeconds{ kScavengerGameModeStep } );
-    SW_EXPECT_EQUAL( ScavengerPhase::Landed, pRestored->getPhase() );
+    SW_EXPECT_EQUAL( ScavengerPhase::Landed, ScavengerGameModeComponentTestAccess::getPhase( *pRestored ) );
     SW_EXPECT_TRUE( StateBytesTestUtil::hasSameState( *pDirector, *pRestored ) );
     restoredManager.endPlay();
     manager.endPlay();
@@ -342,7 +359,7 @@ SW_TEST_CASE( ScavengerGameModeTest, TerminalRoutesToAnotherMoon )
     lever._bLeverTriggered = SW_TRUE;
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) );
     manager.update( GameSeconds{ kScavengerGameModeStep } );
-    SW_EXPECT_EQUAL( 5, pDirector->getGroundScrapCount() );
+    SW_EXPECT_EQUAL( 5, ScavengerGameModeComponentTestAccess::getGroundScrapCount( *pDirector ) );
     manager.endPlay();
 }
 
@@ -380,7 +397,7 @@ SW_TEST_CASE( ScavengerGameModeTest, ClockRunsOnlyOnTheMoonAndWeatherScalesTheSc
     SW_EXPECT_TRUE( pState->getClock().getHour() > 6.0f );
     SW_EXPECT_TRUE( pDirector->submitCrewCommand( 0, lever ) ); // 우주선을 떠나지 않았다
     manager.update( GameSeconds{ kScavengerGameModeStep } );
-    SW_EXPECT_EQUAL( ScavengerPhase::InOrbit, pDirector->getPhase() );
+    SW_EXPECT_EQUAL( ScavengerPhase::InOrbit, ScavengerGameModeComponentTestAccess::getPhase( *pDirector ) );
     SW_EXPECT_EQUAL( 1, pState->getClock().getDay() );
     SW_EXPECT_NEAR( 6.0f, pState->getClock().getHour(), 1.0e-2f );
     manager.endPlay();

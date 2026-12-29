@@ -150,11 +150,12 @@ namespace sw
         ExtensionSceneProxyRegistration( const ExtensionSceneProxyRegistration& )            = delete;
         ExtensionSceneProxyRegistration& operator=( const ExtensionSceneProxyRegistration& ) = delete;
 
-        bool isRegistered() const { return _id.isValid(); }
         /** @brief 프록시 갱신을 올립니다(값을 캡처한 함수). 렌더 스레드가 다음 프레임 시작에 프록시에 적용합니다. 등록하지 못한 등록이면 false 입니다. */
         [[nodiscard]] bool update( ExtensionProxyUpdateFunction update );
 
     private:
+        friend struct ExtensionSceneProxyRegistrationTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         RenderExtensionRegistrySubsystem& _registry;
         ExtensionSceneProxyID             _id;
     };

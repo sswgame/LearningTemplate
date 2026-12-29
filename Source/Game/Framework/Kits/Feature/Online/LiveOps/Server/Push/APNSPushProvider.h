@@ -62,6 +62,15 @@ namespace sw
         void        send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now ) override;
         void        update( UnixMilliseconds now ) override;
 
+    private:
+        friend struct APNSPushProviderTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /**
+         * @brief 제공자 토큰이 없거나 낡았으면 새로 서명합니다. 쓸 토큰이 있으면 0, 서명하지 못하면(키가 틀림) 음수입니다.
+         *        403 으로 버린 뒤 최소 간격이 지나지 않았으면 서명하지 않고 남은 시간(양수)을 돌려준다.
+         */
+        [[nodiscard]] Duration ensureProviderToken( UnixMilliseconds now );
+        void                   finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
         /** @brief 알림 본문(JSON)입니다. 문구가 없으면(`PushNotificationMessage::hasAlert` 가 false — `apns-push-type` 이 `background`) 조용한 알림(`content-available`)입니다. 테스트가 봅니다. */
         static string makePayloadJSON( const PushNotificationMessage& message );
         /** @brief 기기 토큰 규칙(16진 글자 1..200 자)입니다. */
@@ -70,14 +79,6 @@ namespace sw
         static PushDeliveryStatus mapStatus( const HTTPClientResponse& response );
         /** @brief 다시 보내기 전에 기다릴 시간입니다. `retry-after`(초)를 따르고, 없는데 5xx 면 애플 문서가 정한 15 분입니다. 그 밖에는 0(발송기의 백오프)입니다. */
         static Duration computeRetryAfter( const HTTPClientResponse& response, UnixMilliseconds now );
-
-    private:
-        /**
-         * @brief 제공자 토큰이 없거나 낡았으면 새로 서명합니다. 쓸 토큰이 있으면 0, 서명하지 못하면(키가 틀림) 음수입니다.
-         *        403 으로 버린 뒤 최소 간격이 지나지 않았으면 서명하지 않고 남은 시간(양수)을 돌려준다.
-         */
-        [[nodiscard]] Duration ensureProviderToken( UnixMilliseconds now );
-        void                   finishSend( uint64 deliveryID, const HTTPClientResponse& response, UnixMilliseconds now );
 
     private:
         APNSPushSettings      _settings;

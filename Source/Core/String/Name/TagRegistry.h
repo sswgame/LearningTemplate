@@ -50,8 +50,6 @@ namespace sw
         [[nodiscard]] static bool containsSelfOrDescendant( const vector<TagID>& tags, TagID parent );
         /** @brief @p tag 의 부모입니다. 뿌리 태그 · 빈 태그 · 선언되지 않은 태그면 빈 태그입니다. */
         [[nodiscard]] static TagID getParent( TagID tag );
-        /** @brief 선언된 태그 수입니다. */
-        [[nodiscard]] static size_t getCount();
         /** @brief 선언된 태그를 전체 이름순(대소문자 무시)으로 @p outTags 에 채웁니다(먼저 비운다). 에디터의 태그 선택기가 읽는다. */
         static void collectAll( vector<TagID>& outTags );
         /**
@@ -59,5 +57,11 @@ namespace sw
          * @return 선언되지 않았으면 `NotFound`, 아직 자식이 선언돼 있으면 `InvalidArgument` 이고 표는 그대로입니다.
          */
         [[nodiscard]] static expected<void> remove( TagID tag );
+
+    private:
+        friend struct TagRegistryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 선언된 태그 수입니다. */
+        [[nodiscard]] static size_t getCount();
     };
 } // namespace sw

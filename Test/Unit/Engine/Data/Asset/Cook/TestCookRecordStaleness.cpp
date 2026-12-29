@@ -8,6 +8,7 @@
 #include "Engine/Data/Content/CookJob.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Asset/Cook/CookRecordTestAccess.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestCookRecordStaleness )
@@ -141,7 +142,7 @@ SW_TEST_CASE( CookRecordStalenessTest, ZeroHashRecordIsNeverFresh )
     const ScopedScratchDomain domain;
     const AbsolutePath        recordPath = test::makeScratchPath( "zero.cookrec" );
     const string              inputID{ ScopedScratchDomain::makeID( "zero.txt" ).view() };
-    string                    text       = CookRecord::makeHeader();
+    string                    text = CookRecordTestAccess::makeHeader();
     text.append( "\nkey 0000000000000001\noutput 0000000000001234\nAsset 0000000000000000 " ).append( inputID ).append( "\n" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( recordPath, text ).has_value() );
 

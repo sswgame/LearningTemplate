@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestArchive )
 
@@ -77,7 +78,7 @@ SW_TEST_CASE( ArchiveTest, TruncatedValueReadsLeaveTargetsUntouched )
         sw::Archive reader( writer.getData(), writer.getSize() );
         SW_EXPECT_TRUE( reader.readString().empty() );
         SW_EXPECT_TRUE( reader.isError() );
-        SW_EXPECT_EQUAL( 0ull, reader.readVarUint() ); // 실패 뒤의 읽기도 0 이다
+        SW_EXPECT_EQUAL( 0ull, sw::ArchiveTestAccess::readVarUint( reader ) ); // 실패 뒤의 읽기도 0 이다
         SW_EXPECT_TRUE( reader.isError() );
     }
     {
@@ -366,9 +367,6 @@ SW_TEST_CASE( ArchiveTest, ArchiveErrorTrackingAndSafetyHelpers )
     SW_EXPECT_TRUE( readArch.isError() );
     SW_EXPECT_FALSE( readArch.isOk() );
     SW_EXPECT_FALSE( static_cast<bool>( readArch ) );
-
-    readArch.clearError();
-    SW_EXPECT_TRUE( readArch.isOk() );
 }
 
 /**
@@ -478,9 +476,9 @@ SW_TEST_CASE( ArchiveTest, SecretArchiveWritesSameBytes )
         arch << uint32{ 7 } << sw::string_view( "password-hash" );
         for ( uint64 value = 0; value < 200; ++value )
         {
-            arch.writeVarUint( value * 1000003u ); // 여러 번 늘게 한다
+            sw::ArchiveTestAccess::writeVarUint( arch, value * 1000003u ); // 여러 번 늘게 한다
         }
-        arch.writeVarInt( -5 );
+        sw::ArchiveTestAccess::writeVarInt( arch, -5 );
     };
     sw::Archive plain;
     writeSample( plain );
@@ -522,15 +520,15 @@ SW_TEST_CASE( ArchiveTest, VarIntAndZigZagBoundaryEncoding )
     const uint64 u64Large = 0x123456789ABCDEFull;
     const uint64 u64Max   = 0xFFFFFFFFFFFFFFFFull;
 
-    writeArch.writeVarUint( u0 );
-    writeArch.writeVarUint( u1 );
-    writeArch.writeVarUint( u127 );
-    writeArch.writeVarUint( u128 );
-    writeArch.writeVarUint( u16383 );
-    writeArch.writeVarUint( u16384 );
-    writeArch.writeVarUint( u32Max );
-    writeArch.writeVarUint( u64Large );
-    writeArch.writeVarUint( u64Max );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u0 );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u1 );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u127 );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u128 );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u16383 );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u16384 );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u32Max );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u64Large );
+    sw::ArchiveTestAccess::writeVarUint( writeArch, u64Max );
 
     // 2) VarInt (ZigZag) 경계값 (음수 포함)
     const int64 i0           = 0;
@@ -543,15 +541,15 @@ SW_TEST_CASE( ArchiveTest, VarIntAndZigZagBoundaryEncoding )
     const int64 iNeg2Billion = -2147483648ll;
     const int64 iNegLarge    = -9223372036854775807ll;
 
-    writeArch.writeVarInt( i0 );
-    writeArch.writeVarInt( iNeg1 );
-    writeArch.writeVarInt( iNeg2 );
-    writeArch.writeVarInt( i63 );
-    writeArch.writeVarInt( iNeg64 );
-    writeArch.writeVarInt( iNeg128 );
-    writeArch.writeVarInt( iNeg32768 );
-    writeArch.writeVarInt( iNeg2Billion );
-    writeArch.writeVarInt( iNegLarge );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, i0 );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg1 );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg2 );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, i63 );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg64 );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg128 );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg32768 );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg2Billion );
+    sw::ArchiveTestAccess::writeVarInt( writeArch, iNegLarge );
 
     // 3) 개별 바이트 수 검증
     sw::vector<uint8> testBuffer;
@@ -572,15 +570,15 @@ SW_TEST_CASE( ArchiveTest, VarIntAndZigZagBoundaryEncoding )
     sw::Archive readArch( writeArch.getData(), writeArch.getSize() );
 
     uint64 outU0 = 99, outU1 = 99, outU127 = 99, outU128 = 99, outU16383 = 99, outU16384 = 99, outU32Max = 99, outU64Large = 99, outU64Max = 99;
-    outU0       = readArch.readVarUint();
-    outU1       = readArch.readVarUint();
-    outU127     = readArch.readVarUint();
-    outU128     = readArch.readVarUint();
-    outU16383   = readArch.readVarUint();
-    outU16384   = readArch.readVarUint();
-    outU32Max   = readArch.readVarUint();
-    outU64Large = readArch.readVarUint();
-    outU64Max   = readArch.readVarUint();
+    outU0       = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU1       = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU127     = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU128     = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU16383   = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU16384   = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU32Max   = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU64Large = sw::ArchiveTestAccess::readVarUint( readArch );
+    outU64Max   = sw::ArchiveTestAccess::readVarUint( readArch );
     SW_EXPECT_FALSE( readArch.isError() );
 
     SW_EXPECT_EQUAL( u0, outU0 );
@@ -594,15 +592,15 @@ SW_TEST_CASE( ArchiveTest, VarIntAndZigZagBoundaryEncoding )
     SW_EXPECT_EQUAL( u64Max, outU64Max );
 
     int64 outI0 = 99, outINeg1 = 99, outINeg2 = 99, outI63 = 99, outINeg64 = 99, outINeg128 = 99, outINeg32768 = 99, outINeg2Billion = 99, outINegLarge = 99;
-    outI0           = readArch.readVarInt();
-    outINeg1        = readArch.readVarInt();
-    outINeg2        = readArch.readVarInt();
-    outI63          = readArch.readVarInt();
-    outINeg64       = readArch.readVarInt();
-    outINeg128      = readArch.readVarInt();
-    outINeg32768    = readArch.readVarInt();
-    outINeg2Billion = readArch.readVarInt();
-    outINegLarge    = readArch.readVarInt();
+    outI0           = sw::ArchiveTestAccess::readVarInt( readArch );
+    outINeg1        = sw::ArchiveTestAccess::readVarInt( readArch );
+    outINeg2        = sw::ArchiveTestAccess::readVarInt( readArch );
+    outI63          = sw::ArchiveTestAccess::readVarInt( readArch );
+    outINeg64       = sw::ArchiveTestAccess::readVarInt( readArch );
+    outINeg128      = sw::ArchiveTestAccess::readVarInt( readArch );
+    outINeg32768    = sw::ArchiveTestAccess::readVarInt( readArch );
+    outINeg2Billion = sw::ArchiveTestAccess::readVarInt( readArch );
+    outINegLarge    = sw::ArchiveTestAccess::readVarInt( readArch );
     SW_EXPECT_FALSE( readArch.isError() );
 
     SW_EXPECT_EQUAL( i0, outI0 );
@@ -672,7 +670,7 @@ SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
     const auto writeSample = []( sw::Archive& arch )
     {
         arch << uint32{ 7 } << sw::string_view( "knight" );
-        arch.writeVarUint( uint64{ 300 } );
+        sw::ArchiveTestAccess::writeVarUint( arch, uint64{ 300 } );
     };
     sw::Archive fresh;
     writeSample( fresh );

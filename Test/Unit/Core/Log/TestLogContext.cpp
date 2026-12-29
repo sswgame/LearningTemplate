@@ -7,7 +7,10 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/Backend/AsyncLogBackendTestAccess.h"
 #include "Unit/Core/Log/FormattedLogCapture.h"
+#include "Unit/Core/Log/LogContextTestAccess.h"
+#include "Unit/Core/Log/LogOnceTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestLogContext )
 
@@ -26,7 +29,7 @@ namespace
 
     void readOtherThread( bool* pOutEmpty )
     {
-        *pOutEmpty = LogContext::getCurrent().isEmpty();
+        *pOutEmpty = LogContextTestAccess::isEmpty( LogContext::getCurrent() );
     }
 
     string makeFormatTag( const LogContext& context )
@@ -39,7 +42,7 @@ namespace
 
 SW_TEST_CASE( LogContextTest, ScopeRestoresThePreviousContext )
 {
-    SW_EXPECT_TRUE( LogContext::getCurrent().isEmpty() );
+    SW_EXPECT_TRUE( LogContextTestAccess::isEmpty( LogContext::getCurrent() ) );
     LogContext outer;
     outer._principalID = 1;
     {
@@ -53,7 +56,7 @@ SW_TEST_CASE( LogContextTest, ScopeRestoresThePreviousContext )
         }
         SW_EXPECT_EQUAL( LogContext::getCurrent()._principalID, uint64( 1 ) );
     }
-    SW_EXPECT_TRUE( LogContext::getCurrent().isEmpty() );
+    SW_EXPECT_TRUE( LogContextTestAccess::isEmpty( LogContext::getCurrent() ) );
 }
 
 SW_TEST_CASE( LogContextTest, ThreadsDoNotShareTheContext )
@@ -94,7 +97,7 @@ SW_TEST_CASE( LogContextTest, OnlyLinesWithAContextCarryTheTag )
     logger.initialize();
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture*            pCapture = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
     LogContextEntryCapture entryCapture;
     const Subscription     subscription = logger.registerLogWrittenListener( SW_DELEGATE_METHOD( LogWrittenDelegate, &LogContextEntryCapture::onLog, &entryCapture ) );
 
@@ -115,7 +118,7 @@ SW_TEST_CASE( LogContextTest, OnlyLinesWithAContextCarryTheTag )
     SW_EXPECT_TRUE_MSG( tagged.find( "[Test] [Info] [trace=0123456789abcdef0000000000000001 acct=0000000000000042] - context line\n" ) != string::npos,
                         tagged.c_str() );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( entryCapture._entries.size() ) );
-    SW_EXPECT_TRUE( entryCapture._entries[0]._metadata._context.isEmpty() );
+    SW_EXPECT_TRUE( LogContextTestAccess::isEmpty( entryCapture._entries[0]._metadata._context ) );
     SW_EXPECT_TRUE( entryCapture._entries[1]._metadata._context._traceID == context._traceID );
     SW_EXPECT_EQUAL( entryCapture._entries[1]._metadata._context._principalID, uint64( 0x42 ) );
 }
@@ -129,7 +132,7 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
     logger.initialize();
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture*            pCapture = output.get();
-    SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
+    SW_REQUIRE_TRUE( AsyncLogBackendTestAccess::addOutput( logger, std::move( output ) ) );
 
     LogClock clock      = LogClock::Frame;
     uint64   tickNumber = 1;
@@ -174,11 +177,11 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
  */
 SW_TEST_CASE( LogContextTest, LogOnceClaimsOncePerScopeAndType )
 {
-    LogOnce::clearClaims();
+    LogOnceTestAccess::clearClaims();
     SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
     SW_EXPECT_FALSE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
     SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::UnknownEnumerator, 7 ) ); // 종류마다 키 공간이 따로다
-    LogOnce::clearClaims();
+    LogOnceTestAccess::clearClaims();
     SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
 }
 

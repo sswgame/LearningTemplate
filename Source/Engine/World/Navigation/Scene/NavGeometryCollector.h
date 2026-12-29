@@ -45,6 +45,10 @@ namespace sw
                                                      const vector<INavGeometrySource*>& sources, NavPendingMeshPolicy arrival, NavMeshGeometry& outGeometry );
         /** @brief 베이크 경계 — 표면의 상자(있으면)와 기하 경계의 겹침입니다. */
         static AABB computeBakeBounds( const NavMeshSurfaceComponent* pSurface, const NavMeshGeometry& geometry );
+
+    private:
+        friend struct NavGeometryCollectorTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 기하 경계를 표면 상자로 자릅니다. 둘이 겹치지 않으면 표면 상자입니다. */
         static AABB clipToSurfaceBox( const AABB& geometryBounds, const AABB& surfaceBox );
     };

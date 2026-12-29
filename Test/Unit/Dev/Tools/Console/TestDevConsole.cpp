@@ -10,6 +10,8 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/GlobalVariable/GlobalVariableManagerTestAccess.h"
+#include "Unit/Dev/Tools/Console/DevConsoleTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestDevConsole )
 
@@ -68,7 +70,7 @@ SW_TEST_CASE( DevConsoleTest, CommandFailureIsAFailedLine )
     SW_EXPECT_EQUAL( string( "done" ), console.getOutput()[1]._text );
     SW_EXPECT_TRUE( console.getOutput()[1]._bError == SW_FALSE );
 
-    console.clearOutput();
+    DevConsoleTestAccess::clearOutput( console );
     SW_EXPECT_TRUE( console.submit( "test.result fail" ) == DevConsoleResult::Failed );
     SW_REQUIRE_EQUAL( size_t{ 3 }, console.getOutput().size() );
     SW_EXPECT_EQUAL( string( "boom" ), console.getOutput()[1]._text );
@@ -91,8 +93,8 @@ SW_TEST_CASE( DevConsoleTest, SecretArgumentStaysOutOfHistoryAndOutput )
     SW_REQUIRE_TRUE( command.isRegistered() );
     DevConsole console( nullptr );
     SW_EXPECT_TRUE( console.submit( "test.secretlogin alice hunter2" ) == DevConsoleResult::Ok );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, console.getHistory().size() );
-    SW_EXPECT_EQUAL( string( "test.secretlogin alice ***" ), console.getHistory()[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, DevConsoleTestAccess::getHistory( console ).size() );
+    SW_EXPECT_EQUAL( string( "test.secretlogin alice ***" ), DevConsoleTestAccess::getHistory( console )[0] );
     SW_REQUIRE_EQUAL( size_t{ 2 }, console.getOutput().size() );
     SW_EXPECT_EQUAL( string( "> test.secretlogin alice ***" ), console.getOutput()[0]._text );
     SW_EXPECT_EQUAL( string( "accepted" ), console.getOutput()[1]._text );
@@ -107,8 +109,8 @@ SW_TEST_CASE( DevConsoleTest, SecretVariableStaysOutOfHistoryAndOutput )
     GlobalVariableManager variables;
     GlobalSecret          token;
     GlobalString          label;
-    SW_REQUIRE_TRUE( variables.registerVariable( "gv_testToken", token, string{}, "test" ) );
-    SW_REQUIRE_TRUE( variables.registerVariable( "gv_testLabel", label, string{}, "test" ) );
+    SW_REQUIRE_TRUE( GlobalVariableManagerTestAccess::registerVariable( variables, "gv_testToken", token, string{}, "test" ) );
+    SW_REQUIRE_TRUE( GlobalVariableManagerTestAccess::registerVariable( variables, "gv_testLabel", label, string{}, "test" ) );
     DevConsole console( &variables );
     SW_EXPECT_TRUE( console.submit( "gv_testToken hunter2" ) == DevConsoleResult::Ok );
     SW_EXPECT_EQUAL( string_view( "hunter2" ), token.reveal().view() );
@@ -118,10 +120,10 @@ SW_TEST_CASE( DevConsoleTest, SecretVariableStaysOutOfHistoryAndOutput )
     SW_EXPECT_TRUE( console.submit( "gv_testLabel visible" ) == DevConsoleResult::Ok );
 
     const string histories[] = { string( "gv_testToken ***" ), string( "set gv_testToken ***" ), string( "get gv_testToken" ), string( "gv_testLabel visible" ) };
-    SW_REQUIRE_EQUAL( size_t{ SW_COUNT_OF( histories ) }, console.getHistory().size() );
+    SW_REQUIRE_EQUAL( size_t{ SW_COUNT_OF( histories ) }, DevConsoleTestAccess::getHistory( console ).size() );
     for ( size_t lineIndex = 0; lineIndex < SW_COUNT_OF( histories ); ++lineIndex )
     {
-        SW_EXPECT_EQUAL( histories[lineIndex], console.getHistory()[lineIndex] );
+        SW_EXPECT_EQUAL( histories[lineIndex], DevConsoleTestAccess::getHistory( console )[lineIndex] );
     }
     for ( const DevConsoleLine& line : console.getOutput() )
     {
@@ -140,11 +142,11 @@ SW_TEST_CASE( DevConsoleTest, ClearEmptiesTheOutputAndKeepsTheHistory )
 
     SW_EXPECT_TRUE( console.submit( "  clear " ) == DevConsoleResult::Ok );
     SW_EXPECT_TRUE( console.getOutput().empty() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, console.getHistory().size() );
-    SW_EXPECT_EQUAL( string( "clear" ), console.getHistory()[0] );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, DevConsoleTestAccess::getHistory( console ).size() );
+    SW_EXPECT_EQUAL( string( "clear" ), DevConsoleTestAccess::getHistory( console )[0] );
 
     console.appendNote( "three" );
-    console.clearOutput();
+    DevConsoleTestAccess::clearOutput( console );
     SW_EXPECT_TRUE( console.getOutput().empty() );
 }
 
@@ -158,7 +160,7 @@ SW_TEST_CASE( DevConsoleTest, ClearIsABuiltinCommand )
     SW_EXPECT_TRUE( reply.has_value() && reply->empty() );
 
     vector<string> candidates;
-    console.collectCompletions( "cle", candidates );
+    DevConsoleTestAccess::collectCompletions( console, "cle", candidates );
     SW_EXPECT_TRUE( VectorUtil::contains( candidates, string( "clear" ) ) );
 }
 

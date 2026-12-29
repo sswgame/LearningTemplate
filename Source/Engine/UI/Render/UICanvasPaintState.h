@@ -73,39 +73,13 @@ namespace sw
         void addLayerHideRequest( UILayerMask layers );
         /** @brief @p layers 의 레이어마다 숨김 요청 수를 하나 내리고(0 아래로는 내리지 않는다) 숨긴 레이어 집합을 다시 만듭니다. */
         void        removeLayerHideRequest( UILayerMask layers );
-        bool        isLayerHidden( UILayer layer ) const { return _layerHideCounts[static_cast<uint32>( layer )] > 0; }
         UILayerMask getHiddenLayers() const { return _hiddenLayers; }
 
         // --- 그리기 목록 ---------------------------------------------------------------
-        /**
-         * @brief 화면을 그리기 순서(@p screens)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
-         * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
-         */
-        void paintScreens( const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
         /** @brief `paintScreens` 를 태스크로 띄웁니다(작업 풀이 없으면 그 자리에서 칠한다). @p screens · @p input 은 기다리기 전까지 살아 있고 고치지 않는다. */
         void launchPaint( const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
         /** @brief 띄운 그리기를 기다립니다. 띄운 것이 없으면 바로 돌아옵니다. 그리기 태스크 안에서는 부르지 않는다. */
         void waitPaint() const;
-        /**
-         * @brief 트리 순회 앞의 재사용 조건입니다. 지난 목록이 트리 출력만으로 이루어졌고 @p bReusableFrame(포커스 테두리 · 화면 막기 없음)이며
-         *        숨긴 레이어 · 화면 수 · 대상 크기가 지난 그리기와 같으면 true 입니다.
-         */
-        [[nodiscard]] bool canReuseLastCanvas( bool bReusableFrame, size_t screenCount, const float2& targetSize ) const;
-        /** @brief 지난 그리기의 @p index 번째 트리가 @p tree 이면 true 입니다(`canReuseLastCanvas` 가 화면 수를 맞춘 뒤에 부른다). */
-        [[nodiscard]] bool isPaintedTree( size_t index, const WidgetTree& tree ) const { return _paintedTrees[index] == &tree; }
-        /** @brief 지난 목록을 그대로 쓴다. 미룬 위젯은 다시 무효화되므로 재사용한 프레임에는 미룬 글리프가 없다. */
-        void markLastCanvasReused() { _deferredGlyphCount = 0; }
-        /**
-         * @brief 새로 칠할 준비를 합니다. 지난 트리 순서를 비우고(부르는 쪽이 `addPaintedTree` 로 채운다) 재사용 조건과 숨긴 레이어를 기록한 뒤,
-         *        칠하는 중인 목록을 비워 대상 크기 @p targetSize 로 돌려줍니다.
-         */
-        CanvasDrawList& beginPaint( bool bReusableFrame, const float2& targetSize );
-        void            addPaintedTree( const WidgetTree& tree ) { _paintedTrees.push_back( &tree ); }
-        /**
-         * @brief 칠하기를 끝냅니다. 칠한 목록이 지난 목록과 내용이 다를 때만 새 공유 목록으로 내고(복사하지 않는다 — 맞바꾼다) 내용 번호를 올립니다.
-         * @details 렌더 스레드가 지난 목록을 들고 있을 수 있어 제자리에 쓰지 않는다. 아무도 들고 있지 않은 그 전 목록이 있으면 그 저장소를 다시 쓴다.
-         */
-        void endPaint( uint32 deferredGlyphCount );
         /** @brief 칠하기 문맥(`UIPaintContext::_pScratch`)으로 넘기는 순회 스크래치입니다. */
         UIPaintScratch* getPaintScratch() const
         {
@@ -142,10 +116,37 @@ namespace sw
         }
 
     private:
+        friend struct UICanvasPaintStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 레이어마다의 숨김 요청 수에서 `_hiddenLayers` 를 다시 만듭니다. */
         void rebuildHiddenLayers();
         /** @brief 띄운 그리기의 본문입니다(`launchPaint` 가 담은 값으로 `paintScreens`). */
         void runPaintScreensJob();
+        /**
+         * @brief 화면을 그리기 순서(@p screens)로 칠합니다. 지난 프레임과 같은 화면 · 같은 출력이면 이어 붙이기를 건너뛰고 지난 목록을 다시 쓴다.
+         * @details 탐색 입력 방식이면 포커스 테두리를 그 화면 위에 덧그린다(@p input). @p bSuppressed 면 게임 화면 목록을 비운다(`UISubsystem::setOnScreenSuppressed`).
+         */
+        void paintScreens( const vector<unique_ptr<UIScreen>>& screens, const UIInputRouter& input, const UIPaintContext& context, const float2& physicalSize, bool bSuppressed );
+        /**
+         * @brief 트리 순회 앞의 재사용 조건입니다. 지난 목록이 트리 출력만으로 이루어졌고 @p bReusableFrame(포커스 테두리 · 화면 막기 없음)이며
+         *        숨긴 레이어 · 화면 수 · 대상 크기가 지난 그리기와 같으면 true 입니다.
+         */
+        [[nodiscard]] bool canReuseLastCanvas( bool bReusableFrame, size_t screenCount, const float2& targetSize ) const;
+        /** @brief 지난 그리기의 @p index 번째 트리가 @p tree 이면 true 입니다(`canReuseLastCanvas` 가 화면 수를 맞춘 뒤에 부른다). */
+        [[nodiscard]] bool isPaintedTree( size_t index, const WidgetTree& tree ) const { return _paintedTrees[index] == &tree; }
+        /** @brief 지난 목록을 그대로 쓴다. 미룬 위젯은 다시 무효화되므로 재사용한 프레임에는 미룬 글리프가 없다. */
+        void markLastCanvasReused() { _deferredGlyphCount = 0; }
+        /**
+         * @brief 새로 칠할 준비를 합니다. 지난 트리 순서를 비우고(부르는 쪽이 `addPaintedTree` 로 채운다) 재사용 조건과 숨긴 레이어를 기록한 뒤,
+         *        칠하는 중인 목록을 비워 대상 크기 @p targetSize 로 돌려줍니다.
+         */
+        CanvasDrawList& beginPaint( bool bReusableFrame, const float2& targetSize );
+        void            addPaintedTree( const WidgetTree& tree ) { _paintedTrees.push_back( &tree ); }
+        /**
+         * @brief 칠하기를 끝냅니다. 칠한 목록이 지난 목록과 내용이 다를 때만 새 공유 목록으로 내고(복사하지 않는다 — 맞바꾼다) 내용 번호를 올립니다.
+         * @details 렌더 스레드가 지난 목록을 들고 있을 수 있어 제자리에 쓰지 않는다. 아무도 들고 있지 않은 그 전 목록이 있으면 그 저장소를 다시 쓴다.
+         */
+        void endPaint( uint32 deferredGlyphCount );
 
     private:
         UICanvasOutput            _canvas;                         ///< 화면 UI 의 그리기 목록(사진 캡처가 읽는 출력에 그린다)

@@ -12,6 +12,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
+namespace sw
+{
+    /** @struct LensFlareSpriteBufferTestAccess @brief `LensFlareSpriteBuffer` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct LensFlareSpriteBufferTestAccess
+    {
+        static bool    projectLight( const LensFlareRequest& request, const float4x4& viewProj, float3& outNdcDepth ) { return LensFlareSpriteBuffer::projectLight( request, viewProj, outNdcDepth ); }
+        static float32 computeEdgeFade( const float2& ndc, float32 edgeFade ) { return LensFlareSpriteBuffer::computeEdgeFade( ndc, edgeFade ); }
+        static float2  computeElementCenter( const float2& lightNdc, float32 axisPosition ) { return LensFlareSpriteBuffer::computeElementCenter( lightNdc, axisPosition ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestLensFlare )
 
 using namespace sw;
@@ -70,12 +81,12 @@ namespace
 SW_TEST_CASE( LensFlareTest, ProjectsPointLightInsideScreenOnly )
 {
     float3 ndcDepth{};
-    SW_EXPECT_TRUE( LensFlareSpriteBuffer::projectLight( LensFlareTestUtil::makePointRequest( float3{ 0.5f, -0.25f, 0.3f } ), float4x4::Identity, ndcDepth ) );
+    SW_EXPECT_TRUE( LensFlareSpriteBufferTestAccess::projectLight( LensFlareTestUtil::makePointRequest( float3{ 0.5f, -0.25f, 0.3f } ), float4x4::Identity, ndcDepth ) );
     SW_EXPECT_NEAR( 0.5f, ndcDepth._x, 1e-6f );
     SW_EXPECT_NEAR( -0.25f, ndcDepth._y, 1e-6f );
     SW_EXPECT_NEAR( 0.3f, ndcDepth._z, 1e-6f );
-    SW_EXPECT_FALSE( LensFlareSpriteBuffer::projectLight( LensFlareTestUtil::makePointRequest( float3{ 1.5f, 0.0f, 0.3f } ), float4x4::Identity, ndcDepth ) );
-    SW_EXPECT_FALSE( LensFlareSpriteBuffer::projectLight( LensFlareTestUtil::makePointRequest( float3{ 0.0f, 0.0f, 1.5f } ), float4x4::Identity, ndcDepth ) );
+    SW_EXPECT_FALSE( LensFlareSpriteBufferTestAccess::projectLight( LensFlareTestUtil::makePointRequest( float3{ 1.5f, 0.0f, 0.3f } ), float4x4::Identity, ndcDepth ) );
+    SW_EXPECT_FALSE( LensFlareSpriteBufferTestAccess::projectLight( LensFlareTestUtil::makePointRequest( float3{ 0.0f, 0.0f, 1.5f } ), float4x4::Identity, ndcDepth ) );
 }
 
 /** @brief [LensFlareTest] 방향광은 빛이 오는 쪽(나아가는 방향의 반대)을 무한히 먼 점으로 투영하고 깊이는 1 이다. w 가 0 이하(카메라 뒤)면 없다 */
@@ -86,34 +97,34 @@ SW_TEST_CASE( LensFlareTest, ProjectsDirectionalLightAtFarPlane )
     request._direction       = float3{ 0.0f, 0.0f, -1.0f }; // 빛은 +z 쪽에서 온다
     float3 ndcDepth{};
     // 단위 행렬에서 방향(w 0)의 투영 w 는 0 이다 — 카메라 면 위의 점이라 그릴 수 없다.
-    SW_EXPECT_FALSE( LensFlareSpriteBuffer::projectLight( request, float4x4::Identity, ndcDepth ) );
+    SW_EXPECT_FALSE( LensFlareSpriteBufferTestAccess::projectLight( request, float4x4::Identity, ndcDepth ) );
 
     float4x4 viewProj  = float4x4::Identity;
     viewProj._34       = 1.0f; // w = z + w(원근의 w 처럼 — 방향은 w 0 이라 z 가 된다)
     request._direction = float3{ -0.2f, 0.0f, -1.0f };
-    SW_REQUIRE_TRUE( LensFlareSpriteBuffer::projectLight( request, viewProj, ndcDepth ) );
+    SW_REQUIRE_TRUE( LensFlareSpriteBufferTestAccess::projectLight( request, viewProj, ndcDepth ) );
     SW_EXPECT_NEAR( 0.2f, ndcDepth._x, 1e-5f );
     SW_EXPECT_NEAR( 1.0f, ndcDepth._z, 0.0f );
     request._direction = float3{ 0.0f, 0.0f, 1.0f }; // 빛이 카메라 뒤에서 온다
-    SW_EXPECT_FALSE( LensFlareSpriteBuffer::projectLight( request, viewProj, ndcDepth ) );
+    SW_EXPECT_FALSE( LensFlareSpriteBufferTestAccess::projectLight( request, viewProj, ndcDepth ) );
 }
 
 /** @brief [LensFlareTest] 가장자리 감쇠는 가운데 1, 감쇠 폭 안에서 끝까지 거리에 비례, 화면 끝에서 0 이다. 폭 0 이면 화면 안은 1 이다 */
 SW_TEST_CASE( LensFlareTest, EdgeFadeFallsTowardScreenBorder )
 {
-    SW_EXPECT_NEAR( 1.0f, LensFlareSpriteBuffer::computeEdgeFade( float2{ 0.0f, 0.0f }, 0.2f ), 0.0f );
-    SW_EXPECT_NEAR( 0.5f, LensFlareSpriteBuffer::computeEdgeFade( float2{ 0.9f, 0.1f }, 0.2f ), 1e-5f );
-    SW_EXPECT_NEAR( 0.0f, LensFlareSpriteBuffer::computeEdgeFade( float2{ 0.2f, -1.0f }, 0.2f ), 1e-6f );
-    SW_EXPECT_NEAR( 1.0f, LensFlareSpriteBuffer::computeEdgeFade( float2{ 0.99f, 0.0f }, 0.0f ), 0.0f );
+    SW_EXPECT_NEAR( 1.0f, LensFlareSpriteBufferTestAccess::computeEdgeFade( float2{ 0.0f, 0.0f }, 0.2f ), 0.0f );
+    SW_EXPECT_NEAR( 0.5f, LensFlareSpriteBufferTestAccess::computeEdgeFade( float2{ 0.9f, 0.1f }, 0.2f ), 1e-5f );
+    SW_EXPECT_NEAR( 0.0f, LensFlareSpriteBufferTestAccess::computeEdgeFade( float2{ 0.2f, -1.0f }, 0.2f ), 1e-6f );
+    SW_EXPECT_NEAR( 1.0f, LensFlareSpriteBufferTestAccess::computeEdgeFade( float2{ 0.99f, 0.0f }, 0.0f ), 0.0f );
 }
 
 /** @brief [LensFlareTest] 원소 자리는 빛(0) → 가운데(1) 축 위이고 1 너머는 반대쪽이다 */
 SW_TEST_CASE( LensFlareTest, ElementCenterFollowsLightAxis )
 {
     const float2 light{ 0.6f, -0.4f };
-    const float2 atLight  = LensFlareSpriteBuffer::computeElementCenter( light, 0.0f );
-    const float2 atCenter = LensFlareSpriteBuffer::computeElementCenter( light, 1.0f );
-    const float2 mirrored = LensFlareSpriteBuffer::computeElementCenter( light, 2.0f );
+    const float2 atLight  = LensFlareSpriteBufferTestAccess::computeElementCenter( light, 0.0f );
+    const float2 atCenter = LensFlareSpriteBufferTestAccess::computeElementCenter( light, 1.0f );
+    const float2 mirrored = LensFlareSpriteBufferTestAccess::computeElementCenter( light, 2.0f );
     SW_EXPECT_NEAR( 0.6f, atLight._x, 1e-6f );
     SW_EXPECT_NEAR( 0.0f, atCenter._x, 1e-6f );
     SW_EXPECT_NEAR( -0.6f, mirrored._x, 1e-6f );

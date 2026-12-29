@@ -11,5 +11,6 @@ namespace sw
     struct DerivedDataCacheTestAccess : private PassKeyAccess<DerivedDataCacheConstructKey>
     {
         static DerivedDataCache make( vector<DerivedDataLayer> layers ) { return DerivedDataCache{ std::move( layers ), makeKey() }; }
+        static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash ) { return DerivedDataCache::validateEntry( path, keyDescription, outBytes, outPayloadHash ); }
     };
 } // namespace sw

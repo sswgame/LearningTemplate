@@ -13,6 +13,48 @@
 #include "Framework/ThreadTestAccess.h"
 #include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 
+namespace sw
+{
+    /** @struct AssetLoadOperationTestAccess @brief `AssetLoadOperation` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetLoadOperationTestAccess
+    {
+        static void runLoadIfUnclaimed( AssetLoadOperation& self ) { self.runLoadIfUnclaimed(); }
+    };
+
+    /** @struct AssetReadySetTestAccess @brief `AssetReadySet` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AssetReadySetTestAccess
+    {
+        static bool isComplete( const AssetReadySet& self )
+        {
+            return self.countState( AsyncLoadState::Pending ) == 0;
+        }
+
+        static bool isReady( const AssetReadySet& self )
+        {
+            return self.countState( AsyncLoadState::Ready ) == self._operations.size();
+        }
+
+        static bool hasFailed( const AssetReadySet& self )
+        {
+            return self.countState( AsyncLoadState::Failed ) != 0;
+        }
+        static size_t getCount( const AssetReadySet& self ) { return self._operations.size(); }
+
+        static void appendFailures( const AssetReadySet& self, vector<string>& outErrors )
+        {
+            for ( const shared_ptr<AssetLoadOperation>& pOperation : self._operations )
+            {
+                if ( pOperation->getState() != AsyncLoadState::Failed )
+                    continue;
+                utf8 buffers[constant::buffer::kMax1024];
+                formatTruncated( buffers, constant::buffer::kMax1024, "%# %#: %#", pOperation->getTypeName(), pOperation->getPath().c_str(), pOperation->getError().c_str() );
+                outErrors.emplace_back( buffers );
+            }
+        }
+        static size_t countState( const AssetReadySet& self, AsyncLoadState state ) { return self.countState( state ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestAssetHandle )
 
 using namespace sw;
@@ -126,7 +168,7 @@ namespace
         {
             shared_ptr<FakeAssetLoadOperation> pOperation = createOperation();
             pOperation->_bHasCompletion                   = SW_TRUE;
-            pOperation->runLoadIfUnclaimed();
+            AssetLoadOperationTestAccess::runLoadIfUnclaimed( *pOperation );
             return pOperation;
         }
 
@@ -189,7 +231,7 @@ SW_TEST_CASE( AssetHandleTest, WaitRunsTheLoadOnce )
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
 
     SW_EXPECT_NOT_NULL( handle.wait() );
-    pOperation->runLoadIfUnclaimed();
+    AssetLoadOperationTestAccess::runLoadIfUnclaimed( *pOperation );
     SW_EXPECT_EQUAL( 1u, pOperation->_loadCount );
 }
 
@@ -217,7 +259,7 @@ SW_TEST_CASE( AssetHandleTest, MarkedOperationsNeverRunTheLoad )
     pReady->_pAsset                           = sw::make_shared<int32>( 1 );
     AssetLoadOperation::startLoad( pReady, TaskExecutionThread::CallingThread );
     AssetLoadOperation::startLoad( pReady, TaskExecutionThread::Worker );
-    pReady->runLoadIfUnclaimed();
+    AssetLoadOperationTestAccess::runLoadIfUnclaimed( *pReady );
     pReady->wait();
     SW_EXPECT_EQUAL( 0u, pReady->_loadCount );
     SW_EXPECT_EQUAL( AsyncLoadState::Ready, pReady->getState() );
@@ -274,7 +316,7 @@ SW_TEST_CASE( AssetHandleTest, CompletionRunsInThePoll )
     pOperation->_bHasCompletion                   = SW_TRUE;
     SW_EXPECT_FALSE( pOperation->runCompletionIfPending() ); // 로드 전에는 없다
 
-    pOperation->runLoadIfUnclaimed();
+    AssetLoadOperationTestAccess::runLoadIfUnclaimed( *pOperation );
     SW_EXPECT_EQUAL( AsyncLoadState::Pending, pOperation->getState() );
     SW_EXPECT_TRUE( pOperation->exposeIsAwaitingCompletion() );
     SW_EXPECT_EQUAL( 1u, pOperation->_awaitingCount );
@@ -395,7 +437,7 @@ SW_TEST_CASE( AssetHandleTest, WaitSleepsWhileAnotherThreadLoads )
 
     thread loader{ ThreadTestAccess::getKey(), "TestWorker", [&]
     {
-        pOperation->runLoadIfUnclaimed();
+        AssetLoadOperationTestAccess::runLoadIfUnclaimed( *pOperation );
     } };
     while ( bEntered.load() == false )
     {
@@ -448,12 +490,12 @@ SW_TEST_CASE( AssetHandleTest, HandlesShareTheOperationLifetime )
 SW_TEST_CASE( AssetReadySetTest, EmptySetIsReady )
 {
     AssetReadySet readySet;
-    SW_EXPECT_TRUE( readySet.isComplete() );
-    SW_EXPECT_TRUE( readySet.isReady() );
-    SW_EXPECT_FALSE( readySet.hasFailed() );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countState( AsyncLoadState::Pending ) ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countState( AsyncLoadState::Ready ) ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.getCount() ) );
+    SW_EXPECT_TRUE( AssetReadySetTestAccess::isComplete( readySet ) );
+    SW_EXPECT_TRUE( AssetReadySetTestAccess::isReady( readySet ) );
+    SW_EXPECT_FALSE( AssetReadySetTestAccess::hasFailed( readySet ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Pending ) ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Ready ) ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( AssetReadySetTestAccess::getCount( readySet ) ) );
 }
 
 /** @brief [AssetReadySetTest] 읽는 중이 하나라도 있으면 끝나지 않았고, 끝나면 세는 값이 따라온다 */
@@ -463,18 +505,18 @@ SW_TEST_CASE( AssetReadySetTest, CountsFollowTheOperations )
     AssetReadySet                      readySet;
     readySet.add( FakeHandle{ Util::makeReady() } );
     readySet.add( FakeHandle{ pLoading } );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( readySet.getCount() ) );
-    SW_EXPECT_FALSE( readySet.isComplete() );
-    SW_EXPECT_FALSE( readySet.isReady() );
-    SW_EXPECT_FALSE( readySet.hasFailed() );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( readySet.countState( AsyncLoadState::Pending ) ) );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( readySet.countState( AsyncLoadState::Ready ) ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( AssetReadySetTestAccess::getCount( readySet ) ) );
+    SW_EXPECT_FALSE( AssetReadySetTestAccess::isComplete( readySet ) );
+    SW_EXPECT_FALSE( AssetReadySetTestAccess::isReady( readySet ) );
+    SW_EXPECT_FALSE( AssetReadySetTestAccess::hasFailed( readySet ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Pending ) ) );
+    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Ready ) ) );
 
     pLoading->wait();
-    SW_EXPECT_TRUE( readySet.isComplete() );
-    SW_EXPECT_TRUE( readySet.isReady() );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.countState( AsyncLoadState::Pending ) ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( readySet.countState( AsyncLoadState::Ready ) ) );
+    SW_EXPECT_TRUE( AssetReadySetTestAccess::isComplete( readySet ) );
+    SW_EXPECT_TRUE( AssetReadySetTestAccess::isReady( readySet ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Pending ) ) );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( AssetReadySetTestAccess::countState( readySet, AsyncLoadState::Ready ) ) );
 }
 
 /** @brief [AssetReadySetTest] 실패가 있으면 끝났지만 준비되지 않았고, 실패 목록은 "종류 경로: 이유" 를 덧붙인다(앞 내용을 지우지 않는다) */
@@ -483,13 +525,13 @@ SW_TEST_CASE( AssetReadySetTest, FailuresAreReported )
     AssetReadySet readySet;
     readySet.add( FakeHandle{ Util::makeReady() } );
     readySet.add( FakeHandle{ Util::makeFailed( "game/a.mesh", "disk read failed" ) } );
-    SW_EXPECT_TRUE( readySet.isComplete() );
-    SW_EXPECT_FALSE( readySet.isReady() );
-    SW_EXPECT_TRUE( readySet.hasFailed() );
+    SW_EXPECT_TRUE( AssetReadySetTestAccess::isComplete( readySet ) );
+    SW_EXPECT_FALSE( AssetReadySetTestAccess::isReady( readySet ) );
+    SW_EXPECT_TRUE( AssetReadySetTestAccess::hasFailed( readySet ) );
 
     vector<string> errors;
     errors.emplace_back( "earlier" );
-    readySet.appendFailures( errors );
+    AssetReadySetTestAccess::appendFailures( readySet, errors );
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( errors.size() ) );
     SW_EXPECT_TRUE( errors[0] == "earlier" );
     SW_EXPECT_TRUE( errors[1] == "Fake game/a.mesh: disk read failed" );
@@ -507,8 +549,8 @@ SW_TEST_CASE( AssetReadySetTest, SetKeepsOperationsAliveUntilCleared )
     SW_EXPECT_EQUAL( 0, destroyCount );
     readySet.clear();
     SW_EXPECT_EQUAL( 1, destroyCount );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( readySet.getCount() ) );
-    SW_EXPECT_TRUE( readySet.isReady() );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( AssetReadySetTestAccess::getCount( readySet ) ) );
+    SW_EXPECT_TRUE( AssetReadySetTestAccess::isReady( readySet ) );
 }
 
 SW_TEST_FILE_END()

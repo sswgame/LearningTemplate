@@ -5,6 +5,8 @@
 #include "Foundation/AsyncFile/AsyncFileIOSubsystem.h"
 #include "Foundation/AsyncFile/IContentFileSource.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/AsyncFile/AsyncFileIOSubsystemTestAccess.h"
+#include "Unit/Foundation/AsyncFile/MemoryContentFileSourceTestAccess.h"
 #include "Unit/Foundation/AsyncFile/RootedTestPath.h"
 
 SW_TEST_FILE_BEGIN( TestContentFileSource )
@@ -51,8 +53,8 @@ namespace
         static MemoryContentFileSource makeSource()
         {
             MemoryContentFileSource source;
-            source.addFile( makeRootedPath( "packs/a.pack" ), toBytes( "0123456789" ) );
-            source.addFile( makeRootedPath( "packs/sub/b.pack" ), toBytes( "nested" ) );
+            MemoryContentFileSourceTestAccess::addFile( source, makeRootedPath( "packs/a.pack" ), toBytes( "0123456789" ) );
+            MemoryContentFileSourceTestAccess::addFile( source, makeRootedPath( "packs/sub/b.pack" ), toBytes( "nested" ) );
             return source;
         }
     };
@@ -100,7 +102,7 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
         AsyncFileIOSubsystem io;
         AsyncFileIODesc      settings;
         settings._backendType = type;
-        SW_REQUIRE_TRUE( io.initialize( settings ) );
+        SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, settings ) );
 
         const MemoryContentFileSource source = Util::makeSource();
         const AsyncFileHandle         file   = source.open( makeRootedPath( "packs/a.pack" ) );
@@ -120,7 +122,7 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
         whole.wait();
         SW_EXPECT_TRUE( whole.getStatus() == AsyncIOStatus::Succeeded );
 
-        io.shutdown();
+        AsyncFileIOSubsystemTestAccess::shutdown( io );
     }
 }
 
@@ -128,7 +130,7 @@ SW_TEST_CASE( ContentFileSourceTest, MemoryFileGoesThroughAsyncFileIO )
 SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
 {
     AsyncFileIOSubsystem io;
-    SW_REQUIRE_TRUE( io.initialize( AsyncFileIODesc{} ) );
+    SW_REQUIRE_TRUE( AsyncFileIOSubsystemTestAccess::initialize( io, AsyncFileIODesc{} ) );
 
     const MemoryContentFileSource memory = Util::makeSource();
     Util::expectRangeMatchesWholeRead( io, memory, makeRootedPath( "packs/a.pack" ), 3, 5 );
@@ -140,7 +142,7 @@ SW_TEST_CASE( ContentFileSourceTest, RangeMatchesWholeRead )
     SW_EXPECT_LOG( "File.ReadPastEnd" ); // 디스크 소스의 동기 읽기는 끝을 넘는 구간을 거절하며 남긴다
     Util::expectRangeMatchesWholeRead( io, disk, diskPath, 7, 12 );
 
-    io.shutdown();
+    AsyncFileIOSubsystemTestAccess::shutdown( io );
 }
 
 SW_TEST_FILE_END()

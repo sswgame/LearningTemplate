@@ -12,6 +12,15 @@
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
+namespace sw
+{
+    /** @struct TileMapTestAccess @brief `TileMap` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct TileMapTestAccess
+    {
+        static void setOrUpdateWarp( TileMap& self, const TileWarp& warp ) { self.setOrUpdateWarp( warp ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestOverworldTileMover )
 
 using namespace sw;
@@ -210,7 +219,7 @@ SW_TEST_CASE( OverworldTileMoverTest, WarpIsRequestedOnceAndWinsOverEncounter )
     warp._targetMap   = "maps/next.tilemap.xml";
     warp._targetTileX = 7;
     warp._targetTileY = 8;
-    fixture._map.setOrUpdateWarp( warp );
+    TileMapTestAccess::setOrUpdateWarp( fixture._map, warp );
     fixture._map.setEncounter( 3, 2, true );
     OverworldTileMoverRules settings = getSettings( fixture._mover );
     settings._encounterRate          = 1.0f;
@@ -341,10 +350,10 @@ SW_TEST_CASE( OverworldTileMapTest, WarpsReplaceByTileAndRemoveKeepsTheIndex )
     second._tileX     = 1;
     second._tileY     = 1;
     second._targetMap = "maps/b.tilemap.xml";
-    map.setOrUpdateWarp( first );
-    map.setOrUpdateWarp( second );
+    TileMapTestAccess::setOrUpdateWarp( map, first );
+    TileMapTestAccess::setOrUpdateWarp( map, second );
     first._targetMap = "maps/c.tilemap.xml";
-    map.setOrUpdateWarp( first );
+    TileMapTestAccess::setOrUpdateWarp( map, first );
     SW_REQUIRE_NOT_NULL( map.findWarp( 0, 0 ) );
     SW_EXPECT_TRUE( map.findWarp( 0, 0 )->_targetMap == "maps/c.tilemap.xml" );
 

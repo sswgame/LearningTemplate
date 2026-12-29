@@ -186,8 +186,6 @@ namespace sw
         [[nodiscard]] expected<void> addLink( const hashed_string& from, const hashed_string& to, const hashed_string& type, string_view condition, bool bOneWay );
         /** @brief 방에 들어갑니다. 방문과 발견이 되고 이웃 방도 발견됩니다. 처음 방문이면 true 이고, 없는 방은 false 입니다. */
         bool enterArea( const hashed_string& areaID );
-        /** @brief 방을 지도에 드러냅니다. 지도 아이템과 힌트가 씁니다. 새로 드러났으면 true 입니다. */
-        bool discoverArea( const hashed_string& areaID );
         /** @brief 지역의 방을 모두 드러냅니다(층 지도). 새로 드러난 수를 반환합니다. */
         int32 discoverRegion( const hashed_string& region );
 
@@ -223,8 +221,12 @@ namespace sw
         int32                   getVisitedCount() const { return _visitedCount; }
 
     private:
+        friend struct AreaGraphTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 두 방을 바로 잇는 첫 연결입니다(방향 · 잠금은 보지 않는다). 없으면 nullptr 입니다. */
         const AreaLink* findLinkBetween( const hashed_string& firstID, const hashed_string& secondID ) const;
+        /** @brief 방을 지도에 드러냅니다. 지도 아이템과 힌트가 씁니다. 새로 드러났으면 true 입니다. */
+        bool discoverArea( const hashed_string& areaID );
 
     private:
         static constexpr const utf8* kXMLRootName = "AreaGraph"; ///< 루트 원소(`XMLCatalog`)

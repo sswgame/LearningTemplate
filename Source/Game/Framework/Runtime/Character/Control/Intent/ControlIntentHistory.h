@@ -106,12 +106,13 @@ namespace sw
         const ControlIntent* findIntent( int32 trackIndex, uint32 tick ) const;
         /** @brief 트랙의 남은 틱을 처음부터 순서대로 @p outIntents 에 담습니다. 먼저 비우며, 빈 틱이 있으면 false 입니다. */
         [[nodiscard]] bool copyTrack( int32 trackIndex, vector<ControlIntent>& outIntents ) const;
-        int32              getCapacityTicks() const { return _capacityTicks; }
 
         /** @brief 고리에 남아 있는 가장 이른 틱을 반환합니다. */
         static uint32 computeOldestTick( const ControlIntentTrack& track );
 
     private:
+        friend struct ControlIntentHistoryTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 트랙 @p trackIndex 에 @p tick 의도를 잇거나(다음 틱) 그 틱부터 다시 쌓습니다. */
         void appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent );
         /** @brief 기록을 모두 비웁니다. 고리 크기는 그대로입니다. */

@@ -14,8 +14,8 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/LedgerStore.h"
-#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
+#include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailStore.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
@@ -27,8 +27,10 @@
 #include "Unit/Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxServiceTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/OpenLedgerPolicy.h"
 #include "Unit/Game/Framework/Runtime/Online/Ledger/Server/LedgerTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Online/Mail/Server/ServiceMailStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
+#include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestMailboxService )
@@ -121,7 +123,7 @@ namespace
             message._recipientAccountID = kPlayer;
             message._created            = kNow;
             message._expires            = expires;
-            message._expiryAction       = ServiceMailStore::getDefaultExpiryAction( message._fundingHolder );
+            message._expiryAction       = ServiceMailStoreTestAccess::getDefaultExpiryAction( message._fundingHolder );
             ServiceTransaction transaction;
             string             mailKey;
             bool               bReplayed = false;
@@ -314,7 +316,7 @@ SW_TEST_CASE( MailboxServiceTest, CampaignsAppearInFirstPage )
     fixture.update( kNow + Duration::fromMilliseconds( 1000 ) );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 1000 ) )._reply._mails.size() );
 
-    fixture._rig._database.armFault( ServiceStoreFault::RejectRead );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._rig._database, ServiceStoreFault::RejectRead );
     fixture.update( kNow + Duration::fromMilliseconds( 2000 ) );
     SW_EXPECT_EQUAL( size_t( 1 ), fixture.list( kNow + Duration::fromMilliseconds( 2000 ) )._reply._mails.size() );
 
@@ -417,7 +419,7 @@ SW_TEST_CASE( MailboxServiceTest, RetryableCategoryReachesTheServiceAgain )
     MailboxFixture fixture( MailboxServiceTestUtil::makeQuietSettings() );
     const string   mailKey = fixture.sendMail( 5 );
 
-    fixture._rig._database.armFault( ServiceStoreFault::RejectCommit );
+    MemoryServiceDatabaseTestAccess::armFault( fixture._rig._database, ServiceStoreFault::RejectCommit );
     const OnlineResult<MailboxClaimReply> failed = fixture.call<MailboxMethod::Claim>( MailboxServiceTestUtil::makeMailRequest( mailKey ) );
     SW_EXPECT_EQUAL( OnlineError::kUnavailable, failed._errorCode );
     SW_EXPECT_TRUE( failed.isRetryable() );

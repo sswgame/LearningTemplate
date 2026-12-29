@@ -53,10 +53,6 @@ namespace sw
         /** @brief 신호 델리게이트를 뗍니다. */
         void onEndPlay() override;
 
-        /** @brief 신호 하나를 처리합니다. 시퀀스 플레이어가 부르고, 테스트는 직접 부릅니다. */
-        void handleCameraSignal( const SequenceCameraSignal& signal );
-        /** @brief 컷이 화면을 덮고 있으면 true 입니다(시네마틱 시작과 끝 사이). */
-        bool isCinematicActive() const { return _currentCutCamera.isValid(); }
         /** @brief 지금 화면을 덮는 컷 카메라 오브젝트입니다. 없으면 빈 핸들입니다. */
         const GameObjectHandle& getCurrentCutCamera() const { return _currentCutCamera; }
         /** @brief 지금 화면을 덮는 컷 카메라 오브젝트의 이름입니다. 시네마틱 사이거나 그 오브젝트가 사라졌으면 `none` 입니다. */
@@ -66,6 +62,8 @@ namespace sw
         uint32 getLocalPlayerIndex() const { return _localPlayerIndex; }
 
     private:
+        friend struct CinematicCameraComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 신호가 싣고 온 대상(항목의 바인딩이 묶인 오브젝트)입니다. 묶이지 않았거나 지워졌으면 nullptr 입니다. */
         GameObject*      findSignalTarget( const SequenceCameraSignal& signal ) const;
         CameraComponent* findGameCamera() const;
@@ -76,6 +74,10 @@ namespace sw
         void             applyShake( const SequenceCameraSignal& signal );
         /** @brief 시네마틱 블렌드 곡선(`_cinematicBlendCurve`)에 시간을 붙입니다. @p duration 은 0 보다 커야 한다(호출부가 0 이하를 먼저 거른다). */
         BlendCurveDef makeCinematicBlend( Duration duration ) const;
+        /** @brief 신호 하나를 처리합니다. 시퀀스 플레이어가 부르고, 테스트는 직접 부릅니다. */
+        void handleCameraSignal( const SequenceCameraSignal& signal );
+        /** @brief 컷이 화면을 덮고 있으면 true 입니다(시네마틱 시작과 끝 사이). */
+        bool isCinematicActive() const { return _currentCutCamera.isValid(); }
 
     private:
         PROPERTY( Category = "Cinematic", DisplayName = "Blend Curve", Tooltip = "Curve of the game to cinematic blends; the sequence gives the duration" )

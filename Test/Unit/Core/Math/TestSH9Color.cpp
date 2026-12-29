@@ -1,11 +1,12 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SH9Color.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/Math/DeterministicRandom32.h"
+#include "Unit/Core/Math/SH9ColorTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSH9Color )
 using namespace sw;
@@ -53,7 +54,7 @@ namespace
 SW_TEST_CASE( SphericalHarmonicsTest, ConstantSkyIsTheSameInEveryDirection )
 {
     const sw::float3   sky{ 0.2f, 0.4f, 0.8f };
-    const sw::SH9Color color       = sw::SH9Color::makeConstant( sky );
+    const sw::SH9Color color     = SH9ColorTestAccess::makeConstant( sky );
     const sw::float3   normals[] = {
         {1.0f, 0.0f,  0.0f},
         {0.0f, 1.0f,  0.0f},
@@ -77,7 +78,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, ConstantSkyIsTheSameInEveryDirection )
 SW_TEST_CASE( SphericalHarmonicsTest, DirectionalLightPeaksTowardTheLight )
 {
     const sw::float3   toLight = sw::float3{ 0.3f, 0.8f, -0.5f }.normalized();
-    const sw::SH9Color color   = sw::SH9Color::makeDirectional( toLight, sw::float3{ 1.0f, 1.0f, 1.0f } );
+    const sw::SH9Color color   = SH9ColorTestAccess::makeDirectional( toLight, sw::float3{ 1.0f, 1.0f, 1.0f } );
     const float32      facing  = color.evaluateIrradiance( toLight )._x;
     const float32      away    = color.evaluateIrradiance( toLight * -1.0f )._x;
     const float32      side    = color.evaluateIrradiance( toLight.cross( sw::float3{ 0.0f, 0.0f, 1.0f } ).normalized() )._x;
@@ -117,8 +118,8 @@ SW_TEST_CASE( SphericalHarmonicsTest, ProjectionIsDeterministicAndAdditive )
         SW_EXPECT_EQUAL( first._coefficients[index], second._coefficients[index] );
     }
     sw::SH9Color       sum = first;
-    const sw::SH9Color sky = sw::SH9Color::makeConstant( sw::float3{ 0.1f, 0.1f, 0.1f } );
-    sum.add( sky );
+    const sw::SH9Color sky = SH9ColorTestAccess::makeConstant( sw::float3{ 0.1f, 0.1f, 0.1f } );
+    SH9ColorTestAccess::add( sum, sky );
     const sw::float3 normal = sw::float3{ 0.2f, 0.9f, 0.1f }.normalized();
     SW_EXPECT_NEAR( first.evaluateIrradiance( normal )._y + sky.evaluateIrradiance( normal )._y, sum.evaluateIrradiance( normal )._y, 1e-4f );
 }
@@ -131,7 +132,7 @@ SW_TEST_CASE( SphericalHarmonicsTest, GPUElementEvaluatesToIrradianceOverPi )
 {
     using Internal     = SH9ColorTestInternal;
     sw::SH9Color color = Internal::projectHemisphere( sw::float3{ 0.3f, 0.9f, 0.2f }.normalized(), sw::float3{ 0.9f, 0.6f, 0.3f } );
-    color.add( sw::SH9Color::makeDirectional( sw::float3{ -0.5f, 0.2f, 0.8f }, sw::float3{ 0.4f, 0.8f, 1.2f } ) );
+    SH9ColorTestAccess::add( color, SH9ColorTestAccess::makeDirectional( sw::float3{ -0.5f, 0.2f, 0.8f }, sw::float3{ 0.4f, 0.8f, 1.2f } ) );
     sw::float4 elements[sw::SH9Color::kGPUFloat4Count];
     color.makeGPUElement( elements );
     SW_EXPECT_NEAR( 0.0f, elements[6]._w, 0.0f );

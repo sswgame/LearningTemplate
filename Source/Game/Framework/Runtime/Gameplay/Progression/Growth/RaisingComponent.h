@@ -139,13 +139,6 @@ namespace sw
         RaisingResult findScheduleResult( const RaisingActivityDef& activity ) const;
         /** @brief 일정 칸 하나를 써 활동합니다. 게임 스레드에서 부릅니다. */
         RaisingResult perform( const hashed_string& activityID );
-        /** @brief 하루를 넘깁니다. 칸이 비고 피로가 줄며 부상 일수가 하나 줍니다. */
-        void advanceDay();
-        /**
-         * @brief 이 대상과 @p partner 의 능력치를 물려받은 다음 세대로 바꿉니다(몬스터 랜처 · 우마무스메의 계승).
-         * @details 능력치는 두 부모 평균의 `_inheritPercent` % 에 0 ~ `_inheritSpread` 를 더한 값이고, 형태 · 피로 · 일정은 처음으로 돌아갑니다.
-         */
-        void inheritFrom( const RaisingComponent& partner );
 
         /** @brief 개발 명령 `raise.perform <object> <activity>` — 성공했으면 true. */
         FUNCTION( DevCommand = "raise.perform", Tooltip = "Spend a schedule slot on an activity" )
@@ -175,6 +168,8 @@ namespace sw
         SW_DECLARE_STATE_IO_OR_REVERT();
 
     private:
+        friend struct RaisingComponentTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 지금 상태로 @p expr 를 평가합니다. */
         bool evaluateRule( const ConditionExpr& expr ) const;
         /** @brief 지금 형태에서 갈라지는 첫 번째 참인 형태로 바꿉니다. 한 번에 한 단계입니다. */
@@ -184,6 +179,13 @@ namespace sw
         void  addStat( const hashed_string& statID, int32 amount );
         /** @brief 같은 오브젝트에 이름이 @p statID 인 어트리뷰트가 있으면 base 값에 @p delta 를 더합니다. */
         void applyToAttribute( const hashed_string& statID, int32 delta );
+        /** @brief 하루를 넘깁니다. 칸이 비고 피로가 줄며 부상 일수가 하나 줍니다. */
+        void advanceDay();
+        /**
+         * @brief 이 대상과 @p partner 의 능력치를 물려받은 다음 세대로 바꿉니다(몬스터 랜처 · 우마무스메의 계승).
+         * @details 능력치는 두 부모 평균의 `_inheritPercent` % 에 0 ~ `_inheritSpread` 를 더한 값이고, 형태 · 피로 · 일정은 처음으로 돌아갑니다.
+         */
+        void inheritFrom( const RaisingComponent& partner );
 
     private:
         PROPERTY( Category = "Raising", DisplayName = "Activities" )

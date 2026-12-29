@@ -2,11 +2,12 @@
 
 #include "Core/CommandLine/CommandLine.h"
 
-#include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/Platform/Window/GenericWindow.h"
 #include "Engine/Platform/Window/WindowMonitor.h"
+#include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Window/GenericWindowTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestWindowTile )
 
@@ -37,15 +38,15 @@ SW_TEST_CASE( WindowTileTest, StrideIsClientPlusBothFrameSides )
     int32 x         = -1;
     int32 y         = -1;
 
-    GenericWindow::computeTilePosition( WindowTileSlot{ 0, 2 }, 640, 360, extents, kWideWorkArea, x, y );
+    GenericWindowTestAccess::computeTilePosition( WindowTileSlot{ 0, 2 }, 640, 360, extents, kWideWorkArea, x, y );
     SW_EXPECT_EQUAL( 0, x );
     SW_EXPECT_EQUAL( 0, y );
 
-    GenericWindow::computeTilePosition( WindowTileSlot{ 1, 2 }, 640, 360, extents, kWideWorkArea, x, y );
+    GenericWindowTestAccess::computeTilePosition( WindowTileSlot{ 1, 2 }, 640, 360, extents, kWideWorkArea, x, y );
     SW_EXPECT_EQUAL( 640 + 7 + 9, x );
     SW_EXPECT_EQUAL( 0, y );
 
-    GenericWindow::computeTilePosition( WindowTileSlot{ 3, 2 }, 640, 360, extents, kWideWorkArea, x, y );
+    GenericWindowTestAccess::computeTilePosition( WindowTileSlot{ 3, 2 }, 640, 360, extents, kWideWorkArea, x, y );
     SW_EXPECT_EQUAL( 640 + 7 + 9, x );
     SW_EXPECT_EQUAL( 360 + 31 + 8, y );
 }
@@ -57,7 +58,7 @@ SW_TEST_CASE( WindowTileTest, NoFrameAndSingleColumn )
 {
     int32 x = -1;
     int32 y = -1;
-    GenericWindow::computeTilePosition( WindowTileSlot{ 2, 1 }, 800, 600, WindowFrameExtents{}, kWideWorkArea, x, y );
+    GenericWindowTestAccess::computeTilePosition( WindowTileSlot{ 2, 1 }, 800, 600, WindowFrameExtents{}, kWideWorkArea, x, y );
     SW_EXPECT_EQUAL( 0, x );
     SW_EXPECT_EQUAL( 1200, y );
 }
@@ -75,11 +76,11 @@ SW_TEST_CASE( WindowTileTest, SmallMonitorKeepsEveryTileInsideTheWorkArea )
     int32 x = -1;
     int32 y = -1;
 
-    GenericWindow::computeTilePosition( WindowTileSlot{ 0, 2 }, 1280, 720, WindowFrameExtents{}, workArea, x, y );
+    GenericWindowTestAccess::computeTilePosition( WindowTileSlot{ 0, 2 }, 1280, 720, WindowFrameExtents{}, workArea, x, y );
     SW_EXPECT_EQUAL( 60, x );
     SW_EXPECT_EQUAL( 0, y );
 
-    GenericWindow::computeTilePosition( WindowTileSlot{ 3, 2 }, 1280, 720, WindowFrameExtents{}, workArea, x, y );
+    GenericWindowTestAccess::computeTilePosition( WindowTileSlot{ 3, 2 }, 1280, 720, WindowFrameExtents{}, workArea, x, y );
     SW_EXPECT_EQUAL( 60 + ( 1860 - 1280 ), x ); // 오른쪽 끝이 작업 영역 오른쪽 끝
     SW_EXPECT_EQUAL( 1040 - 720, y );           // 아래끝이 작업 표시줄 위
 }
@@ -100,7 +101,7 @@ SW_TEST_CASE( WindowTileTest, LargeColumnCountIsBoundedAndDoesNotOverflow )
     // 64 열 × 4 천만 픽셀 틀은 int32 곱이면 넘친다. 간격이 0 으로 줄어 모든 열이 작업 영역 왼쪽에 놓인다.
     int32 x = -1;
     int32 y = -1;
-    GenericWindow::computeTilePosition( WindowTileSlot{ 63, maxColumnCount }, 40000000, 600, WindowFrameExtents{}, kWideWorkArea, x, y );
+    GenericWindowTestAccess::computeTilePosition( WindowTileSlot{ 63, maxColumnCount }, 40000000, 600, WindowFrameExtents{}, kWideWorkArea, x, y );
     SW_EXPECT_EQUAL( 0, x );
     SW_EXPECT_EQUAL( 0, y );
 }

@@ -9,7 +9,8 @@
 #include "Engine/Audio/Asset/AudioStreamSource.h"
 
 #include "Framework/TestCaseRegistration.h"
-
+#include "Unit/Core/Serialization/ByteWriterTestAccess.h"
+#include "Unit/Engine/Audio/Asset/AudioStreamWindowTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestAudioStreamSource )
@@ -18,16 +19,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 스트림 창의 개발 카운터(되감은 횟수 · 푼 프레임 수)를 칸으로 읽습니다(`PROPERTY( Transient )` 개발 구성 칸). */
-    struct AudioStreamWindowTestAccess
-    {
-        static constexpr const utf8* kSeekCountField         = "_seekCount";
-        static constexpr const utf8* kDecodedFrameCountField = "_decodedFrameCount";
-
-        static const DevCounter& getSeekCount( const AudioStreamWindow& window ) { return test::ReflectedFieldRead::readReference<DevCounter>( window, kSeekCountField ); }
-        static const DevCounter& getDecodedFrameCount( const AudioStreamWindow& window ) { return test::ReflectedFieldRead::readReference<DevCounter>( window, kDecodedFrameCountField ); }
-    };
-
     /** @brief 프레임 번호를 값으로 내는 디코더입니다. 채널 c 의 값은 프레임 + c × 0.25 입니다. */
     class AudioStreamRampDecoder final : public IAudioStreamDecoder
     {
@@ -86,12 +77,12 @@ namespace
             writeTag( writer, "WAVE" );
             writeTag( writer, "fmt " );
             writer.writeUint32( 16 );
-            writer.writeUint16( tag );
-            writer.writeUint16( channelCount );
+            ByteWriterTestAccess::writeUint16( writer, tag );
+            ByteWriterTestAccess::writeUint16( writer, channelCount );
             writer.writeUint32( sampleRate );
             writer.writeUint32( sampleRate * channelCount * ( bitsPerSample / 8u ) );
-            writer.writeUint16( static_cast<uint16>( channelCount * ( bitsPerSample / 8u ) ) );
-            writer.writeUint16( bitsPerSample );
+            ByteWriterTestAccess::writeUint16( writer, static_cast<uint16>( channelCount * ( bitsPerSample / 8u ) ) );
+            ByteWriterTestAccess::writeUint16( writer, bitsPerSample );
             writeTag( writer, "data" );
             writer.writeUint32( static_cast<uint32>( dataBytes.size() ) );
             writer.writeBytes( dataBytes.data(), dataBytes.size() );
@@ -109,14 +100,14 @@ namespace
             writeTag( writer, "WAVE" );
             writeTag( writer, "fmt " );
             writer.writeUint32( 40 );
-            writer.writeUint16( kTagExt );
-            writer.writeUint16( channelCount );
+            ByteWriterTestAccess::writeUint16( writer, kTagExt );
+            ByteWriterTestAccess::writeUint16( writer, channelCount );
             writer.writeUint32( 48000 );
             writer.writeUint32( 48000u * channelCount * 2u );
-            writer.writeUint16( static_cast<uint16>( channelCount * 2u ) );
-            writer.writeUint16( 16 );
-            writer.writeUint16( 22 );
-            writer.writeUint16( 16 );
+            ByteWriterTestAccess::writeUint16( writer, static_cast<uint16>( channelCount * 2u ) );
+            ByteWriterTestAccess::writeUint16( writer, 16 );
+            ByteWriterTestAccess::writeUint16( writer, 22 );
+            ByteWriterTestAccess::writeUint16( writer, 16 );
             writer.writeUint32( channelMask );
             writer.writeUint32( kTagPCM );
             writer.writeBytes( kSubFormatTails, sizeof( kSubFormatTails ) );
@@ -132,7 +123,7 @@ namespace
             ByteWriter    writer{ byteList };
             for ( const int16 sample : samples )
             {
-                writer.writeUint16( static_cast<uint16>( sample ) );
+                ByteWriterTestAccess::writeUint16( writer, static_cast<uint16>( sample ) );
             }
             return byteList;
         }
@@ -357,12 +348,12 @@ SW_TEST_CASE( AudioStreamTest, OddChunkBeforeDataIsPaddedOver )
     writer.writeUint8( 0 ); // 채움
     Util::writeTag( writer, "fmt " );
     writer.writeUint32( 16 );
-    writer.writeUint16( Util::kTagFloat );
-    writer.writeUint16( 1 );
+    ByteWriterTestAccess::writeUint16( writer, Util::kTagFloat );
+    ByteWriterTestAccess::writeUint16( writer, 1 );
     writer.writeUint32( 1000 );
     writer.writeUint32( 4000 );
-    writer.writeUint16( 4 );
-    writer.writeUint16( 32 );
+    ByteWriterTestAccess::writeUint16( writer, 4 );
+    ByteWriterTestAccess::writeUint16( writer, 32 );
     Util::writeTag( writer, "JUNK" );
     writer.writeUint32( 1 );
     writer.writeUint8( 0xDD );
@@ -459,7 +450,7 @@ SW_TEST_CASE( AudioStreamTest, WindowPastTheEndKeepsTheLastFrames )
     SW_EXPECT_NEAR( 0.0f, left, 0.0f );
     SW_EXPECT_TRUE( window.readFrame( 5, left, right ) );
     SW_EXPECT_NEAR( 5.0f, left, 0.0f );
-    SW_EXPECT_TRUE( window.isOpen() );
+    SW_EXPECT_TRUE( AudioStreamWindowTestAccess::isOpen( window ) );
 }
 
 /** @brief [AudioStreamTest] 정확히 끝 자리로 되감으면 되감기는 되지만 풀 것이 없어 false 다 */
@@ -500,7 +491,7 @@ SW_TEST_CASE( AudioStreamTest, WindowChannelLayout )
 SW_TEST_CASE( AudioStreamTest, OpenDecoderRejectsBadArguments )
 {
     AudioStreamWindow window;
-    SW_EXPECT_FALSE( window.isOpen() );
+    SW_EXPECT_FALSE( AudioStreamWindowTestAccess::isOpen( window ) );
     float32 left{ 9.0f };
     float32 right{ 9.0f };
     SW_EXPECT_FALSE( window.readFrame( 0, left, right ) );
@@ -511,12 +502,12 @@ SW_TEST_CASE( AudioStreamTest, OpenDecoderRejectsBadArguments )
     SW_EXPECT_FALSE( window.openDecoder( sw::make_unique<AudioStreamRampDecoder>( 8u, 1u ), 0, 4 ) );
     SW_EXPECT_FALSE( window.openDecoder( sw::make_unique<AudioStreamRampDecoder>( 8u, 3u ), 3, 4 ) );
     SW_EXPECT_FALSE( window.openDecoder( sw::make_unique<AudioStreamRampDecoder>( 8u, 1u ), 1, 0 ) );
-    SW_EXPECT_FALSE( window.isOpen() );
+    SW_EXPECT_FALSE( AudioStreamWindowTestAccess::isOpen( window ) );
 
     // 실패한 열기는 앞서 열린 창도 닫는다(반쯤 열린 창을 남기지 않는다).
     SW_REQUIRE_TRUE( window.openDecoder( sw::make_unique<AudioStreamRampDecoder>( 8u, 1u ), 1, 4 ) );
     SW_EXPECT_FALSE( window.openDecoder( unique_ptr<IAudioStreamDecoder>{}, 1, 4 ) );
-    SW_EXPECT_FALSE( window.isOpen() );
+    SW_EXPECT_FALSE( AudioStreamWindowTestAccess::isOpen( window ) );
 }
 
 /** @brief [AudioStreamTest] 닫으면 읽지 못하고, 다시 열면 앞 소스의 다운믹스와 창을 물려받지 않는다 */
@@ -533,8 +524,8 @@ SW_TEST_CASE( AudioStreamTest, ReopenDropsTheDownmixAndTheWindow )
     float32 right{ 0.0f };
     SW_REQUIRE_TRUE( window.readFrame( 0, left, right ) );
 
-    window.close();
-    SW_EXPECT_FALSE( window.isOpen() );
+    AudioStreamWindowTestAccess::close( window );
+    SW_EXPECT_FALSE( AudioStreamWindowTestAccess::isOpen( window ) );
     SW_EXPECT_FALSE( window.readFrame( 0, left, right ) );
 
     SW_REQUIRE_TRUE( window.openDecoder( sw::make_unique<AudioStreamRampDecoder>( 8u, 2u ), 2, 4 ) );

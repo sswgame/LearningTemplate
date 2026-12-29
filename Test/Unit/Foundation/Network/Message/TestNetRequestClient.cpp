@@ -2,6 +2,7 @@
 
 #include "Core/Base/PassKey.h"
 #include "Core/Base/atomic.h"
+#include "Core/Concurrency/ScopedLock.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/LogRecord.h"
@@ -14,8 +15,22 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Framework/ThreadTestAccess.h"
+#include "Unit/Core/Log/LogContextTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Message/StreamEndpointPair.h"
+
+namespace sw
+{
+    /** @struct NetRequestClientTestAccess @brief `NetRequestClient` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct NetRequestClientTestAccess
+    {
+        static int32 getPendingCount( const NetRequestClient& self )
+        {
+            ScopedLock<mutex> lock{ self._mutex };
+            return static_cast<int32>( self._pendingMap.size() );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestNetRequestClient )
 
@@ -171,7 +186,7 @@ SW_TEST_CASE( NetRequestTest, ResponseMatchesRequestAndUnknownMethodIsRefused )
     SW_EXPECT_TRUE( echoLog._bodies[0] == ( vector<uint8>{ 1, 2, 3 } ) );
     SW_REQUIRE_EQUAL( 1, static_cast<int32>( unknownLog._statuses.size() ) );
     SW_EXPECT_TRUE( unknownLog._statuses[0] == NetRequestStatus::UnknownMethod );
-    SW_EXPECT_EQUAL( 0, fixture._clientSide._client.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, NetRequestClientTestAccess::getPendingCount( fixture._clientSide._client ) );
 }
 
 SW_TEST_CASE( NetRequestTest, DeadlineEndsRequestAndLateResponseIsIgnored )
@@ -319,7 +334,7 @@ SW_TEST_CASE( NetRequestTest, ConnectionLossAndOverloadComplete )
     fixture._pair.step( 2 );
     SW_REQUIRE_EQUAL( 3, static_cast<int32>( log._statuses.size() ) );
     SW_EXPECT_TRUE( log._statuses[1] == NetRequestStatus::ConnectionLost && log._statuses[2] == NetRequestStatus::ConnectionLost );
-    SW_EXPECT_EQUAL( 0, fixture._clientSide._client.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, NetRequestClientTestAccess::getPendingCount( fixture._clientSide._client ) );
 }
 
 SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
@@ -349,7 +364,7 @@ SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
         SW_EXPECT_TRUE( handlerContext._traceID == fixture._echo._traceIDs[static_cast<size_t>( index )] );
         SW_EXPECT_EQUAL( handlerContext._principalID, uint64( 7 ) );
     }
-    SW_EXPECT_TRUE( LogContext::getCurrent().isEmpty() );
+    SW_EXPECT_TRUE( LogContextTestAccess::isEmpty( LogContext::getCurrent() ) );
     SW_EXPECT_EQUAL( 4, static_cast<int32>( log._statuses.size() ) );
 }
 

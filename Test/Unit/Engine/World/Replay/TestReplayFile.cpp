@@ -9,6 +9,7 @@
 #include "Engine/World/Replay/ReplayFile.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Replay/ReplayFileTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestReplayFile )
 
@@ -53,7 +54,7 @@ SW_TEST_CASE( ReplayFileTest, EveryTrackRoundTrips )
 {
     const ReplayFile source = makeEveryTrackFile();
     vector<uint8>    bytes;
-    source.write( bytes );
+    ReplayFileTestAccess::write( source, bytes );
     SW_REQUIRE_TRUE( bytes.size() > ReplayFile::kHeadBytes );
     SW_EXPECT_TRUE( bytes[0] == 'S' && bytes[1] == 'W' && bytes[2] == 'R' && bytes[3] == 'P' ); // 파일 앞 네 바이트가 표 글자 그대로다
 
@@ -65,7 +66,7 @@ SW_TEST_CASE( ReplayFileTest, EveryTrackRoundTrips )
 
     const ReplayFile empty{ kBuildID };
     vector<uint8>    emptyBytes;
-    empty.write( emptyBytes );
+    ReplayFileTestAccess::write( empty, emptyBytes );
     ReplayFile emptyRead = makeSentinelFile();
     SW_REQUIRE_TRUE( emptyRead.read( emptyBytes.data(), emptyBytes.size(), kBuildID, "empty" ) );
     SW_EXPECT_TRUE( emptyRead.getChunks().empty() );
@@ -75,7 +76,7 @@ SW_TEST_CASE( ReplayFileTest, EveryTrackRoundTrips )
 SW_TEST_CASE( ReplayFileTest, EveryCutIsRefused )
 {
     vector<uint8> bytes;
-    makeEveryTrackFile().write( bytes );
+    ReplayFileTestAccess::write( makeEveryTrackFile(), bytes );
     SW_EXPECT_LOG( "Replay.Truncated" );
     for ( size_t cut = 0; cut < bytes.size(); ++cut )
     {
@@ -95,7 +96,7 @@ SW_TEST_CASE( ReplayFileTest, EveryCutIsRefused )
 SW_TEST_CASE( ReplayFileTest, EveryFlippedByteIsRefused )
 {
     vector<uint8> bytes;
-    makeEveryTrackFile().write( bytes );
+    ReplayFileTestAccess::write( makeEveryTrackFile(), bytes );
     SW_EXPECT_LOG( "Format.HeadRefused" );
     SW_EXPECT_LOG( "Replay.Truncated" );
     for ( size_t position = 0; position < bytes.size(); ++position )
@@ -112,7 +113,7 @@ SW_TEST_CASE( ReplayFileTest, EveryFlippedByteIsRefused )
 SW_TEST_CASE( ReplayFileTest, OtherFormatVersionOrBuildIsRefused )
 {
     vector<uint8> bytes;
-    makeEveryTrackFile().write( bytes );
+    ReplayFileTestAccess::write( makeEveryTrackFile(), bytes );
 
     vector<uint8> foreign = bytes;
     foreign[0]            = static_cast<uint8>( 'X' );
@@ -145,7 +146,7 @@ SW_TEST_CASE( ReplayFileTest, DiskFileRoundTripsAndRefusesBadFiles )
     SW_EXPECT_TRUE( isSentinel( file ) );
 
     vector<uint8> bytes;
-    source.write( bytes );
+    ReplayFileTestAccess::write( source, bytes );
     bytes.pop_back();
     const AbsolutePath cutPath = test::makeScratchPath( "cut.swreplay" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cutPath, bytes.data(), bytes.size() ).has_value() );

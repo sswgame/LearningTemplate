@@ -350,17 +350,6 @@ namespace sw
         }
     }
 
-    int32 MetricRegistry::getSeriesCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        int32             seriesCount = 0;
-        for ( const unique_ptr<Family>& family : _families )
-        {
-            seriesCount += static_cast<int32>( family->_seriesList.size() );
-        }
-        return seriesCount;
-    }
-
     vector<float64> MetricRegistry::makeLatencyBounds()
     {
         return vector<float64>( std::begin( MetricRegistryInternal::kDefaultLatencyBuckets ), std::end( MetricRegistryInternal::kDefaultLatencyBuckets ) );

@@ -43,11 +43,6 @@ namespace sw
         return true;
     }
 
-    bool ServerFrameHistory::tryGetLatest( ServerFrameSample& outSample ) const
-    {
-        return _ring.empty() == false && tryGetSample( _ring.size() - 1, outSample );
-    }
-
     uint32 ServerFrameHistory::writeCrashTail( utf8* pOutText, uint32 capacity, uint32 maxTicks ) const
     {
         if ( pOutText == nullptr || capacity == 0 )

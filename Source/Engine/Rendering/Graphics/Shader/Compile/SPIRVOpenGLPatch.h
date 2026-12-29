@@ -16,6 +16,9 @@ namespace sw
         /** @brief 아래 셋을 차례로 겁니다. */
         static void apply( vector<uint8>& inoutBytecode );
 
+    private:
+        friend struct SPIRVOpenGLPatchTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief 이름(OpMemberName)이 없는 구조체 멤버에 `_m<번호>` 를 붙입니다.
          * @details DXC 는 StructuredBuffer 를 감싼 블록 구조체(`type.StructuredBuffer.T`)의 멤버 0(런타임 배열)에 이름을 달지 않는다. GL 은 단계 사이 같은 블록을
@@ -23,7 +26,6 @@ namespace sw
          *          (AMD 는 넘겨 숨어 있었다). 이름은 타입 안의 번호라 단계와 상관없이 같다. 새 명령은 디버그 이름 절 끝(첫 장식 · 타입 명령 앞)에 넣는다 — SPIR-V 의 절 순서다.
          */
         static void nameStructMembers( vector<uint8>& inoutBytecode );
-
         /**
          * @brief 조각 셰이더의 좌표 원점을 `OriginLowerLeft` 로 바꿉니다(DXC 는 Vulkan 규칙대로 `OriginUpperLeft` 를 낸다).
          * @details GL 의 오프스크린 대상은 클립 원점을 GL_UPPER_LEFT 로 걸어 메모리 행 순서를 DX 와 맞춘다(OpenGLRHICommandContext). ARB_clip_control 은 `gl_FragCoord` 를 바꾸지 않으므로

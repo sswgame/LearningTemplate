@@ -96,8 +96,6 @@ namespace sw
         /** @brief 기록을 켜고 끕니다. 끄면 이미 쌓인 기록은 그대로 둔다. */
         void setEnabled( bool bEnabled );
         bool isEnabled() const;
-        /** @brief 프레임 번호를 하나 올립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다. */
-        void endFrame();
         /** @brief 지금 프레임 번호입니다(적는 기록이 이 번호를 받는다). */
         uint64 getFrame() const;
         /** @brief 쌓인 기록을 모두 비웁니다. 프레임 번호는 그대로입니다. */
@@ -105,17 +103,8 @@ namespace sw
         size_t getEntryCount() const;
 
         // --- 적기 (꺼져 있으면 아무것도 하지 않는다) ---------------------------------------
-        void logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color );
-        void logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note = {} );
-        void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note = {} );
 
         // --- 질의 ---------------------------------------------------------------------------
-        /**
-         * @brief 프레임 [@p firstFrame, @p lastFrame] 의 기록을 @p outEntries 에 채웁니다(먼저 비운다).
-         * @param objectID 0 이 아니면 그 오브젝트의 기록만
-         * @param category 비어 있지 않으면 그 분류만
-         */
-        void collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outEntries ) const;
         /** @brief 기록이 든 가장 이른 · 늦은 프레임입니다. 기록이 없으면 false 입니다. */
         [[nodiscard]] bool tryGetFrameRange( uint64& outFirstFrame, uint64& outLastFrame ) const;
 
@@ -128,13 +117,13 @@ namespace sw
         // --- 파일 ---------------------------------------------------------------------------
         /** @brief 쌓인 기록을 `*.vlog.json` 으로 디스크 경로에 씁니다. */
         [[nodiscard]] bool saveToFile( const AbsolutePath& absPath ) const;
-        /** @brief 파일의 기록으로 바꿉니다(프레임 번호도 파일의 `frame` 칸, 곧 저장할 때 다음에 적을 프레임으로 맞춘다). 읽지 못하면 오류를 남기고 false 이며 지금 기록은 그대로입니다. */
-        [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
 
         /** @brief 엔진 쓰기 창구(`IVisualLogger` — 게임 코드가 적는다)로 이 기록을 봅니다. 등록이 이것을 그 칸에 건다. */
         IVisualLogger& getEngineVisualLogger() { return _engineVisualLogger; }
 
     private:
+        friend struct VisualLoggerSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 엔진 창구 구현입니다 — 이 기록으로 넘겨 주기만 한다(다중 상속 대신 멤버로 건다). */
         class EngineVisualLogger final : public IVisualLogger
         {
@@ -178,6 +167,19 @@ namespace sw
         void trimLocked() SW_REQUIRES_LOCK( _mutex );
         void logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
         void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
+        /** @brief 파일의 기록으로 바꿉니다(프레임 번호도 파일의 `frame` 칸, 곧 저장할 때 다음에 적을 프레임으로 맞춘다). 읽지 못하면 오류를 남기고 false 이며 지금 기록은 그대로입니다. */
+        [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
+        /** @brief 프레임 번호를 하나 올립니다. 엔진 루프가 프레임 끝에 한 번 부릅니다. */
+        void endFrame();
+        void logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color );
+        void logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note = {} );
+        void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note = {} );
+        /**
+         * @brief 프레임 [@p firstFrame, @p lastFrame] 의 기록을 @p outEntries 에 채웁니다(먼저 비운다).
+         * @param objectID 0 이 아니면 그 오브젝트의 기록만
+         * @param category 비어 있지 않으면 그 분류만
+         */
+        void collect( uint64 firstFrame, uint64 lastFrame, uint64 objectID, const hashed_string& category, vector<VisualLogEntry>& outEntries ) const;
 
     private:
         mutable mutex                  _mutex;

@@ -10,6 +10,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ChatWordFilterTestAccess @brief `ChatWordFilter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ChatWordFilterTestAccess
+    {
+        static int32 initialize( ChatWordFilter& self, const vector<string>& words, ChatFilterMode mode, const ChatTextNormalizer& normalizer ) { return self.initialize( words, mode, normalizer ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestChatModeration )
 
 using namespace sw;
@@ -84,7 +93,7 @@ SW_TEST_CASE( ChatModerationTest, TextHashNormalizesCaseWidthAndIgnoredCharacter
 SW_TEST_CASE( ChatModerationTest, WordFilterMasksOrRejectsNormalizedMatches )
 {
     ChatWordFilter mask;
-    SW_EXPECT_EQUAL( 2, mask.initialize( { "bad", "", "\xEC\x9A\x95" }, ChatFilterMode::Mask, getNormalizer() ) ); // 빈 낱말은 버린다, 욕
+    SW_EXPECT_EQUAL( 2, ChatWordFilterTestAccess::initialize( mask, { "bad", "", "\xEC\x9A\x95" }, ChatFilterMode::Mask, getNormalizer() ) ); // 빈 낱말은 버린다, 욕
     string out;
     SW_EXPECT_TRUE( mask.apply( "this is BAD!", out ) == ChatFilterResult::Masked );
     SW_EXPECT_EQUAL( string( "this is ***!" ), out );
@@ -102,7 +111,7 @@ SW_TEST_CASE( ChatModerationTest, WordFilterMasksOrRejectsNormalizedMatches )
     SW_EXPECT_TRUE( mask.apply( "bro\xFFken", out ) == ChatFilterResult::InvalidText );
 
     ChatWordFilter reject;
-    SW_EXPECT_EQUAL( 1, reject.initialize( { "bad" }, ChatFilterMode::Reject, getNormalizer() ) );
+    SW_EXPECT_EQUAL( 1, ChatWordFilterTestAccess::initialize( reject, { "bad" }, ChatFilterMode::Reject, getNormalizer() ) );
     SW_EXPECT_TRUE( reject.apply( "so Bad", out ) == ChatFilterResult::Rejected );
     SW_EXPECT_TRUE( reject.apply( "fine", out ) == ChatFilterResult::Clean );
 }

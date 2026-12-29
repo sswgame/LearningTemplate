@@ -80,6 +80,10 @@ namespace sw
 
         /** @brief 광선(@p origin, 단위 방향 @p direction)이 표면들과 처음 맞는 자리를 찾습니다. 맞지 않으면 false 입니다. */
         [[nodiscard]] static bool pick( vector_reference<const BodySurfacePick> surfaces, const float3& origin, const float3& direction, BodySurfaceHit& outHit );
+
+    private:
+        friend struct BodySurfaceHitTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 삼각형 @p triangle(인덱스 칸 triangle × 3)이 든 구간 번호입니다. 없으면 비어 있습니다. */
         static optional<uint32> findSection( vector_reference<const MeshSection> sections, uint32 triangle );
     };

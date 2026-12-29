@@ -1,19 +1,41 @@
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Rendering/Graphics/View/PostProcessSettings.h"
+#include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
-#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
-#include "Engine/Rendering/Visual/Component/PostProcessVolumeComponent.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/PropertyRoleUtil.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Object/Component/BlendVolumeComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct PostProcessSettingsTestAccess @brief `PostProcessSettings` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PostProcessSettingsTestAccess
+    {
+        static void blendColorGradingLUT( PostProcessSettings& inoutValues, const DataPath& target, float32 alpha ) { PostProcessSettings::blendColorGradingLUT( inoutValues, target, alpha ); }
+    };
+
+    /** @struct PostProcessBlendableTestAccess @brief `PostProcessBlendable` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PostProcessBlendableTestAccess
+    {
+        static bool hasActive( const vector<PostProcessBlendable>& blendableList, PostProcessBlendableLocation location )
+        {
+            return ContainerUtil::containsIf( blendableList, [location]( const PostProcessBlendable& blendable )
+            { return blendable._location == location && blendable.isActive(); } );
+        }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestPostProcessVolume )
 
@@ -103,19 +125,19 @@ SW_TEST_CASE( PostProcessVolumeTest, WeightFallsOffOverBlendRadius )
     SW_REQUIRE_NOT_NULL( pVolume );
 
     pVolume->setVolume( VolumeShape::makeBox( float3{ 2.0f, 2.0f, 2.0f } ), 4.0f, 1.0f, 0.0f );
-    SW_EXPECT_NEAR( 1.0f, pVolume->computeWeight( float3{ 11.0f, 1.0f, 0.0f } ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.5f, pVolume->computeWeight( float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 상자 면(x 8)에서 2 m 밖
-    SW_EXPECT_NEAR( 0.0f, pVolume->computeWeight( float3{ 4.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 4 m 밖 — 반경 끝
+    SW_EXPECT_NEAR( 1.0f, BlendVolumeComponentTestAccess::computeWeight( *pVolume, float3{ 11.0f, 1.0f, 0.0f } ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.5f, BlendVolumeComponentTestAccess::computeWeight( *pVolume, float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 상자 면(x 8)에서 2 m 밖
+    SW_EXPECT_NEAR( 0.0f, BlendVolumeComponentTestAccess::computeWeight( *pVolume, float3{ 4.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 4 m 밖 — 반경 끝
 
     pVolume->setVolume( VolumeShape::makeSphere( 3.0f ), 2.0f, 0.5f, 0.0f );
-    SW_EXPECT_NEAR( 0.5f, pVolume->computeWeight( float3{ 10.0f, 0.0f, 0.0f } ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.25f, pVolume->computeWeight( float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 구 면에서 1 m 밖
+    SW_EXPECT_NEAR( 0.5f, BlendVolumeComponentTestAccess::computeWeight( *pVolume, float3{ 10.0f, 0.0f, 0.0f } ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, BlendVolumeComponentTestAccess::computeWeight( *pVolume, float3{ 6.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 구 면에서 1 m 밖
 
     pVolume->setVolume( VolumeShape::makeBox( float3{ 1.0f, 1.0f, 1.0f } ), 0.0f, 1.0f, 0.0f );
-    SW_EXPECT_NEAR( 0.0f, pVolume->computeWeight( float3{ 12.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 반경 0 — 밖은 바로 0
+    SW_EXPECT_NEAR( 0.0f, BlendVolumeComponentTestAccess::computeWeight( *pVolume, float3{ 12.0f, 0.0f, 0.0f } ), 1.0e-5f ); // 반경 0 — 밖은 바로 0
 
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 0.75f, 0.0f );
-    SW_EXPECT_NEAR( 0.75f, pVolume->computeWeight( float3{ -1000.0f, 0.0f, 0.0f } ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.75f, BlendVolumeComponentTestAccess::computeWeight( *pVolume, float3{ -1000.0f, 0.0f, 0.0f } ), 1.0e-5f );
 }
 
 /** @brief [PostProcessVolumeTest] 볼륨은 켠 칸만 카메라 값 위에 섞고, 겹치면 우선순위가 높은 것이 마지막에 덮는다. 꺼진 칸은 카메라 값 그대로다 */
@@ -170,8 +192,8 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesAddByWeight )
     PostProcessBlendable::blendList( list, volumes, 0.5f, false );
     SW_EXPECT_NEAR( 0.5f, findWeight( list, "engine/materials/post_process/a.material" ), 1.0e-5f ); // 1 → 0 의 절반
     SW_EXPECT_NEAR( 0.4f, findWeight( list, "engine/materials/post_process/b.material" ), 1.0e-5f ); // 0 → 0.8 의 절반
-    SW_EXPECT_TRUE( PostProcessBlendable::hasActive( list, PostProcessBlendableLocation::BeforeTonemap ) );
-    SW_EXPECT_FALSE( PostProcessBlendable::hasActive( list, PostProcessBlendableLocation::ReplacingTonemap ) );
+    SW_EXPECT_TRUE( PostProcessBlendableTestAccess::hasActive( list, PostProcessBlendableLocation::BeforeTonemap ) );
+    SW_EXPECT_FALSE( PostProcessBlendableTestAccess::hasActive( list, PostProcessBlendableLocation::ReplacingTonemap ) );
 
     // 같은 경로라도 자리가 다르면 다른 항목이다. 무게가 0 이 된 항목은 지워진다.
     vector<PostProcessBlendable> offList;
@@ -241,33 +263,33 @@ SW_TEST_CASE( PostProcessVolumeTest, ColorGradingLUTsBlendByWeight )
     const PostProcessSettings lutC = makeLUTValues( "engine/textures/test/lut_c.dds" );
 
     PostProcessSettings values = lutA;
-    PostProcessSettings::blendColorGradingLUT( values, lutB._colorGradingLUT, 0.3f );
+    PostProcessSettingsTestAccess::blendColorGradingLUT( values, lutB._colorGradingLUT, 0.3f );
     SW_EXPECT_TRUE( values._colorGradingLUT == string_view( "engine/textures/test/lut_a.dds" ) );
     SW_EXPECT_TRUE( values._colorGradingLUTBlend == string_view( "engine/textures/test/lut_b.dds" ) );
     SW_EXPECT_NEAR( 0.3f, values._colorGradingLUTBlendWeight, 1.0e-6f );
 
     // 같은 둘째 LUT 쪽으로 더 — A 0.7 × 0.5 = 0.35, B 0.3 × 0.5 + 0.5 = 0.65.
     PostProcessSettings sameTarget = values;
-    PostProcessSettings::blendColorGradingLUT( sameTarget, lutB._colorGradingLUT, 0.5f );
+    PostProcessSettingsTestAccess::blendColorGradingLUT( sameTarget, lutB._colorGradingLUT, 0.5f );
     SW_EXPECT_NEAR( 0.65f, sameTarget._colorGradingLUTBlendWeight, 1.0e-5f );
 
     // 셋째 LUT C 를 0.5 로 — A 0.35 · B 0.15 · C 0.5 라 B 를 버리고 C / (A + C) = 0.5 / 0.85.
     PostProcessSettings third = values;
-    PostProcessSettings::blendColorGradingLUT( third, lutC._colorGradingLUT, 0.5f );
+    PostProcessSettingsTestAccess::blendColorGradingLUT( third, lutC._colorGradingLUT, 0.5f );
     SW_EXPECT_TRUE( third._colorGradingLUT == string_view( "engine/textures/test/lut_a.dds" ) );
     SW_EXPECT_TRUE( third._colorGradingLUTBlend == string_view( "engine/textures/test/lut_c.dds" ) );
     SW_EXPECT_NEAR( 0.5f / 0.85f, third._colorGradingLUTBlendWeight, 1.0e-5f );
 
     // 다 넘어가면 둘째가 첫 칸이 되고 짝이 비워진다.
     PostProcessSettings full = values;
-    PostProcessSettings::blendColorGradingLUT( full, lutB._colorGradingLUT, 1.0f );
+    PostProcessSettingsTestAccess::blendColorGradingLUT( full, lutB._colorGradingLUT, 1.0f );
     SW_EXPECT_TRUE( full._colorGradingLUT == string_view( "engine/textures/test/lut_b.dds" ) );
     SW_EXPECT_FALSE( full._colorGradingLUTBlend.isSet() );
     SW_EXPECT_NEAR( 0.0f, full._colorGradingLUTBlendWeight, 0.0f );
 
     // 빈 경로(항등 LUT)도 한 장으로 센다 — LUT 없는 볼륨 쪽으로 0.4 면 둘째(항등) 무게 0.4.
     PostProcessSettings toIdentity = lutA;
-    PostProcessSettings::blendColorGradingLUT( toIdentity, PostProcessSettings{}._colorGradingLUT, 0.4f );
+    PostProcessSettingsTestAccess::blendColorGradingLUT( toIdentity, PostProcessSettings{}._colorGradingLUT, 0.4f );
     SW_EXPECT_FALSE( toIdentity._colorGradingLUTBlend.isSet() );
     SW_EXPECT_NEAR( 0.4f, toIdentity._colorGradingLUTBlendWeight, 1.0e-6f );
 }

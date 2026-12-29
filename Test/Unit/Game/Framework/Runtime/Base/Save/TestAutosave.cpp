@@ -1,15 +1,29 @@
 #include "pch.h"
 
+#include "Core/Base/expected.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
-#include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveBlockList.h"
+#include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackendTestAccess.h"
+
+namespace sw
+{
+    /** @struct AutosaveControllerTestAccess @brief `AutosaveController` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutosaveControllerTestAccess
+    {
+        static bool                      isBlocked( const AutosaveController& self ) { return self.isBlocked(); }
+        static const AutosaveSlotRecord* findLatestSlot( const AutosaveController& self, optional<AutosaveTrigger> trigger = nullopt ) { return self.findLatestSlot( std::move( trigger ) ); }
+        static bool                      isRestoring( const AutosaveController& self ) { return self.isRestoring(); }
+        static bool                      isScanning( const AutosaveController& self ) { return self.isScanning(); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAutosave )
 
@@ -123,15 +137,15 @@ SW_TEST_CASE( AutosaveTest, RestoredProgressForgetsThePreviousRun )
     game._playTime = 100.0;
     SW_REQUIRE_TRUE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
     step( manager, *store, 0.0f );
-    SW_REQUIRE_TRUE( manager.findLatestSlot() != nullptr );
-    SW_EXPECT_NEAR( 100.0, manager.findLatestSlot()->_playTime, 1.0e-9 );
+    SW_REQUIRE_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( manager ) != nullptr );
+    SW_EXPECT_NEAR( 100.0, sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_playTime, 1.0e-9 );
 
     manager.reachCheckpoint( sw::hashed_string( "Gate" ) );
     SW_REQUIRE_TRUE( manager.restoreLatest() );
     manager.update( sw::GameSeconds{ 60.0f } ); // 되돌리는 중에는 쌓인 요청을 저장하지 않는다(버릴 진행이다)
     SW_EXPECT_EQUAL( size_t{ 1 }, game._savedStates.size() );
     store->update();
-    SW_REQUIRE_FALSE( manager.isRestoring() );
+    SW_REQUIRE_FALSE( sw::AutosaveControllerTestAccess::isRestoring( manager ) );
     SW_EXPECT_TRUE( manager.getLastCheckpointID().empty() );
     SW_EXPECT_FALSE( manager.hasPendingRequest() );
     manager.reachCheckpoint( sw::hashed_string( "Gate" ) );
@@ -157,9 +171,9 @@ SW_TEST_CASE( AutosaveTest, SaveCapturedWritesGivenBytesWithoutCapturing )
     store->update();
     SW_EXPECT_TRUE( game._savedStates.empty() ); // 델리게이트로 다시 찍지 않았다
     SW_REQUIRE_EQUAL( 1u, manager.getSaveCount() );
-    SW_REQUIRE_TRUE( manager.findLatestSlot() != nullptr );
-    SW_EXPECT_NEAR( 42.0, manager.findLatestSlot()->_playTime, 1.0e-9 );
-    SW_EXPECT_TRUE( manager.findLatestSlot()->_trigger == sw::AutosaveTrigger::AreaChanged );
+    SW_REQUIRE_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( manager ) != nullptr );
+    SW_EXPECT_NEAR( 42.0, sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_playTime, 1.0e-9 );
+    SW_EXPECT_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_trigger == sw::AutosaveTrigger::AreaChanged );
 
     SW_REQUIRE_TRUE( manager.restoreLatest() );
     store->update();
@@ -179,9 +193,9 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
         sw::AutosaveController                  manager;
         SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
         manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
-        SW_EXPECT_TRUE( manager.isScanning() );
+        SW_EXPECT_TRUE( sw::AutosaveControllerTestAccess::isScanning( manager ) );
         store->update();
-        SW_REQUIRE_FALSE( manager.isScanning() );
+        SW_REQUIRE_FALSE( sw::AutosaveControllerTestAccess::isScanning( manager ) );
         for ( int32 saveIndex = 0; saveIndex < 4; ++saveIndex )
         {
             SW_REQUIRE_TRUE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
@@ -189,9 +203,9 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
             store->update();
         }
         SW_REQUIRE_EQUAL( 4u, manager.getSaveCount() );
-        SW_REQUIRE_TRUE( manager.findLatestSlot() != nullptr );
-        SW_EXPECT_EQUAL( settings.makeSlotName( 0 ), manager.findLatestSlot()->_slotName ); // 0, 1, 2 다음은 다시 0
-        SW_EXPECT_EQUAL( uint64( 4 ), manager.findLatestSlot()->_sequence );
+        SW_REQUIRE_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( manager ) != nullptr );
+        SW_EXPECT_EQUAL( settings.makeSlotName( 0 ), sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_slotName ); // 0, 1, 2 다음은 다시 0
+        SW_EXPECT_EQUAL( uint64( 4 ), sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_sequence );
     }
 
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
@@ -199,12 +213,12 @@ SW_TEST_CASE( AutosaveTest, RotatesSlotsAndContinuesAcrossRuns )
     SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     next.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
-    SW_REQUIRE_TRUE( next.findLatestSlot() != nullptr );
-    SW_EXPECT_EQUAL( uint64( 4 ), next.findLatestSlot()->_sequence );
+    SW_REQUIRE_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( next ) != nullptr );
+    SW_EXPECT_EQUAL( uint64( 4 ), sw::AutosaveControllerTestAccess::findLatestSlot( next )->_sequence );
     SW_REQUIRE_TRUE( next.saveNow( sw::AutosaveTrigger::Manual ) );
     store->update();
-    SW_EXPECT_EQUAL( settings.makeSlotName( 1 ), next.findLatestSlot()->_slotName );
-    SW_EXPECT_EQUAL( uint64( 5 ), next.findLatestSlot()->_sequence );
+    SW_EXPECT_EQUAL( settings.makeSlotName( 1 ), sw::AutosaveControllerTestAccess::findLatestSlot( next )->_slotName );
+    SW_EXPECT_EQUAL( uint64( 5 ), sw::AutosaveControllerTestAccess::findLatestSlot( next )->_sequence );
 
     SW_REQUIRE_TRUE( next.restoreLatest() );
     store->update();
@@ -230,8 +244,8 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     manager.reachCheckpoint( sw::hashed_string( "gate" ) );
     step( manager, *store, 0.1f );
     SW_REQUIRE_EQUAL( 1u, manager.getSaveCount() );
-    SW_EXPECT_TRUE( manager.findLatestSlot()->_trigger == sw::AutosaveTrigger::Checkpoint );
-    SW_EXPECT_EQUAL( sw::hashed_string( "gate" ), manager.findLatestSlot()->_label );
+    SW_EXPECT_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_trigger == sw::AutosaveTrigger::Checkpoint );
+    SW_EXPECT_EQUAL( sw::hashed_string( "gate" ), sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_label );
 
     manager.requestSave( sw::AutosaveTrigger::AreaChanged, sw::hashed_string( "cave" ) );
     step( manager, *store, 10.0f );
@@ -251,7 +265,7 @@ SW_TEST_CASE( AutosaveTest, MergesWaitsAndBlocks )
     cinematicBlock.reset(); // 범위형 막기 — 구독을 놓으면 풀린다
     step( manager, *store, 0.1f );
     SW_EXPECT_EQUAL( 3u, manager.getSaveCount() ); // 기다린 요청이 저장됐다
-    SW_EXPECT_TRUE( manager.findLatestSlot()->_trigger == sw::AutosaveTrigger::BeforeBoss );
+    SW_EXPECT_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( manager )->_trigger == sw::AutosaveTrigger::BeforeBoss );
 }
 
 /** @brief [AutosaveTest] 정책 데이터의 skippedTriggers 에 적은 까닭만 저장하지 않고, 없는 까닭 이름은 읽기 실패다 */
@@ -327,19 +341,19 @@ SW_TEST_CASE( AutosaveTest, FailedWriteLeavesNoStaleSlotInfo )
         SW_REQUIRE_TRUE( manager.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
         manager.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
         store->update();
-        database.failNextWrite(); // 상태 슬롯 쓰기가 도중에 꺼진다
+        sw::MemoryLocalStoreBackendTestAccess::failNextWrite( database ); // 상태 슬롯 쓰기가 도중에 꺼진다
         SW_REQUIRE_TRUE( manager.saveNow( sw::AutosaveTrigger::Manual ) );
         store->update();
         store->update(); // 지우기 완료
         SW_EXPECT_EQUAL( 0u, manager.getSaveCount() );
-        SW_EXPECT_TRUE( manager.findLatestSlot() == nullptr );
+        SW_EXPECT_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( manager ) == nullptr );
     }
     sw::unique_ptr<sw::LocalStoreSubsystem> store = makeStore( database );
     sw::AutosaveController                  next;
     SW_REQUIRE_TRUE( next.initialize( settings, *store, game._saveBlockList, game.makeSave(), game.makeLoad( *store ) ) );
     next.update( sw::GameSeconds{ 0.0f } ); // 첫 프레임이 슬롯 기록 읽기를 맡긴다
     store->update();
-    SW_EXPECT_TRUE( next.findLatestSlot() == nullptr );
+    SW_EXPECT_TRUE( sw::AutosaveControllerTestAccess::findLatestSlot( next ) == nullptr );
 }
 
 /**
@@ -366,7 +380,7 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
     SW_EXPECT_LOG( "Autosave.AutosaveSlotReadBut" );
     SW_REQUIRE_TRUE( manager.restoreLatest() );
     store->update();
-    SW_REQUIRE_TRUE( manager.isBlocked() );
+    SW_REQUIRE_TRUE( sw::AutosaveControllerTestAccess::isBlocked( manager ) );
 
     step( manager, *store, 15.0f ); // 간격이 지났다 — 요청은 기다린다
     SW_EXPECT_EQUAL( 1u, manager.getSaveCount() );
@@ -380,7 +394,7 @@ SW_TEST_CASE( AutosaveTest, FailedRestoreBlocksSaving )
     game._bBreakRestore = SW_FALSE;
     SW_REQUIRE_TRUE( manager.restoreLatest() );
     store->update();
-    SW_EXPECT_FALSE( manager.isBlocked() );
+    SW_EXPECT_FALSE( sw::AutosaveControllerTestAccess::isBlocked( manager ) );
     step( manager, *store, 0.1f );
     SW_EXPECT_EQUAL( 1u, manager.getSaveCount() ); // 막힌 동안 쌓인 요청은 버린 진행의 것이다
     step( manager, *store, 15.0f );
@@ -415,14 +429,14 @@ SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
     game._bDeferRestore = SW_TRUE;
     SW_REQUIRE_TRUE( manager.restoreCheckpoint() );
     store->update();
-    SW_REQUIRE_TRUE( manager.isRestoring() );
+    SW_REQUIRE_TRUE( sw::AutosaveControllerTestAccess::isRestoring( manager ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "bridge" ), manager.getLastCheckpointID() );
     SW_EXPECT_FALSE( manager.restoreLatest() ); // 앞 되돌리기가 끝나지 않았다
 
     // 씬이 열리지 않았다 — 실패, 체크포인트 표시 없음
     SW_EXPECT_LOG( "Autosave.AutosaveSlotReadBut" );
     game.finishDeferredRestore( false );
-    SW_EXPECT_FALSE( manager.isRestoring() );
+    SW_EXPECT_FALSE( sw::AutosaveControllerTestAccess::isRestoring( manager ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "bridge" ), manager.getLastCheckpointID() );
     SW_EXPECT_TRUE( manager.hasPendingRequest() );
     SW_EXPECT_TRUE( game._loadedState.empty() );
@@ -431,7 +445,7 @@ SW_TEST_CASE( AutosaveTest, DeferredRestoreMarksCheckpointOnCompletion )
     SW_REQUIRE_TRUE( manager.restoreCheckpoint() );
     store->update();
     game.finishDeferredRestore( true );
-    SW_EXPECT_FALSE( manager.isRestoring() );
+    SW_EXPECT_FALSE( sw::AutosaveControllerTestAccess::isRestoring( manager ) );
     SW_EXPECT_EQUAL( checkpointState, game._loadedState );
     SW_EXPECT_EQUAL( sw::hashed_string( "gate" ), manager.getLastCheckpointID() );
     SW_EXPECT_FALSE( manager.hasPendingRequest() ); // 되돌린 판 위에 쌓인 요청은 버린다

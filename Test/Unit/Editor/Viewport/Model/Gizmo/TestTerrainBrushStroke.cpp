@@ -8,14 +8,14 @@
 
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Viewport/Model/EditorViewportToolSubsystem.h"
+#include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
 #include "Editor/Viewport/Model/Gizmo/TerrainBrushViewModel.h"
 
 #include "Engine/World/Environment/Placement/SurfaceLayerWeights.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-
 #include "Framework/TestCaseRegistration.h"
-#include "Editor/Viewport/Model/Gizmo/TerrainBrush.h"
+#include "Unit/Engine/World/Environment/Placement/SurfaceLayerWeightsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestTerrainBrushStroke )
 
@@ -53,7 +53,7 @@ SW_TEST_CASE( TerrainBrushStrokeTest, EraseLayerLowersOnlyThatLayer )
     SW_EXPECT_TRUE( TerrainBrush::getTarget( params._mode ) == sw::editor::TerrainBrushTarget::LayerWeight );
     SW_EXPECT_TRUE( TerrainBrush::applyLayerWeight( weights, 2, samples, params, 1.0f ) );
     SW_EXPECT_NEAR( 0.25f, weights[0].get( 3 ), 1.0e-4f );
-    SW_EXPECT_NEAR( 1.0f, weights[0].getSum(), 1.0e-4f );
+    SW_EXPECT_NEAR( 1.0f, sw::SurfaceLayerWeightsTestAccess::getSum( weights[0] ), 1.0e-4f );
     SW_EXPECT_NEAR( 0.5f, weights[1].get( 3 ), 1.0e-4f );
     SW_EXPECT_NEAR( 0.5f, weights[1].get( 0 ), 1.0e-4f ); // 전부였던 레이어는 바탕이 받는다
     SW_EXPECT_NEAR( 0.0f, weights[2].get( 3 ), 1.0e-4f ); // 없는 레이어는 그대로다

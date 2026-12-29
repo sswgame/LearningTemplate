@@ -86,12 +86,9 @@ namespace sw
         /** @brief 바디 · 캐릭터가 @p position 에서 받을 바람 · 충격 표본입니다(지역 필드는 뺀다). 없으면 중립입니다. */
         PhysicsFieldSample computeBodySample( const float3& position ) const;
 
-        /** @brief 지금 게시된 지역 필드 수입니다(감시 값 · 테스트). */
-        uint32 getFieldCount() const;
-        /** @brief 지금 살아 있는 충격 수입니다(다음 `update` 를 기다리는 것 포함). */
-        uint32 getImpulseCount() const;
-
     private:
+        friend struct ForceFieldSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 살아 있는 충격 하나입니다. */
         struct Impulse
         {

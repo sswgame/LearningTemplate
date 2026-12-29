@@ -45,7 +45,7 @@ namespace
         {
             (void)to;
             AcceptedDropper& dropper = *static_cast<AcceptedDropper*>( pContext );
-            if ( dropper._remaining <= 0 || NetEndpoint::peekPacketType( pData, size ) != NetEndpoint::PacketType::Accepted )
+            if ( dropper._remaining <= 0 || NetEndpointTestAccess::peekPacketType( pData, size ) != NetEndpoint::PacketType::Accepted )
                 return false;
             --dropper._remaining;
             ++dropper._droppedCount;
@@ -955,20 +955,20 @@ SW_TEST_CASE( NetEndpointTest, NextDueTimeTakesEarliestOfRetryTimeoutAndSendInte
     NetEndpointSlot& slot = table.get( 0 );
 
     slot._lastSendTime = MonotonicNanoseconds::min(); // 아직 보낸 적이 없다 — 바로
-    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 10 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) );
+    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 10 ) == NetEndpointTestAccess::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) );
     slot._connectStartTime = kStart + Duration::fromSeconds( 10 );
     slot._lastSendTime     = kStart + Duration::fromMilliseconds( 10100 ); // 재요청이 연결 제한보다 이르다
-    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10300 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromMilliseconds( 10100 ), slot, settings, Duration::fromSeconds( 5 ) ) );
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10300 ) == NetEndpointTestAccess::computeNextDueTime( kStart + Duration::fromMilliseconds( 10100 ), slot, settings, Duration::fromSeconds( 5 ) ) );
     slot._connectStartTime = kStart + Duration::fromMilliseconds( 5200 ); // 연결 제한이 재요청보다 이르다
-    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10200 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromMilliseconds( 10100 ), slot, settings, Duration::fromSeconds( 5 ) ) );
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10200 ) == NetEndpointTestAccess::computeNextDueTime( kStart + Duration::fromMilliseconds( 10100 ), slot, settings, Duration::fromSeconds( 5 ) ) );
 
     slot._state           = NetConnectionState::Connected;
     slot._lastSendTime    = kStart + Duration::fromSeconds( 10 );
     slot._lastReceiveTime = kStart + Duration::fromSeconds( 10 );
-    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10250 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) );        // 한가하면 유지(하트비트) 간격
-    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10100 ) == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromMilliseconds( 100 ) ) ); // 타임아웃이 더 이르다
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10250 ) == NetEndpointTestAccess::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) );        // 한가하면 유지(하트비트) 간격
+    SW_EXPECT_TRUE( kStart + Duration::fromMilliseconds( 10100 ) == NetEndpointTestAccess::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromMilliseconds( 100 ) ) ); // 타임아웃이 더 이르다
     SW_REQUIRE_TRUE( slot._connection->sendMessage( NetChannelType::ReliableOrdered, NetTestUtil::makeMessage( 1 ).data(), 4 ) );
-    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 10 ) + settings._sendInterval == NetEndpoint::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) ); // 보낼 것 · 재전송이 있으면 보내기 간격
+    SW_EXPECT_TRUE( kStart + Duration::fromSeconds( 10 ) + settings._sendInterval == NetEndpointTestAccess::computeNextDueTime( kStart + Duration::fromSeconds( 10 ), slot, settings, Duration::fromSeconds( 5 ) ) ); // 보낼 것 · 재전송이 있으면 보내기 간격
 }
 
 SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
@@ -1026,12 +1026,12 @@ SW_TEST_CASE( NetEndpointTest, PlainAndSealedPathsClassifyPayloadTokensAlike )
 SW_TEST_CASE( NetEndpointTest, WaitSecondsRunToTheNextUpdateWithinTheCap )
 {
     const Duration cap = Duration::fromMilliseconds( 100 );
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromMilliseconds( 10050 ), cap ) == Duration::fromMilliseconds( 50 ) );
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromMilliseconds( 10250 ), cap ) == cap );                              // 상한
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromSeconds( 9 ), cap ) == Duration::zero() );                          // 지난 기한은 바로
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), MonotonicNanoseconds::min(), cap ) == Duration::zero() );                                  // 막 앞당긴 기한
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), MonotonicNanoseconds::max(), cap ) == cap );                                               // 연결 없음
-    SW_EXPECT_TRUE( NetEndpoint::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromSeconds( 11 ), Duration::fromSeconds( -1 ) ) == Duration::zero() ); // 틀린 상한은 0
+    SW_EXPECT_TRUE( NetEndpointTestAccess::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromMilliseconds( 10050 ), cap ) == Duration::fromMilliseconds( 50 ) );
+    SW_EXPECT_TRUE( NetEndpointTestAccess::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromMilliseconds( 10250 ), cap ) == cap );                              // 상한
+    SW_EXPECT_TRUE( NetEndpointTestAccess::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromSeconds( 9 ), cap ) == Duration::zero() );                          // 지난 기한은 바로
+    SW_EXPECT_TRUE( NetEndpointTestAccess::computeWait( kStart + Duration::fromSeconds( 10 ), MonotonicNanoseconds::min(), cap ) == Duration::zero() );                                  // 막 앞당긴 기한
+    SW_EXPECT_TRUE( NetEndpointTestAccess::computeWait( kStart + Duration::fromSeconds( 10 ), MonotonicNanoseconds::max(), cap ) == cap );                                               // 연결 없음
+    SW_EXPECT_TRUE( NetEndpointTestAccess::computeWait( kStart + Duration::fromSeconds( 10 ), kStart + Duration::fromSeconds( 11 ), Duration::fromSeconds( -1 ) ) == Duration::zero() ); // 틀린 상한은 0
 }
 
 SW_TEST_CASE( NetEndpointTest, ReconnectWaitsForHeldSlotInsteadOfServerFull )

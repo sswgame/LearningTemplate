@@ -134,8 +134,6 @@ namespace sw
         /** @brief 입력 하나를 넣습니다. 창 밖이거나 이미 있는 틱이거나 형식에 맞지 않는 크기면 넣지 않고 false 를 반환합니다. */
         [[nodiscard]] bool store( uint32 tick, const uint8* pData, int32 byteCount );
 
-        /** @brief 그 틱의 입력을 반환합니다. 없으면(받지 못했거나 링에서 덮였다) nullptr 입니다. */
-        const NetInputEntry* find( uint32 tick ) const;
         /** @brief @p tick 이하이고 @p lowestTick 이상인 틱 중 가장 새로 받은 것을 반환합니다. 링 한 바퀴 안까지만 봅니다. 없으면 nullptr 입니다. */
         const NetInputEntry* findLatestAtOrBefore( uint32 tick, uint32 lowestTick ) const;
         /** @brief 창 안에 받아 둔 가장 오래된 틱을 반환합니다. 없으면 비어 있습니다. */
@@ -143,14 +141,17 @@ namespace sw
         /** @brief 빈틈없이 받은 다음 틱을 반환합니다. 상대에게 돌려주는 확인 값이며, 창 아래로 놓은 틱은 받은 것으로 칩니다. */
         uint32 getFirstMissingTick() const { return _firstMissingTick; }
         uint32 getWindowFirst() const { return _windowFirst; }
-        uint32 getWindowEnd() const { return _windowEnd; }
 
     private:
+        friend struct NetInputReceiveBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         bool canStore( uint32 tick ) const;
         void followTick( uint32 tick );
         void advanceFirstMissingTick();
         /** @brief 받은 입력, 창, 확인을 비웁니다(재연결, 새 버전). */
         void reset();
+        /** @brief 그 틱의 입력을 반환합니다. 없으면(받지 못했거나 링에서 덮였다) nullptr 입니다. */
+        const NetInputEntry* find( uint32 tick ) const;
 
     private:
         KeyedRingBuffer<NetInputEntry> _entries; ///< 틱으로 찾는 링 버퍼. 받는 창이 링 크기를 넘지 않으므로 창 안의 틱끼리 덮어쓰지 않는다.

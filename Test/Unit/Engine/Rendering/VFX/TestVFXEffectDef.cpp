@@ -15,7 +15,17 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Data/Serialization/XML/ReflectedXMLAssetTestAccess.h"
 #include "Unit/Engine/Rendering/VFX/VFXTestCurve.h"
+
+namespace sw
+{
+    /** @struct VFXEmitterDefTestAccess @brief `VFXEmitterDef` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXEmitterDefTestAccess
+    {
+        static bool hasModuleRow( string_view fieldName ) { return VFXEmitterDef::hasModuleRow( fieldName ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestVFXEffectDef )
 
@@ -123,7 +133,7 @@ SW_TEST_CASE( VFXEffectDefTest, VariantMergesEmittersByName )
     SW_REQUIRE_TRUE( Util::writeScratchFile( path, flat ) );
 
     VFXEffectDef effect;
-    SW_REQUIRE_TRUE( effect.loadFromFile( path ) );
+    SW_REQUIRE_TRUE( ReflectedXMLAssetTestAccess::loadFromFile( effect, path ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._emitters.size() ) );
     SW_EXPECT_EQUAL( 8u, effect._emitters[0]._maxParticles );
     SW_EXPECT_NEAR( 0.8f, effect._emitters[0]._lifetimeMax.toSecondsFloat32(), 0.0001f );
@@ -180,9 +190,9 @@ SW_TEST_CASE( VFXEffectDefTest, EveryEmitterFieldDeclaresItsTargets )
     SW_REQUIRE_FALSE( properties.empty() );
     for ( const PropertyInfo& property : properties )
     {
-        SW_EXPECT_TRUE_MSG( VFXEmitterDef::hasModuleRow( property._name.view() ), property._name.view() );
+        SW_EXPECT_TRUE_MSG( VFXEmitterDefTestAccess::hasModuleRow( property._name.view() ), property._name.view() );
     }
-    SW_EXPECT_FALSE( VFXEmitterDef::hasModuleRow( "_notAField" ) );
+    SW_EXPECT_FALSE( VFXEmitterDefTestAccess::hasModuleRow( "_notAField" ) );
 }
 
 /** @brief [VFXEffectDefTest] 대상 집합 — 모두 · 하나 · 교집합 · 빈 집합 */
@@ -521,7 +531,7 @@ SW_TEST_CASE( VFXEffectDefTest, LoadReadsTheDocumentAndSortsCurves )
     SW_REQUIRE_TRUE( Util::writeScratchFile( path, Util::makeEffectXML( Util::kValidAttributes ) ) );
 
     VFXEffectDef effect;
-    SW_REQUIRE_TRUE( effect.loadFromFile( path ) );
+    SW_REQUIRE_TRUE( ReflectedXMLAssetTestAccess::loadFromFile( effect, path ) );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( effect._emitters.size() ) );
     const VFXEmitterDef& emitter = effect._emitters[0];
     SW_EXPECT_TRUE( emitter._name == "Sparks" );
@@ -547,9 +557,9 @@ SW_TEST_CASE( VFXEffectDefTest, UnknownAttributeKeepsThePreviousEffect )
     SW_REQUIRE_TRUE( Util::writeScratchFile( badPath, Util::makeEffectXML( badAttributes.view() ) ) );
 
     VFXEffectDef effect;
-    SW_REQUIRE_TRUE( effect.loadFromFile( goodPath ) );
+    SW_REQUIRE_TRUE( ReflectedXMLAssetTestAccess::loadFromFile( effect, goodPath ) );
     const size_t emitterCount = effect._emitters.size();
-    SW_EXPECT_FALSE( effect.loadFromFile( badPath ) );
+    SW_EXPECT_FALSE( ReflectedXMLAssetTestAccess::loadFromFile( effect, badPath ) );
     SW_EXPECT_FALSE( effect._emitters.empty() );
     SW_EXPECT_EQUAL( emitterCount, effect._emitters.size() );
 }
@@ -561,7 +571,7 @@ SW_TEST_CASE( VFXEffectDefTest, MissingRequiredFieldLeavesAnEmptyEffect )
     const AbsolutePath path = test::makeScratchPath( "partial.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( path, Util::makeEffectXML( "_name=\"Sparks\" _duration=\"1\" _spawnRate=\"40\"" ) ) );
     VFXEffectDef effect;
-    SW_EXPECT_FALSE( effect.loadFromFile( path ) );
+    SW_EXPECT_FALSE( ReflectedXMLAssetTestAccess::loadFromFile( effect, path ) );
     SW_EXPECT_TRUE( effect._emitters.empty() );
 }
 
@@ -576,19 +586,19 @@ SW_TEST_CASE( VFXEffectDefTest, MissingOrEmptyFilesFail )
     SW_EXPECT_LOG( "VFXEffectDef.VFXNoEmittersListEmitter" );
 
     VFXEffectDef effect;
-    SW_EXPECT_FALSE( effect.loadFromFile( test::makeScratchPath( "missing.vfx.xml" ) ) );
+    SW_EXPECT_FALSE( ReflectedXMLAssetTestAccess::loadFromFile( effect, test::makeScratchPath( "missing.vfx.xml" ) ) );
 
     const AbsolutePath brokenPath = test::makeScratchPath( "broken.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( brokenPath, "<VFXEffectDef" ) );
-    SW_EXPECT_FALSE( effect.loadFromFile( brokenPath ) );
+    SW_EXPECT_FALSE( ReflectedXMLAssetTestAccess::loadFromFile( effect, brokenPath ) );
 
     const AbsolutePath otherTypePath = test::makeScratchPath( "othertype.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( otherTypePath, "<RenderPipelineDesc></RenderPipelineDesc>" ) );
-    SW_EXPECT_FALSE( effect.loadFromFile( otherTypePath ) );
+    SW_EXPECT_FALSE( ReflectedXMLAssetTestAccess::loadFromFile( effect, otherTypePath ) );
 
     const AbsolutePath noEmitterPath = test::makeScratchPath( "noemitter.vfx.xml" );
     SW_REQUIRE_TRUE( Util::writeScratchFile( noEmitterPath, "<VFXEffectDef></VFXEffectDef>" ) );
-    SW_EXPECT_FALSE( effect.loadFromFile( noEmitterPath ) );
+    SW_EXPECT_FALSE( ReflectedXMLAssetTestAccess::loadFromFile( effect, noEmitterPath ) );
 }
 
 /** @brief [VFXEffectDefTest] 풀이 찰 수 있는 일정은 경고하지만 로드는 된다(차면 새 입자를 만들지 않는 것이 규칙이다) */
@@ -599,7 +609,7 @@ SW_TEST_CASE( VFXEffectDefTest, PoolTooSmallWarnsButLoads )
     SW_REQUIRE_TRUE( Util::writeScratchFile(
         path, Util::makeEffectXML( "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _maxParticles=\"2\" _duration=\"1\" _spawnRate=\"40\" _lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\"" ) ) );
     VFXEffectDef effect;
-    SW_EXPECT_TRUE( effect.loadFromFile( path ) );
+    SW_EXPECT_TRUE( ReflectedXMLAssetTestAccess::loadFromFile( effect, path ) );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( effect._emitters.size() ) );
 }
 

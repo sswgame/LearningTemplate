@@ -170,7 +170,6 @@ namespace sw
         // ── 문서, 단서 보드 ───────────────────────────────────────────────
         /** @brief 문서를 읽습니다(처음이면 단서가 생깁니다). 처음 읽었으면 true 를 반환합니다. */
         [[nodiscard]] bool readDocument( const hashed_string& documentID );
-        void               addClue( const hashed_string& clueID );
         bool               hasClue( const hashed_string& clueID ) const;
         /** @brief 단서 둘을 보드에서 연결합니다. 둘 다 가진 단서여야 하고, 이미 연결되어 있으면 false 를 반환합니다. */
         [[nodiscard]] bool linkClues( const hashed_string& firstClue, const hashed_string& secondClue );
@@ -201,6 +200,8 @@ namespace sw
         bool                 isDead() const { return _health <= 0.0f; }
 
     private:
+        friend struct SurvivalHorrorSessionTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox );
 
         void pushEvent( SurvivalHorrorEvent::Type type, const hashed_string& id, float32 value = 0.0f );
@@ -210,6 +211,7 @@ namespace sw
         [[nodiscard]] bool isStateConsistent() const;
         /** @brief 순서 퍼즐마다 id 와 걸음 회로 상태를 씁니다(카탈로그 순서). 읽을 때 id 로 짝짓고, 적히지 않은 퍼즐은 처음 상태입니다. 모르는 id · 같은 id 둘은 거절합니다. */
         void serializeSequenceStates( StateIO& io );
+        void addClue( const hashed_string& clueID );
 
     private:
         /** @brief 순서 퍼즐 하나의 걸음 회로입니다. */

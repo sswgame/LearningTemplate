@@ -12,6 +12,18 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct PropertyGridViewModelTestAccess @brief `PropertyGridViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PropertyGridViewModelTestAccess
+    {
+        static void*                    getInstance( const PropertyGridViewModel& self ) { return self._pInstance; }
+        static bool                     isTargetInstance( const PropertyGridViewModel& self, const void* pInstance ) { return self.isTargetInstance( pInstance ); }
+        static const GameObjectManager* findEditOwnerManager( const PropertyGridViewModel& self ) { return self.findEditOwnerManager(); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestPropertyGridViewModel )
 
@@ -34,13 +46,13 @@ SW_TEST_CASE( PropertyGridViewModelTest, FreeTargetBindsItsInstanceAndIsNotAFavo
     target._pInstance = pTag;
     target._pType     = pTag->getTypeInfo();
     SW_REQUIRE_TRUE( model.beginTarget( target ) );
-    SW_EXPECT_TRUE( model.getInstance() == static_cast<void*>( pTag ) );
+    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == static_cast<void*>( pTag ) );
     SW_EXPECT_TRUE( model.getType() == pTag->getTypeInfo() );
-    SW_EXPECT_FALSE( model.isTargetInstance( pTag ) );
+    SW_EXPECT_FALSE( sw::editor::PropertyGridViewModelTestAccess::isTargetInstance( model, pTag ) );
     SW_EXPECT_FALSE( model.isMultiEdit() );
-    SW_EXPECT_TRUE( model.findEditOwnerManager() == nullptr );
+    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::findEditOwnerManager( model ) == nullptr );
     model.endTarget();
-    SW_EXPECT_TRUE( model.getInstance() == nullptr );
+    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
 }
 
 /**
@@ -51,12 +63,12 @@ SW_TEST_CASE( PropertyGridViewModelTest, MissingTargetDoesNotBind )
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget empty{};
     SW_EXPECT_FALSE( model.beginTarget( empty ) );
-    SW_EXPECT_TRUE( model.getInstance() == nullptr );
+    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
 
     // 어떤 씬에도 없는 id — 미리보기 범위는 겨눈 미리보기가 없으면 씬이 없다.
     const sw::editor::EditorPropertyGridTarget gone = sw::editor::EditorPropertyGridTarget::makeSceneTarget( sw::editor::EditorPropertyGridScope::FocusedPreview, 0xFFFFFFFF0ull, 0 );
     SW_EXPECT_FALSE( model.beginTarget( gone ) );
-    SW_EXPECT_TRUE( model.getInstance() == nullptr );
+    SW_EXPECT_TRUE( sw::editor::PropertyGridViewModelTestAccess::getInstance( model ) == nullptr );
     SW_EXPECT_TRUE( sw::editor::PropertyGridViewModel::findGameObject( sw::editor::EditorPropertyGridScope::None, 1 ) == nullptr );
 }
 
@@ -92,7 +104,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, RowsCarryValueCopiesAndCommandsWriteByR
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget target{};
     target._pInstance = &output;
-    target._pType     = sw::editor::PropertyGridViewModel::getTypeRegistry().findType<sw::CameraRenderOutput>();
+    target._pType     = sw::TypeRegistryTestAccess::findType<sw::CameraRenderOutput>( sw::editor::PropertyGridViewModel::getTypeRegistry() );
     SW_REQUIRE_NOT_NULL( target._pType );
     target._onEdited = SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::PropertyInfo& )>, [&editCount]( const sw::PropertyInfo& )
     { ++editCount; } );
@@ -147,7 +159,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, OwnerWrapsTheWriteAndSeesTheValueBefore
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget target{};
     target._pInstance = &output;
-    target._pType     = sw::editor::PropertyGridViewModel::getTypeRegistry().findType<sw::CameraRenderOutput>();
+    target._pType     = sw::TypeRegistryTestAccess::findType<sw::CameraRenderOutput>( sw::editor::PropertyGridViewModel::getTypeRegistry() );
     SW_REQUIRE_NOT_NULL( target._pType );
     target._onEdited  = SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::PropertyInfo& )>, [&editCount]( const sw::PropertyInfo& )
      { ++editCount; } );
@@ -189,7 +201,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, OffscreenRowsCarryHeightOnly )
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget target{};
     target._pInstance = &output;
-    target._pType     = sw::editor::PropertyGridViewModel::getTypeRegistry().findType<sw::CameraRenderOutput>();
+    target._pType     = sw::TypeRegistryTestAccess::findType<sw::CameraRenderOutput>( sw::editor::PropertyGridViewModel::getTypeRegistry() );
     SW_REQUIRE_NOT_NULL( target._pType );
     target._onEdited = SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::PropertyInfo& )>, [&editCount]( const sw::PropertyInfo& )
     { ++editCount; } );
@@ -229,7 +241,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, PasteTextIsCheckedAgainstTheFieldType )
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget target{};
     target._pInstance = &output;
-    target._pType     = sw::editor::PropertyGridViewModel::getTypeRegistry().findType<sw::CameraRenderOutput>();
+    target._pType     = sw::TypeRegistryTestAccess::findType<sw::CameraRenderOutput>( sw::editor::PropertyGridViewModel::getTypeRegistry() );
     SW_REQUIRE_NOT_NULL( target._pType );
     target._onEdited = SW_DELEGATE_LAMBDA( sw::Delegate<void( const sw::PropertyInfo& )>, [&editCount]( const sw::PropertyInfo& )
     { ++editCount; } );
@@ -283,7 +295,7 @@ SW_TEST_CASE( PropertyGridViewModelTest, EnumChoicesAreCollectedOnDemandInDeclar
     sw::editor::PropertyGridViewModel    model;
     sw::editor::EditorPropertyGridTarget target{};
     target._pInstance = &output;
-    target._pType     = sw::editor::PropertyGridViewModel::getTypeRegistry().findType<sw::CameraRenderOutput>();
+    target._pType     = sw::TypeRegistryTestAccess::findType<sw::CameraRenderOutput>( sw::editor::PropertyGridViewModel::getTypeRegistry() );
     SW_REQUIRE_NOT_NULL( target._pType );
     SW_REQUIRE_TRUE( model.beginTarget( target ) );
 

@@ -251,7 +251,6 @@ namespace sw
         uint32                 _firstMissingInputTick{ 0 }; ///< 서버가 받는 클라이언트의 입력을 빈틈없이 받았거나 이미 꺼낸 마지막 틱의 다음 틱이다. 클라이언트는 여기서부터 다시 보낸다
 
         const NetObjectState* findNetObject( uint32 netObjectID ) const;
-        void                  sortNetObjects();
         /** @brief 바이트 @p byteCount 의 조각 수입니다(마지막 조각은 짧을 수 있다). */
         static size_t computeChunkCount( size_t byteCount ) { return ( byteCount + kDeltaChunkBytes - 1 ) / kDeltaChunkBytes; }
         /**
@@ -285,5 +284,10 @@ namespace sw
          * @param pBaseline 본문의 기준 틱 스냅샷입니다. 기준 없는 본문이 다 싣지 못한 것이면(`_bComplete` 가 false) 받는 쪽의 가장 새 스냅샷을 넘겨 그 복제 객체를 이어 둡니다(없으면 nullptr — 빈 목록에서 시작한다).
          */
         [[nodiscard]] static ReadResult readDelta( const NetSnapshotBody& body, const NetSnapshot* pBaseline, const NetObjectTypeSet& acceptedTypes, NetSnapshot& outSnapshot );
+
+    private:
+        friend struct NetSnapshotTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        void sortNetObjects();
     };
 } // namespace sw

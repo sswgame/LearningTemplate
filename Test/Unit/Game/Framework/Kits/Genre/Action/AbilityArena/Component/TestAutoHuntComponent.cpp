@@ -4,13 +4,23 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/AutoHuntComponent.h"
+#include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Inventory/Item/PickupComponentTestAccess.h"
+
+namespace sw
+{
+    /** @struct AutoHuntComponentTestAccess @brief `AutoHuntComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct AutoHuntComponentTestAccess
+    {
+        static void setOn( AutoHuntComponent& self, bool bOn ) { self.setOn( bOn ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestAutoHuntComponent )
 
@@ -51,7 +61,7 @@ struct AutoHuntComponentTestInternal
             InventorySlot slot;
             slot._itemID = hashed_string( "Sword" );
             slot._count  = 1;
-            pObject->addComponent<PickupComponent>()->setItem( slot );
+            PickupComponentTestAccess::setItem( *pObject->addComponent<PickupComponent>(), slot );
         }
 
         void update( const float3& position, bool bAlive ) { _pHunt->updateHunt( _blackboard, _manager, _pBagOwner, position, bAlive ); }
@@ -91,14 +101,14 @@ SW_TEST_CASE( AutoHuntTest, StopsOnDeathAndLeash )
     AutoHuntComponentTestInternal::World world;
     AutoHuntComponent&                   hunt = *world._pHunt;
 
-    hunt.setOn( true );
+    AutoHuntComponentTestAccess::setOn( hunt, true );
     world.update( float3{}, true );
     SW_EXPECT_TRUE( hunt.isInLeash( float3{ 11.0f, 0.0f, 0.0f } ) );
     SW_EXPECT_TRUE( hunt.isInLeash( float3{ 13.0f, 0.0f, 0.0f } ) == false );
     world.update( float3{ 13.0f, 0.0f, 0.0f }, true );
     SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::OutOfRange );
 
-    hunt.setOn( true );
+    AutoHuntComponentTestAccess::setOn( hunt, true );
     world.update( float3{}, false );
     SW_EXPECT_TRUE( hunt.getStopReason() == AutoHuntStopReason::Died );
 }
@@ -116,7 +126,7 @@ SW_TEST_CASE( AutoHuntTest, LootsAndStopsWhenBagIsFull )
 
     world.update( float3{}, true );
     SW_EXPECT_TRUE( world._blackboard.get( PickupComponent::kDistanceKey ).has_value() == false );
-    hunt.setOn( true );
+    AutoHuntComponentTestAccess::setOn( hunt, true );
     world.update( float3{}, true );
     SW_REQUIRE_TRUE( world._blackboard.get( PickupComponent::kDistanceKey ).has_value() );
     SW_EXPECT_NEAR( 3.0f, *world._blackboard.get( PickupComponent::kDistanceKey ), 0.001f );

@@ -15,6 +15,16 @@
 #include "Unit/Editor/Base/Asset/EditorScratchDomain.h"
 #include "Unit/Editor/Base/Workspace/EditorTestWorkspace.h"
 
+namespace sw::editor
+{
+    /** @struct VFXPreviewViewModelTestAccess @brief `VFXPreviewViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VFXPreviewViewModelTestAccess
+    {
+        static bool   computeEmitterEnabled( int32 soloEmitter, uint32 emitterIndex ) { return VFXPreviewViewModel::computeEmitterEnabled( soloEmitter, emitterIndex ); }
+        static float3 computeOrbitPosition( float32 angle ) { return VFXPreviewViewModel::computeOrbitPosition( angle ); }
+    };
+} // namespace sw::editor
+
 SW_TEST_FILE_BEGIN( TestVFXPreviewViewModel )
 
 using namespace sw;
@@ -64,13 +74,13 @@ SW_TEST_CASE( VFXPreviewViewModelTest, SoloTogglesOneEmitter )
     VFXPreviewViewModel model;
     model.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );
     SW_EXPECT_EQUAL( VFXPreviewViewModel::kNoSolo, model.getSoloEmitter() );
-    SW_EXPECT_TRUE( VFXPreviewViewModel::computeEmitterEnabled( model.getSoloEmitter(), 0 ) );
-    SW_EXPECT_TRUE( VFXPreviewViewModel::computeEmitterEnabled( model.getSoloEmitter(), 3 ) );
+    SW_EXPECT_TRUE( VFXPreviewViewModelTestAccess::computeEmitterEnabled( model.getSoloEmitter(), 0 ) );
+    SW_EXPECT_TRUE( VFXPreviewViewModelTestAccess::computeEmitterEnabled( model.getSoloEmitter(), 3 ) );
 
     model.toggleSolo( 1 );
     SW_EXPECT_EQUAL( 1, model.getSoloEmitter() );
-    SW_EXPECT_FALSE( VFXPreviewViewModel::computeEmitterEnabled( model.getSoloEmitter(), 0 ) );
-    SW_EXPECT_TRUE( VFXPreviewViewModel::computeEmitterEnabled( model.getSoloEmitter(), 1 ) );
+    SW_EXPECT_FALSE( VFXPreviewViewModelTestAccess::computeEmitterEnabled( model.getSoloEmitter(), 0 ) );
+    SW_EXPECT_TRUE( VFXPreviewViewModelTestAccess::computeEmitterEnabled( model.getSoloEmitter(), 1 ) );
 
     model.toggleSolo( 0 ); // 다른 방출기 — 그 방출기로 옮긴다
     SW_EXPECT_EQUAL( 0, model.getSoloEmitter() );
@@ -84,16 +94,16 @@ SW_TEST_CASE( VFXPreviewViewModelTest, SoloTogglesOneEmitter )
 /** @brief [VFXPreviewViewModelTest] 캐릭터 타깃은 바닥 위 반지름 kTargetOrbitRadius 의 원을 돈다(트레일이 보이게 움직인다) */
 SW_TEST_CASE( VFXPreviewViewModelTest, TargetOrbitStaysOnTheCircle )
 {
-    const float3 start = VFXPreviewViewModel::computeOrbitPosition( 0.0f );
+    const float3 start = VFXPreviewViewModelTestAccess::computeOrbitPosition( 0.0f );
     SW_EXPECT_NEAR( VFXPreviewViewModel::kTargetOrbitRadius, start._x, 1e-5f );
     SW_EXPECT_NEAR( 0.0f, start._z, 1e-5f );
-    const float3 quarter = VFXPreviewViewModel::computeOrbitPosition( MathUtil::kHalfPi );
+    const float3 quarter = VFXPreviewViewModelTestAccess::computeOrbitPosition( MathUtil::kHalfPi );
     SW_EXPECT_NEAR( 0.0f, quarter._x, 1e-4f );
     SW_EXPECT_NEAR( VFXPreviewViewModel::kTargetOrbitRadius, quarter._z, 1e-4f );
     for ( int32 angleIndex = 0; static_cast<float32>( angleIndex ) * 0.7f < MathUtil::kTwoPi; ++angleIndex )
     {
         const float32 angle = static_cast<float32>( angleIndex ) * 0.7f;
-        const float3  point = VFXPreviewViewModel::computeOrbitPosition( angle );
+        const float3  point = VFXPreviewViewModelTestAccess::computeOrbitPosition( angle );
         SW_EXPECT_NEAR( 0.0f, point._y, 1e-6f );
         SW_EXPECT_NEAR( VFXPreviewViewModel::kTargetOrbitRadius, MathUtil::sqrt( point._x * point._x + point._z * point._z ), 1e-4f );
     }

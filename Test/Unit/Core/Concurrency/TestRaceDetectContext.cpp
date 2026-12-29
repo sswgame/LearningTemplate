@@ -19,6 +19,16 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
 
+namespace sw
+{
+    /** @struct RaceDetectContextTestAccess @brief `RaceDetectContext` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct RaceDetectContextTestAccess
+    {
+        static RaceDetectContext::ReportFunctionSuspension suspendReportFunction() { return RaceDetectContext::suspendReportFunction(); }
+        static DataRaceReportFunction                      getReportFunction() { return RaceDetectContext::getReportFunction(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestRaceDetectContext )
 
 using namespace sw;
@@ -267,10 +277,10 @@ SW_TEST_CASE( DataRaceDetectorTest, ElementAccessWhileAnotherThreadReadsIsNotARa
  */
 SW_TEST_CASE( DataRaceDetectorTest, SecondReportFunctionBindAsserts )
 {
-    const sw::DataRaceReportFunction pHostReport = sw::RaceDetectContext::getReportFunction();
+    const sw::DataRaceReportFunction pHostReport = RaceDetectContextTestAccess::getReportFunction();
     {
-        const sw::RaceDetectContext::ReportFunctionSuspension hostSuspension = sw::RaceDetectContext::suspendReportFunction();
-        SW_EXPECT_TRUE( sw::RaceDetectContext::getReportFunction() == nullptr );
+        const sw::RaceDetectContext::ReportFunctionSuspension hostSuspension = RaceDetectContextTestAccess::suspendReportFunction();
+        SW_EXPECT_TRUE( RaceDetectContextTestAccess::getReportFunction() == nullptr );
         sw::RaceDetectContext::ReportFunctionSubscription registration = sw::RaceDetectContext::registerReportFunction( &ignoreDataRaceReportForTest );
         SW_EXPECT_TRUE( registration.isActive() );
         {
@@ -281,10 +291,10 @@ SW_TEST_CASE( DataRaceDetectorTest, SecondReportFunctionBindAsserts )
             if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
                 SW_EXPECT_EQUAL( 1u, capture.getCount() );
         }
-        SW_EXPECT_TRUE( sw::RaceDetectContext::getReportFunction() == &ignoreDataRaceReportForTest );
+        SW_EXPECT_TRUE( RaceDetectContextTestAccess::getReportFunction() == &ignoreDataRaceReportForTest );
         registration.reset();
     }
-    SW_EXPECT_TRUE( sw::RaceDetectContext::getReportFunction() == pHostReport );
+    SW_EXPECT_TRUE( RaceDetectContextTestAccess::getReportFunction() == pHostReport );
 }
 
 /**
@@ -292,7 +302,7 @@ SW_TEST_CASE( DataRaceDetectorTest, SecondReportFunctionBindAsserts )
  */
 SW_TEST_CASE( DataRaceDetectorTest, HostReporterLogsTheMessageCountsAndCallStack )
 {
-    const DataRaceReportFunction pReport = RaceDetectContext::getReportFunction();
+    const DataRaceReportFunction pReport = RaceDetectContextTestAccess::getReportFunction();
     SW_REQUIRE_TRUE( pReport != nullptr );
     SW_EXPECT_LOG( "DataRaceDetector.ContextReadersWriters" );
     SW_EXPECT_LOG( "DataRaceDetector.StackFrame" );

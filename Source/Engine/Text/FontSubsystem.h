@@ -113,10 +113,6 @@ namespace sw
         FontSubsystem( const FontSubsystem& )            = delete;
         FontSubsystem& operator=( const FontSubsystem& ) = delete;
 
-        /** @brief 카탈로그 파일을 읽고 기본 패밀리를 엽니다. 기본 패밀리를 열지 못하면 false 입니다(글자를 그릴 수 없으므로 기동 오류입니다). */
-        [[nodiscard]] bool initialize( const AssetID& assetID );
-        /** @brief 이미 읽은 카탈로그로 시작합니다(테스트와 도구). 검사와 기본 패밀리 열기는 `initialize` 와 같습니다. */
-        [[nodiscard]] bool initializeFromCatalog( FontCatalogDef catalog );
         /** @brief 파일 이름으로 시스템 글꼴을 찾습니다(`SystemFontLocator::findSystemFontFile`). 없으면 빈 경로입니다. 에디터 ImGui 글꼴이 같은 색인을 쓴다. */
         [[nodiscard]] AbsolutePath findSystemFontFile( string_view fileName ) const { return _systemFontLocator.findSystemFontFile( fileName ); }
 
@@ -126,16 +122,8 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
-        /**
-         * @brief 파일 대신 메모리의 폰트 바이트를 그 경로로 등록합니다(테스트나 게임이 폰트를 묶어 넣을 때). 카탈로그 면 경로가 같으면 이것을 먼저 씁니다.
-         * @details 이미 연 면에는 영향이 없으므로 `initialize` 앞에 등록한다.
-         */
-        void registerMemoryFontFile( string_view path, vector<uint8> bytes );
-
         /** @brief 그 폰트로 코드 포인트를 그릴 면 연쇄입니다. 지금 문화권의 대체 목록을 씁니다. 시작 전이면 빈 연쇄입니다. */
         FontFallbackChain getOrCreateFallbackChain( const FontDesc& desc );
-        /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 문화권 잠금을 잡으므로 배치는 이것 대신 사슬에 실린 값(`FontFallbackChain::_language`)을 읽습니다. */
-        string getCurrentLanguage() const;
         /**
          * @brief 사슬에서 코드 포인트의 글리프를 가진 첫 면입니다.
          * @details 어디에도 없으면 사슬 첫 면 + 글리프 0(두부)이고, 코드 포인트마다 처음 한 번 경고합니다. 빈 사슬이면 kInvalidFontFaceID.
@@ -154,6 +142,8 @@ namespace sw
         const FontCatalogDef& getCatalog() const { return _catalog; }
 
     private:
+        friend struct FontSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 연 가족 면 하나입니다(없음도 캐시해 다시 찾지 않는다). */
         struct OpenedFamilyFace
         {
@@ -169,6 +159,12 @@ namespace sw
         [[nodiscard]] bool tryClaimWarning( const string& key ) const;
         /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
         void shutdown();
+        /** @brief 카탈로그 파일을 읽고 기본 패밀리를 엽니다. 기본 패밀리를 열지 못하면 false 입니다(글자를 그릴 수 없으므로 기동 오류입니다). */
+        [[nodiscard]] bool initialize( const AssetID& assetID );
+        /** @brief 이미 읽은 카탈로그로 시작합니다(테스트와 도구). 검사와 기본 패밀리 열기는 `initialize` 와 같습니다. */
+        [[nodiscard]] bool initializeFromCatalog( FontCatalogDef catalog );
+        /** @brief 지금 문화권의 언어 꼬리표(BCP 47)입니다. 문화권 출처가 없으면 빈 글입니다. 문화권 잠금을 잡으므로 배치는 이것 대신 사슬에 실린 값(`FontFallbackChain::_language`)을 읽습니다. */
+        string getCurrentLanguage() const;
 
     private:
         unique_ptr<IFontRasterizer> _rasterizer;

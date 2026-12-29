@@ -4,17 +4,17 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 #include "Engine/Platform/Input/Map/InputMap.h"
 #include "Engine/Platform/Input/Map/InputMapParams.h"
 #include "Engine/Platform/Input/Map/InputRemapSerializer.h"
 #include "Engine/Platform/Input/RawInputEvent.h"
-#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Data/Serialization/XML/XMLDocument.h"
-#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Platform/Input/Map/InputMapTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapXML )
 
@@ -219,7 +219,7 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     fillEveryBindingType( reread );
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::load( reread, sw::test::makeScratchPath( "remapped.xml" ) ) );
     const sw::ActionBinding* pJump    = reread.getBinding( jump, 0 );
-    const sw::ActionBinding* pDefault = reread.getDefaultBinding( jump, 0 );
+    const sw::ActionBinding* pDefault = sw::InputMapTestAccess::getDefaultBinding( reread, jump, 0 );
     SW_REQUIRE_TRUE( pJump != nullptr && pDefault != nullptr );
     SW_EXPECT_TRUE( pJump->_slots[0] == sw::InputKey::fromKey( sw::Key::J ) );
     SW_EXPECT_TRUE( pDefault->_slots[0] == sw::InputKey::fromKey( sw::Key::Space ) );
@@ -371,7 +371,7 @@ SW_TEST_CASE( InputMapXMLTest, RemoveBindingKeepsDefaultsPaired )
     map.bind( jump, sw::Key::K, sw::ActionTrigger::Pressed, layer );
     SW_REQUIRE_TRUE( map.removeBinding( jump, 1 ) );
     SW_REQUIRE_TRUE( map.getBindingCount( jump ) == uint32{ 2 } );
-    SW_EXPECT_TRUE( map.getDefaultBinding( jump, 1 )->_slots[0] == sw::InputKey::fromKey( sw::Key::K ) );
+    SW_EXPECT_TRUE( sw::InputMapTestAccess::getDefaultBinding( map, jump, 1 )->_slots[0] == sw::InputKey::fromKey( sw::Key::K ) );
     SW_EXPECT_FALSE( map.isActionRemapped( jump ) );
 }
 

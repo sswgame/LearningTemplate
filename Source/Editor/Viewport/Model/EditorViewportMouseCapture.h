@@ -32,10 +32,10 @@ namespace sw::editor
         void release( const void* pOwner );
         /** @brief 누군가 마우스를 가져갔으면 true 입니다. */
         bool isCaptured() const { return _pMouseOwner != nullptr; }
-        /** @brief @p pOwner 가 지금 소유자이면 true 입니다(언리얼 `FSlateApplication::DoesWidgetHaveMouseCapture`). nullptr 는 소유자가 아니다. */
-        bool isCapturedBy( const void* pOwner ) const { return pOwner != nullptr && _pMouseOwner == pOwner; }
 
     private:
+        friend struct EditorViewportMouseCaptureTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         const void* _pMouseOwner;
         uint64      _currentFrame; ///< 마지막으로 `beginFrame` 에 들어온 프레임 번호
         uint64      _renewedFrame; ///< 소유자가 마지막으로 `acquire` 를 부른 프레임 번호

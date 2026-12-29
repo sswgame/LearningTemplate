@@ -121,23 +121,9 @@ namespace sw
         /** @brief 측정 창을 닫고 보고를 냈는가입니다. */
         bool isCompleted() const { return _bReported == SW_TRUE; }
 
-        /**
-         * @brief 측정 창을 닫을 때인가입니다. 프레임 목표와 시간 목표 가운데 먼저 닿는 쪽이 닫습니다(0 인 목표는 보지 않습니다).
-         * @details 프레임 상한이 없는 실행은 초당 프레임 수가 장면마다 수십 배 달라 "N 프레임" 이 몇 초인지 모릅니다 — 오래 도는 테스트(soak)은
-         *          시간으로 끊습니다(`-gv_profileSeconds`).
-         */
-        static bool isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget );
-        /**
-         * @brief 측정 프레임 @p frameNumber(1 부터 센 창 안의 프레임)가 드는 메모리 회차(0 ~ `kMemoryRoundCount` - 1)입니다.
-         * @details 프레임 목표가 없거나(시간으로 끊는 실행) 회차 수보다 작으면 비어 있다 — 몇 프레임이 한 회차인지 미리 알 수 없어 기울기를 내지 않는다.
-         */
-        [[nodiscard]] static optional<uint32> findMemoryRound( uint64 frameNumber, uint64 frameTarget );
-        /** @brief 간격(마이크로초)이 드는 칸 번호입니다. 범위 밖은 처음 · 마지막 칸입니다. */
-        static uint32 findPacingBinIndex( int64 intervalMicro );
-        /** @brief 간격 히스토그램(@p binCount 칸, 칸 폭은 `getPacingBinLowerMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
-        static FramePacing computePacing( const uint32* pBins, uint32 binCount );
-
     private:
+        friend struct FrameProfileSessionSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /**
          * @brief `-gv_profileFrames` · `-gv_profileSeconds` 를 읽어 계측을 시작합니다. 앱 루프가 포커스와 상관없이 전속으로 돌도록 페이싱 요청이 `Auto` 면 `FullSpeed` 로 둔다
          *        (`gv_framePacing` — 배경 창의 상한이 측정을 흐리지 않게).
@@ -165,6 +151,21 @@ namespace sw
          * @details 보고 뒤에도 실행이 이어지면(부하 시나리오 `setExitOnCompletion( false )`) 측정용 전속 페이싱과 할당 추적 비용이 남은 실행 내내 붙었다.
          */
         void closeMeasureWindow( FrameProfilerSubsystem& profiler );
+        /**
+         * @brief 측정 창을 닫을 때인가입니다. 프레임 목표와 시간 목표 가운데 먼저 닿는 쪽이 닫습니다(0 인 목표는 보지 않습니다).
+         * @details 프레임 상한이 없는 실행은 초당 프레임 수가 장면마다 수십 배 달라 "N 프레임" 이 몇 초인지 모릅니다 — 오래 도는 테스트(soak)은
+         *          시간으로 끊습니다(`-gv_profileSeconds`).
+         */
+        static bool isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget );
+        /**
+         * @brief 측정 프레임 @p frameNumber(1 부터 센 창 안의 프레임)가 드는 메모리 회차(0 ~ `kMemoryRoundCount` - 1)입니다.
+         * @details 프레임 목표가 없거나(시간으로 끊는 실행) 회차 수보다 작으면 비어 있다 — 몇 프레임이 한 회차인지 미리 알 수 없어 기울기를 내지 않는다.
+         */
+        [[nodiscard]] static optional<uint32> findMemoryRound( uint64 frameNumber, uint64 frameTarget );
+        /** @brief 간격(마이크로초)이 드는 칸 번호입니다. 범위 밖은 처음 · 마지막 칸입니다. */
+        static uint32 findPacingBinIndex( int64 intervalMicro );
+        /** @brief 간격 히스토그램(@p binCount 칸, 칸 폭은 `getPacingBinLowerMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
+        static FramePacing computePacing( const uint32* pBins, uint32 binCount );
 
     private:
         /** @struct MeasureWindow @brief 측정 창 하나가 모으는 값입니다. `begin` 이 통째로 새로 만들어 앞 창의 값이 다음 창에 남지 않습니다. */

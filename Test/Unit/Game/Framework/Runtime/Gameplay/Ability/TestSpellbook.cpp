@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Time/TimeSeconds.h"
 
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -14,7 +15,20 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilityCatalogTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Ability/CombatAttributeTestUtil.h"
+
+namespace sw
+{
+    /** @struct SpellbookComponentTestAccess @brief `SpellbookComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SpellbookComponentTestAccess
+    {
+        static float32 computeCost( float32 baseCost, float32 magnitude, Duration duration ) { return SpellbookComponent::computeCost( baseCost, magnitude, duration ); }
+        static bool    cast( SpellbookComponent& self ) { return self.cast(); }
+        static void    advanceShoutCooldown( SpellbookComponent& self, GameSeconds deltaTime ) { self.advanceShoutCooldown( deltaTime ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestSpellbook )
 
@@ -38,7 +52,7 @@ namespace
             GameObject* const pObject = _manager.createGameObject( hashed_string( "Caster" ) );
             _pAbility                 = pObject->addComponent<AbilitySystemComponent>();
             _pAbility->setCatalog( &_catalog );
-            (void)_pAbility->addAttributeSet( test::CombatAttributeTestUtil::makeCombatAttributeSet() );
+            (void)AbilitySystemComponentTestAccess::addAttributeSet( *_pAbility, test::CombatAttributeTestUtil::makeCombatAttributeSet() );
             _pBook = pObject->addComponent<SpellbookComponent>();
 
             SpellIngredient shield;
@@ -61,15 +75,15 @@ namespace
             modifier._magnitudeSource = EffectMagnitudeSource::SetByCaller;
             modifier._setByCallerName = hashed_string( pName );
             def._modifiers.push_back( modifier );
-            (void)_catalog.addEffect( def );
+            (void)AbilityCatalogTestAccess::addEffect( _catalog, def );
         }
     };
 } // namespace
 
 SW_TEST_CASE( SpellbookTest, CostFollowsMagnitudeAndDuration )
 {
-    SW_EXPECT_NEAR( 22.4f, SpellbookComponent::computeCost( 1.0f, 50.0f, Duration::fromSeconds( 10.0f ) ), 0.1f );
-    SW_EXPECT_NEAR( 13.9f, SpellbookComponent::computeCost( 20.0f, 20.0f, Duration::zero() ), 0.1f ); // 즉시 효과는 시간 1 로 본다
+    SW_EXPECT_NEAR( 22.4f, SpellbookComponentTestAccess::computeCost( 1.0f, 50.0f, Duration::fromSeconds( 10.0f ) ), 0.1f );
+    SW_EXPECT_NEAR( 13.9f, SpellbookComponentTestAccess::computeCost( 20.0f, 20.0f, Duration::zero() ), 0.1f ); // 즉시 효과는 시간 1 로 본다
 }
 
 SW_TEST_CASE( SpellbookTest, ComposeRejectsUnknownAndRepeatedEffects )
@@ -92,12 +106,12 @@ SW_TEST_CASE( SpellbookTest, CastPaysManaAndKeepsComposedDuration )
     SW_REQUIRE_TRUE( fixture._pBook->commitDraft() );
     const float32 cost = fixture._pBook->getSpellCost();
 
-    SW_REQUIRE_TRUE( fixture._pBook->cast() );
+    SW_REQUIRE_TRUE( SpellbookComponentTestAccess::cast( *fixture._pBook ) );
     SW_EXPECT_NEAR( 100.0f - cost, fixture._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
     SW_EXPECT_NEAR( 140.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
-    fixture._pAbility->advanceTime( GameSeconds{ 4.0f } ); // 정의의 1 초가 아니라 만든 5 초
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbility, GameSeconds{ 4.0f } ); // 정의의 1 초가 아니라 만든 5 초
     SW_EXPECT_EQUAL( 1u, fixture._pAbility->getActiveEffectCount() );
-    fixture._pAbility->advanceTime( GameSeconds{ 2.0f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbility, GameSeconds{ 2.0f } );
     SW_EXPECT_EQUAL( 0u, fixture._pAbility->getActiveEffectCount() );
 }
 
@@ -108,7 +122,7 @@ SW_TEST_CASE( SpellbookTest, CastWithoutEnoughManaSpendsNothing )
     SW_REQUIRE_TRUE( fixture._pBook->commitDraft() );
     SW_REQUIRE_TRUE( fixture._pBook->getSpellCost() > 100.0f );
 
-    SW_EXPECT_TRUE( fixture._pBook->cast() == false );
+    SW_EXPECT_TRUE( SpellbookComponentTestAccess::cast( *fixture._pBook ) == false );
     SW_EXPECT_NEAR( 100.0f, fixture._pAbility->getAttributeBaseValue( CombatAttributes::mana() ).value_or( 0.0f ), 0.01f );
     SW_EXPECT_EQUAL( 0u, fixture._pAbility->getActiveEffectCount() );
 }
@@ -137,8 +151,8 @@ SW_TEST_CASE( SpellbookTest, ShoutNeedsLearnedWordsAndRests )
     SW_EXPECT_NEAR( 110.0f, fixture._pAbility->getAttributeValue( CombatAttributes::maxMana() ).value_or( 0.0f ), 0.01f );
     SW_EXPECT_TRUE( fixture._pBook->shout() == false ); // 재사용 대기
 
-    fixture._pAbility->advanceTime( GameSeconds{ 2.0f } );
-    fixture._pBook->advanceShoutCooldown( GameSeconds{ 6.0f } );
+    AbilitySystemComponentTestAccess::advanceTime( *fixture._pAbility, GameSeconds{ 2.0f } );
+    SpellbookComponentTestAccess::advanceShoutCooldown( *fixture._pBook, GameSeconds{ 6.0f } );
     SW_REQUIRE_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) );
     SW_EXPECT_TRUE( fixture._pBook->learnWord( hashed_string( "ward" ) ) == false ); // 다 배웠다
     SW_REQUIRE_TRUE( fixture._pBook->shout() );

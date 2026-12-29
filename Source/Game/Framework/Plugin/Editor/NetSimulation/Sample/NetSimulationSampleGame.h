@@ -101,6 +101,10 @@ namespace sw
         explicit NetSimulationSampleGame( const NetSimulationSampleSettings& settings = {} );
 
         unique_ptr<INetSimulationSession> createSession( NetSimulationWorld& world ) override;
+
+    private:
+        friend struct NetSimulationSampleGameTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 월드의 씬에서 복제 객체 @p netObjectID 의 아바타 오브젝트를 찾습니다. 없으면 nullptr 입니다. */
         static GameObject* findAvatar( NetSimulationWorld& world, uint32 netObjectID );
 

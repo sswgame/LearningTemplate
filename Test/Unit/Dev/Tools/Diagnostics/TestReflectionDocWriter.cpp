@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Dev/Tools/Diagnostics/ReflectionDocWriter.h"
 
@@ -10,6 +11,15 @@
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
+
+namespace sw
+{
+    /** @struct ReflectionDocWriterTestAccess @brief `ReflectionDocWriter` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ReflectionDocWriterTestAccess
+    {
+        static string makeModuleFileName( const hashed_string& moduleName ) { return ReflectionDocWriter::makeModuleFileName( moduleName ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestReflectionDocWriter )
 
@@ -33,7 +43,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministicall
 
     const sw::TypeInfo* pType = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::string pageName = sw::ReflectionDocWriter::makeModuleFileName( pType->_moduleName );
+    const sw::string pageName = sw::ReflectionDocWriterTestAccess::makeModuleFileName( pType->_moduleName );
     sw::string       page;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( firstDir.join( pageName ), page ).has_value() );
     SW_EXPECT_TRUE( page.find( "## sw::InvokeDemoSubject" ) != sw::string::npos );
@@ -61,7 +71,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, OneUnwrittenPageFailsTheWrite )
     const sw::TypeInfo*     pType     = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
     // 모듈 문서 자리에 폴더를 두어 그 한 장만 쓰지 못하게 한다(목록과 다른 모듈 문서는 써진다).
-    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outputDir.join( sw::ReflectionDocWriter::makeModuleFileName( pType->_moduleName ) ).join( "child" ) ).has_value() );
+    SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( outputDir.join( sw::ReflectionDocWriterTestAccess::makeModuleFileName( pType->_moduleName ) ).join( "child" ) ).has_value() );
     SW_EXPECT_EQUAL( uint32( 0 ), sw::ReflectionDocWriter::writeMarkdown( registry, outputDir ) );
 }
 

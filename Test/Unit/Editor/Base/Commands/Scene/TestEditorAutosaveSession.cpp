@@ -2,10 +2,27 @@
 
 #include "Core/File/FileSession.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/FileWriteTarget.h"
 
 #include "Editor/Base/Commands/Scene/EditorAutosaveCommands.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/File/FileSessionTestAccess.h"
+
+namespace sw::editor
+{
+    /** @struct EditorAutosaveCommandsTestAccess @brief `EditorAutosaveCommands` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAutosaveCommandsTestAccess
+    {
+        static bool isInsideSessionFolder( const AbsolutePath& autosaveRoot, const FileWriteTarget& target ) { return EditorAutosaveCommands::isInsideSessionFolder( autosaveRoot, target ); }
+    };
+
+    /** @struct EditorAutosaveSessionTestAccess @brief `EditorAutosaveSession` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct EditorAutosaveSessionTestAccess
+    {
+        static bool readOwner( const AbsolutePath& sessionFolder, string& outSessionID ) { return EditorAutosaveSession::readOwner( sessionFolder, outSessionID ); }
+    };
+} // namespace sw::editor
 
 SW_TEST_FILE_BEGIN( TestEditorAutosaveSession )
 
@@ -101,7 +118,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
     sw::vector<sw::AbsolutePath> recoveredFolders;
     SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, recoveredFolders ) );
     const sw::AbsolutePath endedCopy = Internal::writeCopy( root, endedSession );
-    endedFileSession.close(); // 주인 에디터가 끝났다(크래시면 커널이 잠금을 푸는 것과 같다)
+    sw::FileSessionTestAccess::close( endedFileSession ); // 주인 에디터가 끝났다(크래시면 커널이 잠금을 푸는 것과 같다)
 
     sw::FileSession recoveringFileSession;
     SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
@@ -110,7 +127,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedSessionIsRecoveredAndRemovedWithRe
     SW_REQUIRE_TRUE( recoveredFolders.size() == 1 );
     SW_EXPECT_TRUE( sw::PathUtil::isSameDiskPath( recoveredFolders[0].str(), endedSession.makeFolder( root ).str() ) );
     sw::string ownerID;
-    SW_REQUIRE_TRUE( Session::readOwner( recoveredFolders[0], ownerID ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAutosaveSessionTestAccess::readOwner( recoveredFolders[0], ownerID ) );
     SW_EXPECT_TRUE( ownerID == recoveringSession._sessionID );
     SW_EXPECT_TRUE( sw::FileUtil::exists( endedCopy ) ); // 넘겨받기는 사본을 지우지 않는다 — 복구 후보다
     SW_EXPECT_FALSE( sw::FileUtil::isFolder( sessionsRoot.join( endedSession._sessionID ) ) ); // 넘겨줄 기록이 없어진 끝난 파일 세션은 거뒀다
@@ -136,7 +153,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
     sw::vector<sw::AbsolutePath> recoveredFolders;
     SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, recoveredFolders ) );
     (void)Internal::writeCopy( root, endedSession );
-    endedFileSession.close();
+    sw::FileSessionTestAccess::close( endedFileSession );
 
     sw::FileSession editorA;
     sw::FileSession editorB;
@@ -159,7 +176,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, OnlyTheEditorHoldingTheEndedSessionTake
     SW_REQUIRE_TRUE( sessionB.open( root, sessionsRoot, recoveredFolders ) );
     SW_EXPECT_TRUE( recoveredFolders.empty() ); // 주인이 A 다
     sw::string ownerID;
-    SW_REQUIRE_TRUE( Session::readOwner( endedSession.makeFolder( root ), ownerID ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAutosaveSessionTestAccess::readOwner( endedSession.makeFolder( root ), ownerID ) );
     SW_EXPECT_TRUE( ownerID == sessionA._sessionID );
 }
 
@@ -180,7 +197,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovere
     SW_REQUIRE_TRUE( endedSession.open( root, sessionsRoot, recoveredFolders ) );
     const sw::AbsolutePath endedCopy = Internal::writeCopy( root, endedSession );
     SW_REQUIRE_TRUE( sw::FileUtil::removeFile( endedSession.makeFolder( root ).join( Session::kOwnerFileName ) ).has_value() );
-    endedFileSession.close();
+    sw::FileSessionTestAccess::close( endedFileSession );
 
     sw::FileSession recoveringFileSession;
     SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
@@ -188,7 +205,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, EndedFolderWithoutOwnerRecordIsRecovere
     SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, recoveredFolders ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, recoveredFolders.size() );
     sw::string ownerID;
-    SW_REQUIRE_TRUE( Session::readOwner( endedSession.makeFolder( root ), ownerID ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAutosaveSessionTestAccess::readOwner( endedSession.makeFolder( root ), ownerID ) );
     SW_EXPECT_TRUE( ownerID == recoveringSession._sessionID );
 
     recoveringSession.removeOwned( root, sessionsRoot );
@@ -218,7 +235,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
     sw::string             recordText{ liveSession.makeFolder( root ).str() };
     recordText.append( 1, '\n' );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( endedRecord, recordText ).has_value() );
-    endedFileSession.close();
+    sw::FileSessionTestAccess::close( endedFileSession );
 
     sw::FileSession recoveringFileSession;
     SW_REQUIRE_TRUE( recoveringFileSession.open( sessionsRoot ).has_value() );
@@ -226,7 +243,7 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
     SW_REQUIRE_TRUE( recoveringSession.open( root, sessionsRoot, recoveredFolders ) );
     SW_EXPECT_TRUE( recoveredFolders.empty() );
     sw::string ownerID;
-    SW_REQUIRE_TRUE( Session::readOwner( liveSession.makeFolder( root ), ownerID ) );
+    SW_REQUIRE_TRUE( sw::editor::EditorAutosaveSessionTestAccess::readOwner( liveSession.makeFolder( root ), ownerID ) );
     SW_EXPECT_TRUE( ownerID == liveSession._sessionID );
     SW_EXPECT_FALSE( sw::FileUtil::exists( endedRecord ) ); // 넘겨줄 것이 없는 기록은 지웠다
 
@@ -239,13 +256,12 @@ SW_TEST_CASE( EditorAutosaveSessionTest, StaleEndedRecordDoesNotTakeOverLiveSess
  */
 SW_TEST_CASE( EditorAutosaveSessionTest, DiscardTargetMustBeInsideSessionFolder )
 {
-    using Commands              = sw::editor::EditorAutosaveCommands;
     const sw::AbsolutePath root = sw::test::makeScratchPath( "autosave" );
     const sw::AbsolutePath slot = root.join( "123-456" ).join( "maps_test.scene.xml" );
     const auto             isInside = [&root]( const sw::AbsolutePath& path )
     {
         const sw::expected<sw::FileWriteTarget> target = sw::FileWriteTarget::open( path );
-        return target.has_value() && Commands::isInsideSessionFolder( root, *target );
+        return target.has_value() && sw::editor::EditorAutosaveCommandsTestAccess::isInsideSessionFolder( root, *target );
     };
     SW_EXPECT_TRUE( isInside( slot ) );
     SW_EXPECT_TRUE( isInside( slot.join( "1.scene.xml" ) ) );

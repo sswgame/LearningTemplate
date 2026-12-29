@@ -23,6 +23,16 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
+namespace sw
+{
+    /** @struct SurvivalHorrorGameModeComponentTestAccess @brief `SurvivalHorrorGameModeComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct SurvivalHorrorGameModeComponentTestAccess
+    {
+        static float32 getHealth( const SurvivalHorrorGameModeComponent& self ) { return self.getHealth(); }
+        static float32 getSanity( const SurvivalHorrorGameModeComponent& self ) { return self.getSanity(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestSurvivalHorrorGameMode )
 
 using namespace sw;
@@ -174,7 +184,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, KeyFightAndExit )
     SW_EXPECT_EQUAL( 0, pDirector->getItemCount() );              // 열쇠는 문에 쓰였다
     SW_EXPECT_TRUE( pDirector->isInDarkness() );
     SW_EXPECT_TRUE( fixture._soundPlayer.countPosted( "SurvivalHorrorArea" ) >= 1 ); // 지하실에 들었다
-    SW_EXPECT_TRUE( pDirector->getSanity() < 80.0f );                              // 목격 20 + 어둠
+    SW_EXPECT_TRUE( SurvivalHorrorGameModeComponentTestAccess::getSanity( *pDirector ) < 80.0f ); // 목격 20 + 어둠
     SurvivalGameModeFixture::pressUse( manager, *pDirector );
     SW_REQUIRE_TRUE( pDirector->isFighting() );
 
@@ -377,11 +387,11 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, HealMixesHerbsBeforeUsingThem )
     manager.update( GameSeconds{ kSurvivalGameModeStep } );
     SW_EXPECT_EQUAL( 0, pDirector->getHeldCount( hashed_string( "herb" ) ) );
     SW_EXPECT_EQUAL( 1, pDirector->getHeldCount( hashed_string( "mix" ) ) );
-    SW_EXPECT_NEAR( 50.0f, pDirector->getHealth(), 0.001f );
+    SW_EXPECT_NEAR( 50.0f, SurvivalHorrorGameModeComponentTestAccess::getHealth( *pDirector ), 0.001f );
     SW_REQUIRE_TRUE( pDirector->submitPlayerInput( heal ) );
     manager.update( GameSeconds{ kSurvivalGameModeStep } );
     SW_EXPECT_EQUAL( 0, pDirector->getHeldCount( hashed_string( "mix" ) ) );
-    SW_EXPECT_NEAR( 100.0f, pDirector->getHealth(), 0.001f );
+    SW_EXPECT_NEAR( 100.0f, SurvivalHorrorGameModeComponentTestAccess::getHealth( *pDirector ), 0.001f );
     manager.endPlay();
 }
 
@@ -402,7 +412,7 @@ SW_TEST_CASE( SurvivalHorrorGameModeTest, EmptySanityLosesTheMatch )
     SW_REQUIRE_TRUE( pDirector->hurtPlayer( 0.0f, 1.0f ) );
     manager.update( GameSeconds{ kSurvivalGameModeStep } );
     SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
-    SW_EXPECT_NEAR( 100.0f, pDirector->getHealth(), 0.001f );
+    SW_EXPECT_NEAR( 100.0f, SurvivalHorrorGameModeComponentTestAccess::getHealth( *pDirector ), 0.001f );
     manager.endPlay();
 }
 

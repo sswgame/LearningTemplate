@@ -21,6 +21,17 @@
 
 #include <limits>
 
+namespace sw
+{
+    /** @struct PartyComponentTestAccess @brief `PartyComponent` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PartyComponentTestAccess
+    {
+        static bool  dismiss( PartyComponent& self, const hashed_string& id ) { return self.dismiss( id ); }
+        static bool  setMemberActive( PartyComponent& self, const hashed_string& id, bool bActive ) { return self.setMemberActive( id, bActive ); }
+        static int32 evaluateLeave( PartyComponent& self ) { return self.evaluateLeave(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPartyComponent )
 
 using namespace sw;
@@ -73,11 +84,11 @@ SW_TEST_CASE( PartyComponentTest, RecruitHonorsSlotsAndConditions )
     SW_EXPECT_LOG( "Party.UnknownMember" );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "nobody" ) ) == PartyResult::Unknown );
     SW_EXPECT_TRUE( pParty->getActiveCount() == 2 && pParty->getMemberCount() == 3 );
-    SW_EXPECT_FALSE( pParty->setMemberActive( hashed_string( "b" ), true ) );
+    SW_EXPECT_FALSE( PartyComponentTestAccess::setMemberActive( *pParty, hashed_string( "b" ), true ) );
 
-    SW_EXPECT_TRUE( pParty->dismiss( hashed_string( "a" ) ) );
-    SW_EXPECT_FALSE( pParty->dismiss( hashed_string( "a" ) ) );
-    SW_EXPECT_TRUE( pParty->setMemberActive( hashed_string( "b" ), true ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::dismiss( *pParty, hashed_string( "a" ) ) );
+    SW_EXPECT_FALSE( PartyComponentTestAccess::dismiss( *pParty, hashed_string( "a" ) ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::setMemberActive( *pParty, hashed_string( "b" ), true ) );
 }
 
 /** @brief [PartyComponentTest] 명령은 따라와 → 공격 → 대기 → 따라와로 돌고 일원 목록은 상태 바이트를 왕복한다 */
@@ -149,7 +160,7 @@ SW_TEST_CASE( PartyComponentTest, SummoningAnotherPetSwapsIt )
     PartyComponent*   pParty = Util::spawnParty( manager );
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "pet" ) ) == PartyResult::Joined );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "pet2" ) ) == PartyResult::Reserved );
-    SW_EXPECT_TRUE( pParty->setMemberActive( hashed_string( "pet2" ), true ) );
+    SW_EXPECT_TRUE( PartyComponentTestAccess::setMemberActive( *pParty, hashed_string( "pet2" ), true ) );
     SW_EXPECT_FALSE( pParty->isMemberActive( hashed_string( "pet" ) ) );
     SW_EXPECT_TRUE( pParty->isMemberActive( hashed_string( "pet2" ) ) );
 }
@@ -234,9 +245,9 @@ SW_TEST_CASE( PartyComponentTest, ConditionsOpenRecruitAndDriveLeave )
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "scholar" ) ) == PartyResult::Reserved );
 
     SW_REQUIRE_TRUE( pParty->recruit( hashed_string( "rival" ) ) == PartyResult::Reserved );
-    SW_EXPECT_EQUAL( 0, pParty->evaluateLeave() );
+    SW_EXPECT_EQUAL( 0, PartyComponentTestAccess::evaluateLeave( *pParty ) );
     (void)pReputation->requireReputation().changeValue( hashed_string( "town" ), 4 );
-    SW_EXPECT_EQUAL( 1, pParty->evaluateLeave() );
+    SW_EXPECT_EQUAL( 1, PartyComponentTestAccess::evaluateLeave( *pParty ) );
     SW_EXPECT_TRUE( pParty->findMember( hashed_string( "rival" ) ) == nullptr );
     SW_EXPECT_TRUE( pParty->recruit( hashed_string( "rival" ) ) == PartyResult::ConditionFailed ); // 이탈 조건이 참인 동안은 받지 않는다
 }

@@ -107,11 +107,6 @@ namespace sw
         const vector<ShaderBindingSlot>& getSlots() const { return _slots; }
         /** @brief 슬롯이 하나도 없으면 true 입니다(컴파일이나 리플렉션 실패 등). */
         bool isEmpty() const { return _slots.empty(); }
-        /**
-         * @brief 이 레이아웃 한 벌의 정체성입니다. 레이아웃을 키로 쓰는 표는 주소 대신 이것을 든다.
-         * @details 핫 리로드가 지운 레이아웃 자리(캐시 항목)에 다시 지은 레이아웃은 주소가 같아도 정체성이 다르다. 그래서 옛 레이아웃으로 만든 값을 집지 않는다.
-         */
-        const IdentityToken& getIdentity() const { return _identity; }
 
         // ------------------------------------------------------------------------------
         // 드로우 경로용 사전 계산: computeBindPlan() 이 한 번만 채웁니다
@@ -140,6 +135,8 @@ namespace sw
         const vector<ShaderResourceBindOp>& getResourceBindOps() const { return _resourceBindOps; }
 
     private:
+        friend struct ShaderBindingLayoutTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         void rebuildIndex();
         /** @brief 드로우마다 반복하던 계산을 여기서 한 번만 합니다(make 끝에서 부릅니다). */
         void computeBindPlan();

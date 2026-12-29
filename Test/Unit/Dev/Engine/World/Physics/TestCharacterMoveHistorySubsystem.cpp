@@ -10,6 +10,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct CharacterMoveHistorySubsystemTestAccess @brief `CharacterMoveHistorySubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct CharacterMoveHistorySubsystemTestAccess
+    {
+        static void removeCharacter( CharacterMoveHistorySubsystem& self, const CharacterControllerComponent& character ) { self.removeCharacter( character ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestCharacterMoveHistorySubsystem )
 
 using namespace sw;
@@ -54,10 +63,10 @@ SW_TEST_CASE( CharacterMoveHistoryTest, KeepsTheLatestStepsPerCharacter )
     history.collect( *pSecondCharacter, records ); // 적은 적 없는 캐릭터는 다른 캐릭터의 기록을 받지 않는다
     SW_EXPECT_TRUE( records.empty() );
 
-    history.removeCharacter( *pSecondCharacter ); // 기록이 없는 캐릭터를 놓아도 남의 기록은 그대로다
+    CharacterMoveHistorySubsystemTestAccess::removeCharacter( history, *pSecondCharacter ); // 기록이 없는 캐릭터를 놓아도 남의 기록은 그대로다
     history.collect( *pFirstCharacter, records );
     SW_EXPECT_EQUAL( static_cast<size_t>( CharacterMoveHistorySubsystem::kCapacity ), records.size() );
-    history.removeCharacter( *pFirstCharacter );
+    CharacterMoveHistorySubsystemTestAccess::removeCharacter( history, *pFirstCharacter );
     history.collect( *pFirstCharacter, records );
     SW_EXPECT_TRUE( records.empty() );
 

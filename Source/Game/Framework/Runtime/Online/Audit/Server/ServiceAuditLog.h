@@ -52,9 +52,6 @@ namespace sw
             static constexpr const utf8* kLayout = "%p/%t/%x%x";
         };
         using EntryKey = ServiceKey<EntryKeyLayout>;
-        /** @brief 줄의 키 `<대상>/<시각 16 진 16>/<고유 16 진 32>` 에서 기록 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 입니다. */
-        [[nodiscard]] static bool       readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
-        static const ServiceIndexTable& getExpiryTable(); ///< "service_audit_expiry" — TTL 색인
         /** @brief 감사 표의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 줄의 백필). 기간은 운영 설정 `_auditRetention` 이 정한다. */
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
         /** @brief 상한, 키 규칙, 동작 코드 문자를 지키는지입니다. */
@@ -73,6 +70,13 @@ namespace sw
          */
         [[nodiscard]] static ServiceStoreResult listEntries( IServiceStoreConnection& connection, string_view subjectPrefix, string_view cursor, int32 maxCount,
                                                              vector<ServiceAuditEntry>& outEntries, string& outNextCursor );
+
+    private:
+        friend struct ServiceAuditLogTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 줄의 키 `<대상>/<시각 16 진 16>/<고유 16 진 32>` 에서 기록 시각을 읽습니다(보존 기간 쓸기 `ServiceTTLRule` 용). 형식이 틀리면 false 입니다. */
+        [[nodiscard]] static bool       readTimeMs( const ServiceRecord& record, UnixMilliseconds& outTime );
+        static const ServiceIndexTable& getExpiryTable(); ///< "service_audit_expiry" — TTL 색인
     };
 
     /**

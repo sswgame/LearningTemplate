@@ -33,9 +33,6 @@ namespace sw
         /** @brief 기록 파일 머리 줄의 앞말입니다. 머리 줄은 `SWCOOKREC <kCookFormat 의 판>` 이다(`makeHeader`). */
         static constexpr string_view kHeaderTag{ "SWCOOKREC" };
 
-        /** @brief 지금 판의 머리 줄입니다. */
-        static string makeHeader();
-
         uint64            _key{ 0 };
         uint64            _outputHash{ 0 };
         vector<CookInput> _inputs;
@@ -59,6 +56,12 @@ namespace sw
         const CookInput* findChangedInput() const;
         /** @brief @p desc 로 다시 구한 키가 기록의 키와 같으면 true 입니다(입력 파일은 읽지 않는다). `isFresh` = 바뀐 입력 없음 + 이것. */
         bool isKeyCurrent( const CookJobDesc& desc ) const;
+
+    private:
+        friend struct CookRecordTestAccess; ///< 테스트만 비공개 멤버를 본다
+
+        /** @brief 지금 판의 머리 줄입니다. */
+        static string makeHeader();
     };
 
     /** @enum DerivedDataBucket @brief DDC 를 여는 칸입니다(언리얼 `FCacheBucket`) — 칸마다 폴더와 크기 상한이 따로라 한 종류가 다른 종류의 자리를 밀어내지 않는다. 폴더 이름은 열거자 이름이다. */
@@ -185,15 +188,17 @@ namespace sw
         [[nodiscard]] bool readRecord( uint64 actionKey, CookRecord& outRecord ) const;
         /** @brief 동작 키의 기록을 쓰기 가능 층 모두에 씁니다. 하나라도 못 쓰면 false 입니다. */
         [[nodiscard]] bool writeRecord( uint64 actionKey, const CookRecord& record ) const;
-        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytesHash( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
-        [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
         /** @brief 층 @p layerIndex 의 키 파일 경로입니다. */
         [[nodiscard]] AbsolutePath      makePath( size_t layerIndex, uint64 key ) const;
         const vector<DerivedDataLayer>& getLayers() const { return _layers; }
 
     private:
+        friend struct DerivedDataCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 층 @p layerIndex 의 기록 파일 경로입니다(항목 옆 `<키>.cookrec`). */
         [[nodiscard]] AbsolutePath makeRecordPath( size_t layerIndex, uint64 actionKey ) const;
+        /** @brief 항목 파일 @p path 를 검증합니다. Valid 면 @p outBytes 에 본문을, @p outPayloadHash 에 본문 해시(`ContentHash::computeBytesHash( outBytes )` 와 같은 값)를 담습니다. 로그를 남기지 않습니다. */
+        [[nodiscard]] static DerivedDataEntryState validateEntry( const AbsolutePath& path, string_view keyDescription, vector<uint8>& outBytes, uint64& outPayloadHash );
 
     private:
         vector<DerivedDataLayer> _layers;

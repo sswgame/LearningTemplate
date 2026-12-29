@@ -9,6 +9,15 @@
 
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct ScreenTransitionSubsystemTestAccess @brief `ScreenTransitionSubsystem` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct ScreenTransitionSubsystemTestAccess
+    {
+        static void reset( ScreenTransitionSubsystem& self ) { self.reset(); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestScreenTransition )
 
 using namespace sw;
@@ -164,7 +173,7 @@ SW_TEST_CASE( ScreenTransitionTest, ResetDropsPendingAction )
     testState._pManager = &manager;
     SW_REQUIRE_TRUE( manager.beginTransition( SW_DELEGATE_METHOD( Delegate<void()>, &TransitionTestState::onAction, &testState ), Duration::fromSeconds( 1 ), Duration::fromSeconds( 1 ) ).has_value() );
     manager.update( 0.5f );
-    manager.reset();
+    ScreenTransitionSubsystemTestAccess::reset( manager );
     SW_EXPECT_FALSE( manager.isBusy() );
     manager.update( 5.0f );
     SW_EXPECT_EQUAL( 0, testState._actionCount );

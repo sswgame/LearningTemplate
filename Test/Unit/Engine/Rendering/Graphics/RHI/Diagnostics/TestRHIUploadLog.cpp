@@ -298,7 +298,6 @@ SW_TEST_CASE( RHIUploadLogTest, TextureEntryPointsFeedTheLog )
     (void)device.submitTextureUpload( kUploaded, RHITextureUploadDesc{} );
 
     log.beginFrame(); // 이 스레드가 기록한다
-    SW_EXPECT_TRUE( log.hasEarlierContent( kUploaded ) );
     SW_EXPECT_FALSE( log.hasRecordedUse( kUploaded ) );
     SW_EXPECT_FALSE( log.isUsedByFrameOnOtherThread( kUploaded ) );
     context.transitionTextureToShaderRead( kRead );

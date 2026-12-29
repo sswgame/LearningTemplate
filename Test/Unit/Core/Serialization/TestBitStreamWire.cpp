@@ -9,6 +9,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Serialization/BitReaderTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestBitStreamWire )
 
@@ -76,7 +77,7 @@ SW_TEST_CASE( BitStreamWireTest, ExpectedBytesReadBackTheFixedInput )
     SW_REQUIRE_TRUE( reader.readBytes( unalignedArray, 3 ) );
     SW_EXPECT_EQUAL( 0x11u, static_cast<uint32>( unalignedArray[0] ) );
     SW_EXPECT_EQUAL( 0x33u, static_cast<uint32>( unalignedArray[2] ) );
-    reader.alignToByte();
+    sw::BitReaderTestAccess::alignToByte( reader );
     uint8 alignedArray[2]{};
     SW_REQUIRE_TRUE( reader.readBytes( alignedArray, 2 ) );
     SW_EXPECT_EQUAL( 0x55u, static_cast<uint32>( alignedArray[1] ) );

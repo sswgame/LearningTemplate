@@ -197,8 +197,6 @@ namespace sw
         /** @brief 나침반이 있으면 아직 열지 않은 상자를 @p outTreasures 에 담습니다. 나침반이 없으면 목록을 비웁니다. */
         void collectCompassMarker( const hashed_string& dungeonID, const GameFlags& flags, vector<const AdventureTreasureDef*>& outTreasures ) const;
 
-        /** @brief 장치 회로의 트리거 노드에 충격을 더합니다(스위치를 치거나 횃불에 불을 붙인다 — `Interaction` 은 한 번 쓴 것). 모르는 던전 · 노드이거나 트리거가 아니면 false 입니다. */
-        bool addTriggerImpulse( const hashed_string& dungeonID, const hashed_string& nodeID, float32 amount = 1.0f );
         /** @brief 트리거 노드의 수준 값을 넣습니다(눌림판 위의 무게, 신호). 모르는 던전 · 노드이거나 트리거가 아니면 false 입니다. */
         bool setTriggerValue( const hashed_string& dungeonID, const hashed_string& nodeID, float32 value );
         /**
@@ -223,6 +221,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
+        friend struct AdventureDungeonStateTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 던전 하나의 지금 상태입니다. */
         struct DungeonState
         {
@@ -238,6 +238,9 @@ namespace sw
         Gimmick* findTriggerCircuit( const hashed_string& dungeonID, const hashed_string& nodeID, int32& outNode );
         void     pushEvent( AdventureDungeonEventType type, const hashed_string& dungeonID, const hashed_string& id, const hashed_string& item = hashed_string{},
                             int32 count = 0 );
+
+        /** @brief 장치 회로의 트리거 노드에 충격을 더합니다(스위치를 치거나 횃불에 불을 붙인다 — `Interaction` 은 한 번 쓴 것). 모르는 던전 · 노드이거나 트리거가 아니면 false 입니다. */
+        bool addTriggerImpulse( const hashed_string& dungeonID, const hashed_string& nodeID, float32 amount = 1.0f );
 
     private:
         const AdventureDungeonCatalog*            _pCatalog;

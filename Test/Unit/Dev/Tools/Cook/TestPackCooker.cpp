@@ -25,6 +25,18 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 
+namespace sw
+{
+    /** @struct PackCookerTestAccess @brief `PackCooker` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct PackCookerTestAccess
+    {
+        static string makePackFileName( string_view domain, string_view chunk = {}, uint32 number = 0 ) { return PackCooker::makePackFileName( domain, chunk, number ); }
+        static bool   removeStalePacks( const AbsolutePath& packOutputDir, const vector<string>& writtenPaths, PackSweepScope scope ) { return PackCooker::removeStalePacks( packOutputDir, writtenPaths, scope ); }
+        static uint64 estimateFixedPackBytes() { return PackCooker::estimateFixedPackBytes(); }
+        static string makeRecordID( string_view target, string_view cookedDir, string_view packName ) { return PackCooker::makeRecordID( target, cookedDir, packName ); }
+    };
+} // namespace sw
+
 SW_TEST_FILE_BEGIN( TestPackCooker )
 
 using namespace sw;
@@ -72,9 +84,9 @@ namespace
  */
 SW_TEST_CASE( PackCookerTest, PackFileNameFlattensTheDomain )
 {
-    SW_EXPECT_EQUAL( string( "engine.pack" ), PackCooker::makePackFileName( "engine" ) );
-    SW_EXPECT_EQUAL( string( "game.pack" ), PackCooker::makePackFileName( "game" ) );
-    SW_EXPECT_EQUAL( string( "mods_lantern.pack" ), PackCooker::makePackFileName( "Mods\\Lantern/" ) );
+    SW_EXPECT_EQUAL( string( "engine.pack" ), PackCookerTestAccess::makePackFileName( "engine" ) );
+    SW_EXPECT_EQUAL( string( "game.pack" ), PackCookerTestAccess::makePackFileName( "game" ) );
+    SW_EXPECT_EQUAL( string( "mods_lantern.pack" ), PackCookerTestAccess::makePackFileName( "Mods\\Lantern/" ) );
 }
 
 /**
@@ -83,12 +95,12 @@ SW_TEST_CASE( PackCookerTest, PackFileNameFlattensTheDomain )
  */
 SW_TEST_CASE( PackCookerTest, RecordIDSeparatesStagingFolders )
 {
-    const string release  = PackCooker::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Release/Cooked", "engine.pack" );
-    const string shipping = PackCooker::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Shipping/Cooked", "engine.pack" );
+    const string release  = PackCookerTestAccess::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Release/Cooked", "engine.pack" );
+    const string shipping = PackCookerTestAccess::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Shipping/Cooked", "engine.pack" );
     SW_EXPECT_NOT_EQUAL( release, shipping );
-    SW_EXPECT_EQUAL( release, PackCooker::makeRecordID( "Client-dx12", "D:\\Repo\\build\\Ninja-Release\\Cooked", "engine.pack" ) );
-    SW_EXPECT_NOT_EQUAL( release, PackCooker::makeRecordID( "Server-dx12", "D:/Repo/build/Ninja-Release/Cooked", "engine.pack" ) );
-    SW_EXPECT_NOT_EQUAL( release, PackCooker::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Release/Cooked", "common.pack" ) );
+    SW_EXPECT_EQUAL( release, PackCookerTestAccess::makeRecordID( "Client-dx12", "D:\\Repo\\build\\Ninja-Release\\Cooked", "engine.pack" ) );
+    SW_EXPECT_NOT_EQUAL( release, PackCookerTestAccess::makeRecordID( "Server-dx12", "D:/Repo/build/Ninja-Release/Cooked", "engine.pack" ) );
+    SW_EXPECT_NOT_EQUAL( release, PackCookerTestAccess::makeRecordID( "Client-dx12", "D:/Repo/build/Ninja-Release/Cooked", "common.pack" ) );
     SW_EXPECT_TRUE( StringUtil::startsWith( release, "packs" ) );
     SW_EXPECT_TRUE( StringUtil::endsWith( release, "engine.pack" ) );
 }
@@ -295,7 +307,7 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
     uint32                        musicPartCount = 0;
     for ( const PackPart& part : *parts )
     {
-        SW_EXPECT_TRUE( part._packBytes + PackCooker::estimateFixedPackBytes() <= split._maxPackBytes || part._pathHashes.size() == 1 ); // 한도 안이거나 큰 항목 하나
+        SW_EXPECT_TRUE( part._packBytes + PackCookerTestAccess::estimateFixedPackBytes() <= split._maxPackBytes || part._pathHashes.size() == 1 ); // 한도 안이거나 큰 항목 하나
         musicPartCount += part._chunk == "music" ? 1u : 0u;
         for ( const uint64 pathHash : part._pathHashes )
         {
@@ -316,9 +328,9 @@ SW_TEST_CASE( PackCookerTest, SplitIsDeterministicAndBounded )
     badName._chunkRules.front()._name = "music.hd";
     SW_EXPECT_FALSE( PackCooker::splitIntoParts( entries, badName, {} ).has_value() );
 
-    SW_EXPECT_EQUAL( string( "game.pack" ), PackCooker::makePackFileName( "game" ) );
-    SW_EXPECT_EQUAL( string( "game.2.pack" ), PackCooker::makePackFileName( "game", "", 2 ) );
-    SW_EXPECT_EQUAL( string( "game.music.0.pack" ), PackCooker::makePackFileName( "game", "music", 0 ) );
+    SW_EXPECT_EQUAL( string( "game.pack" ), PackCookerTestAccess::makePackFileName( "game" ) );
+    SW_EXPECT_EQUAL( string( "game.2.pack" ), PackCookerTestAccess::makePackFileName( "game", "", 2 ) );
+    SW_EXPECT_EQUAL( string( "game.music.0.pack" ), PackCookerTestAccess::makePackFileName( "game", "music", 0 ) );
 }
 
 /**
@@ -370,7 +382,7 @@ SW_TEST_CASE( PackCookerTest, StalePacksAndEmptyFoldersAreRemoved )
 
     // 쓴 경로는 쿠커의 철자(소문자)다 — 디스크의 철자가 달라도(대소문자를 가리지 않는 파일 시스템) 방금 쓴 팩을 지우지 않는다.
     const vector<string> writtenPaths{ "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "game/game.1.pack" };
-    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WholeFolder ) );
+    SW_REQUIRE_TRUE( PackCookerTestAccess::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WholeFolder ) );
     for ( const utf8* pKept : { "engine/engine.pack", "game/game.pack", "chunks/game.scene_a.0.pack", "Game/Game.1.Pack", "cook.record", "patch_2.packpatch", "notes/readme.txt" } )
     {
         SW_EXPECT_TRUE_MSG( FileUtil::exists( packFolder.join( pKept ) ), pKept );
@@ -401,11 +413,11 @@ SW_TEST_CASE( PackCookerTest, PackFolderWithoutBuildRecordIsNotSwept )
     }
     vector<string> writtenPaths;
     writtenPaths.emplace_back( "engine/engine.pack" );
-    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WholeFolder ) );
+    SW_REQUIRE_TRUE( PackCookerTestAccess::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WholeFolder ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "other.pack" ) ) && FileUtil::exists( packFolder.join( "other/a.pack" ) ) );
 
     SW_REQUIRE_TRUE( PackPatchBuilder::writeNoPatchingRecord( packFolder.join( PackBuildRecord::kFileName ) ) );
-    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, vector<string>{}, PackSweepScope::WholeFolder ) );
+    SW_REQUIRE_TRUE( PackCookerTestAccess::removeStalePacks( packFolder, vector<string>{}, PackSweepScope::WholeFolder ) );
     SW_EXPECT_TRUE( FileUtil::exists( packFolder.join( "engine/engine.pack" ) ) && FileUtil::exists( packFolder.join( "other.pack" ) ) );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
 }
@@ -424,7 +436,7 @@ SW_TEST_CASE( PackCookerTest, PartialCookSweepsOnlyItsDomains )
     SW_REQUIRE_TRUE( PackPatchBuilder::writeNoPatchingRecord( packFolder.join( PackBuildRecord::kFileName ) ) );
     vector<string> writtenPaths;
     writtenPaths.emplace_back( "dlc/dlc_winter.pack" );
-    SW_REQUIRE_TRUE( PackCooker::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WrittenDomains ) );
+    SW_REQUIRE_TRUE( PackCookerTestAccess::removeStalePacks( packFolder, writtenPaths, PackSweepScope::WrittenDomains ) );
     SW_EXPECT_FALSE( FileUtil::exists( packFolder.join( "dlc/dlc_winter.1.pack" ) ) || FileUtil::exists( packFolder.join( "chunks/dlc_winter.scene_a.0.pack" ) ) );
     for ( const utf8* pKept : { "dlc/dlc_winter.pack", "dlc/dlc_summer.pack", "game/game.pack", "game/game.1.pack" } )
     {

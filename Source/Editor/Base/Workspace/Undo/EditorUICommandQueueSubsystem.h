@@ -88,6 +88,12 @@ namespace sw::editor
 
         EditorUICommandQueueSubsystem();
 
+        /** @brief 게임 틱 시작에 부른다 — `takeDue` 로 이번 프레임 차례의 명령을 꺼내 넣은 순서대로 적용합니다(호스트가 UI 프레임 뒤 · 씬 틱 앞에서 부르는 `ImGuiEditor::applyUICommands`). */
+        void applyDue();
+        /** @brief @p command 를 지금 에디터 범위의 큐에 넣습니다(UI 쪽 창구). 에디터 범위가 없으면 아무것도 하지 않습니다(컨텍스트 없이 도는 테스트 · 종료 정리). */
+        static void postToEditor( const EditorUICommand& command );
+
+    private:
         /** @brief 명령을 지금 모으는 프레임(`getCollectingFrame`)에 넣습니다 — 다음 `takeDue` 가 꺼냅니다. 큐가 차면 오류를 남기고 false 입니다. */
         bool post( const EditorUICommand& command );
         /** @brief 명령을 프레임 @p frame 에 적용하도록 넣습니다. 그 번호의 `takeDue`(이미 지났으면 다음 `takeDue`)가 넣은 순서대로 꺼냅니다. */
@@ -99,14 +105,10 @@ namespace sw::editor
          * @details 번호를 먼저 올린다 — 올리기 전에 번호를 읽고 꺼낸 뒤에 넣은 명령은 지난 번호라 다음 `takeDue` 가 꺼낸다(잃지 않는다).
          */
         void takeDue( vector<EditorUICommand>& outList );
-        /** @brief 게임 틱 시작에 부른다 — `takeDue` 로 이번 프레임 차례의 명령을 꺼내 넣은 순서대로 적용합니다(호스트가 UI 프레임 뒤 · 씬 틱 앞에서 부르는 `ImGuiEditor::applyUICommands`). */
-        void applyDue();
-        /** @brief @p command 를 지금 에디터 범위의 큐에 넣습니다(UI 쪽 창구). 에디터 범위가 없으면 아무것도 하지 않습니다(컨텍스트 없이 도는 테스트 · 종료 정리). */
-        static void postToEditor( const EditorUICommand& command );
-        /** @brief 큐가 차서 버린 명령의 누적 수입니다(테스트 · 감시). */
-        uint32 getDroppedCount() const { return _droppedCount.load( std::memory_order_relaxed ); }
 
     private:
+        friend struct EditorUICommandQueueSubsystemTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         /** @brief 큐 칸 — 명령과 적용할 프레임 번호입니다. */
         struct QueuedCommand
         {
@@ -122,5 +124,4 @@ namespace sw::editor
         vector<QueuedCommand>                     _takenList; ///< 큐에서 꺼낸 칸 — 뒤 번호 칸은 그 프레임의 `takeDue` 까지 넣은 순서대로 남는다(게임 스레드만 만진다)
         vector<EditorUICommand>                   _dueList;   ///< `applyDue` 가 꺼낸 이번 프레임 명령(프레임마다 재사용, 게임 스레드만 만진다)
     };
-
 } // namespace sw::editor

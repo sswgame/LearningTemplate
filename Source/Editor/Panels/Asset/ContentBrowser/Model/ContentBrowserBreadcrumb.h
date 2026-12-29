@@ -59,10 +59,10 @@ namespace sw::editor
         const vector<AbsolutePath>& loadChildFolders( const AbsolutePath& folderAbs );
         /** @brief 읽어 둔 것을 모두 버립니다. 다음에 물으면 다시 읽습니다. */
         void clear() { _childFolderMap.clear(); }
-        /** @brief 읽어 둔 폴더 수를 반환합니다. */
-        uint32 getCachedFolderCount() const { return static_cast<uint32>( _childFolderMap.size() ); }
 
     private:
+        friend struct ContentBrowserFolderCacheTestAccess; ///< 테스트만 비공개 멤버를 본다
+
         unordered_map<string, unique_ptr<vector<AbsolutePath>>> _childFolderMap; ///< 정규화한 폴더 경로에서 하위 폴더로의 대응이다. 값을 힙에 두므로 테이블이 커져도 참조가 유효하다
         ContentBrowserFolderScanFunction                        _pfnScan;
         string                                                  _keyScratch; ///< 조회 키를 짓는 자리다. 트리가 보이는 노드마다 프레임마다 묻는다 — 용량을 다시 써 물을 때마다 글을 잡지 않는다

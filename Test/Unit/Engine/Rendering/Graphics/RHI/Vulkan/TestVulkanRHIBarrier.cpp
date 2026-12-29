@@ -6,12 +6,32 @@
  */
 #include "pch.h"
 
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIBarrier.h"
 
 #include "Framework/TestCaseRegistration.h"
+
+namespace sw
+{
+    /** @struct StagePairBatchTestAccess @brief `VulkanRHIBarrier::StagePairBatch` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct StagePairBatchTestAccess
+    {
+        template <typename Object, typename... Args>
+        static decltype( auto ) flush( Object& self, Args&&... args )
+        {
+            return self.flush( std::forward<Args>( args )... );
+        }
+    };
+
+    /** @struct VulkanRHIBarrierTestAccess @brief `VulkanRHIBarrier` 의 비공개 함수와 값을 테스트에 엽니다. */
+    struct VulkanRHIBarrierTestAccess
+    {
+        static const VulkanRHIBarrier::Use* findImageUse( uint32 layout ) { return VulkanRHIBarrier::findImageUse( layout ); }
+    };
+} // namespace sw
 
 SW_TEST_FILE_BEGIN( TestVulkanRHIBarrier )
 
@@ -86,14 +106,14 @@ SW_TEST_CASE( VulkanRHIBarrierTest, ImageTableCoversEveryUsePair )
 {
     for ( const Barrier::ImageUseRow& before : Barrier::kImageUses )
     {
-        SW_EXPECT_TRUE( Barrier::findImageUse( static_cast<uint32>( before._layout ) ) == &before._use );
+        SW_EXPECT_TRUE( VulkanRHIBarrierTestAccess::findImageUse( static_cast<uint32>( before._layout ) ) == &before._use );
         for ( const Barrier::ImageUseRow& after : Barrier::kImageUses )
         {
             if ( after._layout != VK_IMAGE_LAYOUT_UNDEFINED )
                 SW_EXPECT_TRUE( isWellFormed( before._use, after._use ) );
         }
     }
-    SW_EXPECT_TRUE( Barrier::findImageUse( static_cast<uint32>( VK_IMAGE_LAYOUT_PREINITIALIZED ) ) == nullptr );
+    SW_EXPECT_TRUE( VulkanRHIBarrierTestAccess::findImageUse( static_cast<uint32>( VK_IMAGE_LAYOUT_PREINITIALIZED ) ) == nullptr );
 
     // 컴퓨트가 쓴 RW 텍스처를 셰이더가 샘플한다(Khronos Synchronization Examples 의 "Dispatch writes into a storage image").
     const Barrier::Transition uavToRead = Barrier::Transition::make( Barrier::requireImageUse( VK_IMAGE_LAYOUT_GENERAL ), Barrier::requireImageUse( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) );
@@ -107,7 +127,7 @@ SW_TEST_CASE( VulkanRHIBarrierTest, TextureStatesMapToTableLayouts )
     for ( const RHITextureState state : EnumRange<RHITextureState>{} )
     {
         const Barrier::TextureStateLayout& layout = Barrier::kTextureStateLayouts[state];
-        SW_EXPECT_TRUE( layout._color != VK_IMAGE_LAYOUT_UNDEFINED && Barrier::findImageUse( static_cast<uint32>( layout._color ) ) != nullptr && Barrier::findImageUse( static_cast<uint32>( layout._depth ) ) != nullptr );
+        SW_EXPECT_TRUE( layout._color != VK_IMAGE_LAYOUT_UNDEFINED && VulkanRHIBarrierTestAccess::findImageUse( static_cast<uint32>( layout._color ) ) != nullptr && VulkanRHIBarrierTestAccess::findImageUse( static_cast<uint32>( layout._depth ) ) != nullptr );
         SW_EXPECT_TRUE( ( layout._depth == VK_IMAGE_LAYOUT_UNDEFINED ) == ( state == RHITextureState::UnorderedAccess ) );
     }
     SW_EXPECT_TRUE( Barrier::kTextureStateLayouts[RHITextureState::UnorderedAccess]._color == VK_IMAGE_LAYOUT_GENERAL );
@@ -207,14 +227,14 @@ SW_TEST_CASE( VulkanRHIBarrierTest, BatchSubresourceOverlapAndCapacity )
         auto batch = makeRecordingBatch( calls );
         batch.add( &resource, 0, pair, 0 );
         batch.add( &resource, 1, pair, 1 );
-        batch.flush();
+        StagePairBatchTestAccess::flush( batch );
         SW_REQUIRE_EQUAL( calls.size(), static_cast<size_t>( 1 ) );
         SW_EXPECT_EQUAL( calls[0]._barriers.size(), static_cast<size_t>( 2 ) );
 
         batch.add( &resource, 2, pair, 2 );
         batch.add( &resource, Barrier::kWholeResource, pair, 3 );
         SW_EXPECT_EQUAL( calls.size(), static_cast<size_t>( 2 ) ); // 전체가 오며 서브리소스 2 를 먼저 냈다
-        batch.flush();
+        StagePairBatchTestAccess::flush( batch );
 
         const int otherArray[Barrier::kBatchCapacity + 1]{};
         calls.clear();

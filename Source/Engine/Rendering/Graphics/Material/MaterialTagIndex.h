@@ -3,7 +3,7 @@
  * @brief 머티리얼 태그 색인(`materialindex.xml`)입니다. 머티리얼마다 셰이더 경로(Technique)와 define(키워드)을 적어, 읽지 않은 머티리얼도 키워드 · 셰이더 · 패스로 찾는다.
  * @details 팩 쿠킹이 도메인의 첫 팩에 쓰고(`PackCooker`), 배포 실행은 마운트한 도메인마다 읽어 합친다. 소스 실행(개발 · 쿠킹)은 같은 줄을 머티리얼을 읽어 만든다.
  *          언리얼 에셋 레지스트리 태그(`FAssetData::GetTagValue` — 쿠킹본에서도 머티리얼의 사용 플래그를 읽는다) 자리다. 유니티 런타임은 읽은 머티리얼만 훑으므로(FindObjectsOfTypeAll)
- *          에셋 수십만에서 쓸 수 없다. 판정은 읽은 머티리얼의 질의(`Material::isKeywordEnabled` · `isDrawnByPass`)와 같은 함수다.
+ *          에셋 수십만에서 쓸 수 없다. 판정은 읽은 머티리얼의 질의(`Material::isKeywordEnabled`)와 같은 함수다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -70,7 +70,5 @@ namespace sw
         [[nodiscard]] vector<string> findByKeyword( string_view keyword ) const;
         /** @brief 셰이더 경로(Technique) @p shaderPath 로 그리는 머티리얼입니다(`Material::getShaderPath` 와 같은 글). */
         [[nodiscard]] vector<string> findByShaderPath( string_view shaderPath ) const;
-        /** @brief 패스 거르기 @p filter(`RenderGraphPassDesc::_resolvedMaterialFilter`)가 그리는 머티리얼입니다(`Material::isDrawnByPass` 와 같은 판정). */
-        [[nodiscard]] vector<string> findDrawnByPass( const MaterialPassFilter& filter ) const;
     };
 } // namespace sw
