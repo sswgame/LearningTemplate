@@ -1016,8 +1016,8 @@ namespace sw
         if ( ticketIt->second._partyID != 0 && _dependencies._pPartyLobby != nullptr )
             _dependencies._pPartyLobby->clearPartyTicket( ticketIt->second._partyID, ticketID );
         _mapLocalTicket.erase( ticketIt );
-        _ticketTimeoutQueue.erase( ticketID );
-        _cancelWaitQueue.erase( ticketID );
+        _ticketTimeoutQueue.remove( ticketID );
+        _cancelWaitQueue.remove( ticketID );
     }
 
     void MatchQueueLogic::confirmCancel( ModeState& state, uint64 ticketID )

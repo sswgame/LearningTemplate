@@ -14,7 +14,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/DeadlineQueue.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -26,6 +25,7 @@
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/PartyLobbyLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresenceTracker.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProtocolService.h"
+#include "Game/Framework/Runtime/Online/Server/DeadlineQueue.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 namespace sw

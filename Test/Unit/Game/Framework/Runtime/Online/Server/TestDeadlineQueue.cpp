@@ -1,7 +1,7 @@
 // DeadlineQueue — 기한이 된 열쇠만 이른 차례로 나오는지, 다시 적기 · 지우기가 옛 기한을 남기지 않는지, 묶음 상한, 벽시계가 되돌아간 호출.
 #include "pch.h"
 
-#include "Core/Container/DeadlineQueue.h"
+#include "Game/Framework/Runtime/Online/Server/DeadlineQueue.h"
 #include "Core/Container/vector.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -54,7 +54,7 @@ SW_TEST_CASE( DeadlineQueueTest, DueKeysComeOutEarliestFirst )
  * @brief [DeadlineQueueTest] 다시 적은 열쇠는 새 기한에만 나오고(늦추든 당기든), 지운 열쇠는 나오지 않는다. 같은 열쇠를 여러 번 고쳐 적어도 한 번만 나온다
  * @details 변이: 꺼낼 때 순번을 견주지 않으면 옛 기한에 나오고, 옛 줄을 걷어 낸 뒤 힙을 다시 짓지 않으면 차례가 틀린다.
  */
-SW_TEST_CASE( DeadlineQueueTest, ResetAndEraseLeaveNoOldDeadline )
+SW_TEST_CASE( DeadlineQueueTest, ResetAndRemoveLeaveNoOldDeadline )
 {
     DeadlineQueue<uint64> queue;
     queue.set( 1, kStart, Duration::fromSeconds( 10 ) );
@@ -62,8 +62,8 @@ SW_TEST_CASE( DeadlineQueueTest, ResetAndEraseLeaveNoOldDeadline )
     queue.set( 2, kStart, Duration::fromSeconds( 25 ) );
     queue.set( 2, kStart, Duration::fromSeconds( 5 ) ); // 당겼다
     queue.set( 3, kStart, Duration::fromSeconds( 1 ) );
-    queue.erase( 3 );
-    queue.erase( 9 ); // 없는 열쇠
+    queue.remove( 3 );
+    queue.remove( 9 ); // 없는 열쇠
     SW_EXPECT_EQUAL( size_t( 2 ), queue.size() );
 
     vector<uint64> listDue = takeDueKeys( queue, kStart + Duration::fromSeconds( 10 ) );

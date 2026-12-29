@@ -594,7 +594,7 @@ namespace sw
             }
             else
             {
-                _loadRetryQueue.erase( accountID );
+                _loadRetryQueue.remove( accountID );
                 replaceLinks( accountID, localIt->second, listLink );
                 localIt->second._bLoaded = SW_TRUE;
             }
@@ -704,8 +704,8 @@ namespace sw
                 _dependencies._pRouter->submit( CacheRequest::makeErase( SocialPresenceKey{ accountID }.view() ) );
         }
         removeFriendWatcher( accountID, localIt->second._listLink );
-        _presenceRefreshQueue.erase( accountID );
-        _loadRetryQueue.erase( accountID );
+        _presenceRefreshQueue.remove( accountID );
+        _loadRetryQueue.remove( accountID );
         _mapAccountToLocal.erase( localIt );
     }
 
