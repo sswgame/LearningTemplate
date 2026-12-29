@@ -20,10 +20,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "Scripts"))   # Scr
 
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, merge_text  # noqa: E402
 from common.include_graph import QUOTED_INCLUDE  # noqa: E402
-from common.project_constants import CPP_PAIR_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE  # noqa: E402
+from common.project_constants import CPP_PAIR_SUFFIXES  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
+from generators.catalog_key_table import collect_rows  # noqa: E402
 from source_edit.create_kit import (GROUP as ONLINE_GROUP, KIT_NAME_HEADER, KIT_ROOT, ONLINE_KIT_ROOT, RANGE_HEADER, add_kit_name, add_method_range,
-                                    add_reference_rows, describe_invalid_request, find_genre_base_module, make_files, make_online_files, make_plan)  # noqa: E402
+                                    describe_invalid_request, find_genre_base_module, make_files, make_online_files, make_plan)  # noqa: E402
 
 
 # ------------------------------------------------------------------------------
@@ -178,22 +179,18 @@ class NewKitTest(unittest.TestCase):
             self.assertNotIn("{name}", text, relative)
             self.assertEqual(text.count("{"), text.count("}"), relative)
 
-    def test_reference_rows_are_added_once(self) -> None:
-        table = (get_project_root() / FILE_CATALOG_REFERENCE_TABLE).read_bytes().decode("utf-8")
-        added = add_reference_rows(table, "ZzFishing")
-        self.assertIn('<CatalogKey tag="ZzFishingDef" catalog="ZzFishingCatalog" entry="Entry"/>', added)
-        self.assertIn('<Field owner="ZzFishingComponent" field="_entry" tag="ZzFishingDef"/>', added)
-        self.assertNotIn('<Cooked root="ZzFishingCatalog"', added)   # 프레임 루트는 선언에서 구워진다 — 표에 다시 적으면 겹친 줄이라 표가 읽히지 않는다
+    def test_catalog_key_is_read_from_the_declarations(self) -> None:
+        """뼈대의 카탈로그 읽기 꼴을 카탈로그 키 표 생성기가 안다 — 새 키트가 중앙 표에 줄을 적지 않아도 쿠커가 칸을 본다."""
+        rows = collect_rows({relative: text for relative, text in self._files.items() if relative.endswith((".h", ".cpp")) and not relative.startswith(("Editor/", "Tests/"))})
+        self.assertEqual(rows.targets, [("ZzFishingDef", "ZzFishingCatalog", "Entry", "id")])
+        self.assertEqual(rows.fields, [("ZzFishingComponent", "_entry", "ZzFishingDef")])
         self.assertIn('static constexpr const utf8* kXMLRootName = "ZzFishingCatalog";', self._files["ZzFishingCatalog.h"])
-        self.assertEqual(add_reference_rows(added, "ZzFishing"), added)
-        with self.assertRaises(RuntimeError):
-            add_reference_rows("<Other/>", "ZzFishing")
 
     def test_plan_picks_the_skeleton_by_group(self) -> None:
         root = get_project_root()
         plan = make_plan(root, "ZzFishing", GROUP)
         self.assertIn(f"{KIT_ROOT}/{GROUP}/ZzFishing/Game_ZzFishing.module.json", plan.map_file)
-        self.assertEqual([row[0] for row in plan.list_table], [FILE_CATALOG_REFERENCE_TABLE])
+        self.assertEqual(plan.list_table, [])
         online = make_plan(root, "ZzGuildHall", "Feature/Online")
         self.assertIn(f"{KIT_ROOT}/Feature/Online/ZzGuildHall/Server/Game_Server_ZzGuildHall.module.json", online.map_file)
         test_root = f"Test/Unit/{KIT_ROOT[len('Source/'):]}"   # 테스트는 키트 경로를 비춘 Test/Unit 아래다

@@ -42,7 +42,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Town object (the object of a habitat key in the creature catalog)" )
-        CatalogKey<HabitatCell> _object{};
+        CatalogKey<HabitatKeyParams> _object{};
         PROPERTY( Min = 0 )
         int32 _x{ 0 };
         PROPERTY( Min = 0 )

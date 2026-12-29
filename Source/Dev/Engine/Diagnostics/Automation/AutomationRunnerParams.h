@@ -166,7 +166,7 @@ namespace sw
         PROPERTY( Tooltip = "Remembered number (Store as) that increaseBy counts from - the value must be at least that number plus increaseBy" )
         optional<string> _increaseFrom{};
         // 비교 칸(`_equals` · `_near` · … · `_increaseBy`)은 비교 목록에서 나온다. 리플렉션 파서는 펼친 선언의 annotate 를 읽고, 글로 읽는 도구는
-        // `serialized_rename.py` 의 `_expand_member_macros` 가 편다.
+        // `reflection_schema.py` 의 `_expand_list_macros` 가 편다.
         // 괄호가 인자(`propertyArguments`)에 든 `PROPERTY` 라 포맷터가 문장 매크로로 읽어 이름과 인자를 두 줄로 가른다 — 이 정의만 포맷을 끈다.
         // clang-format off
 #define SW_AUTOMATION_WATCH_RULE_FIELD( id, name, Type, bText, numberRule, numberMatch, validator, comparer, propertyArguments ) \

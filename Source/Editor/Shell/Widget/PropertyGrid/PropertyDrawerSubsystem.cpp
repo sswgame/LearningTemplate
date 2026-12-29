@@ -40,7 +40,6 @@
 #include "Editor/Shell/Widget/PropertyGrid/Model/PropertyGridViewState.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
-#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
 #include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
 #include "Engine/Data/Serialization/Reference/DataPath.h"
@@ -916,7 +915,7 @@ namespace sw::editor
                         if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), row._valueText.empty() } ) && row._valueText.empty() == false )
                             model.setPropertyText( row._rowID, string{}, undoLabel.c_str() );
                         if ( _bListed == false )
-                            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorInspector", "NoCatalogRow", TextArgumentList().addText( "table", DataCatalogReferenceRules::kTableAssetID ) ).c_str() );
+                            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorInspector", "NoCatalogRow", TextArgumentList().addText( "table", "CatalogKeyTable.gen.h" ) ).c_str() );
                         EditorVirtualList virtualList( static_cast<int32>( _listID.size() ) );
                         while ( virtualList.step() )
                         {

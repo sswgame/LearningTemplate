@@ -63,10 +63,11 @@ from source_edit.move_source import (
     BANNED_NAMES_PATH, C_LIKE_SUFFIX, CPP_SUFFIX, KEEP_OLD_NAME_MARKER, TEXT_SUFFIX, dump_naming_table, is_rename_table, list_tracked_text, read_text, rewrite_rename_target,
     write_naming_table, write_text,
 )
-from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, Schema, find_data_name_problems, group_places, is_data_path, make_field_rename,
-                                           make_serialized_name, make_serialized_pattern, migrate_texts, read_schema, rename_list_macro_enumerator, replace_serialized_name)
+from source_edit.serialized_rename import (DataMigration, MigrationResult, Rename, find_data_name_problems, group_places, is_data_path, make_field_rename,
+                                           make_serialized_pattern, migrate_texts, replace_serialized_name)
 from source_edit.text_readers import find_text_reader_problems
 from common.cpp_text import CPP_COMMENT_PATTERN, CPP_IDENTIFIER, CPP_LITERAL_PATTERN, get_line_of
+from common.reflection_schema import Schema, make_serialized_name, read_schema, rename_list_macro_enumerator
 from lint.lint_rule import get_banned_new_name
 
 TAG = "[rename-symbol]"

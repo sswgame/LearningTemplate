@@ -34,7 +34,7 @@ namespace sw
     class CreatureTownGameModeComponent;
     class GameObjectManager;
     struct CreatureSpeciesDef;
-    struct HabitatCell;
+    struct HabitatKeyParams;
     struct HabitatInstance;
 
     /**
@@ -48,7 +48,7 @@ namespace sw
     {
         REFLECT_BODY();
         PROPERTY( Tooltip = "Town object (the object of a habitat key in the creature catalog)" )
-        CatalogKey<HabitatCell> _object{};
+        CatalogKey<HabitatKeyParams> _object{};
         PROPERTY( Tooltip = "Prefab spawned for it; its root scene component is placed on the town grid" )
         AssetRef<PrefabAsset> _prefab{};
     };
@@ -92,7 +92,7 @@ namespace sw
 
         static const CreatureTownObjectView* findView( const vector<CreatureTownObjectView>& listView, const hashed_string& object )
         {
-            return VectorUtil::findBy<&CreatureTownObjectView::_object>( listView, CatalogKey<HabitatCell>{ object } );
+            return VectorUtil::findBy<&CreatureTownObjectView::_object>( listView, CatalogKey<HabitatKeyParams>{ object } );
         }
 
         static const CreatureTownCreatureView* findView( const vector<CreatureTownCreatureView>& listView, const hashed_string& species )

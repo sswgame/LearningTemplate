@@ -13,7 +13,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from common.key_tables import ScriptMember
-from common.project_constants import FILE_CATALOG_REFERENCE_TABLE
 from common.project_paths import UNIT_TEST_ROOT, find_module_path
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -314,7 +313,6 @@ LIST_TABLE = ((RANGE_HEADER, add_method_range), (KIT_NAME_HEADER, add_kit_name))
 # 키트 뼈대를 만든다(`NewKitCommand`)
 # ------------------------------------------------------------------------------
 KIT_ROOT = KITS_ROOT
-REFERENCE_TABLE_END = "</DataCatalogReferenceTable>"
 ONLINE_GROUP = GROUP
 
 
@@ -742,18 +740,6 @@ namespace sw::editor
     return files
 
 
-def add_reference_rows(text: str, name: str) -> str:
-    """카탈로그 키 표 글에 이 키트의 두 줄을 더한다. 이미 있으면 그대로 돌려준다."""
-    if f'tag="{name}Def"' in text:
-        return text
-    if text.count(REFERENCE_TABLE_END) != 1:
-        raise RuntimeError(f"{REFERENCE_TABLE_END} anchor not found in {FILE_CATALOG_REFERENCE_TABLE}")
-    newline = "\r\n" if "\r\n" in text else "\n"
-    rows = (f'\t<CatalogKey tag="{name}Def" catalog="{name}Catalog" entry="Entry"/>{newline}'
-            f'\t<Field owner="{name}Component" field="_entry" tag="{name}Def"/>{newline}')
-    return text.replace(REFERENCE_TABLE_END, rows + REFERENCE_TABLE_END)
-
-
 def describe_invalid_request(root: Path, name: str, group: str) -> str | None:
     """만들 수 없는 까닭을 돌려준다(만들 수 있으면 None)."""
     if re.fullmatch(r"[A-Z][A-Za-z0-9]+", name) is None:
@@ -785,7 +771,7 @@ def make_plan(root: Path, name: str, group: str) -> KitPlan:
         kit_path, map_relative, list_table = f"{ONLINE_KIT_ROOT}/{name}", make_online_files(name), LIST_TABLE
         next_step = NEXT_STEP
     else:
-        kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ((FILE_CATALOG_REFERENCE_TABLE, add_reference_rows),)
+        kit_path, map_relative, list_table = f"{KIT_ROOT}/{group}/{name}", make_files(name, group, find_genre_base_module(root, name, group)), ()
         next_step = f"add '{name}' to gamesettings gameFeatures or a minigame's features"
     list_changed: list[tuple[str, str, str]] = []
     for relative, add_row in list_table:
@@ -823,8 +809,7 @@ class NewKitCommand(Command):
       `<이름>GameFeature`          게임 기능 — 켜면 카탈로그가 걸리고 받는 이름 `<이름>` 의 오브젝트에 컴포넌트가 붙는다
       Editor/                      에디터 확장 `Game_EditorPlugin_<이름>`(Dev) — 씬이 쓰는 항목이 팩에 있는지 보는 맵 검사
       Tests/                       카탈로그 읽기 테스트(놓을 때 `Test/Unit/Game/Framework/Kits/<묶음>/<이름>/` 으로 간다)
-    중앙 표 한 곳에 두 줄을 더한다: 카탈로그 키(`engine/settings/data_catalog_references.xml` 의 `<CatalogKey>` · `<Field>`) — 쿠커와 인스펙터 콤보가 같은 줄을 본다.
-    게임 의존 · 이진 쿠킹 루트 · 데이터 파일 자리는 적지 않는다(매니페스트는 그대로 게임 의존이고, 쿠킹 루트는 `kXMLRootName` 선언에서, 자리는 `definitions/` 기본에서 온다).
+    중앙 표는 고치지 않는다. 게임 의존은 매니페스트가, 이진 쿠킹 루트는 `kXMLRootName` 선언이, 카탈로그 키는 `CatalogKey<Tag>` 칸 선언이 말하고 데이터 파일 자리는 `definitions/` 기본에서 온다.
     장르 키트(`--group Genre/<장르>`)는 제 장르 바탕 키트 폴더(`<장르>Base`)가 있으면 매니페스트 의존에 `Game_<장르>Base` 를 넣는다.
     온라인 키트(`--group Feature/Online`)는 Runtime · Server 로 나뉘고 중앙 표 두 곳(메서드 영역 · 서버 키트 이름)에 한 줄씩 더한다.
     """

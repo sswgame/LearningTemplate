@@ -134,7 +134,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY( Required )
-        CatalogKey<CoasterLayoutDef> _layout{}; ///< 코스터 카탈로그의 레이아웃(쿠커가 `data_catalog_references.xml` 의 줄로 대조한다)
+        CatalogKey<CoasterLayoutDef> _layout{}; ///< 코스터 카탈로그의 레이아웃(쿠커가 대조한다)
         PROPERTY( Required )
         float32 _x{};
         PROPERTY( Required )

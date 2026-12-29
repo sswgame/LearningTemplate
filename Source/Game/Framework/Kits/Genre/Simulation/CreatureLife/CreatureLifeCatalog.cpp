@@ -45,7 +45,7 @@ namespace sw
                         context.addError( "CreatureLifeCatalog.HabitatKeyWhoseSymbol", "habitat '%#' has a key whose symbol is not one character (or is '.')", pHabitatID );
                         return false;
                     }
-                    listKey.push_back( SymbolKey{ parseObject( key._object ), key._symbol[0] } );
+                    listKey.push_back( SymbolKey{ parseObject( key._id ), key._symbol[0] } );
                 }
                 outHabitat._listCell.clear();
                 int32 width  = 0;

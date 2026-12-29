@@ -180,9 +180,31 @@ add_custom_command(
 	VERBATIM
 )
 add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
-add_dependencies(Engine SwCookCodeDigest SwClientOnlyTypeNames) # 두 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
 set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
 set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/World/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
+
+# 카탈로그 키 표(`DataCatalogReferenceRules::load`) — `CatalogKey<Tag>` 칸이 가리키는 카탈로그 원소를 C++ 선언과 카탈로그 읽기 코드에서 만들어 Engine 이미지에 굽는다. 쿠킹은 게임 모듈을 올리기 전에 돌아
+# 리플렉션을 볼 수 없다. 표가 구성마다 달라지지 않게 짓지 않는 모듈의 소스도 모두 넘긴다. 표에 닿지 않는 편집은 생성기가 지문으로 건너뛴다.
+sw_glob_source_tree(list_catalog_key_source RECURSE "${CMAKE_SOURCE_DIR}/Source/*.h" "${CMAKE_SOURCE_DIR}/Source/*.cpp")
+list(FILTER list_catalog_key_source EXCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
+sw_escape_regex(source_dir_regex "${CMAKE_SOURCE_DIR}")
+list(TRANSFORM list_catalog_key_source REPLACE "^${source_dir_regex}/" "" OUTPUT_VARIABLE list_catalog_key_path)
+set(catalog_key_source_list "${SW_INTERMEDIATE_DIR}/EngineABI/CatalogKeySources.list")
+sw_write_lines_if_changed("${catalog_key_source_list}" "${list_catalog_key_path}")
+set(catalog_key_header "${SW_GENERATED_DIR}/engineabi/CatalogKeyTable.gen.h")
+add_custom_command(
+	OUTPUT "${catalog_key_header}"
+	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" catalog-key-table --sources "${catalog_key_source_list}" --output "${catalog_key_header}"
+		--cache "${SW_INTERMEDIATE_DIR}/EngineABI/CatalogKeyTable.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
+	DEPENDS ${list_catalog_key_source} "${catalog_key_source_list}" "${CMAKE_SOURCE_DIR}/Scripts/generators/catalog_key_table.py"
+		"${CMAKE_SOURCE_DIR}/Scripts/common/reflection_schema.py" "${CMAKE_SOURCE_DIR}/Scripts/common/cpp_text.py"
+	COMMENT "Collecting catalog key rows"
+	VERBATIM
+)
+add_custom_target(SwCatalogKeyTable DEPENDS "${catalog_key_header}")
+add_dependencies(Engine SwCookCodeDigest SwClientOnlyTypeNames SwCatalogKeyTable) # 세 헤더를 읽는 층 부분이 이 의존을 그대로 받는다(sw_copy_owner_compile_settings)
+set_target_properties(SwCatalogKeyTable PROPERTIES FOLDER "CMakePredefinedTargets")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Serialization/Inherit/DataCatalogReferenceRules.cpp" PROPERTIES OBJECT_DEPENDS "${catalog_key_header}")
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")

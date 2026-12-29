@@ -102,7 +102,7 @@ DIR_SOURCE_EDITOR = "Source/Editor"
 # 게임 폴더(`<게임>/SWGame.module.json`)를 담는 폴더. 경로는 조각(`"Source" / "Games"`)으로 잇지 않고 여기 한 줄로 둔다(move-source 가 이 글을 고친다).
 DIR_SOURCE_GAMES = "Source/Game/Samples"
 
-#: 데이터 카탈로그 참조 표 — 쿠커 · 인스펙터 콤보 · 린트 · 키트 생성기가 읽는다
+#: 데이터 카탈로그 참조 표 — 쿠커 · 카탈로그 읽기 · 린트 · 이름 바꾸기가 읽는다
 FILE_CATALOG_REFERENCE_TABLE = "Content/engine/resource/settings/data_catalog_references.xml"
 FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
 # 리플렉션 대상마다 파서가 쓰는 타입 목록(`<정규 이름>\t<모듈>` 줄) — 콘텐츠 모듈 검사가 읽는다
